@@ -1,0 +1,53 @@
+import { HOUR_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, getDecoration, getHabitat, getShop, getSpecies, mainBuildingCapMs } from '../data';
+import { connectedObjectIds } from './grid';
+import type { GameState, ShopObj } from './types';
+
+
+/** Sum of connected habitats (own + animals) and connected decorations; shops and paths add nothing. */
+export function attractiveness(state: GameState): number {
+  const connected = connectedObjectIds(state);
+  let total = 0;
+  for (const o of state.objects) {
+    if (!connected.has(o.id)) continue;
+    if (o.kind === 'habitat') {
+      total += getHabitat(o.defId).attractiveness;
+      for (const a of o.animals) total += getSpecies(a.speciesId).attractiveness;
+    } else if (o.kind === 'decor') {
+      total += getDecoration(o.defId).attractiveness;
+    }
+  }
+  return total;
+}
+
+export function visitorsPerHour(state: GameState): number {
+  return attractiveness(state) * VISITORS_PER_ATTRACTIVENESS;
+}
+
+/** Admission coins waiting in the main building (integer; a backwards clock counts as 0 elapsed). */
+export function pendingMainBuilding(state: GameState, now: number): number {
+  const elapsed = Math.max(0, now - state.mainBuilding.lastCollectedAt);
+  const accrued = Math.min(elapsed, mainBuildingCapMs(state.level));
+  return Math.floor((visitorsPerHour(state) * TICKET_PRICE * accrued) / HOUR_MS);
+}
+
+function shopCycles(shop: ShopObj, now: number): { cycles: number; capped: boolean } {
+  const elapsed = Math.max(0, now - shop.lastCollectedAt);
+  const periodMs = getShop(shop.defId).periodMs;
+  return {
+    cycles: Math.floor(Math.min(elapsed, SHOP_ACCRUAL_CAP_MS) / periodMs),
+    capped: elapsed >= SHOP_ACCRUAL_CAP_MS,
+  };
+}
+
+/** Coins waiting in a shop; 0 when it is not connected to the entrance. */
+export function pendingShop(shop: ShopObj, connected: boolean, now: number): number {
+  if (!connected) return 0;
+  return shopCycles(shop, now).cycles * getShop(shop.defId).earn;
+}
+
+/** New lastCollectedAt after collecting: the partial cycle is kept unless the cap was reached. Never moves backwards. */
+export function shopCollectedAt(shop: ShopObj, now: number): number {
+  const { cycles, capped } = shopCycles(shop, now);
+  if (capped) return now;
+  return shop.lastCollectedAt + cycles * getShop(shop.defId).periodMs;
+}

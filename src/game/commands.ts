@@ -12,7 +12,8 @@ import {
   type SpeciesDef,
   type StockItem,
 } from '../data';
-import { canPlace, footprint, type GridError } from './grid';
+import { pendingMainBuilding, pendingShop, shopCollectedAt } from './economy';
+import { canPlace, connectedObjectIds, footprint, type GridError } from './grid';
 import { habitatNeeds } from './meters';
 import { addXp } from './progression';
 import type { Animal, GameState, HabitatObj, PlacedObject } from './types';
@@ -262,9 +263,29 @@ function care(state: GameState, cmd: Extract<Command, { type: 'care' }>, now: nu
   const xpEvent: GameEvent = { type: 'xpGained', amount, habitatId: h.id, care: cmd.care };
   return success(gained.state, [xpEvent, ...gained.events]);
 }
-// Task 7 fills this in.
-function collect(_state: GameState, _cmd: Extract<Command, { type: 'collect' }>, _now: number): CommandResult {
-  return fail('notFound');
+
+function collect(state: GameState, cmd: Extract<Command, { type: 'collect' }>, now: number): CommandResult {
+  if (cmd.target === 'main') {
+    const coins = pendingMainBuilding(state, now);
+    if (coins === 0) return fail('nothingToCollect');
+    return success(
+      { ...state, coins: state.coins + coins, mainBuilding: { lastCollectedAt: now } },
+      [{ type: 'collected', target: 'main', coins }],
+    );
+  }
+  const shop = state.objects.find((o) => o.id === cmd.target);
+  if (shop?.kind !== 'shop') return fail('notFound');
+  const coins = pendingShop(shop, connectedObjectIds(state).has(shop.id), now);
+  if (coins === 0) return fail('nothingToCollect');
+  const lastCollectedAt = shopCollectedAt(shop, now);
+  return success(
+    {
+      ...state,
+      coins: state.coins + coins,
+      objects: state.objects.map((o) => (o.id === shop.id ? { ...shop, lastCollectedAt } : o)),
+    },
+    [{ type: 'collected', target: shop.id, coins }],
+  );
 }
 
 export function applyCommand(state: GameState, cmd: Command, now: number): CommandResult {

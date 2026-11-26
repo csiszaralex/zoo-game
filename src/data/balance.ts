@@ -33,3 +33,17 @@ export const LEVEL_UP_COINS_PER_LEVEL = 25;
 export function levelUpCoins(level: number): number {
   return LEVEL_UP_COINS_BASE + level * LEVEL_UP_COINS_PER_LEVEL;
 }
+
+export const HOUR_MS = 3600_000;
+
+/** Visitors per hour per point of attractiveness (placeholder, recalibrated in Task 8). */
+export const VISITORS_PER_ATTRACTIVENESS = 1;
+/** Coins per visitor (placeholder, recalibrated in Task 8). A starter zoo (meadow + 2 zebras, attractiveness 20) earns 100 coins/h. */
+export const TICKET_PRICE = 5;
+export const MAIN_BUILDING_BASE_CAP_MS = 2 * HOUR_MS;
+export const MAIN_BUILDING_CAP_PER_LEVEL_MS = 0.5 * HOUR_MS;
+
+/** Longest time admissions accrue before collecting: grows with level, never above SHOP_ACCRUAL_CAP_MS. */
+export function mainBuildingCapMs(level: number): number {
+  return Math.min(SHOP_ACCRUAL_CAP_MS, MAIN_BUILDING_BASE_CAP_MS + level * MAIN_BUILDING_CAP_PER_LEVEL_MS);
+}

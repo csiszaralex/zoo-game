@@ -195,8 +195,4 @@ describe('applyCommand', () => {
       expect(s).toEqual(before);
     }
   });
-
-  it('unimplemented commands return notFound for now', () => {
-    expect(applyCommand(fresh(), { type: 'collect', target: 'main' }, NOW)).toEqual({ ok: false, error: 'notFound' });
-  });
 });
