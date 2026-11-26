@@ -61,7 +61,7 @@ export function canPlace(
   return null;
 }
 
-export function connectedObjectIds(state: GameState): Set<number> {
+export function connectedObjectIds(state: Pick<GameState, 'objects'>): Set<number> {
   const pathTiles = new Map<string, number>();
   for (const o of state.objects) if (o.kind === 'path') pathTiles.set(key(o.x, o.y), o.id);
 
