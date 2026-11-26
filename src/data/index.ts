@@ -1,0 +1,31 @@
+import { ALL_DECORATIONS } from './decorations';
+import { ALL_HABITATS } from './habitats';
+import { ALL_SHOPS } from './shops';
+import { ALL_SPECIES } from './species';
+import { ALL_STOCK } from './stock';
+import type { DecorationDef, HabitatDef, ShopDef, SpeciesDef, StockDef, StockItem } from './types';
+
+export * from './balance';
+export * from './types';
+export { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK };
+
+function lookup<T extends { id: string }>(list: readonly T[], kind: string): (id: string) => T {
+  const byId = new Map(list.map((d) => [d.id, d]));
+  return (id) => {
+    const def = byId.get(id);
+    if (!def) throw new Error(`Unknown ${kind} id: ${id}`);
+    return def;
+  };
+}
+
+const species = lookup<SpeciesDef>(ALL_SPECIES, 'species');
+const habitat = lookup<HabitatDef>(ALL_HABITATS, 'habitat');
+const shop = lookup<ShopDef>(ALL_SHOPS, 'shop');
+const decoration = lookup<DecorationDef>(ALL_DECORATIONS, 'decoration');
+const stock = lookup<StockDef>(ALL_STOCK, 'stock');
+
+export const getSpecies = (id: string): SpeciesDef => species(id);
+export const getHabitat = (id: string): HabitatDef => habitat(id);
+export const getShop = (id: string): ShopDef => shop(id);
+export const getDecoration = (id: string): DecorationDef => decoration(id);
+export const getStock = (id: StockItem): StockDef => stock(id);

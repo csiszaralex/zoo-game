@@ -1,0 +1,19 @@
+// Single home of tunable numbers. Formulas for levels (Task 5) and economy (Task 7) are added later.
+
+export const START_COINS = 1000;
+export const START_PREMIUM = 10;
+export const GRID_SIZE = 15;
+export const ENTRANCE = { x: 7, y: 14 } as const;
+/** A care action is only available when the meter is at least this empty (0..1). */
+export const CARE_MIN_EMPTINESS = 0.1;
+export const SHOP_ACCRUAL_CAP_MS = 12 * 3600_000;
+export const LEVEL_UP_PREMIUM = 3;
+
+export const PATH_COST = 5;
+/** Share of the cost refunded on selling (shops, habitats, decorations, species, paths). */
+export const RESALE_RATE = 0.2;
+export const PATH_RESALE = Math.floor(PATH_COST * RESALE_RATE);
+
+export function resaleOf(cost: number): number {
+  return Math.floor(cost * RESALE_RATE);
+}
