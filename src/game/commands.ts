@@ -16,6 +16,7 @@ import { pendingMainBuilding, pendingShop, shopCollectedAt } from './economy';
 import { canPlace, connectedObjectIds, footprint, type GridError } from './grid';
 import { careStockNeed, habitatNeeds } from './meters';
 import { addXp } from './progression';
+import { assertType } from './typeAssert';
 import type { Animal, GameState, HabitatObj, PlacedObject } from './types';
 
 export type Command =
@@ -47,8 +48,7 @@ export const COMMAND_ERRORS = [
 export type CommandError = (typeof COMMAND_ERRORS)[number];
 
 // Compile-time check: every GridError is a CommandError.
-const _gridErrorsAreCommandErrors: GridError extends CommandError ? true : never = true;
-void _gridErrorsAreCommandErrors;
+assertType<GridError extends CommandError ? true : false>();
 
 export type GameEvent =
   | { type: 'levelUp'; level: number; coins: number; premium: number }
