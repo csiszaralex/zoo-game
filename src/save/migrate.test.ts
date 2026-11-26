@@ -43,7 +43,6 @@ describe('migrate', () => {
     expect(() => migrate('x')).toThrow();
     expect(() => migrate([])).toThrow();
     const { version: _omit, ...noVersion } = richState();
-    void _omit;
     expect(() => migrate(noVersion)).toThrow();
     expect(() => migrate({ ...richState(), version: 0 })).toThrow();
   });
@@ -54,13 +53,11 @@ describe('migrate', () => {
     expect(() => migrate({ ...s, extra: 1 })).toThrow();
     expect(() => migrate({ ...s, stock: { ...s.stock, gold: 1 } })).toThrow();
     const { grass: _g, ...missingGrass } = s.stock;
-    void _g;
     expect(() => migrate({ ...s, stock: missingGrass })).toThrow();
     expect(() => migrate({ ...s, objects: [{ id: 9, kind: 'tower', x: 0, y: 0 }] })).toThrow();
     const habitat = s.objects[0]!;
     if (habitat.kind !== 'habitat') throw new Error('fixture');
     const { cuddle: _c, ...threeMeters } = habitat.meters;
-    void _c;
     expect(() => migrate({ ...s, objects: [{ ...habitat, meters: threeMeters }] })).toThrow();
     expect(() => migrate({ ...s, objects: [{ id: 5, kind: 'path', x: 7, y: 13, defId: 'x' }] })).toThrow();
   });

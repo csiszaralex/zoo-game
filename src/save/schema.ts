@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, CARE_TYPES, type StockItem } from '../data';
 import type { GameState } from '../game';
+import { assertType } from '../game/typeAssert';
 
 // Zod mirror of GameState (src/game/types.ts). The compile-time check at the bottom fails if the two drift apart.
 
@@ -58,5 +59,4 @@ export const gameStateSchema = z.strictObject({
 
 // Strict type identity (not just mutual assignability, which would let an extra optional field slip through).
 type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
-const _schemaMatchesGameState: Equals<z.infer<typeof gameStateSchema>, GameState> = true;
-void _schemaMatchesGameState;
+assertType<Equals<z.infer<typeof gameStateSchema>, GameState>>();
