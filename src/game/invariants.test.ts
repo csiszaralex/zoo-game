@@ -65,6 +65,8 @@ describe('invariants', () => {
         successes++;
         state = r.state;
       } else {
+        // A failed command must leave the state untouched; which branch runs depends on the random command.
+        // oxlint-disable-next-line vitest/no-conditional-expect
         expect(state).toEqual(before);
       }
       expect(state.coins).toBeGreaterThanOrEqual(0);

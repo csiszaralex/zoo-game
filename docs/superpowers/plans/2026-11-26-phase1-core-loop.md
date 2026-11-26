@@ -23,6 +23,7 @@
 - Elsődleges cél: Alex laptopja, Chrome, 60 fps. Másodlagos: Galaxy Tab S7 FE, Chrome, legalább 30 fps, érintés (húzás, csípő nagyítás).
 - Git: minden feladat végén explicit útvonalakkal `git add`, összefoglaló Alexnek, **várni az OK-ra**, csak utána `git commit`. Egy OK egy commit. Conventional Commits, pontosan egy scope, angolul. Semmilyen AI-hivatkozás (`Co-Authored-By`, „Generated with”) a commitban vagy a PR-ban. Subagent nem commitol. Push és PR csak Alex kérésére.
 - Minden kommentben és dokumentumban leírt tényt a kódon kell ellenőrizni.
+- Minden feladat végén `pnpm typecheck`, `pnpm lint` és `pnpm test` hibátlan. A lint oxlint típusos szabályokkal (`.oxlintrc.json`), mert a `typescript-eslint` nem támogatja a TypeScript 7-et. Szabályt kikapcsolni csak indoklással szabad, a kivétel kommentben a sor fölött.
 
 ## Review Focus
 
