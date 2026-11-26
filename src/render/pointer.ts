@@ -7,3 +7,6 @@ const CLICK_DRAG_TOLERANCE_PX = 6;
 export function isDragClick(e: ThreeEvent<MouseEvent>): boolean {
   return e.delta > CLICK_DRAG_TOLERANCE_PX;
 }
+
+/** Click handler props spread onto a clickable object's group; empty when the object is not interactive. */
+export type ClickProps = { onClick?: (e: ThreeEvent<MouseEvent>) => void };

@@ -1,14 +1,17 @@
-import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { memo, useLayoutEffect, useMemo, useRef } from 'react';
-import { Object3D, type InstancedMesh, type Mesh } from 'three';
-import { GRID_SIZE, getHabitat } from '../data';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Object3D, type InstancedMesh } from 'three';
+import { GRID_SIZE } from '../data';
 import { connectedObjectIds, footprint } from '../game';
-import type { DecorObj, HabitatObj, PathObj, PlacedObject, ShopObj } from '../game';
+import type { DecorObj, PathObj, PlacedObject, ShopObj } from '../game';
 import { useGameStore } from '../store/gameStore';
-import { OVERLAY_LIFT } from './Ground';
+import type { FeedCounts } from './AnimalModel';
+import { HabitatView } from './HabitatView';
+import { NotConnectedMarker } from './NotConnectedMarker';
 import { PALETTE, SHOP_COLORS } from './palette';
-import { isDragClick } from './pointer';
-import { MAIN_BUILDING_TILES, tileCenter, tilesCenter, type TileXY } from './tiles';
+import { isDragClick, type ClickProps } from './pointer';
+import { MAIN_BUILDING_TILES, PATH_HEIGHT, extent, tileCenter, tilesCenter } from './tiles';
+import { Visitors } from './Visitors';
+import { walkableTiles } from './wander';
 
 export type ObjectClickTarget = 'main' | number;
 
@@ -18,9 +21,6 @@ interface PlacedObjectsProps {
   interactive: boolean;
 }
 
-type ClickProps = { onClick?: (e: ThreeEvent<MouseEvent>) => void };
-
-const PATH_HEIGHT = 0.04;
 /** Path tiles are slightly smaller than a tile so the grass grid shows between neighbours. */
 const PATH_INSET = 0.94;
 const MAX_PATHS = GRID_SIZE * GRID_SIZE;
@@ -30,6 +30,24 @@ const MAX_PATHS = GRID_SIZE * GRID_SIZE;
 export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, interactive }: PlacedObjectsProps) {
   const objects = useGameStore((s) => s.state.objects);
   const connected = useMemo(() => connectedObjectIds({ objects }), [objects]);
+  const walkable = useMemo(() => walkableTiles(objects, connected), [objects, connected]);
+
+  // Feed events per habitat id, read by the animals each frame. Subscribed once here: this component
+  // is memoized, so hover changes in Scene never re-subscribe.
+  const [feedCounts] = useState(() => new Map<number, number>());
+  useEffect(
+    () =>
+      useGameStore.getState().subscribeEvents((e) => {
+        if (e.type === 'xpGained' && e.care === 'feed') feedCounts.set(e.habitatId, (feedCounts.get(e.habitatId) ?? 0) + 1);
+      }),
+    [feedCounts],
+  );
+  // Drop the feed count of a habitat that is gone (ids are never reused, so nothing would read it again).
+  useEffect(() => {
+    for (const id of feedCounts.keys()) {
+      if (!objects.some((o) => o.id === id && o.kind === 'habitat')) feedCounts.delete(id);
+    }
+  }, [objects, feedCounts]);
 
   const clickProps = (target: ObjectClickTarget): ClickProps =>
     interactive
@@ -47,17 +65,25 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
     <group>
       <PathTiles paths={paths} onPathClick={interactive ? onObjectClick : undefined} />
       {objects.map((o) => (
-        <ObjectView key={o.id} obj={o} connected={connected.has(o.id)} clickProps={clickProps(o.id)} />
+        <ObjectView key={o.id} obj={o} connected={connected.has(o.id)} clickProps={clickProps(o.id)} feedCounts={feedCounts} />
       ))}
+      <Visitors tiles={walkable} />
       <MainBuilding clickProps={clickProps('main')} />
     </group>
   );
 });
 
-function ObjectView({ obj, connected, clickProps }: { obj: PlacedObject; connected: boolean; clickProps: ClickProps }) {
+interface ObjectViewProps {
+  obj: PlacedObject;
+  connected: boolean;
+  clickProps: ClickProps;
+  feedCounts: FeedCounts;
+}
+
+function ObjectView({ obj, connected, clickProps, feedCounts }: ObjectViewProps) {
   switch (obj.kind) {
     case 'habitat':
-      return <HabitatView obj={obj} connected={connected} clickProps={clickProps} />;
+      return <HabitatView obj={obj} connected={connected} clickProps={clickProps} feedCounts={feedCounts} />;
     case 'shop':
       return <ShopView obj={obj} connected={connected} clickProps={clickProps} />;
     case 'decor':
@@ -103,64 +129,6 @@ function PathTiles({ paths, onPathClick }: { paths: PathObj[]; onPathClick: ((id
       <boxGeometry args={[PATH_INSET, PATH_HEIGHT, PATH_INSET]} />
       <meshStandardMaterial color={PALETTE.path} flatShading />
     </instancedMesh>
-  );
-}
-
-/** Width (x) and depth (z) of a footprint in world units. */
-function extent(tiles: readonly TileXY[]): [number, number] {
-  const xs = tiles.map((t) => t.x);
-  const ys = tiles.map((t) => t.y);
-  return [Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1];
-}
-
-const FENCE_HEIGHT = 0.35;
-const FENCE_INSET = 0.06;
-
-function HabitatView({ obj, connected, clickProps }: { obj: HabitatObj; connected: boolean; clickProps: ClickProps }) {
-  const tiles = footprint(obj);
-  const center = tilesCenter(tiles);
-  const [w, d] = extent(tiles);
-  const hw = w / 2 - FENCE_INSET;
-  const hd = d / 2 - FENCE_INSET;
-  const posts: [number, number][] = [];
-  for (let i = 0; i <= w; i++) {
-    const x = -hw + (2 * hw * i) / w;
-    posts.push([x, -hd], [x, hd]);
-  }
-  for (let j = 1; j < d; j++) {
-    const z = -hd + (2 * hd * j) / d;
-    posts.push([-hw, z], [hw, z]);
-  }
-  const rails: { pos: [number, number, number]; size: [number, number, number] }[] = [];
-  for (const h of [FENCE_HEIGHT * 0.45, FENCE_HEIGHT * 0.85]) {
-    rails.push(
-      { pos: [0, h, -hd], size: [2 * hw, 0.05, 0.04] },
-      { pos: [0, h, hd], size: [2 * hw, 0.05, 0.04] },
-      { pos: [-hw, h, 0], size: [0.04, 0.05, 2 * hd] },
-      { pos: [hw, h, 0], size: [0.04, 0.05, 2 * hd] },
-    );
-  }
-
-  return (
-    <group position={center} {...clickProps}>
-      <mesh position={[0, OVERLAY_LIFT, 0]} rotation-x={-Math.PI / 2} receiveShadow>
-        <planeGeometry args={[w - 0.04, d - 0.04]} />
-        <meshStandardMaterial color={getHabitat(obj.defId).groundColor} />
-      </mesh>
-      {posts.map(([x, z]) => (
-        <mesh key={`${x},${z}`} position={[x, FENCE_HEIGHT / 2, z]} castShadow>
-          <boxGeometry args={[0.07, FENCE_HEIGHT, 0.07]} />
-          <meshStandardMaterial color={PALETTE.fence} flatShading />
-        </mesh>
-      ))}
-      {rails.map((r) => (
-        <mesh key={r.pos.join(',')} position={r.pos} castShadow>
-          <boxGeometry args={r.size} />
-          <meshStandardMaterial color={PALETTE.wood} flatShading />
-        </mesh>
-      ))}
-      {!connected && <NotConnectedMarker height={1.1} />}
-    </group>
   );
 }
 
@@ -267,19 +235,5 @@ function MainBuilding({ clickProps }: { clickProps: ClickProps }) {
         </mesh>
       </group>
     </group>
-  );
-}
-
-/** Small spinning red diamond above a habitat or shop that no path connects to the entrance. */
-function NotConnectedMarker({ height }: { height: number }) {
-  const ref = useRef<Mesh>(null);
-  useFrame((_, dt) => {
-    if (ref.current) ref.current.rotation.y += dt * 1.5;
-  });
-  return (
-    <mesh ref={ref} position={[0, height, 0]} raycast={() => null}>
-      <octahedronGeometry args={[0.16, 0]} />
-      <meshStandardMaterial color={PALETTE.notConnected} emissive={PALETTE.notConnected} emissiveIntensity={0.35} flatShading />
-    </mesh>
   );
 }

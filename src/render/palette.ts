@@ -20,7 +20,11 @@ export const PALETTE = {
   notConnected: '#e0483e',
   ghostOk: '#4caf50',
   ghostBad: '#e53935',
+  visitorSkin: '#f0c9a0',
 } as const;
+
+/** Shirt colors of the visitor figures, assigned round-robin. */
+export const VISITOR_SHIRTS: readonly string[] = ['#e57373', '#64b5f6', '#ffd54f', '#81c784', '#ba68c8', '#ff8a65'];
 
 /** Shop wall colors by ShopDef.id, so the placeholder boxes can be told apart; unknown ids use PALETTE.wall. */
 export const SHOP_COLORS: Readonly<Record<string, string>> = {

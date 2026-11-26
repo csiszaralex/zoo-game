@@ -31,6 +31,19 @@ export function tilesCenter(tiles: readonly TileXY[]): [number, number, number] 
   return [sx / tiles.length, 0, sz / tiles.length];
 }
 
+/** Width (x) and depth (z) of a set of tiles (e.g. a footprint) in world units. */
+export function extent(tiles: readonly TileXY[]): [number, number] {
+  const xs = tiles.map((t) => t.x);
+  const ys = tiles.map((t) => t.y);
+  return [Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1];
+}
+
+/** A habitat fence stands this far inside the footprint edge (world units). */
+export const FENCE_INSET = 0.06;
+
+/** Height of a path tile's top above the ground; things standing on a path (benches, visitors) start here. */
+export const PATH_HEIGHT = 0.04;
+
 /**
  * Tiles of the main building: just beyond the bottom grid edge (row GRID_SIZE), right of the entrance,
  * so it never covers a playable tile. Render-only layout; the game logic has no main building position.
