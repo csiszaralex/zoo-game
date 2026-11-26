@@ -5,3 +5,4 @@ export type { Command, CommandResult, CommandError, GameEvent } from './commands
 export { canPlace, connectedObjectIds, footprint } from './grid';
 export type { GridError } from './grid';
 export { xpToNext, addXp } from './progression';
+export { fullness, habitatNeeds } from './meters';

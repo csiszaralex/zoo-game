@@ -1,16 +1,21 @@
 import {
+  CARE_MIN_EMPTINESS,
   PATH_COST,
   PATH_RESALE,
   getDecoration,
   getHabitat,
   getShop,
+  getSpecies,
   getStock,
   type CareType,
   type Sex,
+  type SpeciesDef,
   type StockItem,
 } from '../data';
 import { canPlace, footprint, type GridError } from './grid';
-import type { GameState, PlacedObject } from './types';
+import { habitatNeeds } from './meters';
+import { addXp } from './progression';
+import type { Animal, GameState, HabitatObj, PlacedObject } from './types';
 
 export type Command =
   | { type: 'place'; kind: 'habitat' | 'shop' | 'decor' | 'path'; defId?: string; x: number; y: number }
@@ -190,15 +195,72 @@ function buyStock(state: GameState, cmd: Extract<Command, { type: 'buyStock' }>)
   });
 }
 
-// Task 6 fills these in.
-function buyAnimal(_state: GameState, _cmd: Extract<Command, { type: 'buyAnimal' }>, _now: number): CommandResult {
-  return fail('notFound');
+function findHabitat(state: GameState, id: number): HabitatObj | undefined {
+  const o = state.objects.find((x) => x.id === id);
+  return o?.kind === 'habitat' ? o : undefined;
 }
-function sellAnimal(_state: GameState, _cmd: Extract<Command, { type: 'sellAnimal' }>): CommandResult {
-  return fail('notFound');
+
+function withHabitat(state: GameState, h: HabitatObj): GameState {
+  return { ...state, objects: state.objects.map((o) => (o.id === h.id ? h : o)) };
 }
-function care(_state: GameState, _cmd: Extract<Command, { type: 'care' }>, _now: number): CommandResult {
-  return fail('notFound');
+
+function buyAnimal(state: GameState, cmd: Extract<Command, { type: 'buyAnimal' }>, now: number): CommandResult {
+  const h = findHabitat(state, cmd.habitatId);
+  if (!h) return fail('notFound');
+  let species: SpeciesDef;
+  try {
+    species = getSpecies(cmd.speciesId);
+  } catch {
+    return fail('notFound');
+  }
+  if (species.unlockLevel > state.level) return fail('locked');
+  const first = h.animals[0];
+  if (first && first.speciesId !== species.id) return fail('wrongSpecies');
+  if (h.animals.length >= species.maxAdults) return fail('habitatFull');
+  if (state.coins < species.cost) return fail('notEnoughCoins');
+  const animal: Animal = { id: state.nextId, speciesId: species.id, sex: cmd.sex };
+  const filled = { lastFilledAt: now };
+  const meters = first ? h.meters : { feed: { ...filled }, water: { ...filled }, groom: { ...filled }, cuddle: { ...filled } };
+  return success({
+    ...withHabitat(state, { ...h, animals: [...h.animals, animal], meters }),
+    coins: state.coins - species.cost,
+    nextId: state.nextId + 1,
+  });
+}
+
+function sellAnimal(state: GameState, cmd: Extract<Command, { type: 'sellAnimal' }>): CommandResult {
+  const h = findHabitat(state, cmd.habitatId);
+  const animal = h?.animals.find((a) => a.id === cmd.animalId);
+  if (!h || !animal) return fail('notFound');
+  return success({
+    ...withHabitat(state, { ...h, animals: h.animals.filter((a) => a.id !== animal.id) }),
+    coins: state.coins + getSpecies(animal.speciesId).resale,
+  });
+}
+
+function care(state: GameState, cmd: Extract<Command, { type: 'care' }>, now: number): CommandResult {
+  const h = findHabitat(state, cmd.habitatId);
+  if (!h) return fail('notFound');
+  const first = h.animals[0];
+  if (!first) return fail('notNeeded');
+  const species = getSpecies(first.speciesId);
+  const emptiness = habitatNeeds(h, now)[cmd.care];
+  if (emptiness < CARE_MIN_EMPTINESS) return fail('notNeeded');
+  const count = h.animals.length;
+  let stock = state.stock;
+  if (cmd.care === 'feed' || cmd.care === 'water') {
+    const item: StockItem = cmd.care === 'feed' ? species.feed : 'water';
+    const need = (cmd.care === 'feed' ? species.feedUnits : species.waterUnits) * count;
+    if (stock[item] < need) return fail('notEnoughStock');
+    stock = { ...stock, [item]: stock[item] - need };
+  }
+  const meters = { ...h.meters, [cmd.care]: { lastFilledAt: now } };
+  const filled = { ...withHabitat(state, { ...h, meters }), stock };
+  const amount = Math.round(species.xp[cmd.care] * count * emptiness);
+  if (amount === 0) return success(filled);
+  const gained = addXp(filled, amount);
+  const xpEvent: GameEvent = { type: 'xpGained', amount, habitatId: h.id, care: cmd.care };
+  return success(gained.state, [xpEvent, ...gained.events]);
 }
 // Task 7 fills this in.
 function collect(_state: GameState, _cmd: Extract<Command, { type: 'collect' }>, _now: number): CommandResult {
