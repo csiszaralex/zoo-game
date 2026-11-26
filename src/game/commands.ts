@@ -1,0 +1,227 @@
+import {
+  PATH_COST,
+  PATH_RESALE,
+  getDecoration,
+  getHabitat,
+  getShop,
+  getStock,
+  type CareType,
+  type Sex,
+  type StockItem,
+} from '../data';
+import { canPlace, footprint, type GridError } from './grid';
+import type { GameState, PlacedObject } from './types';
+
+export type Command =
+  | { type: 'place'; kind: 'habitat' | 'shop' | 'decor' | 'path'; defId?: string; x: number; y: number }
+  | { type: 'move'; id: number; x: number; y: number }
+  | { type: 'sell'; id: number }
+  | { type: 'buyStock'; item: StockItem; amount: number }
+  | { type: 'buyAnimal'; habitatId: number; speciesId: string; sex: Sex }
+  | { type: 'sellAnimal'; habitatId: number; animalId: number }
+  | { type: 'care'; habitatId: number; care: CareType }
+  | { type: 'collect'; target: 'main' | number };
+
+export const COMMAND_ERRORS = [
+  'outOfBounds',
+  'occupied',
+  'entranceBlocked',
+  'needsPath',
+  'notEnoughCoins',
+  'locked',
+  'notFound',
+  'stockFull',
+  'habitatNotEmpty',
+  'habitatFull',
+  'wrongSpecies',
+  'notNeeded',
+  'notEnoughStock',
+  'nothingToCollect',
+] as const;
+export type CommandError = (typeof COMMAND_ERRORS)[number];
+
+// Compile-time check: every GridError is a CommandError.
+const _gridErrorsAreCommandErrors: GridError extends CommandError ? true : never = true;
+void _gridErrorsAreCommandErrors;
+
+export type GameEvent =
+  | { type: 'levelUp'; level: number; coins: number; premium: number }
+  | { type: 'xpGained'; amount: number; habitatId: number; care: CareType }
+  | { type: 'collected'; target: 'main' | number; coins: number };
+
+export type CommandResult =
+  | { ok: true; state: GameState; events: GameEvent[] }
+  | { ok: false; error: CommandError };
+
+const fail = (error: CommandError): CommandResult => ({ ok: false, error });
+const success = (state: GameState, events: GameEvent[] = []): CommandResult => ({ ok: true, state, events });
+
+type PlaceCmd = Extract<Command, { type: 'place' }>;
+
+interface Def {
+  unlockLevel: number;
+  cost: number;
+  size: number;
+  pathOnly: boolean;
+}
+
+/** Looks up the definition for a placeable kind; null when defId is missing or unknown. */
+function defFor(kind: PlaceCmd['kind'], defId: string | undefined): Def | null {
+  if (kind === 'path') return { unlockLevel: 1, cost: PATH_COST, size: 1, pathOnly: false };
+  if (defId === undefined) return null;
+  try {
+    if (kind === 'habitat') return { ...getHabitat(defId), pathOnly: false };
+    if (kind === 'shop') return { ...getShop(defId), pathOnly: false };
+    return getDecoration(defId);
+  } catch {
+    return null;
+  }
+}
+
+function newObject(cmd: PlaceCmd, id: number, now: number): PlacedObject | null {
+  const { kind, x, y, defId } = cmd;
+  if (kind === 'path') return { id, kind, x, y };
+  if (defId === undefined) return null;
+  if (kind === 'habitat') {
+    const filled = { lastFilledAt: now };
+    return {
+      id,
+      kind,
+      x,
+      y,
+      defId,
+      animals: [],
+      meters: { feed: { ...filled }, water: { ...filled }, groom: { ...filled }, cuddle: { ...filled } },
+    };
+  }
+  if (kind === 'shop') return { id, kind, x, y, defId, lastCollectedAt: now };
+  return { id, kind, x, y, defId };
+}
+
+function place(state: GameState, cmd: PlaceCmd, now: number): CommandResult {
+  const def = defFor(cmd.kind, cmd.defId);
+  if (!def) return fail('notFound');
+  if (def.unlockLevel > state.level) return fail('locked');
+  const gridError = canPlace(
+    state,
+    cmd.kind,
+    def.size,
+    cmd.x,
+    cmd.y,
+    undefined,
+    cmd.kind === 'decor' ? { pathOnly: def.pathOnly } : undefined,
+  );
+  if (gridError) return fail(gridError);
+  if (state.coins < def.cost) return fail('notEnoughCoins');
+  const obj = newObject(cmd, state.nextId, now);
+  if (!obj) return fail('notFound');
+  return success({
+    ...state,
+    coins: state.coins - def.cost,
+    nextId: state.nextId + 1,
+    objects: [...state.objects, obj],
+  });
+}
+
+function move(state: GameState, cmd: Extract<Command, { type: 'move' }>): CommandResult {
+  const obj = state.objects.find((o) => o.id === cmd.id);
+  if (!obj || obj.kind === 'path') return fail('notFound');
+  const def = defFor(obj.kind, obj.defId);
+  if (!def) return fail('notFound');
+  const gridError = canPlace(
+    state,
+    obj.kind,
+    def.size,
+    cmd.x,
+    cmd.y,
+    obj.id,
+    obj.kind === 'decor' ? { pathOnly: def.pathOnly } : undefined,
+  );
+  if (gridError) return fail(gridError);
+  return success({
+    ...state,
+    objects: state.objects.map((o) => (o.id === obj.id ? { ...o, x: cmd.x, y: cmd.y } : o)),
+  });
+}
+
+function pathOnlyDecorOn(state: GameState, path: PlacedObject): boolean {
+  return state.objects.some(
+    (o) =>
+      o.kind === 'decor' &&
+      getDecoration(o.defId).pathOnly &&
+      footprint(o).some((f) => f.x === path.x && f.y === path.y),
+  );
+}
+
+function sell(state: GameState, cmd: Extract<Command, { type: 'sell' }>): CommandResult {
+  const obj = state.objects.find((o) => o.id === cmd.id);
+  if (!obj) return fail('notFound');
+  let resale: number;
+  if (obj.kind === 'path') {
+    if (pathOnlyDecorOn(state, obj)) return fail('occupied');
+    resale = PATH_RESALE;
+  } else if (obj.kind === 'habitat') {
+    if (obj.animals.length > 0) return fail('habitatNotEmpty');
+    resale = getHabitat(obj.defId).resale;
+  } else if (obj.kind === 'shop') {
+    resale = getShop(obj.defId).resale;
+  } else {
+    resale = getDecoration(obj.defId).resale;
+  }
+  return success({
+    ...state,
+    coins: state.coins + resale,
+    objects: state.objects.filter((o) => o.id !== obj.id),
+  });
+}
+
+function buyStock(state: GameState, cmd: Extract<Command, { type: 'buyStock' }>): CommandResult {
+  if (!Number.isInteger(cmd.amount) || cmd.amount <= 0) {
+    throw new Error(`buyStock amount must be a positive integer, got ${cmd.amount}`);
+  }
+  const def = getStock(cmd.item);
+  if (state.stock[cmd.item] + cmd.amount > def.baseCapacity) return fail('stockFull');
+  const total = def.price * cmd.amount;
+  if (state.coins < total) return fail('notEnoughCoins');
+  return success({
+    ...state,
+    coins: state.coins - total,
+    stock: { ...state.stock, [cmd.item]: state.stock[cmd.item] + cmd.amount },
+  });
+}
+
+// Task 6 fills these in.
+function buyAnimal(_state: GameState, _cmd: Extract<Command, { type: 'buyAnimal' }>, _now: number): CommandResult {
+  return fail('notFound');
+}
+function sellAnimal(_state: GameState, _cmd: Extract<Command, { type: 'sellAnimal' }>): CommandResult {
+  return fail('notFound');
+}
+function care(_state: GameState, _cmd: Extract<Command, { type: 'care' }>, _now: number): CommandResult {
+  return fail('notFound');
+}
+// Task 7 fills this in.
+function collect(_state: GameState, _cmd: Extract<Command, { type: 'collect' }>, _now: number): CommandResult {
+  return fail('notFound');
+}
+
+export function applyCommand(state: GameState, cmd: Command, now: number): CommandResult {
+  switch (cmd.type) {
+    case 'place':
+      return place(state, cmd, now);
+    case 'move':
+      return move(state, cmd);
+    case 'sell':
+      return sell(state, cmd);
+    case 'buyStock':
+      return buyStock(state, cmd);
+    case 'buyAnimal':
+      return buyAnimal(state, cmd, now);
+    case 'sellAnimal':
+      return sellAnimal(state, cmd);
+    case 'care':
+      return care(state, cmd, now);
+    case 'collect':
+      return collect(state, cmd, now);
+  }
+}

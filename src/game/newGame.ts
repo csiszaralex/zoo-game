@@ -1,0 +1,20 @@
+import { ALL_STOCK, START_COINS, START_PREMIUM, type StockItem } from '../data';
+import type { GameState } from './types';
+
+export function createNewGame(now: number, playerId: string, seed: number): GameState {
+  const stock = Object.fromEntries(ALL_STOCK.map((s) => [s.id, 0])) as Record<StockItem, number>;
+  return {
+    version: 1,
+    playerId,
+    createdAt: now,
+    seed,
+    coins: START_COINS,
+    premium: START_PREMIUM,
+    xp: 0,
+    level: 1,
+    stock,
+    mainBuilding: { lastCollectedAt: now },
+    objects: [],
+    nextId: 1,
+  };
+}

@@ -1,0 +1,6 @@
+export type * from './types';
+export { createNewGame } from './newGame';
+export { applyCommand, COMMAND_ERRORS } from './commands';
+export type { Command, CommandResult, CommandError, GameEvent } from './commands';
+export { canPlace, connectedObjectIds, footprint } from './grid';
+export type { GridError } from './grid';
