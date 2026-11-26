@@ -1,6 +1,7 @@
 export type FeedType = 'grass' | 'meat' | 'grain' | 'fish' | 'fruit';
 export type StockItem = FeedType | 'water';
-export type CareType = 'feed' | 'water' | 'groom' | 'cuddle';
+export const CARE_TYPES = ['feed', 'water', 'groom', 'cuddle'] as const;
+export type CareType = (typeof CARE_TYPES)[number];
 export type Sex = 'm' | 'f';
 
 export interface SpeciesDef {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_SPECIES, type CareType, type StockItem } from '../data';
+import { ALL_SPECIES, ALL_STOCK, CARE_TYPES } from '../data';
 import { applyCommand, type Command } from './commands';
 import { createNewGame } from './newGame';
 import type { GameState } from './types';
@@ -19,8 +19,7 @@ describe('invariants', () => {
     const rnd = mulberry32(20261126);
     const int = (n: number): number => Math.floor(rnd() * n);
     const pick = <T>(xs: readonly T[]): T => xs[int(xs.length)] as T;
-    const items: StockItem[] = ['grass', 'meat', 'grain', 'fish', 'fruit', 'water'];
-    const cares: CareType[] = ['feed', 'water', 'groom', 'cuddle'];
+    const items = ALL_STOCK.map((s) => s.id);
     const speciesIds = ALL_SPECIES.map((s) => s.id);
 
     let state: GameState = { ...createNewGame(0, 'inv', 7), coins: 20_000, level: 10 };
@@ -51,7 +50,7 @@ describe('invariants', () => {
         }
         case 5:
         case 6:
-          return { type: 'care', habitatId: habId(), care: pick(cares) };
+          return { type: 'care', habitatId: habId(), care: pick(CARE_TYPES) };
         default:
           return rnd() < 0.5 ? { type: 'sell', id: anyId() } : { type: 'move', id: anyId(), x, y };
       }

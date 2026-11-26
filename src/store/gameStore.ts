@@ -1,0 +1,76 @@
+import { create } from 'zustand';
+import { applyCommand, createNewGame } from '../game';
+import type { Command, CommandResult, GameEvent, GameState } from '../game';
+import { createDebouncedSaver, type DebouncedSaver } from '../save/storage';
+
+/** Successful commands within this window are written to IndexedDB once. */
+export const SAVE_DEBOUNCE_MS = 1000;
+
+interface GameStore {
+  state: GameState;
+  dispatch(cmd: Command): CommandResult;
+  subscribeEvents(fn: (e: GameEvent) => void): () => void;
+}
+
+/** The app's only clock: the game logic receives time as a parameter, so e.g. the app calls loadGame(now()). */
+export function now(): number {
+  return Date.now();
+}
+
+let saver: DebouncedSaver | null = null;
+let detachFlushListeners: (() => void) | null = null;
+
+export const useGameStore = create<GameStore>()((set, get) => {
+  const listeners = new Set<(e: GameEvent) => void>();
+  return {
+    // Placeholder until initGameStore runs; dispatch refuses to work before that.
+    state: createNewGame(0, '', 0),
+    dispatch(cmd) {
+      if (!saver) throw new Error('initGameStore must be called before dispatch');
+      const result = applyCommand(get().state, cmd, now());
+      if (result.ok) {
+        set({ state: result.state });
+        saver.schedule(result.state);
+        for (const e of result.events) for (const fn of listeners) fn(e);
+      }
+      return result;
+    },
+    subscribeEvents(fn) {
+      listeners.add(fn);
+      return () => {
+        listeners.delete(fn);
+      };
+    },
+  };
+});
+
+/**
+ * Seeds the store with a state (loaded or imported) and schedules saving it. Call only after
+ * acquireSingleTabLock resolved true. On re-init the previous saver's pending state is dropped, so a
+ * stale state can never overwrite the new one.
+ *
+ * Saving on close: visibilitychange to hidden is the primary flush trigger (it fires reliably, also on
+ * mobile); pagehide is best effort, since the browser may not finish an IndexedDB write while unloading.
+ * On a hard close at most the last SAVE_DEBOUNCE_MS of actions are lost.
+ */
+export function initGameStore(state: GameState, s: DebouncedSaver = createDebouncedSaver(SAVE_DEBOUNCE_MS)): void {
+  if (saver !== s) saver?.cancel();
+  saver = s;
+  useGameStore.setState({ state });
+  s.schedule(state);
+  detachFlushListeners?.();
+  detachFlushListeners = null;
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const flush = () => {
+    s.flush().catch((err: unknown) => console.error('Saving the game failed', err));
+  };
+  const onVisibility = () => {
+    if (document.visibilityState === 'hidden') flush();
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('pagehide', flush);
+  detachFlushListeners = () => {
+    document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener('pagehide', flush);
+  };
+}

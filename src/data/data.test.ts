@@ -5,6 +5,7 @@ import {
   ALL_SHOPS,
   ALL_SPECIES,
   ALL_STOCK,
+  CARE_TYPES,
   getDecoration,
   getHabitat,
   getShop,
@@ -12,11 +13,9 @@ import {
   getStock,
 } from './index';
 import { MODEL_KEYS } from './species';
-import type { CareType } from './types';
 
 const MIN = 60_000;
 const FEED_TYPES = ['grass', 'meat', 'grain', 'fish', 'fruit'];
-const CARES: CareType[] = ['feed', 'water', 'groom', 'cuddle'];
 
 function unique(ids: readonly string[]): boolean {
   return new Set(ids).size === ids.length;
@@ -87,7 +86,7 @@ describe('definition data', () => {
       expect(d.resale).toBe(Math.floor(d.cost * 0.2));
     }
     for (const s of ALL_SPECIES) {
-      for (const c of CARES) expect(s.xp[c]).toBeGreaterThan(0);
+      for (const c of CARE_TYPES) expect(s.xp[c]).toBeGreaterThan(0);
     }
   });
 });

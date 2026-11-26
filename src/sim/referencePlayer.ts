@@ -2,13 +2,13 @@ import {
   ALL_HABITATS,
   ALL_SHOPS,
   ALL_SPECIES,
+  CARE_TYPES,
   ENTRANCE,
   GRID_SIZE,
   HOUR_MS,
   PATH_COST,
   getSpecies,
   getStock,
-  type CareType,
   type HabitatDef,
   type ShopDef,
   type SpeciesDef,
@@ -90,7 +90,6 @@ export interface SimResult {
   final: GameState;
 }
 
-const CARES: readonly CareType[] = ['feed', 'water', 'groom', 'cuddle'];
 const DAY_MS = 24 * HOUR_MS;
 
 interface Tile {
@@ -160,7 +159,7 @@ function habitatXpPerActiveMinute(s: SpeciesDef, opts: SimOptions): number {
   const gaps = sessionGapsMs(opts);
   const minutes = opts.sessions.reduce((sum, x) => sum + x.minutes, 0) / opts.sessions.length;
   let perAnimal = 0;
-  for (const care of CARES) {
+  for (const care of CARE_TYPES) {
     const drain = s.drainMs[care];
     const burst = gaps.reduce((sum, g) => sum + Math.min(1, g / drain), 0) / gaps.length;
     perAnimal += s.xp[care] * (burst + (minutes * 60_000) / drain);
@@ -233,7 +232,7 @@ class Player {
       if (!first) continue;
       const species = getSpecies(first.speciesId);
       const needs = habitatNeeds(h, now);
-      for (const care of CARES) {
+      for (const care of CARE_TYPES) {
         // The game decides whether the care is due (CARE_MIN_EMPTINESS); a refused command costs nothing.
         if (needs[care] <= 0) continue;
         const need = careStockNeed(species, h.animals.length, care);

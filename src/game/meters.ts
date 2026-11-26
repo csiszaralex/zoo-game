@@ -1,7 +1,5 @@
-import { getSpecies, type CareType, type SpeciesDef, type StockItem } from '../data';
+import { CARE_TYPES, getSpecies, type CareType, type SpeciesDef, type StockItem } from '../data';
 import type { HabitatObj, MeterState } from './types';
-
-const CARE_TYPES: readonly CareType[] = ['feed', 'water', 'groom', 'cuddle'];
 
 /** 1 right after filling, 0 after drainMs; clamped to [0, 1]. A clock before lastFilledAt counts as full. */
 export function fullness(meter: MeterState, drainMs: number, now: number): number {
