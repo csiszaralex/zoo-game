@@ -14,7 +14,7 @@ import {
 } from '../data';
 import { pendingMainBuilding, pendingShop, shopCollectedAt } from './economy';
 import { canPlace, connectedObjectIds, footprint, type GridError } from './grid';
-import { habitatNeeds } from './meters';
+import { careStockNeed, habitatNeeds } from './meters';
 import { addXp } from './progression';
 import type { Animal, GameState, HabitatObj, PlacedObject } from './types';
 
@@ -249,11 +249,10 @@ function care(state: GameState, cmd: Extract<Command, { type: 'care' }>, now: nu
   if (emptiness < CARE_MIN_EMPTINESS) return fail('notNeeded');
   const count = h.animals.length;
   let stock = state.stock;
-  if (cmd.care === 'feed' || cmd.care === 'water') {
-    const item: StockItem = cmd.care === 'feed' ? species.feed : 'water';
-    const need = (cmd.care === 'feed' ? species.feedUnits : species.waterUnits) * count;
-    if (stock[item] < need) return fail('notEnoughStock');
-    stock = { ...stock, [item]: stock[item] - need };
+  const need = careStockNeed(species, count, cmd.care);
+  if (need) {
+    if (stock[need.item] < need.units) return fail('notEnoughStock');
+    stock = { ...stock, [need.item]: stock[need.item] - need.units };
   }
   const meters = { ...h.meters, [cmd.care]: { lastFilledAt: now } };
   const filled = { ...withHabitat(state, { ...h, meters }), stock };

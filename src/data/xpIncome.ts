@@ -1,24 +1,14 @@
-import { ASSUMED_ACTIVE_HABITATS } from './balance';
-import { ALL_SPECIES } from './species';
-import type { SpeciesDef } from './types';
-
-// Lives apart from balance.ts because species.ts imports balance.ts (resaleOf): importing species there would be circular.
-
-/** XP per minute from one fully cared-for habitat: each care repeats once per drain cycle. */
-function habitatXpPerMinute(s: SpeciesDef): number {
-  const perAnimal = (Object.keys(s.xp) as (keyof SpeciesDef['xp'])[]).reduce(
-    (sum, care) => sum + s.xp[care] / (s.drainMs[care] / 60_000),
-    0,
-  );
-  return perAnimal * s.maxAdults;
-}
+import { MEASURED_XP_PER_ACTIVE_MINUTE } from './xpTable';
 
 /**
- * Estimated XP per active minute at a level: the best habitat among species unlocked by then,
- * times ASSUMED_ACTIVE_HABITATS. Monotone (max over a growing set), flat once all species are unlocked.
- * Initial shape, Task 8 recalibrates it with the simulator.
+ * Expected XP per active minute at a level: what the reference player (src/sim/referencePlayer.ts,
+ * REFERENCE_PLAYER) actually earns per session minute at that level, measured by the simulator
+ * (measuredXpTable in src/sim/calibrate.ts). Regenerate with `pnpm simulate --calibrate` after
+ * changing species, habitats, shops or the economy. Non-decreasing, and flat after the last
+ * entry: from there on the measured rate stays within 2% (measuredXpTable trims that tail).
  */
 export function expectedXpPerActiveMinute(level: number): number {
-  const best = Math.max(0, ...ALL_SPECIES.filter((s) => s.unlockLevel <= level).map(habitatXpPerMinute));
-  return best * ASSUMED_ACTIVE_HABITATS;
+  const table = MEASURED_XP_PER_ACTIVE_MINUTE;
+  const i = Math.min(Math.max(1, Math.floor(level)), table.length) - 1;
+  return table[i] as number;
 }

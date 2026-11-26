@@ -1,0 +1,415 @@
+import {
+  ALL_HABITATS,
+  ALL_SHOPS,
+  ALL_SPECIES,
+  ENTRANCE,
+  GRID_SIZE,
+  HOUR_MS,
+  PATH_COST,
+  getSpecies,
+  getStock,
+  type CareType,
+  type HabitatDef,
+  type ShopDef,
+  type SpeciesDef,
+  type StockItem,
+} from '../data';
+import {
+  applyCommand,
+  careStockNeed,
+  connectedObjectIds,
+  createNewGame,
+  habitatNeeds,
+  pendingMainBuilding,
+  pendingShop,
+  type Command,
+  type GameEvent,
+  type GameState,
+  type HabitatObj,
+} from '../game';
+
+// Reference player of the design (spec "Előrehaladás"): drives the real game logic through
+// applyCommand with a fixed strategy and measures active minutes and calendar hours per level.
+// Pure module: no I/O, so the test and tools/simulate.ts can both import it.
+
+export interface SimOptions {
+  days: number;
+  sessions: { startHour: number; minutes: number }[];
+  stepSeconds: number;
+  seed: number;
+}
+
+/** Three 12-minute sessions a day (8:00, 13:00, 20:00), one decision step every 30 s, 60 days. */
+export const REFERENCE_PLAYER: SimOptions = {
+  days: 60,
+  sessions: [
+    { startHour: 8, minutes: 12 },
+    { startHour: 13, minutes: 12 },
+    { startHour: 20, minutes: 12 },
+  ],
+  stepSeconds: 30,
+  seed: 1,
+};
+
+/** Day 0, 00:00 UTC. All simulated times are plain arithmetic from here, independent of the machine time zone. */
+export const SIM_EPOCH = Date.UTC(2026, 0, 1);
+
+export interface LevelRecord {
+  level: number;
+  /** Simulated time (ms) when this level was reached. */
+  reachedAt: number;
+  /** Session minutes elapsed while this level was current. */
+  activeMinutes: number;
+  /** Wall time from reaching this level to reaching the next one. */
+  calendarHours: number;
+}
+
+export interface SessionRecord {
+  level: number;
+  xp: number;
+  minutes: number;
+}
+
+export interface Milestones {
+  /** Level at the moment every habitat slot of the layout was first occupied. */
+  layoutFullLevel?: number;
+  /** Simulated time (ms) each species was first bought. */
+  firstFielded: Map<string, number>;
+  /** The last species upgrade of the run: when it was done and the coins left right after it. */
+  lastUpgrade?: { at: number; coins: number };
+}
+
+export interface SimResult {
+  /** Completed levels only; the level open at the end is not listed. */
+  levels: LevelRecord[];
+  /** XP earned while each level was current (key = level). */
+  xpByLevel: Map<number, number>;
+  /** One entry per session: the level at its start, the XP it earned and its length. */
+  sessions: SessionRecord[];
+  milestones: Milestones;
+  final: GameState;
+}
+
+const CARES: readonly CareType[] = ['feed', 'water', 'groom', 'cuddle'];
+const DAY_MS = 24 * HOUR_MS;
+
+interface Tile {
+  x: number;
+  y: number;
+}
+
+// Fixed layout: a horizontal path along the row above the entrance, three vertical path columns
+// going up from it, 2x2 habitats on both sides of every column, shops on the entrance row next to
+// the horizontal path. 6 habitat columns x 6 rows = 36 habitat slots, 14 shop slots.
+const PATH_ROW = ENTRANCE.y - 1;
+const PATH_COLUMNS = [ENTRANCE.x, ENTRANCE.x - 5, ENTRANCE.x + 5];
+const HABITAT_ROWS = [11, 9, 7, 5, 3, 1];
+
+interface HabitatSlot extends Tile {
+  column: number;
+}
+
+/** Nearest rows first, then the central column, left before right: paths grow outward from the entrance. */
+const HABITAT_SLOTS: readonly HabitatSlot[] = HABITAT_ROWS.flatMap((y) =>
+  PATH_COLUMNS.flatMap((column) => [
+    { x: column - 2, y, column },
+    { x: column + 1, y, column },
+  ]),
+);
+const SHOP_SLOTS: readonly Tile[] = Array.from({ length: GRID_SIZE }, (_, x) => ({ x, y: ENTRANCE.y }))
+  .filter((t) => t.x !== ENTRANCE.x)
+  .sort((a, b) => Math.abs(a.x - ENTRANCE.x) - Math.abs(b.x - ENTRANCE.x) || a.x - b.x);
+
+/** Path tiles along the horizontal row from the entrance column to x (inclusive). */
+function rowPath(x: number): Tile[] {
+  const tiles: Tile[] = [];
+  const step = x >= ENTRANCE.x ? 1 : -1;
+  for (let px = ENTRANCE.x; px !== x + step; px += step) tiles.push({ x: px, y: PATH_ROW });
+  return tiles;
+}
+
+/** Path a habitat slot needs: the row to its column, then the column up to the slot's lower row (a habitat spans y and y+1). */
+function habitatPath(slot: HabitatSlot): Tile[] {
+  const tiles = rowPath(slot.column);
+  for (let y = PATH_ROW - 1; y >= slot.y + 1; y--) tiles.push({ x: slot.column, y });
+  return tiles;
+}
+
+function bestUnlocked<T extends { unlockLevel: number }>(list: readonly T[], level: number, score: (d: T) => number): T | undefined {
+  let best: T | undefined;
+  for (const d of list) if (d.unlockLevel <= level && (!best || score(d) > score(best))) best = d;
+  return best;
+}
+
+/** Wall-clock gaps between the end of one session and the start of the next, over a day. */
+function sessionGapsMs(opts: SimOptions): number[] {
+  const starts = opts.sessions.map((s) => ({ start: s.startHour * HOUR_MS, end: s.startHour * HOUR_MS + s.minutes * 60_000 }));
+  starts.sort((a, b) => a.start - b.start);
+  return starts.map((s, i) => {
+    const next = starts[(i + 1) % starts.length] as { start: number };
+    return (next.start - s.end + DAY_MS) % DAY_MS || DAY_MS;
+  });
+}
+
+/**
+ * Expected XP per active minute of a full habitat of the species for this session pattern: every
+ * meter pays its drained share at the start of a session (min(1, gap / drain), averaged over the
+ * gaps) and then refills continuously during the session (minutes / drain).
+ */
+function habitatXpPerActiveMinute(s: SpeciesDef, opts: SimOptions): number {
+  const gaps = sessionGapsMs(opts);
+  const minutes = opts.sessions.reduce((sum, x) => sum + x.minutes, 0) / opts.sessions.length;
+  let perAnimal = 0;
+  for (const care of CARES) {
+    const drain = s.drainMs[care];
+    const burst = gaps.reduce((sum, g) => sum + Math.min(1, g / drain), 0) / gaps.length;
+    perAnimal += s.xp[care] * (burst + (minutes * 60_000) / drain);
+  }
+  return (perAnimal * s.maxAdults) / minutes;
+}
+
+const habitatScore = (h: HabitatDef): number => h.attractiveness;
+const shopScore = (s: ShopDef): number => s.earn / s.periodMs;
+
+class Player {
+  state: GameState;
+  layoutFull = false;
+  lastUpgrade: { at: number; coins: number } | undefined;
+  private readonly onEvents: (events: GameEvent[], now: number) => void;
+  private readonly speciesScore: (s: SpeciesDef) => number;
+
+  constructor(state: GameState, opts: SimOptions, onEvents: (events: GameEvent[], now: number) => void) {
+    this.state = state;
+    this.onEvents = onEvents;
+    const scores = new Map(ALL_SPECIES.map((s) => [s.id, habitatXpPerActiveMinute(s, opts)]));
+    this.speciesScore = (s) => scores.get(s.id) as number;
+  }
+
+  private run(cmd: Command, now: number): boolean {
+    const r = applyCommand(this.state, cmd, now);
+    if (!r.ok) return false;
+    this.state = r.state;
+    this.onEvents(r.events, now);
+    return true;
+  }
+
+  step(now: number): void {
+    this.collectAll(now);
+    this.careAll(now);
+    this.fillHabitats(now);
+    this.buildHabitat(now);
+    this.upgradeHabitats(now);
+    this.buildShop(now);
+  }
+
+  private collectAll(now: number): void {
+    if (pendingMainBuilding(this.state, now) > 0) this.run({ type: 'collect', target: 'main' }, now);
+    const connected = connectedObjectIds(this.state);
+    for (const o of this.state.objects) {
+      if (o.kind === 'shop' && pendingShop(o, connected.has(o.id), now) > 0) {
+        this.run({ type: 'collect', target: o.id }, now);
+      }
+    }
+  }
+
+  private habitats(): HabitatObj[] {
+    return this.state.objects.filter((o): o is HabitatObj => o.kind === 'habitat');
+  }
+
+  private habitat(id: number): HabitatObj {
+    return this.state.objects.find((o) => o.id === id) as HabitatObj;
+  }
+
+  private ensureStock(item: StockItem, need: number, now: number): void {
+    const missing = need - this.state.stock[item];
+    if (missing <= 0) return;
+    if (this.state.coins < getStock(item).price * missing) return;
+    this.run({ type: 'buyStock', item, amount: missing }, now);
+  }
+
+  private careAll(now: number): void {
+    for (const h of this.habitats()) {
+      const first = h.animals[0];
+      if (!first) continue;
+      const species = getSpecies(first.speciesId);
+      const needs = habitatNeeds(h, now);
+      for (const care of CARES) {
+        // The game decides whether the care is due (CARE_MIN_EMPTINESS); a refused command costs nothing.
+        if (needs[care] <= 0) continue;
+        const need = careStockNeed(species, h.animals.length, care);
+        if (need) this.ensureStock(need.item, need.units, now);
+        this.run({ type: 'care', habitatId: h.id, care }, now);
+      }
+    }
+  }
+
+  private bestSpecies(): SpeciesDef | undefined {
+    return bestUnlocked(ALL_SPECIES, this.state.level, this.speciesScore);
+  }
+
+  /** Buys animals of the species into the habitat, a male and a female at a time (one when a single slot is left). */
+  private fill(habitatId: number, s: SpeciesDef, now: number): void {
+    for (;;) {
+      const free = s.maxAdults - this.habitat(habitatId).animals.length;
+      if (free <= 0) return;
+      const batch = Math.min(2, free);
+      if (this.state.coins < s.cost * batch) return;
+      if (!this.run({ type: 'buyAnimal', habitatId, speciesId: s.id, sex: 'm' }, now)) return;
+      if (batch === 2 && !this.run({ type: 'buyAnimal', habitatId, speciesId: s.id, sex: 'f' }, now)) return;
+    }
+  }
+
+  /** Tops existing habitats up with their own species (an empty one with the best unlocked species). */
+  private fillHabitats(now: number): void {
+    for (const h of this.habitats()) {
+      const s = h.animals[0] ? getSpecies(h.animals[0].speciesId) : this.bestSpecies();
+      if (s) this.fill(h.id, s, now);
+    }
+  }
+
+  private hasObjectAt(x: number, y: number): boolean {
+    return this.state.objects.some((o) => o.x === x && o.y === y);
+  }
+
+  private missing(tiles: readonly Tile[]): Tile[] {
+    return tiles.filter((t) => !this.hasObjectAt(t.x, t.y));
+  }
+
+  /**
+   * Places a habitat in the next free slot with the best species whose first pair is affordable
+   * (together with the path and the cheapest unlocked habitat), in the most attractive unlocked
+   * habitat the rest of the coins pay for.
+   */
+  private buildHabitat(now: number): void {
+    const slot = HABITAT_SLOTS.find((p) => !this.hasObjectAt(p.x, p.y));
+    if (!slot) {
+      this.layoutFull = true;
+      return;
+    }
+    const level = this.state.level;
+    const habitats = ALL_HABITATS.filter((h) => h.unlockLevel <= level);
+    const cheapest = Math.min(...habitats.map((h) => h.cost));
+    const paths = this.missing(habitatPath(slot));
+    const pathCost = paths.length * PATH_COST;
+    const pair = (s: SpeciesDef): number => Math.min(2, s.maxAdults) * s.cost;
+    const species = ALL_SPECIES.filter((s) => s.unlockLevel <= level && this.state.coins >= pathCost + cheapest + pair(s)).reduce<
+      SpeciesDef | undefined
+    >((a, b) => (!a || this.speciesScore(b) > this.speciesScore(a) ? b : a), undefined);
+    if (!species) return;
+    const budget = this.state.coins - pathCost - pair(species);
+    const def = bestUnlocked(
+      habitats.filter((h) => h.cost <= budget),
+      level,
+      habitatScore,
+    );
+    if (!def) return;
+    for (const p of paths) this.run({ type: 'place', kind: 'path', x: p.x, y: p.y }, now);
+    const id = this.state.nextId;
+    if (!this.run({ type: 'place', kind: 'habitat', defId: def.id, x: slot.x, y: slot.y }, now)) return;
+    if (!HABITAT_SLOTS.some((p) => !this.hasObjectAt(p.x, p.y))) this.layoutFull = true;
+    this.fill(id, species, now);
+  }
+
+  /**
+   * Once every slot is taken, repeatedly: sells the animals of the habitat with the lowest-scoring species and
+   * refills it with the best affordable unlocked species that scores higher (score = XP per active
+   * minute of a full habitat). Waits until at least the first pair is affordable after the resale.
+   */
+  private upgradeHabitats(now: number): void {
+    while (this.upgradeOne(now));
+  }
+
+  private upgradeOne(now: number): boolean {
+    if (!this.layoutFull) return false;
+    let worst: { h: HabitatObj; score: number } | undefined;
+    for (const h of this.habitats()) {
+      const first = h.animals[0];
+      const score = first ? this.speciesScore(getSpecies(first.speciesId)) : 0;
+      if (!worst || score < worst.score) worst = { h, score };
+    }
+    if (!worst) return false;
+    const { h, score } = worst;
+    const resale = h.animals.reduce((sum, a) => sum + getSpecies(a.speciesId).resale, 0);
+    const budget = this.state.coins + resale;
+    const target = ALL_SPECIES.filter(
+      (s) => s.unlockLevel <= this.state.level && this.speciesScore(s) > score && budget >= Math.min(2, s.maxAdults) * s.cost,
+    ).reduce<SpeciesDef | undefined>((a, b) => (!a || this.speciesScore(b) > this.speciesScore(a) ? b : a), undefined);
+    if (!target) return false;
+    for (const a of h.animals) this.run({ type: 'sellAnimal', habitatId: h.id, animalId: a.id }, now);
+    this.fill(h.id, target, now);
+    this.lastUpgrade = { at: now, coins: this.state.coins };
+    return true;
+  }
+
+  private buildShop(now: number): void {
+    const slot = SHOP_SLOTS.find((p) => !this.hasObjectAt(p.x, p.y));
+    const def = bestUnlocked(ALL_SHOPS, this.state.level, shopScore);
+    if (!slot || !def) return;
+    const paths = this.missing(rowPath(slot.x));
+    if (this.state.coins < def.cost + paths.length * PATH_COST) return;
+    for (const p of paths) this.run({ type: 'place', kind: 'path', x: p.x, y: p.y }, now);
+    this.run({ type: 'place', kind: 'shop', defId: def.id, x: slot.x, y: slot.y }, now);
+  }
+}
+
+export function simulateDetailed(opts: SimOptions): SimResult {
+  const reached = new Map<number, number>([[1, SIM_EPOCH]]);
+  const active = new Map<number, number>();
+  const xpByLevel = new Map<number, number>();
+  const add = (m: Map<number, number>, k: number, v: number): void => void m.set(k, (m.get(k) ?? 0) + v);
+
+  const sessions: SessionRecord[] = [];
+  const milestones: Milestones = { firstFielded: new Map() };
+  let level = 1;
+  let sessionXp = 0;
+  const player = new Player(createNewGame(SIM_EPOCH, 'sim', opts.seed), opts, (events, now) => {
+    for (const e of events) {
+      if (e.type === 'xpGained') {
+        add(xpByLevel, level, e.amount);
+        sessionXp += e.amount;
+      }
+      if (e.type === 'levelUp') {
+        level = e.level;
+        reached.set(e.level, now);
+      }
+    }
+  });
+
+  const stepMs = opts.stepSeconds * 1000;
+  for (let day = 0; day < opts.days; day++) {
+    for (const s of opts.sessions) {
+      const start = SIM_EPOCH + day * DAY_MS + s.startHour * HOUR_MS;
+      const end = start + s.minutes * 60_000;
+      const startLevel = player.state.level;
+      sessionXp = 0;
+      for (let t = start; t < end; t += stepMs) {
+        player.step(t);
+        if (player.layoutFull && milestones.layoutFullLevel === undefined) milestones.layoutFullLevel = player.state.level;
+        for (const o of player.state.objects) {
+          if (o.kind !== 'habitat') continue;
+          for (const a of o.animals) if (!milestones.firstFielded.has(a.speciesId)) milestones.firstFielded.set(a.speciesId, t);
+        }
+        // The step's time slice belongs to the level current after acting (a partial last step is prorated).
+        add(active, player.state.level, Math.min(stepMs, end - t) / 60_000);
+      }
+      sessions.push({ level: startLevel, xp: sessionXp, minutes: s.minutes });
+    }
+  }
+  milestones.lastUpgrade = player.lastUpgrade;
+
+  const levels: LevelRecord[] = [];
+  for (let l = 1; reached.has(l + 1); l++) {
+    const at = reached.get(l) as number;
+    levels.push({
+      level: l,
+      reachedAt: at,
+      activeMinutes: active.get(l) ?? 0,
+      calendarHours: ((reached.get(l + 1) as number) - at) / HOUR_MS,
+    });
+  }
+  return { levels, xpByLevel, sessions, milestones, final: player.state };
+}
+
+export function simulate(opts: SimOptions): LevelRecord[] {
+  return simulateDetailed(opts).levels;
+}
