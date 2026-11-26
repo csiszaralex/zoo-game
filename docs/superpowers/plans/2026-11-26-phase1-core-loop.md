@@ -135,7 +135,7 @@ export const ALL_SPECIES: readonly SpeciesDef[]; // stb. a többire is
   - `zebra matches the original numbers`: `unlockLevel 1, cost 80, drainMs.feed 90 min, water 45 min, groom 120 min, cuddle 5 min, feedUnits 1, waterUnits 2`
   - `there is at least one unlockable item at level 1 in each category`
 - [ ] **Step 2:** `pnpm test src/data` → FAIL (modulok hiányoznak).
-- [ ] **Step 3: Tartalom.** 6 faj a CC0 modellekhez: `zebra` (1), `llama` (2), `alpaca` (3), `deer` (5), `fox` (7), `wolf` (9). Fű: zebra, láma, alpaka, szarvas; hús: róka, farkas. A számok a kutatási jegyzet arányait követik (magasabb szint: drágább, ritkább gondozás, több XP), a zebra a teszt szerinti. 3 kifutó (`meadow` 1, `forest` 3, `rocky` 6), 4 bolt az eredeti számaival (etetőállomás 2. szint 150 / 50 per 30 perc; játékbolt 4. szint 200 / 65 per 45 perc; sültkrumpli 7. szint 350 / 80 per 50 perc; italstand 9. szint 1000 / 95 per 65 perc), 4 dísz (szikla 1 vonzerő, bokor, fa, pad 7 vonzerő `pathOnly: true`), készlet: takarmány 3–6 ár, víz 1, alapkapacitás takarmányra 200, vízre 400. Az id-k angolok, a megjelenő név az i18n-ből jön.
+- [ ] **Step 3: Tartalom.** 6 faj a CC0 modellekhez: `zebra` (1), `donkey` (2), `alpaca` (3), `deer` (5), `fox` (7), `wolf` (9). Fű: zebra, szamár, alpaka, szarvas; hús: róka, farkas. A számok a kutatási jegyzet arányait követik (magasabb szint: drágább, ritkább gondozás, több XP), a zebra a teszt szerinti. 3 kifutó (`meadow` 1, `forest` 3, `rocky` 6), 4 bolt az eredeti számaival (etetőállomás 2. szint 150 / 50 per 30 perc; játékbolt 4. szint 200 / 65 per 45 perc; sültkrumpli 7. szint 350 / 80 per 50 perc; italstand 9. szint 1000 / 95 per 65 perc), 4 dísz (szikla 1 vonzerő, bokor, fa, pad 7 vonzerő `pathOnly: true`), készlet: takarmány 3–6 ár, víz 1, alapkapacitás takarmányra 200, vízre 400. Az id-k angolok, a megjelenő név az i18n-ből jön.
 - [ ] **Step 4:** `pnpm test src/data` → PASS.
 - [ ] **Step 5: Commit (Alex OK után).** `git add src/data/` → `feat(data): add definition types and starter content`
 
@@ -404,7 +404,7 @@ export const useGameStore: UseBoundStore<StoreApi<GameStore>>;
 ### Task 10: CC0 állatmodellek
 
 **Files:**
-- Create: `public/models/{zebra,llama,alpaca,deer,fox,wolf}.glb`, `public/models/LICENSES.md`, `src/render/models.ts`
+- Create: `public/models/{zebra,donkey,alpaca,deer,fox,wolf}.glb`, `public/models/LICENSES.md`, `src/render/models.ts`
 - Test: `src/render/models.test.ts`
 
 **Interfaces:**
@@ -414,6 +414,7 @@ export interface ModelDef { url: string; scale: number; clips: { idle: string; w
 export const MODELS: Record<string, ModelDef>;   // kulcs = SpeciesDef.model
 ```
 
+- **Megjegyzés:** A Farm csomag lámájának csak Idle és Jump klipje van (nincs járás), ezért szamár (Animated Animal Pack) lett helyette, Alex jóváhagyásával.
 - [ ] **Step 1: Letöltés Alex engedélyével.** Fájlletöltés: előbb meg kell nevezni Alexnek a fájlt, a forrást és a méretet, és csak OK után letölteni. Források: Quaternius „Animated Animal Pack” és „Farm Animal Pack” (poly.pizza, CC0). A csomagokat külön üres mappába (`scratchpad`) kicsomagolni, csak a 6 szükséges glTF/GLB-t átmásolni `public/models/`-ba. `LICENSES.md`: fájlonként forrás URL, szerző, licenc (CC0), letöltés dátuma.
 - [ ] **Step 2: Klipnevek feltérképezése.** Egy rövid Node szkripttel (a scratchpadben, nem a repóban) a GLB-k animációs klipneveit kiolvasni (`GLTFLoader` vagy a GLB JSON chunkja), és ezek alapján kitölteni a `MODELS` `clips` mezőit. Ha egy faj nem tartalmaz evés klipet, az `eat` az `idle` klip legyen, és ezt jelezni.
 - [ ] **Step 3: Teszt** `src/render/models.test.ts`: `every species model key exists in MODELS`, `every model file exists under public/models` (`fs.existsSync`).

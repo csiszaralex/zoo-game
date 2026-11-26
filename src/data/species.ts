@@ -1,7 +1,7 @@
 import { resaleOf } from './balance';
 import type { SpeciesDef } from './types';
 
-export const MODEL_KEYS = ['zebra', 'llama', 'alpaca', 'deer', 'fox', 'wolf'] as const;
+export const MODEL_KEYS = ['zebra', 'donkey', 'alpaca', 'deer', 'fox', 'wolf'] as const;
 
 const MIN = 60_000;
 
@@ -19,7 +19,7 @@ const TABLE: ReadonlyArray<Omit<SpeciesDef, 'resale'>> = [
     xp: { feed: 45, water: 24, groom: 30, cuddle: 5 },
   },
   {
-    id: 'llama', model: 'llama', unlockLevel: 2, cost: 300, attractiveness: 8, maxAdults: 5,
+    id: 'donkey', model: 'donkey', unlockLevel: 2, cost: 300, attractiveness: 8, maxAdults: 5,
     feed: 'grass', feedUnits: 1, waterUnits: 2,
     drainMs: { feed: 105 * MIN, water: 55 * MIN, groom: 140 * MIN, cuddle: 5 * MIN },
     xp: { feed: 62, water: 34, groom: 42, cuddle: 7 },

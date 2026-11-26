@@ -41,7 +41,7 @@ describe('animals', () => {
     expect(h.animals).toHaveLength(1);
     expect(h.animals[0]?.speciesId).toBe('zebra');
     expect(h.meters.feed.lastFilledAt).toBe(T0);
-    expect(err(s, { type: 'buyAnimal', habitatId: h.id, speciesId: 'llama', sex: 'm' })).toBe('locked');
+    expect(err(s, { type: 'buyAnimal', habitatId: h.id, speciesId: 'donkey', sex: 'm' })).toBe('locked');
   });
 
   it('other species in a used habitat fails with wrongSpecies, full habitat with habitatFull', () => {
