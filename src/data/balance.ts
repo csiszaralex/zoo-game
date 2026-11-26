@@ -17,3 +17,19 @@ export const PATH_RESALE = Math.floor(PATH_COST * RESALE_RATE);
 export function resaleOf(cost: number): number {
   return Math.floor(cost * RESALE_RATE);
 }
+
+/** Minutes of active play a level should take: 3 at level 1, rising linearly to 30 at level 10, then flat. */
+export function targetMinutes(level: number): number {
+  return level < 10 ? 3 + ((level - 1) * 12) / 9 : 30;
+}
+
+/** Habitats a typical active zoo is assumed to care for (placeholder, recalibrated in Task 8). */
+export const ASSUMED_ACTIVE_HABITATS = 3;
+
+/** Coins granted per level-up: LEVEL_UP_COINS_BASE + level * LEVEL_UP_COINS_PER_LEVEL. */
+export const LEVEL_UP_COINS_BASE = 50;
+export const LEVEL_UP_COINS_PER_LEVEL = 25;
+
+export function levelUpCoins(level: number): number {
+  return LEVEL_UP_COINS_BASE + level * LEVEL_UP_COINS_PER_LEVEL;
+}

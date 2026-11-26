@@ -40,6 +40,7 @@ export interface GameState {
   seed: number;
   coins: number;
   premium: number;
+  /** XP accumulated within the current level (remainder after level-ups), not lifetime XP. */
   xp: number;
   level: number;
   stock: Record<StockItem, number>;
