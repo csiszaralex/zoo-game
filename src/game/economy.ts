@@ -1,4 +1,4 @@
-import { HOUR_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, getDecoration, getHabitat, getShop, getSpecies, mainBuildingCapMs } from '../data';
+import { HOUR_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, getDecoration, getHabitat, getShop, getSpecies, getStock, mainBuildingCapMs, type StockItem } from '../data';
 import { connectedObjectIds } from './grid';
 import type { GameState, ShopObj } from './types';
 
@@ -50,4 +50,9 @@ export function shopCollectedAt(shop: ShopObj, now: number): number {
   const { cycles, capped } = shopCycles(shop, now);
   if (capped) return now;
   return shop.lastCollectedAt + cycles * getShop(shop.defId).periodMs;
+}
+
+/** Coins buyStock charges for `amount` units of `item`. */
+export function stockCost(item: StockItem, amount: number): number {
+  return getStock(item).price * amount;
 }

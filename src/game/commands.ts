@@ -12,7 +12,7 @@ import {
   type SpeciesDef,
   type StockItem,
 } from '../data';
-import { pendingMainBuilding, pendingShop, shopCollectedAt } from './economy';
+import { pendingMainBuilding, pendingShop, shopCollectedAt, stockCost } from './economy';
 import { canPlace, connectedObjectIds, footprint, type GridError } from './grid';
 import { careStockNeed, habitatNeeds } from './meters';
 import { addXp } from './progression';
@@ -187,7 +187,7 @@ function buyStock(state: GameState, cmd: Extract<Command, { type: 'buyStock' }>)
   }
   const def = getStock(cmd.item);
   if (state.stock[cmd.item] + cmd.amount > def.baseCapacity) return fail('stockFull');
-  const total = def.price * cmd.amount;
+  const total = stockCost(cmd.item, cmd.amount);
   if (state.coins < total) return fail('notEnoughCoins');
   return success({
     ...state,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SHOP_ACCRUAL_CAP_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, getShop, mainBuildingCapMs } from '../data';
+import { SHOP_ACCRUAL_CAP_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, getShop, getStock, mainBuildingCapMs } from '../data';
 import { applyCommand } from './commands';
-import { attractiveness, pendingMainBuilding, pendingShop, visitorsPerHour } from './economy';
+import { attractiveness, pendingMainBuilding, pendingShop, stockCost, visitorsPerHour } from './economy';
 import { createNewGame } from './newGame';
 import type { GameState, PlacedObject, ShopObj } from './types';
 
@@ -143,5 +143,14 @@ describe('collect errors', () => {
     const s = zoo([entrancePath, station(T0)]);
     expect(applyCommand(s, { type: 'collect', target: 999 }, T0 + DAY)).toEqual({ ok: false, error: 'notFound' });
     expect(applyCommand(s, { type: 'collect', target: 10 }, T0 + DAY)).toEqual({ ok: false, error: 'notFound' });
+  });
+});
+
+describe('stockCost', () => {
+  it('is the unit price times the amount, as buyStock charges it', () => {
+    expect(stockCost('grass', 10)).toBe(getStock('grass').price * 10);
+    const s = { ...createNewGame(T0, 'p', 1), coins: 1000 };
+    const r = applyCommand(s, { type: 'buyStock', item: 'water', amount: 50 }, T0);
+    expect(r.ok && s.coins - r.state.coins).toBe(stockCost('water', 50));
   });
 });

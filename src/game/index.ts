@@ -6,4 +6,4 @@ export { canPlace, connectedObjectIds, footprint } from './grid';
 export type { GridError } from './grid';
 export { xpToNext, addXp } from './progression';
 export { careStockNeed, fullness, habitatNeeds } from './meters';
-export { attractiveness, visitorsPerHour, pendingMainBuilding, pendingShop } from './economy';
+export { attractiveness, visitorsPerHour, pendingMainBuilding, pendingShop, stockCost } from './economy';
