@@ -1,11 +1,13 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Object3D, type InstancedMesh } from 'three';
+import { memo, useEffect, useMemo, useState } from 'react';
+import type { Object3D } from 'three';
 import { GRID_SIZE } from '../data';
 import { connectedObjectIds, footprint } from '../game';
-import type { DecorObj, PathObj, PlacedObject, ShopObj } from '../game';
+import type { DecorObj, HabitatObj, PathObj, PlacedObject, ShopObj } from '../game';
 import { useGameStore } from '../store/gameStore';
 import type { FeedCounts } from './AnimalModel';
+import { FenceInstances } from './FenceInstances';
 import { HabitatView } from './HabitatView';
+import { InstancedPieces } from './InstancedPieces';
 import { NotConnectedMarker } from './NotConnectedMarker';
 import { PALETTE, SHOP_COLORS } from './palette';
 import { isDragClick, type ClickProps } from './pointer';
@@ -60,10 +62,12 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
       : {};
 
   const paths = useMemo(() => objects.filter((o): o is PathObj => o.kind === 'path'), [objects]);
+  const habitats = useMemo(() => objects.filter((o): o is HabitatObj => o.kind === 'habitat'), [objects]);
 
   return (
     <group>
       <PathTiles paths={paths} onPathClick={interactive ? onObjectClick : undefined} />
+      <FenceInstances habitats={habitats} onHabitatClick={interactive ? onObjectClick : undefined} />
       {objects.map((o) => (
         <ObjectView key={o.id} obj={o} connected={connected.has(o.id)} clickProps={clickProps(o.id)} feedCounts={feedCounts} />
       ))}
@@ -94,41 +98,18 @@ function ObjectView({ obj, connected, clickProps, feedCounts }: ObjectViewProps)
   }
 }
 
+function placePath(p: PathObj, target: Object3D) {
+  const [x, , z] = tileCenter(p.x, p.y);
+  target.position.set(x, PATH_HEIGHT / 2, z);
+}
+
 function PathTiles({ paths, onPathClick }: { paths: PathObj[]; onPathClick: ((id: number) => void) | undefined }) {
-  const ref = useRef<InstancedMesh>(null);
-
-  useLayoutEffect(() => {
-    const mesh = ref.current;
-    if (!mesh) return;
-    const dummy = new Object3D();
-    paths.forEach((p, i) => {
-      const [x, , z] = tileCenter(p.x, p.y);
-      dummy.position.set(x, PATH_HEIGHT / 2, z);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-    });
-    mesh.count = Math.min(paths.length, MAX_PATHS);
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.computeBoundingSphere();
-  }, [paths]);
-
+  const onPieceClick = useMemo(() => onPathClick && ((p: PathObj) => onPathClick(p.id)), [onPathClick]);
   return (
-    <instancedMesh
-      ref={ref}
-      args={[undefined, undefined, MAX_PATHS]}
-      receiveShadow
-      onClick={
-        onPathClick &&
-        ((e) => {
-          e.stopPropagation();
-          const p = e.instanceId === undefined ? undefined : paths[e.instanceId];
-          if (p && !isDragClick(e)) onPathClick(p.id);
-        })
-      }
-    >
+    <InstancedPieces capacity={MAX_PATHS} pieces={paths} place={placePath} onPieceClick={onPieceClick} receiveShadow>
       <boxGeometry args={[PATH_INSET, PATH_HEIGHT, PATH_INSET]} />
       <meshStandardMaterial color={PALETTE.path} flatShading />
-    </instancedMesh>
+    </InstancedPieces>
   );
 }
 
