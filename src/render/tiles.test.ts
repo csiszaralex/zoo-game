@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GRID_SIZE } from '../data';
 import { footprint } from '../game';
-import { MAIN_BUILDING_TILES, tileCenter, tilesCenter, worldToTile } from './tiles';
+import { MAIN_BUILDING_TILES, tileCenter, tileStepsBetween, tilesCenter, worldToTile } from './tiles';
 
 describe('tileCenter', () => {
   it('centers the grid on the origin', () => {
@@ -57,6 +57,35 @@ describe('MAIN_BUILDING_TILES', () => {
     for (const t of MAIN_BUILDING_TILES) {
       const [wx, , wz] = tileCenter(t.x, t.y);
       expect(worldToTile(wx, wz)).toBeNull();
+    }
+  });
+});
+
+describe('tileStepsBetween', () => {
+  const isNeighbour = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+    Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
+
+  it('is empty for the same tile', () => {
+    expect(tileStepsBetween({ x: 3, y: 3 }, { x: 3, y: 3 })).toEqual([]);
+  });
+
+  it('walks a straight line, excluding the start and including the end', () => {
+    expect(tileStepsBetween({ x: 1, y: 2 }, { x: 4, y: 2 })).toEqual([
+      { x: 2, y: 2 },
+      { x: 3, y: 2 },
+      { x: 4, y: 2 },
+    ]);
+  });
+
+  it('fills a diagonal jump with edge-connected tiles', () => {
+    const from = { x: 2, y: 2 };
+    const steps = tileStepsBetween(from, { x: 5, y: 7 });
+    expect(steps).toHaveLength(3 + 5);
+    expect(steps.at(-1)).toEqual({ x: 5, y: 7 });
+    let prev = from;
+    for (const s of steps) {
+      expect(isNeighbour(prev, s)).toBe(true);
+      prev = s;
     }
   });
 });

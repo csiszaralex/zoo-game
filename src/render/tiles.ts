@@ -52,3 +52,28 @@ export const MAIN_BUILDING_TILES: readonly TileXY[] = [
   { x: ENTRANCE.x + 2, y: GRID_SIZE },
   { x: ENTRANCE.x + 3, y: GRID_SIZE },
 ];
+
+/**
+ * Edge-connected tiles from `from` to `to` along the straight line between them, without `from` and with
+ * `to`. Fills the gaps a fast drag leaves between two pointermove samples, so a painted path stays connected.
+ */
+export function tileStepsBetween(from: TileXY, to: TileXY): TileXY[] {
+  const dx = Math.abs(to.x - from.x);
+  const dy = Math.abs(to.y - from.y);
+  const sx = Math.sign(to.x - from.x);
+  const sy = Math.sign(to.y - from.y);
+  const steps: TileXY[] = [];
+  let { x, y } = from;
+  // Step along the axis whose next tile border the line crosses first (a division by 0 is Infinity: never that axis).
+  for (let ix = 0, iy = 0; ix < dx || iy < dy; ) {
+    if ((0.5 + ix) / dx < (0.5 + iy) / dy) {
+      x += sx;
+      ix++;
+    } else {
+      y += sy;
+      iy++;
+    }
+    steps.push({ x, y });
+  }
+  return steps;
+}

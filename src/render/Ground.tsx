@@ -15,6 +15,9 @@ interface GroundProps {
   onTileClick: (x: number, y: number) => void;
   /** Called with the tile under the pointer, or null when the pointer leaves the grid. */
   onTileHover: (tile: TileXY | null) => void;
+  /** Raw pointer down / move for drag painting; the tile is null when the pointer is off the grid (move: it left). */
+  onTilePointerDown?: (tile: TileXY | null, e: PointerEvent) => void;
+  onTilePointerMove?: (tile: TileXY | null, e: PointerEvent) => void;
 }
 
 function tileOf(e: ThreeEvent<PointerEvent | MouseEvent>): TileXY | null {
@@ -22,7 +25,7 @@ function tileOf(e: ThreeEvent<PointerEvent | MouseEvent>): TileXY | null {
 }
 
 /** Checkerboard grass grid (one instanced mesh), the apron below the bottom edge and the entrance gate. */
-export function Ground({ onTileClick, onTileHover }: GroundProps) {
+export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePointerMove }: GroundProps) {
   const tiles = useRef<InstancedMesh>(null);
 
   useLayoutEffect(() => {
@@ -55,8 +58,21 @@ export function Ground({ onTileClick, onTileHover }: GroundProps) {
         ref={tiles}
         args={[undefined, undefined, TILE_COUNT]}
         receiveShadow
-        onPointerMove={(e) => onTileHover(tileOf(e))}
-        onPointerOut={() => onTileHover(null)}
+        onPointerDown={(e) => {
+          onTilePointerDown?.(tileOf(e), e.nativeEvent);
+        }}
+        onPointerMove={(e) => {
+          const t = tileOf(e);
+          onTileHover(t);
+          onTilePointerMove?.(t, e.nativeEvent);
+        }}
+        onPointerOut={(e) => {
+          // R3F reports pointerout per instance, so moving to the next tile fires it too; the pointer only
+          // left the grid when the ground mesh is not among the current intersections.
+          if (e.intersections.some((i) => i.object === tiles.current)) return;
+          onTileHover(null);
+          onTilePointerMove?.(null, e.nativeEvent);
+        }}
         onClick={(e) => {
           if (isDragClick(e)) return;
           const t = tileOf(e);

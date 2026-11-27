@@ -5,20 +5,17 @@ import { useGameStore } from '../store/gameStore';
 import { PALETTE } from './palette';
 import { tileCenter, type TileXY } from './tiles';
 
-/** What the player is about to place; defId is absent for paths. */
-export interface Placement {
-  kind: PlacedObject['kind'];
-  defId?: string;
-  size: number;
-}
+/** What the player is about to place: a path, or a catalog definition by id. */
+export type Placement =
+  | { kind: 'path'; size: 1 }
+  | { kind: Exclude<PlacedObject['kind'], 'path'>; defId: string; size: number };
 
 const GHOST_HEIGHT = 0.3;
 
 /** Translucent box over the footprint anchored at the hovered tile: green when canPlace allows it, red otherwise. */
 export function PlacementGhost({ placement, tile }: { placement: Placement; tile: TileXY }) {
   const state = useGameStore((s) => s.state);
-  const pathOnly =
-    placement.kind === 'decor' && placement.defId !== undefined && getDecoration(placement.defId).pathOnly;
+  const pathOnly = placement.kind === 'decor' && getDecoration(placement.defId).pathOnly;
   const error = canPlace(
     state,
     placement.kind,
