@@ -18,6 +18,13 @@ export function now(): number {
 }
 
 let saver: DebouncedSaver | null = null;
+
+// Dev: a hot update of this module (or of the game modules it imports, which propagate to it) would
+// recreate the store with the placeholder state, while boot()'s memo (src/boot.ts) keeps the finished
+// boot promise, so initGameStore would never run again and dispatch would throw. Accepting the update
+// and reloading the page boots afresh instead. Vite 8's hot.decline() is a no-op, so it cannot do this.
+import.meta.hot?.accept(() => window.location.reload());
+
 let detachFlushListeners: (() => void) | null = null;
 
 export const useGameStore = create<GameStore>()((set, get) => {
@@ -43,6 +50,12 @@ export const useGameStore = create<GameStore>()((set, get) => {
     },
   };
 });
+
+/** Writes the pending state now instead of after the debounce, e.g. right after an import. */
+export function flushSave(): Promise<void> {
+  if (!saver) throw new Error('initGameStore must be called before flushSave');
+  return saver.flush();
+}
 
 /**
  * Seeds the store with a state (loaded or imported) and schedules saving it. Call only after

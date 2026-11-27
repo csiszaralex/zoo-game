@@ -8,6 +8,7 @@ import { Button } from './Button';
 interface HudProps {
   onBuild: () => void;
   onStock: () => void;
+  onSettings: () => void;
 }
 
 /** Stock items the player can use at this level: the feed of every unlocked species, plus water. */
@@ -17,8 +18,8 @@ function relevantStock(level: number): StockItem[] {
   return ALL_STOCK.map((s) => s.id).filter((id) => used.has(id));
 }
 
-/** Top bar: coins, premium, level with XP bar, a short stock summary, and the build and stock buttons. */
-export function Hud({ onBuild, onStock }: HudProps) {
+/** Top bar: coins, premium, level with XP bar, a short stock summary, and the stock, build and settings buttons. */
+export function Hud({ onBuild, onStock, onSettings }: HudProps) {
   const coins = useGameStore((s) => s.state.coins);
   const premium = useGameStore((s) => s.state.premium);
   const level = useGameStore((s) => s.state.level);
@@ -48,6 +49,7 @@ export function Hud({ onBuild, onStock }: HudProps) {
       <div className="ml-auto flex gap-2">
         <Button onClick={onStock}>{t('hud.stock')}</Button>
         <Button onClick={onBuild}>{t('hud.build')}</Button>
+        <Button onClick={onSettings}>{t('hud.settings')}</Button>
       </div>
     </div>
   );

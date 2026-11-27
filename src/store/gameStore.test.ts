@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDebouncedSaver } from '../save/storage';
 import { createNewGame } from '../game';
 import type { GameEvent, GameState } from '../game';
-import { SAVE_DEBOUNCE_MS, initGameStore, useGameStore } from './gameStore';
+import { SAVE_DEBOUNCE_MS, flushSave, initGameStore, useGameStore } from './gameStore';
 
 const T0 = 1_000_000;
 const HOUR = 3600_000;
@@ -92,5 +92,21 @@ describe('gameStore', () => {
     expect(writesA).toEqual([]);
     expect(writesB).toEqual([imported]);
     expect(useGameStore.getState().state).toBe(imported);
+  });
+
+  it('flushSave writes the state initGameStore scheduled without waiting for the debounce', async () => {
+    vi.useFakeTimers();
+    const writes: GameState[] = [];
+    const saver = createDebouncedSaver(SAVE_DEBOUNCE_MS, async (s) => {
+      writes.push(s);
+    });
+    const imported = { ...createNewGame(T0, 'imported', 2), coins: 77 };
+    initGameStore(imported, saver);
+
+    await flushSave();
+
+    expect(writes).toEqual([imported]);
+    await vi.advanceTimersByTimeAsync(10 * SAVE_DEBOUNCE_MS);
+    expect(writes).toEqual([imported]);
   });
 });

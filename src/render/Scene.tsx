@@ -1,3 +1,4 @@
+import { Stats } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GRID_SIZE } from '../data';
@@ -27,6 +28,15 @@ interface SceneProps {
 const SHADOW_EXTENT = GRID_SIZE / 2 + 2;
 
 const ignoreTileClick = () => {};
+
+/** `?debug` in the URL shows the fps meter (drei Stats); nothing debug-related renders without it. */
+const DEBUG = new URLSearchParams(window.location.search).has('debug');
+/**
+ * stats.js pins its panel top-left with an inline style (position:fixed;top:0;left:0), which would cover
+ * the HUD coins. Important utilities override the inline top/left: bottom-left, clear of the HUD and the
+ * right-side panels.
+ */
+const STATS_CLASS = 'top-auto! bottom-2! left-2!';
 
 /** Full-size canvas with the isometric zoo: ground grid, placed objects, main building and placement ghost. */
 export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: SceneProps) {
@@ -101,6 +111,7 @@ export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: Sc
       />
       <PlacedObjects onObjectClick={onObjectClick} interactive={placement === null} />
       {placement && hover && <PlacementGhost placement={placement} tile={hover} />}
+      {DEBUG && <Stats className={STATS_CLASS} />}
     </Canvas>
   );
 }

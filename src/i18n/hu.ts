@@ -69,6 +69,7 @@ export const hu = {
   'hud.xp': '{xp} / {next} XP',
   'hud.build': 'Építés',
   'hud.stock': 'Készlet',
+  'hud.settings': 'Beállítások',
 
   'build.title': 'Építés',
   'build.cat.habitat': 'Kifutók',
@@ -92,6 +93,23 @@ export const hu = {
   'stockPanel.title': 'Készlet',
   'stockPanel.amount': '{amount} / {capacity}',
   'stockPanel.buy': '+{amount} ({cost} érme)',
+
+  'settings.title': 'Beállítások',
+  'settings.export': 'Mentés exportálása',
+  'settings.exportHint': 'A mentés JSON fájlként letöltődik.',
+  'settings.import': 'Mentés importálása',
+  'settings.importHint': 'Egy korábban exportált fájl betöltése. Felülírja a jelenlegi játékot.',
+  'settings.confirmImport': 'Betöltöd ezt a fájlt: {file}? A jelenlegi játék elvész.',
+  'settings.confirm': 'Betöltés',
+  'settings.cancel': 'Mégse',
+  'settings.imported': 'A mentés betöltve.',
+  'settings.importFailed': 'A fájl nem érvényes mentés, a jelenlegi játék maradt.',
+  'settings.saveFailed': 'A betöltött mentést nem sikerült tárolni.',
+
+  'boot.locked': 'A játék már nyitva van egy másik lapon.',
+  'boot.lockedHint': 'Zárd be a másik lapot, majd töltsd újra ezt az oldalt.',
+  'boot.corrupt': 'A mentett játék sérült volt, ezért új játék indult. A régi mentés megmaradt ezen a kulcson: {key}',
+  'boot.dismiss': 'Rendben',
 
   'toast.levelUp': 'Szintlépés! {level}. szint, jutalom: {coins} érme és {premium} prémium.',
   'toast.collected': '+{coins} érme begyűjtve.',
