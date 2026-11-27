@@ -498,3 +498,28 @@ export const MODELS: Record<string, ModelDef>;   // kulcs = SpeciesDef.model
 - [ ] **Step 3: Teljes ellenőrzés.** `pnpm typecheck && pnpm test && pnpm build`, minden 0 kóddal.
 - [ ] **Step 4: Commit (Alex OK után).** `git add src/ui/SettingsPanel.tsx tools/stressSave.ts docs/deploy.md src/App.tsx` → `feat(ui): add settings with save export and import`
 - [ ] **Step 5: GitHub és Cloudflare (csak Alex kifejezett kérésére, élő rendszer).** Előbb leírni a pontos parancsot és okát: `gh repo create <név> --private --source . --push` (a név Alexé), majd `git push -u origin feat/core-loop`, `gh pr create`, `gh pr checks --watch`. A Cloudflare Pages összekötését Alex végzi a saját fiókjában a `docs/deploy.md` alapján. Merge csak Alex utasítására.
+
+---
+
+### Task 15: Jelenet teljesítménye: kerítések és állatmodellek összevonása
+
+A Task 14 mérése a 60 fps célt nem érte el. Mérés 2026-11-27-én: Chrome 157, csak az Intel UHD integrált kártya, a terheléses mentés (30 kifutó, 120 állat, 50 ösvény, 6 bolt). Az alapállapot 13,3 fps volt, képkockánként 2486 rajzolási hívással és 468 620 háromszöggel. Állatok nélkül 47,2 fps és 1062 hívás, kerítés nélkül 1495 hívás, árnyék nélkül 1262 hívás. 1-es pixelaránnyal az eredmény nem változott. A `gl.render` processzorideje 54,9 ms volt egy 73,5 ms-os képkockából. A szűk keresztmetszet tehát a processzor oldali rajzolás, vagyis a hívások száma és a csontváz animáció.
+
+**Files:**
+- Modify: `src/render/HabitatView.tsx`, `src/render/PlacedObjects.tsx`, `src/render/AnimalModel.tsx`
+- Create (a builder dönti el a pontos bontást): `src/render/FenceInstances.tsx` vagy hasonló, `src/render/mergeSkinned.ts` és `src/render/mergeSkinned.test.ts`
+
+**Interfaces:**
+- Kerítés: az összes kifutó oszlopai egyetlen `InstancedMesh`-be kerülnek, a lécek egy másikba (vagy egy közös egységkocka-geometriába méretezett példányokkal), ugyanúgy, mint a `PathTiles` a `PlacedObjects.tsx`-ben. A kinézet (méretek, színek, árnyékvetés) nem változik. A kifutóra kattintás továbbra is a kifutó panelt nyitja: a kerítés példányain a kattintás ugyanazt a kifutó-azonosítót adja, vagy a kerítés nem fogja el a kattintást, és az a talajfoltra esik.
+- Állatmodell: fajonként egyszer, betöltéskor (a cache-elt gltf-ből) a modell `SkinnedMesh` részei egyetlen `SkinnedMesh`-sé vonódnak össze. A részek közös csontvázat használnak, és csak a `baseColorFactor`-ban különböznek (fémesség 0,4, érdesség ~0,415 mindenhol, textúra nincs; a zebrának van `COLOR_0` attribútuma). Az összevont geometria `color` attribútumot kap: az eredeti anyag színe (lineáris térben) szorozva a meglévő csúcspontszínnel, ha van. Egyetlen anyag `vertexColors: true`-val, a közös fémesség és érdesség értékkel. Ha egy modell részei mégis eltérő fémességet, érdességet vagy textúrát használnak, a függvény dobjon érthető hibával (ne vonjon össze csendben rosszul). A klónozás (`SkeletonUtils.clone`), az animáció, a mixer-ritkítás és a takarítás változatlanul marad, csak az összevont jelenetet klónozzuk.
+- `mergeSkinned` (vagy hasonló nevű) tiszta függvény a `src/render`-ben, unit tesztelve node környezetben, valódi three objektumokkal.
+
+- [ ] **Step 1: Failing teszt** a `mergeSkinned` függvényre:
+  - `merges every skinned part into one skinned mesh that keeps the skeleton and bind matrix`
+  - `bakes each part's material color into the vertex colors, multiplied by existing vertex colors`
+  - `throws when parts differ in metalness, roughness or texture`
+  - `keeps the total vertex and index count`
+- [ ] **Step 2:** FAIL. **Step 3:** implementáció (kerítés és állatmodell). **Step 4:** `pnpm typecheck && pnpm lint && pnpm test` → PASS.
+- [ ] **Step 5: Ellenőrzés böngészőben (a controller végzi):** a kifutók, kerítések és állatok ugyanúgy néznek ki, mint előtte (képernyőkép összevetés), az állatok animálnak, etetéskor esznek, a kifutóra kattintás a panelt nyitja. Konzolhiba nincs. Teljesítmény: ugyanazzal a terheléses mentéssel és módszerrel (képkockák közti idő, `gl.info.render.calls`) mérni, és közvetlenül egymás után összevetni a Task 15 előtti builddel, mert a gép teljesítménye ingadozik.
+- [ ] **Step 6:** Ha a mérés így is 60 fps alatt marad, a következő lépés (az állatok valódi árnyéka helyett sötét folt a talajon) látható változás, ezért előtte képernyőképpel Alex elé kerül, és csak az ő OK-jával készül el.
+- [ ] **Step 7: Commit (Alex OK után),** külön commit a kerítésre és az állatmodellre, ha egymástól függetlenek: `perf(render): instance habitat fences`, `perf(render): merge animal model parts into one mesh`.
