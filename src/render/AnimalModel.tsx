@@ -13,10 +13,12 @@ import {
   type AnimationAction,
   type Camera,
   type Group,
+  type Object3D,
 } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { getSpecies } from '../data';
 import { OVERLAY_LIFT } from './Ground';
+import { mergeSkinnedParts } from './mergeSkinned';
 import { MODELS, type ModelDef } from './models';
 import { animalArea, randomBetween, randomPointInArea, turnToward } from './wander';
 
@@ -64,6 +66,20 @@ function frameFrustum(camera: Camera, time: number): Frustum {
   return frustum;
 }
 
+// The model of each species with its parts merged into one SkinnedMesh (mergeSkinnedParts), built once per
+// cached gltf scene and cloned per animal: one draw call per animal and pass instead of one per part.
+// Lives as long as the gltf in drei's cache; never disposed, like the gltf itself.
+const mergedScenes = new WeakMap<Object3D, Object3D>();
+
+function mergedScene(scene: Object3D, label: string): Object3D {
+  let merged = mergedScenes.get(scene);
+  if (!merged) {
+    merged = mergeSkinnedParts(scene, label);
+    mergedScenes.set(scene, merged);
+  }
+  return merged;
+}
+
 interface Motion {
   mode: 'idle' | 'walk' | 'eat';
   /** Mode to return to when eating ends. */
@@ -105,7 +121,7 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
   const group = useRef<Group>(null);
 
   const model = useMemo(() => {
-    const root = cloneSkinned(gltf.scene);
+    const root = cloneSkinned(mergedScene(gltf.scene, def.url));
     root.traverse((o) => {
       if (o instanceof Mesh) {
         o.castShadow = true;
@@ -116,7 +132,7 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
       }
     });
     return root;
-  }, [gltf.scene]);
+  }, [gltf.scene, def.url]);
 
   // Own mixer instead of drei's useAnimations: useAnimations updates its mixer every frame in its own
   // useFrame, which leaves no way to throttle it.
@@ -170,7 +186,7 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
       mixer.stopAllAction();
       m.action = null;
       // Each clone has its own Skeleton, whose bone DataTexture r3f never disposes for a <primitive>.
-      // Geometry and materials are shared with the cached gltf, so they are left alone.
+      // Geometry and material are shared with the cached merged scene, so they are left alone.
       model.traverse((o) => {
         if (o instanceof SkinnedMesh) o.skeleton.dispose();
       });
