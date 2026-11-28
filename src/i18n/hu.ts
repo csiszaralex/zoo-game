@@ -89,7 +89,6 @@ export const hu = {
 
   'habitatPanel.animals': 'Állatok: {count} / {max}',
   'habitatPanel.empty': 'Még nincs állat a kifutóban.',
-  'habitatPanel.care': 'Gondozás',
   'habitatPanel.buy': 'Állat vásárlása',
   'habitatPanel.sellAnimal': 'Eladás +{coins}',
   'habitatPanel.sellHabitat': 'Kifutó eladása +{coins}',
