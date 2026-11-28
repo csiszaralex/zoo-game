@@ -44,13 +44,15 @@ const decor = (id: number, x: number, y: number, defId: string): PlacedObject =>
 });
 
 describe('footprint', () => {
-  it('habitat covers 2x2, others 1x1', () => {
-    expect(footprint({ kind: 'habitat', x: 3, y: 4 })).toEqual([
+  it("covers the definition's size: a 2x2 habitat, a 1x1 shop and decoration, a 1x1 path", () => {
+    expect(footprint({ kind: 'habitat', defId: 'meadow', x: 3, y: 4 })).toEqual([
       { x: 3, y: 4 },
       { x: 4, y: 4 },
       { x: 3, y: 5 },
       { x: 4, y: 5 },
     ]);
+    expect(footprint({ kind: 'shop', defId: 'feedingStation', x: 3, y: 4 })).toEqual([{ x: 3, y: 4 }]);
+    expect(footprint({ kind: 'decor', defId: 'rock', x: 3, y: 4 })).toEqual([{ x: 3, y: 4 }]);
     expect(footprint({ kind: 'path', x: 3, y: 4 })).toEqual([{ x: 3, y: 4 }]);
   });
 });

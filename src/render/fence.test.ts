@@ -5,10 +5,10 @@ import { FENCE_INSET, extent, tilesCenter } from './tiles';
 
 describe('fencePieces', () => {
   it('maps every post and rail instance index to its own habitat id, habitat by habitat', () => {
-    // Every habitat has the same footprint size (grid.ts sizeOf), so the two differ in id and position.
+    // Two habitats of the same definition, so they differ in id and position only.
     const habitats = [
-      { id: 7, kind: 'habitat' as const, x: 0, y: 0 },
-      { id: 3, kind: 'habitat' as const, x: 5, y: 2 },
+      { id: 7, kind: 'habitat' as const, defId: 'meadow', x: 0, y: 0 },
+      { id: 3, kind: 'habitat' as const, defId: 'meadow', x: 5, y: 2 },
     ];
     const { posts, rails } = fencePieces(habitats);
 

@@ -44,7 +44,7 @@ describe('tilesCenter', () => {
 
   it('is the shared corner for a 2x2 habitat footprint', () => {
     const [cx, , cz] = tileCenter(4, 6);
-    expect(tilesCenter(footprint({ kind: 'habitat', x: 4, y: 6 }))).toEqual([cx + 0.5, 0, cz + 0.5]);
+    expect(tilesCenter(footprint({ kind: 'habitat', defId: 'meadow', x: 4, y: 6 }))).toEqual([cx + 0.5, 0, cz + 0.5]);
   });
 
   it('rejects an empty list', () => {

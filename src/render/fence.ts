@@ -66,7 +66,7 @@ export interface FencePieces {
  * The posts and rails of every habitat in world coordinates, habitat by habitat in the given order. The
  * index of a piece is its instance id in FenceInstances, so a clicked instance maps back to its habitat.
  */
-export function fencePieces(habitats: readonly Pick<HabitatObj, 'id' | 'kind' | 'x' | 'y'>[]): FencePieces {
+export function fencePieces(habitats: readonly Pick<HabitatObj, 'id' | 'kind' | 'defId' | 'x' | 'y'>[]): FencePieces {
   const posts: FencePiece[] = [];
   const rails: FencePiece[] = [];
   for (const h of habitats) {

@@ -1,4 +1,4 @@
-import { ENTRANCE, GRID_SIZE, getDecoration } from '../data';
+import { ENTRANCE, GRID_SIZE, getDecoration, getHabitat, getShop } from '../data';
 import type { GameState, PlacedObject } from './types';
 
 export type GridError = 'outOfBounds' | 'occupied' | 'entranceBlocked' | 'needsPath';
@@ -8,12 +8,25 @@ interface Tile {
   y: number;
 }
 
-const HABITAT_SIZE = 2;
-
 const key = (x: number, y: number): string => `${x},${y}`;
 
-function sizeOf(kind: PlacedObject['kind']): number {
-  return kind === 'habitat' ? HABITAT_SIZE : 1;
+/** What a footprint is computed from: a path, or a catalog object with its definition id. */
+export type FootprintSource =
+  | { kind: 'path'; x: number; y: number }
+  | { kind: Exclude<PlacedObject['kind'], 'path'>; defId: string; x: number; y: number };
+
+/** Edge length of an object's square footprint: its definition's size (as `place` uses it); a path is one tile. */
+function sizeOf(o: FootprintSource): number {
+  switch (o.kind) {
+    case 'path':
+      return 1;
+    case 'habitat':
+      return getHabitat(o.defId).size;
+    case 'shop':
+      return getShop(o.defId).size;
+    case 'decor':
+      return getDecoration(o.defId).size;
+  }
 }
 
 function tilesOf(x: number, y: number, size: number): Tile[] {
@@ -24,8 +37,8 @@ function tilesOf(x: number, y: number, size: number): Tile[] {
   return tiles;
 }
 
-export function footprint(o: { kind: PlacedObject['kind']; x: number; y: number }): Tile[] {
-  return tilesOf(o.x, o.y, sizeOf(o.kind));
+export function footprint(o: FootprintSource): Tile[] {
+  return tilesOf(o.x, o.y, sizeOf(o));
 }
 
 function isPathOnlyDecor(o: PlacedObject): boolean {

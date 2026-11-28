@@ -43,7 +43,7 @@ describe('randomPointInArea', () => {
 
 describe('animalArea', () => {
   // Fence half-size of a habitat, computed the way HabitatView does it.
-  const [habitatWidth] = extent(footprint({ kind: 'habitat', x: 0, y: 0 }));
+  const [habitatWidth] = extent(footprint({ kind: 'habitat', defId: 'meadow', x: 0, y: 0 }));
   const FENCE_HALF = habitatWidth / 2 - FENCE_INSET;
 
   it('insets by half the body length, but at least ANIMAL_FENCE_MARGIN', () => {
