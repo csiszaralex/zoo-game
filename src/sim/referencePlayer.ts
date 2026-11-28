@@ -408,7 +408,3 @@ export function simulateDetailed(opts: SimOptions): SimResult {
   }
   return { levels, xpByLevel, sessions, milestones, final: player.state };
 }
-
-export function simulate(opts: SimOptions): LevelRecord[] {
-  return simulateDetailed(opts).levels;
-}
