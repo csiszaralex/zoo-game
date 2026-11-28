@@ -1,6 +1,16 @@
 import { CARE_TYPES, getSpecies, type CareType, type SpeciesDef, type StockItem } from '../data';
 import type { HabitatObj, MeterState } from './types';
 
+/** A record with one entry per care type (CARE_TYPES), each from `value`. */
+function perCare<T>(value: (care: CareType) => T): Record<CareType, T> {
+  return Object.fromEntries(CARE_TYPES.map((c) => [c, value(c)])) as Record<CareType, T>;
+}
+
+/** Every care meter filled at `now`: a new habitat, or an empty one getting its first animal. */
+export function fullMeters(now: number): Record<CareType, MeterState> {
+  return perCare(() => ({ lastFilledAt: now }));
+}
+
 /** 1 right after filling, 0 after drainMs; clamped to [0, 1]. A clock before lastFilledAt counts as full. */
 export function fullness(meter: MeterState, drainMs: number, now: number): number {
   if (now <= meter.lastFilledAt) return 1;
@@ -17,9 +27,7 @@ export function careStockNeed(species: SpeciesDef, count: number, care: CareType
 /** Emptiness (1 - fullness) per care meter; 0 everywhere for a habitat without animals. */
 export function habitatNeeds(h: HabitatObj, now: number): Record<CareType, number> {
   const first = h.animals[0];
-  const needs = { feed: 0, water: 0, groom: 0, cuddle: 0 };
-  if (!first) return needs;
+  if (!first) return perCare(() => 0);
   const { drainMs } = getSpecies(first.speciesId);
-  for (const c of CARE_TYPES) needs[c] = 1 - fullness(h.meters[c], drainMs[c], now);
-  return needs;
+  return perCare((c) => 1 - fullness(h.meters[c], drainMs[c], now));
 }

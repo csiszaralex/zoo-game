@@ -14,7 +14,7 @@ import {
 } from '../data';
 import { pendingMainBuilding, pendingShop, shopCollectedAt, stockCost } from './economy';
 import { canPlace, connectedObjectIds, footprint, type GridError } from './grid';
-import { careStockNeed, habitatNeeds } from './meters';
+import { careStockNeed, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
 import { assertType } from './typeAssert';
 import type { Animal, GameState, HabitatObj, PlacedObject } from './types';
@@ -88,18 +88,7 @@ function newObject(cmd: PlaceCmd, id: number, now: number): PlacedObject | null 
   const { kind, x, y, defId } = cmd;
   if (kind === 'path') return { id, kind, x, y };
   if (defId === undefined) return null;
-  if (kind === 'habitat') {
-    const filled = { lastFilledAt: now };
-    return {
-      id,
-      kind,
-      x,
-      y,
-      defId,
-      animals: [],
-      meters: { feed: { ...filled }, water: { ...filled }, groom: { ...filled }, cuddle: { ...filled } },
-    };
-  }
+  if (kind === 'habitat') return { id, kind, x, y, defId, animals: [], meters: fullMeters(now) };
   if (kind === 'shop') return { id, kind, x, y, defId, lastCollectedAt: now };
   return { id, kind, x, y, defId };
 }
@@ -220,8 +209,7 @@ function buyAnimal(state: GameState, cmd: Extract<Command, { type: 'buyAnimal' }
   if (h.animals.length >= species.maxAdults) return fail('habitatFull');
   if (state.coins < species.cost) return fail('notEnoughCoins');
   const animal: Animal = { id: state.nextId, speciesId: species.id, sex: cmd.sex };
-  const filled = { lastFilledAt: now };
-  const meters = first ? h.meters : { feed: { ...filled }, water: { ...filled }, groom: { ...filled }, cuddle: { ...filled } };
+  const meters = first ? h.meters : fullMeters(now);
   return success({
     ...withHabitat(state, { ...h, animals: [...h.animals, animal], meters }),
     coins: state.coins - species.cost,
