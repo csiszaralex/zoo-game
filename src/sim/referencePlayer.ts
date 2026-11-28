@@ -8,7 +8,6 @@ import {
   HOUR_MS,
   PATH_COST,
   getSpecies,
-  getStock,
   type HabitatDef,
   type ShopDef,
   type SpeciesDef,
@@ -22,6 +21,7 @@ import {
   habitatNeeds,
   pendingMainBuilding,
   pendingShop,
+  stockCost,
   type Command,
   type GameEvent,
   type GameState,
@@ -222,7 +222,7 @@ class Player {
   private ensureStock(item: StockItem, need: number, now: number): void {
     const missing = need - this.state.stock[item];
     if (missing <= 0) return;
-    if (this.state.coins < getStock(item).price * missing) return;
+    if (this.state.coins < stockCost(item, missing)) return;
     this.run({ type: 'buyStock', item, amount: missing }, now);
   }
 
