@@ -80,11 +80,11 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [mode]);
 
-  // Placement stays on after a place, so several can be placed in a row.
+  // Placement stays on after a place, so several can be placed in a row. Scene never calls this while
+  // placing a path: paths are painted through onTilePaint.
   const onTileClick = useCallback(
     (x: number, y: number) => {
-      if (placement?.kind === 'path') runCommand({ type: 'place', kind: 'path', x, y });
-      else if (placement) runCommand(placeCommand(placement, x, y));
+      if (placement) runCommand(placeCommand(placement, x, y));
       else setPanel(null);
     },
     [placement],
