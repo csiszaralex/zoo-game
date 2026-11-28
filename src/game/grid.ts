@@ -8,7 +8,16 @@ interface Tile {
   y: number;
 }
 
-const key = (x: number, y: number): string => `${x},${y}`;
+/** Map/Set key of a tile. */
+export const tileKey = (x: number, y: number): string => `${x},${y}`;
+
+/** The four neighbour directions of a tile, as [dx, dy]. */
+export const NEIGHBOUR_DIRS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
 
 /** What a footprint is computed from: a path, or a catalog object with its definition id. */
 export type FootprintSource =
@@ -76,20 +85,14 @@ export function canPlace(
 
 export function connectedObjectIds(state: Pick<GameState, 'objects'>): Set<number> {
   const pathTiles = new Map<string, number>();
-  for (const o of state.objects) if (o.kind === 'path') pathTiles.set(key(o.x, o.y), o.id);
+  for (const o of state.objects) if (o.kind === 'path') pathTiles.set(tileKey(o.x, o.y), o.id);
 
   const reachable = new Set<string>();
   const queue: Tile[] = [{ x: ENTRANCE.x, y: ENTRANCE.y }];
-  reachable.add(key(ENTRANCE.x, ENTRANCE.y));
-  const dirs = [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-  ] as const;
+  reachable.add(tileKey(ENTRANCE.x, ENTRANCE.y));
   for (let t = queue.shift(); t; t = queue.shift()) {
-    for (const [dx, dy] of dirs) {
-      const k = key(t.x + dx, t.y + dy);
+    for (const [dx, dy] of NEIGHBOUR_DIRS) {
+      const k = tileKey(t.x + dx, t.y + dy);
       if (pathTiles.has(k) && !reachable.has(k)) {
         reachable.add(k);
         queue.push({ x: t.x + dx, y: t.y + dy });
@@ -100,12 +103,12 @@ export function connectedObjectIds(state: Pick<GameState, 'objects'>): Set<numbe
   const result = new Set<number>();
   for (const o of state.objects) {
     if (o.kind === 'path') {
-      if (reachable.has(key(o.x, o.y))) result.add(o.id);
+      if (reachable.has(tileKey(o.x, o.y))) result.add(o.id);
     } else if (isPathOnlyDecor(o)) {
-      if (reachable.has(key(o.x, o.y))) result.add(o.id);
+      if (reachable.has(tileKey(o.x, o.y))) result.add(o.id);
     } else {
       const touches = footprint(o).some((f) =>
-        dirs.some(([dx, dy]) => reachable.has(key(f.x + dx, f.y + dy))),
+        NEIGHBOUR_DIRS.some(([dx, dy]) => reachable.has(tileKey(f.x + dx, f.y + dy))),
       );
       if (touches) result.add(o.id);
     }

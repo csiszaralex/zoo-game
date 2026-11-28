@@ -1,11 +1,11 @@
 import { useFrame } from '@react-three/fiber';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Color, Object3D, type InstancedMesh } from 'three';
-import { visitorsPerHour } from '../game';
+import { tileKey, visitorsPerHour } from '../game';
 import { useGameStore } from '../store/gameStore';
 import { PALETTE, VISITOR_SHIRTS } from './palette';
 import { PATH_HEIGHT, tileCenter, type TileXY } from './tiles';
-import { MAX_VISITORS, nextTile, randomBetween, spreadOffset, tileKey, visitorFigureCount } from './wander';
+import { MAX_VISITORS, nextTile, randomBetween, spreadOffset, visitorFigureCount } from './wander';
 
 const BODY_RADIUS = 0.07;
 /** Length of the capsule's straight middle part; the whole body is this plus two radii tall. */

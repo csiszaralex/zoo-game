@@ -1,5 +1,5 @@
 import { ENTRANCE } from '../data';
-import type { PlacedObject } from '../game';
+import { NEIGHBOUR_DIRS, tileKey, type PlacedObject } from '../game';
 import type { TileXY } from './tiles';
 
 // Pure helpers behind the animal and visitor motion (render only: they never touch the game state,
@@ -70,8 +70,6 @@ export function spreadOffset(index: number, max: number): [number, number] {
   return [(u * 2 - 1) * max, (v * 2 - 1) * max];
 }
 
-export const tileKey = (x: number, y: number): string => `${x},${y}`;
-
 /**
  * Tiles visitors may walk on: the connected path tiles plus the entrance tile. Empty when no path is
  * connected, so the entrance alone never shows visitors.
@@ -84,17 +82,10 @@ export function walkableTiles(objects: readonly PlacedObject[], connected: Reado
   return tiles;
 }
 
-const DIRS = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-] as const;
-
 /** The 4-neighbours of `t` whose key is in `keys`. */
 export function pathNeighbours(t: TileXY, keys: ReadonlySet<string>): TileXY[] {
   const out: TileXY[] = [];
-  for (const [dx, dy] of DIRS) if (keys.has(tileKey(t.x + dx, t.y + dy))) out.push({ x: t.x + dx, y: t.y + dy });
+  for (const [dx, dy] of NEIGHBOUR_DIRS) if (keys.has(tileKey(t.x + dx, t.y + dy))) out.push({ x: t.x + dx, y: t.y + dy });
   return out;
 }
 

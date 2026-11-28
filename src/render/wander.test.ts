@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENTRANCE } from '../data';
-import { footprint, type PlacedObject } from '../game';
+import { footprint, tileKey, type PlacedObject } from '../game';
 import { FENCE_INSET, extent } from './tiles';
 import { MODELS } from './models';
 import {
@@ -12,7 +12,6 @@ import {
   pathNeighbours,
   randomPointInArea,
   spreadOffset,
-  tileKey,
   turnToward,
   visitorFigureCount,
   walkableTiles,
