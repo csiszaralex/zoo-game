@@ -68,6 +68,7 @@ export const hu = {
   'hud.level': '{level}. szint',
   'hud.xp': '{xp} / {next} XP',
   'hud.build': 'Építés',
+  'hud.demolish': 'Bontás',
   'hud.stock': 'Készlet',
   'hud.settings': 'Beállítások',
 
@@ -82,6 +83,9 @@ export const hu = {
   'build.placeHint': 'Koppints egy mezőre a lerakáshoz.',
   'build.pathHint': 'Húzással több mezőre rakhatsz ösvényt.',
   'build.done': 'Kész',
+
+  'demolish.title': 'Bontás',
+  'demolish.hint': 'Koppints egy kifutóra, boltra, díszre vagy ösvényre az eladásához.',
 
   'habitatPanel.animals': 'Állatok: {count} / {max}',
   'habitatPanel.empty': 'Még nincs állat a kifutóban.',

@@ -92,20 +92,34 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
   );
 }
 
-/** Bar shown in placement mode: what is being placed, a hint, and the exit button (Escape also exits). */
-export function PlacementBar({ placement, onExit }: { placement: Placement; onExit: () => void }) {
+/** Bottom bar of a map mode: its title, a hint, and the exit button (Escape also exits). */
+function ModeBar({ title, hint, onExit }: { title: string; hint: string; onExit: () => void }) {
   return (
     <div className="pointer-events-auto absolute inset-x-2 bottom-2 mx-auto flex max-w-xl items-center gap-3 rounded-xl bg-white/90 p-2 shadow-md">
       <div className="flex flex-1 flex-col px-2">
-        <span className="font-semibold">{t('build.placing', { name: placementName(placement) })}</span>
-        <span className="text-xs text-stone-500">
-          {placement.kind === 'path' ? t('build.pathHint') : t('build.placeHint')}
-        </span>
+        <span className="font-semibold">{title}</span>
+        <span className="text-xs text-stone-500">{hint}</span>
       </div>
       <Button onClick={onExit} active>
         {t('build.done')}
       </Button>
     </div>
   );
+}
+
+/** Bar shown in placement mode: what is being placed and how. */
+export function PlacementBar({ placement, onExit }: { placement: Placement; onExit: () => void }) {
+  return (
+    <ModeBar
+      title={t('build.placing', { name: placementName(placement) })}
+      hint={placement.kind === 'path' ? t('build.pathHint') : t('build.placeHint')}
+      onExit={onExit}
+    />
+  );
+}
+
+/** Bar shown in demolish mode, so the player sees that a click sells. */
+export function DemolishBar({ onExit }: { onExit: () => void }) {
+  return <ModeBar title={t('demolish.title')} hint={t('demolish.hint')} onExit={onExit} />;
 }
 

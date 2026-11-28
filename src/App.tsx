@@ -4,10 +4,11 @@ import { boot, type BootResult } from './boot';
 import { t } from './i18n/t';
 import { useGameStore } from './store/gameStore';
 import { Button } from './ui/Button';
-import { BuildMenu, PlacementBar } from './ui/BuildMenu';
+import { BuildMenu, DemolishBar, PlacementBar } from './ui/BuildMenu';
 import { runCommand } from './ui/command';
 import { HabitatPanel } from './ui/HabitatPanel';
 import { Hud } from './ui/Hud';
+import { NO_MODE, demolishCommand, placementOf, toggleDemolish, type Mode } from './ui/mode';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { StockPanel } from './ui/StockPanel';
 import { Toasts } from './ui/Toasts';
@@ -30,7 +31,8 @@ function hasPath(x: number, y: number): boolean {
 export function App() {
   const [booted, setBooted] = useState<BootResult | null>(null);
   const [corruptKey, setCorruptKey] = useState<string | null>(null);
-  const [placement, setPlacement] = useState<Placement | null>(null);
+  const [mode, setMode] = useState<Mode>(NO_MODE);
+  const placement = placementOf(mode);
   const [panel, setPanel] = useState<OpenPanel>(null);
 
   useEffect(() => {
@@ -66,16 +68,16 @@ export function App() {
     [],
   );
 
-  // Escape leaves placement mode, otherwise closes the open panel.
+  // Escape leaves placement or demolish mode, otherwise closes the open panel.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (placement) setPlacement(null);
+      if (mode.kind !== 'none') setMode(NO_MODE);
       else setPanel(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [placement]);
+  }, [mode]);
 
   // Placement stays on after a place, so several can be placed in a row.
   const onTileClick = useCallback(
@@ -89,18 +91,32 @@ export function App() {
   const onTilePaint = useCallback((x: number, y: number) => {
     if (!hasPath(x, y)) runCommand({ type: 'place', kind: 'path', x, y });
   }, []);
-  // A shop or the main building collects; a habitat opens its panel; decor and paths do nothing.
-  const onObjectClick = useCallback((target: ObjectClickTarget) => {
-    const obj = target === 'main' ? null : useGameStore.getState().state.objects.find((o) => o.id === target);
-    if (target === 'main' || obj?.kind === 'shop') runCommand({ type: 'collect', target });
-    else if (obj?.kind === 'habitat') setPanel({ kind: 'habitat', id: obj.id });
-  }, []);
+  // Demolish mode sells the clicked object (not the main building). Otherwise a shop or the main building
+  // collects, a habitat opens its panel, decor and paths do nothing.
+  const onObjectClick = useCallback(
+    (target: ObjectClickTarget) => {
+      if (mode.kind === 'demolish') {
+        const cmd = demolishCommand(target);
+        if (cmd) runCommand(cmd);
+        return;
+      }
+      const obj = target === 'main' ? null : useGameStore.getState().state.objects.find((o) => o.id === target);
+      if (target === 'main' || obj?.kind === 'shop') runCommand({ type: 'collect', target });
+      else if (obj?.kind === 'habitat') setPanel({ kind: 'habitat', id: obj.id });
+    },
+    [mode],
+  );
 
   const closePanel = useCallback(() => setPanel(null), []);
   const pick = useCallback((p: Placement) => {
     setPanel(null);
-    setPlacement(p);
+    setMode({ kind: 'place', placement: p });
   }, []);
+  const onDemolish = useCallback(() => {
+    setPanel(null);
+    setMode(toggleDemolish);
+  }, []);
+  const exitMode = useCallback(() => setMode(NO_MODE), []);
 
   if (booted?.kind === 'locked') return <LockedScreen />;
   if (!booted) return <div className="h-screen w-screen" />;
@@ -110,6 +126,8 @@ export function App() {
       <div className="pointer-events-none absolute inset-0">
         <Hud
           onBuild={() => setPanel({ kind: 'build' })}
+          onDemolish={onDemolish}
+          demolishing={mode.kind === 'demolish'}
           onStock={() => setPanel({ kind: 'stock' })}
           onSettings={() => setPanel({ kind: 'settings' })}
         />
@@ -117,7 +135,8 @@ export function App() {
         {panel?.kind === 'stock' && <StockPanel onClose={closePanel} />}
         {panel?.kind === 'settings' && <SettingsPanel onClose={closePanel} />}
         {panel?.kind === 'habitat' && <HabitatPanel key={panel.id} habitatId={panel.id} onClose={closePanel} />}
-        {placement && <PlacementBar placement={placement} onExit={() => setPlacement(null)} />}
+        {placement && <PlacementBar placement={placement} onExit={exitMode} />}
+        {mode.kind === 'demolish' && <DemolishBar onExit={exitMode} />}
         <Toasts />
         {corruptKey && <CorruptSaveNotice backupKey={corruptKey} onDismiss={() => setCorruptKey(null)} />}
       </div>

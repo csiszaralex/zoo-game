@@ -7,6 +7,9 @@ import { Button } from './Button';
 
 interface HudProps {
   onBuild: () => void;
+  /** Toggles demolish mode; `demolishing` highlights the button while it is on. */
+  onDemolish: () => void;
+  demolishing: boolean;
   onStock: () => void;
   onSettings: () => void;
 }
@@ -18,8 +21,8 @@ function relevantStock(level: number): StockItem[] {
   return ALL_STOCK.map((s) => s.id).filter((id) => used.has(id));
 }
 
-/** Top bar: coins, premium, level with XP bar, a short stock summary, and the stock, build and settings buttons. */
-export function Hud({ onBuild, onStock, onSettings }: HudProps) {
+/** Top bar: coins, premium, level with XP bar, a short stock summary, and the stock, build, demolish and settings buttons. */
+export function Hud({ onBuild, onDemolish, demolishing, onStock, onSettings }: HudProps) {
   const coins = useGameStore((s) => s.state.coins);
   const premium = useGameStore((s) => s.state.premium);
   const level = useGameStore((s) => s.state.level);
@@ -49,6 +52,9 @@ export function Hud({ onBuild, onStock, onSettings }: HudProps) {
       <div className="ml-auto flex gap-2">
         <Button onClick={onStock}>{t('hud.stock')}</Button>
         <Button onClick={onBuild}>{t('hud.build')}</Button>
+        <Button onClick={onDemolish} active={demolishing}>
+          {t('hud.demolish')}
+        </Button>
         <Button onClick={onSettings}>{t('hud.settings')}</Button>
       </div>
     </div>
