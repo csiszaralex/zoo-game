@@ -1,12 +1,15 @@
 // Single home of tunable numbers.
 
+export const MINUTE_MS = 60_000;
+export const HOUR_MS = 60 * MINUTE_MS;
+
 export const START_COINS = 1000;
 export const START_PREMIUM = 10;
 export const GRID_SIZE = 15;
 export const ENTRANCE = { x: 7, y: 14 } as const;
 /** A care action is only available when the meter is at least this empty (0..1). */
 export const CARE_MIN_EMPTINESS = 0.1;
-export const SHOP_ACCRUAL_CAP_MS = 12 * 3600_000;
+export const SHOP_ACCRUAL_CAP_MS = 12 * HOUR_MS;
 export const LEVEL_UP_PREMIUM = 3;
 
 export const PATH_COST = 5;
@@ -37,8 +40,6 @@ export const LEVEL_UP_COINS_PER_LEVEL = 25;
 export function levelUpCoins(level: number): number {
   return LEVEL_UP_COINS_BASE + level * LEVEL_UP_COINS_PER_LEVEL;
 }
-
-export const HOUR_MS = 3600_000;
 
 /**
  * Visitors per hour per point of attractiveness. VISITORS_PER_ATTRACTIVENESS * TICKET_PRICE (5 coins

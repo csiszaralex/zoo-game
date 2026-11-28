@@ -1,7 +1,5 @@
-import { resaleOf } from './balance';
+import { MINUTE_MS as MIN, resaleOf } from './balance';
 import type { ShopDef } from './types';
-
-const MIN = 60_000;
 
 const TABLE: ReadonlyArray<Omit<ShopDef, 'resale'>> = [
   { id: 'feedingStation', unlockLevel: 2, cost: 500, earn: 50, periodMs: 30 * MIN, size: 1 },

@@ -1,7 +1,5 @@
-import { resaleOf } from './balance';
+import { MINUTE_MS as MIN, resaleOf } from './balance';
 import type { SpeciesDef } from './types';
-
-const MIN = 60_000;
 
 /**
  * Editable table; after changing it run `pnpm simulate --calibrate` (the level curve is measured
