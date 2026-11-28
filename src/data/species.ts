@@ -1,8 +1,6 @@
 import { resaleOf } from './balance';
 import type { SpeciesDef } from './types';
 
-export const MODEL_KEYS = ['zebra', 'donkey', 'alpaca', 'deer', 'fox', 'wolf'] as const;
-
 const MIN = 60_000;
 
 /**

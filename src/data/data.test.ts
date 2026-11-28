@@ -12,7 +12,6 @@ import {
   getSpecies,
   getStock,
 } from './index';
-import { MODEL_KEYS } from './species';
 
 const MIN = 60_000;
 const FEED_TYPES = ['grass', 'meat', 'grain', 'fish', 'fruit'];
@@ -30,10 +29,10 @@ describe('definition data', () => {
     expect(unique(ALL_STOCK.map((d) => d.id))).toBe(true);
   });
 
-  it('every species references an existing feed type and model key', () => {
+  // The model key is checked against MODELS in src/render/models.test.ts, so data stays free of render imports.
+  it('every species references an existing feed type', () => {
     for (const s of ALL_SPECIES) {
       expect(FEED_TYPES).toContain(s.feed);
-      expect(MODEL_KEYS).toContain(s.model);
       expect(s.maxAdults).toBeGreaterThanOrEqual(2);
       expect(s.maxAdults).toBeLessThanOrEqual(6);
       expect(ALL_STOCK.map((x) => x.id)).toContain(s.feed);
