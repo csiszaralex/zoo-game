@@ -6,12 +6,13 @@ import { Ground } from './Ground';
 import { IsoCamera } from './IsoCamera';
 import { PALETTE } from './palette';
 import { PlacedObjects, type ObjectClickTarget } from './PlacedObjects';
-import { PlacementGhost, type Placement } from './PlacementGhost';
+import type { Placement } from './placement';
+import { PlacementGhost } from './PlacementGhost';
 import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
 import type { TileXY } from './tiles';
 
 export type { ObjectClickTarget } from './PlacedObjects';
-export type { Placement } from './PlacementGhost';
+export type { Placement } from './placement';
 
 interface SceneProps {
   /** Not called while placing a path: path placement paints on drag (onTilePaint) instead. */

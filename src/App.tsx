@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Scene, type ObjectClickTarget, type Placement } from './render/Scene';
+import { placeCommand } from './render/placement';
 import { boot, type BootResult } from './boot';
 import { t } from './i18n/t';
 import { useGameStore } from './store/gameStore';
@@ -83,7 +84,7 @@ export function App() {
   const onTileClick = useCallback(
     (x: number, y: number) => {
       if (placement?.kind === 'path') runCommand({ type: 'place', kind: 'path', x, y });
-      else if (placement) runCommand({ type: 'place', kind: placement.kind, defId: placement.defId, x, y });
+      else if (placement) runCommand(placeCommand(placement, x, y));
       else setPanel(null);
     },
     [placement],
