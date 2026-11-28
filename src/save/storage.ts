@@ -98,17 +98,16 @@ export function createDebouncedSaver(
 
 /**
  * Takes the 'zoo-game' Web Lock so only one tab runs the game. Resolves true and holds the lock for the
- * page lifetime, or calls onLocked and resolves false when another tab holds it. Without navigator.locks
- * the lock cannot be enforced, so it resolves true.
+ * page lifetime, or resolves false when another tab holds it. Without navigator.locks the lock cannot be
+ * enforced, so it resolves true.
  */
-export function acquireSingleTabLock(onLocked: () => void): Promise<boolean> {
+export function acquireSingleTabLock(): Promise<boolean> {
   const locks = (globalThis.navigator as Navigator | undefined)?.locks;
   if (!locks) return Promise.resolve(true);
   return new Promise<boolean>((resolve, reject) => {
     locks
       .request(LOCK_NAME, { ifAvailable: true }, (lock) => {
         if (lock === null) {
-          onLocked();
           resolve(false);
           return;
         }

@@ -8,8 +8,7 @@ export type BootResult =
 
 /** Takes the single-tab lock, loads the save and seeds the store. Leaves the store alone if the lock is taken. */
 export async function startGame(): Promise<BootResult> {
-  // App shows the locked screen from the result, so the callback has nothing to do.
-  const gotLock = await acquireSingleTabLock(() => {});
+  const gotLock = await acquireSingleTabLock();
   if (!gotLock) return { kind: 'locked' };
   const result = await loadGame(now());
   initGameStore(result.state);

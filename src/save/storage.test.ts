@@ -101,19 +101,13 @@ describe('acquireSingleTabLock', () => {
 
   it('second acquireSingleTabLock call returns false while the first holds it', async () => {
     vi.stubGlobal('navigator', { locks: fakeLockManager() });
-    const onLocked1 = vi.fn();
-    const onLocked2 = vi.fn();
-    expect(await acquireSingleTabLock(onLocked1)).toBe(true);
-    expect(await acquireSingleTabLock(onLocked2)).toBe(false);
-    expect(onLocked1).not.toHaveBeenCalled();
-    expect(onLocked2).toHaveBeenCalledOnce();
+    expect(await acquireSingleTabLock()).toBe(true);
+    expect(await acquireSingleTabLock()).toBe(false);
   });
 
   it('resolves true when navigator.locks is missing', async () => {
     vi.stubGlobal('navigator', {});
-    const onLocked = vi.fn();
-    expect(await acquireSingleTabLock(onLocked)).toBe(true);
-    expect(onLocked).not.toHaveBeenCalled();
+    expect(await acquireSingleTabLock()).toBe(true);
   });
 });
 
