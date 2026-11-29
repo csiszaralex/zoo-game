@@ -52,6 +52,17 @@ ortografikus kamerával, toon árnyalással. Elvetett: 2D csontváz-animáció (
 fajhoz rajzoló és animátor kell; 2D AI-állóképek kódból mozgatva, mert pont az animáció lenne gyenge.
 Később váltható, mert a játéklogika teljesen független a megjelenítéstől (lásd Architektúra).
 
+**Látványirány a későbbi látványfázishoz (Alex jóváhagyta, 2026-11-30):** az eredeti játék összképe a
+cél hangulatban, a saját 3D low-poly stílusunkban, az eredeti grafikájának átvétele nélkül. Ha a 3D nem
+tetszik, Alex jelzi, és akkor a grafikai irányt újra kell gondolni.
+- Erdőkeret: fák és sziklák veszik körül a parkot (példányosítva, mint a kerítés).
+- Kifutónként más talaj és berendezés: hó és jég, homok, víz és medence, sziklák, fák.
+- Sűrű díszítés az utak mentén és a kifutókban.
+- Felismerhető boltok saját sziluettel, nem színes dobozok.
+- Bejárati előtér a park alján, ahonnan a látogatók érkeznek.
+- Melegebb, telítettebb színek, erősebb toon árnyalás.
+- Minden bővítés után FPS-mérés az integrált GPU-n (a 60 FPS-es laptopcél marad).
+
 ## Architektúra (döntések)
 
 - **A játéklogika keretrendszer nélküli TypeScript modul** (`src/game/`), React és Three.js importja
