@@ -19,14 +19,14 @@ A React (Vite) preset `npm run build` parancsot ír be, ezt át kell írni `pnpm
 
 | Változó | Érték | Miért |
 | --- | --- | --- |
-| `NODE_VERSION` | `24.11.1` | A v3 build image alapból Node 22-t használ. |
 | `PNPM_VERSION` | `10.34.9` | A v3 build image alapból pnpm 10.11.1-et használ. |
 
 Ellenőrizve a Cloudflare build image dokumentációjában (developers.cloudflare.com/pages/configuration/build-image, 2026-11-27):
 
-- A Node verziót a `NODE_VERSION` változó vagy a projekt gyökerében egy `.nvmrc` vagy `.node-version` fájl adja meg. A repóban jelenleg egyik fájl sincs, ezért a változót kell beállítani. A dokumentáció csak teljes verziószámot mutat példaként (`12.18.0`), ezért szerepel itt `24.11.1` (ez fut a fejlesztői gépen). Hogy a puszta `24` is működik-e, nincs ellenőrizve.
+- A Node verziót a `NODE_VERSION` változó vagy a projekt gyökerében egy `.nvmrc` vagy `.node-version` fájl adja meg. A verzió egyetlen helye a repó `.node-version` fájlja: ezt olvassa a Cloudflare, a CI és az fnm is. `NODE_VERSION` változót ne állíts be, mert a dokumentáció nem írja, melyik nyer, ha mindkettő van. Node frissítéskor csak a `.node-version` fájlt kell átírni.
 - A pnpm verzióját a `PNPM_VERSION` változó adja meg. A v3 image a `pnpm-lock.yaml`-ból nem olvassa ki a verziót. A `package.json` `packageManager` mezőjét (`pnpm@10.34.9`) a dokumentáció nem említi, ezért nem szabad rá hagyatkozni: a `PNPM_VERSION` értékének meg kell egyeznie vele. Ha a `packageManager` mező változik (`corepack use pnpm@<verzió>`), ezt a változót is át kell írni.
-- A CI (`.github/workflows/ci.yml`) Node 24-et használ, a pnpm verzióját a `packageManager` mezőből veszi.
+- A CI (`.github/workflows/ci.yml`) a Node verzióját a `.node-version` fájlból, a pnpm verzióját a `packageManager` mezőből veszi.
+- A Node 26 telepítése nem tartalmazza a corepacket (fnm-mel telepített 26.14.0-n ellenőrizve). A Cloudflare build image a Node 24.11.1-es buildlog szerint npm-mel külön telepíti (`corepack@0.36.0`, ez Node 26-ot is támogat); hogy Node 26-tal is így megy, a váltás utáni első build logja igazolja. A CI a `pnpm/action-setup` lépéssel kapja a pnpm-et. Helyben Node 26 alatt a pnpm-hez egyszer kell: `npm install --global corepack@latest`, majd `corepack enable`.
 
 Titok vagy API kulcs nem kell a buildhez.
 
