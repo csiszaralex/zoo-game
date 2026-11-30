@@ -1,6 +1,6 @@
 # Telepítés Cloudflare Pagesre
 
-A játék statikus oldal: a `pnpm build` a `dist` mappába írja, szerver nem kell hozzá. A Cloudflare Pages projektet a GitHub repóhoz kötve minden push után magától épül.
+A játék statikus oldal: a `pnpm build` a `dist` mappába írja, szerver nem kell hozzá. A Cloudflare Pages projektet a GitHub repóhoz kötve a `main` minden pushja (PR merge) után magától épül.
 
 ## A Pages projekt beállítása
 
@@ -15,7 +15,7 @@ Dashboard: Workers & Pages, Create, Pages, Connect to Git, majd a repó kiválas
 
 A React (Vite) preset `npm run build` parancsot ír be, ezt át kell írni `pnpm build`-re. A mezőneveket a dokumentáció alapján írtam (ott a kimeneti mappa neve Build directory), az élő dashboardon nem ellenőriztem.
 
-### Környezeti változók (a projekt beállításai között, Production és Preview környezetre is)
+### Környezeti változók (a projekt beállításai között, a Production környezetre)
 
 | Változó | Érték | Miért |
 | --- | --- | --- |
@@ -30,23 +30,39 @@ Ellenőrizve a Cloudflare build image dokumentációjában (developers.cloudflar
 
 Titok vagy API kulcs nem kell a buildhez.
 
-## Előnézeti címek
+## Ingyenes keret
 
-Minden nem production branch pushja előnézeti telepítést kap, a GitHub pull requestek is (ha a repón belüli branchről jönnek). Két címe van:
+A projekt a Cloudflare Free csomagján fut. A határok a developers.cloudflare.com/pages/platform/limits, a build watch paths és a branch control szabályai a developers.cloudflare.com/pages/configuration/build-watch-paths és /branch-build-controls oldal szerint (2026-11-30):
 
-- egyedi cím telepítésenként: `<hash>.<projekt>.pages.dev`
-- branch alias, ami mindig a branch legutóbbi telepítésére mutat: a branch neve kisbetűsítve, a nem betű és nem szám karakterek helyén kötőjellel. Például a `feat/core-loop` branch címe `feat-core-loop.<projekt>.pages.dev`.
+| Határ | Free csomag |
+| --- | --- |
+| Build havonta | 500 |
+| Egyszerre futó build | 1 |
+| Build időkorlát | 20 perc |
+| Fájl oldalanként | 20 000 (a `dist` most 10 fájl) |
+| Egy fájl mérete | 25 MiB (a `dist` most összesen 6,6 MB) |
 
-A pontos címet a Pages projekt Deployments listája mutatja, és a pull requesten is megjelenik.
+A statikus fájlok forgalmára az oldal nem ad meg határt. Pages Functions nincs a projektben. Ha lenne, a kérései a Workers kvótájába számítanának.
 
-Az előnézeti címek alapból nyilvánosak. Ha ez nem kell, a projekt Settings, General részében az "Enable access policy" csak a Cloudflare fiók számára engedi megnyitni őket (a `*.pages.dev` production címet ez nem védi).
+Az egyetlen határ, amibe belefuthatunk, a havi 500 build. Ezért csak a `main` épít, vagyis egy build egy PR merge:
+
+- **Settings, Build, Branch control:** Production branch `main`, "Enable automatic production branch deployments" bekapcsolva, Preview branch: **None**. Más branch pushja így nem épít.
+- **Settings, Build, Build watch paths:** Exclude paths `docs/*` és `.github/*`, így a csak dokumentációt vagy CI-t érintő merge sem épít (a `*` az alkönyvtárakra is illeszkedik). A szűrő nem él, ha egy push 20 vagy több commitot, 3000 vagy több fájlt, vagy egyetlen fájlváltozást sem tartalmaz: ilyenkor mindig épít.
+
+Hogy az 501. build sorba áll vagy elutasítva jön vissza, a dokumentáció nem írja, nem ellenőriztem.
+
+## Cím
+
+Az éles cím `https://zoo-game.csalex.dev`. Beállítás: a Pages projektben Custom domains, Set up a domain, `zoo-game.csalex.dev`. Mivel a `csalex.dev` zóna a Cloudflare-en van, a CNAME rekordot a Pages magától létrehozza. Kézzel előre felvenni tilos: a dokumentáció szerint akkor a cím 522-es hibát ad. A `<projekt>.pages.dev` cím ezután is elérhető marad.
+
+Előnézeti címek nincsenek, mert a Preview branch None. Egy branchet helyben, `pnpm build` és `pnpm exec vite preview` paranccsal lehet kipróbálni.
 
 ## Megnyitás tableten
 
-1. A tableten a böngészőben nyisd meg a branch alias címét (például `https://feat-core-loop.<projekt>.pages.dev`). Kényelmesebb, ha a gépen megnyitod és QR kóddal átküldöd, vagy könyvjelzőt teszel rá: az alias cím branchenként állandó.
-2. A mentés böngészőnként és címenként külön van (IndexedDB, origin szerint). A production cím, a branch alias és minden egyedi hash cím külön mentést lát. Ha egy mentést át akarsz vinni, a Beállítások panelen exportáld, és a másik címen importáld.
+1. A tableten a böngészőben nyisd meg a `https://zoo-game.csalex.dev` címet. Kényelmesebb, ha könyvjelzőt vagy kezdőképernyő ikont teszel rá.
+2. A mentés böngészőnként és címenként külön van (IndexedDB, origin szerint). A `zoo-game.csalex.dev` és a `<projekt>.pages.dev` cím külön mentést lát. Ha egy mentést át akarsz vinni, a Beállítások panelen exportáld, és a másik címen importáld.
 3. A játék egyszerre egy lapon fut címenként. Ha ugyanaz a cím egy másik lapon is nyitva van, a második lap ezt jelzi, és nem indítja el a játékot.
-4. Az fps mérőt a cím végére írt `?debug` kapcsolja be, például `https://feat-core-loop.<projekt>.pages.dev/?debug`.
+4. Az fps mérőt a cím végére írt `?debug` kapcsolja be: `https://zoo-game.csalex.dev/?debug`.
 
 ## Terhelési mentés
 
