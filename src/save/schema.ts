@@ -1,0 +1,62 @@
+import { z } from 'zod';
+import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, CARE_TYPES, type StockItem } from '../data';
+import type { GameState } from '../game';
+import { assertType } from '../game/typeAssert';
+
+// Zod mirror of GameState (src/game/types.ts). The compile-time check at the bottom fails if the two drift apart.
+
+const STOCK_IDS = ALL_STOCK.map((s) => s.id) as [StockItem, ...StockItem[]];
+
+/** A string that must be one of the catalog ids; the inferred type stays `string`, as in GameState. */
+function catalogId(catalog: readonly { id: string }[], what: string) {
+  const ids = new Set(catalog.map((d) => d.id));
+  return z.string().refine((id) => ids.has(id), { message: `unknown ${what} id` });
+}
+
+const meterSchema = z.strictObject({ lastFilledAt: z.number() });
+
+const animalSchema = z.strictObject({
+  id: z.number(),
+  speciesId: catalogId(ALL_SPECIES, 'species'),
+  sex: z.enum(['m', 'f']),
+});
+
+const base = { id: z.number(), x: z.number(), y: z.number() };
+
+const placedObjectSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    ...base,
+    kind: z.literal('habitat'),
+    defId: catalogId(ALL_HABITATS, 'habitat'),
+    // A habitat holds a single species (the first animal decides it, see buyAnimal in src/game/commands.ts).
+    animals: z
+      .array(animalSchema)
+      .refine((animals) => animals.every((a) => a.speciesId === animals[0]?.speciesId), {
+        message: 'habitat mixes species',
+      }),
+    // z.record with an enum key is exhaustive in zod 4: every care type is required, unknown keys are rejected.
+    meters: z.record(z.enum(CARE_TYPES), meterSchema),
+  }),
+  z.strictObject({ ...base, kind: z.literal('shop'), defId: catalogId(ALL_SHOPS, 'shop'), lastCollectedAt: z.number() }),
+  z.strictObject({ ...base, kind: z.literal('decor'), defId: catalogId(ALL_DECORATIONS, 'decoration') }),
+  z.strictObject({ ...base, kind: z.literal('path') }),
+]);
+
+export const gameStateSchema = z.strictObject({
+  version: z.literal(1),
+  playerId: z.string(),
+  createdAt: z.number(),
+  seed: z.number(),
+  coins: z.number(),
+  premium: z.number(),
+  xp: z.number(),
+  level: z.number(),
+  stock: z.record(z.enum(STOCK_IDS), z.number()),
+  mainBuilding: z.strictObject({ lastCollectedAt: z.number() }),
+  objects: z.array(placedObjectSchema),
+  nextId: z.number(),
+});
+
+// Strict type identity (not just mutual assignability, which would let an extra optional field slip through).
+type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+assertType<Equals<z.infer<typeof gameStateSchema>, GameState>>();

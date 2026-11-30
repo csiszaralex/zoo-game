@@ -1,0 +1,61 @@
+export type FeedType = 'grass' | 'meat' | 'grain' | 'fish' | 'fruit';
+export type StockItem = FeedType | 'water';
+export const CARE_TYPES = ['feed', 'water', 'groom', 'cuddle'] as const;
+export type CareType = (typeof CARE_TYPES)[number];
+export type Sex = 'm' | 'f';
+
+export interface SpeciesDef {
+  id: string;
+  unlockLevel: number;
+  cost: number;
+  resale: number;
+  attractiveness: number;
+  maxAdults: number;
+  feed: FeedType;
+  /** Units of stock used per animal per feeding. */
+  feedUnits: number;
+  /** Units of water used per animal per watering. */
+  waterUnits: number;
+  /** Time from full to empty, per care meter. */
+  drainMs: Record<CareType, number>;
+  /** XP per animal when the meter is completely empty. */
+  xp: Record<CareType, number>;
+  /** Key into MODELS (src/render/models.ts, the only list of model keys); equals the species id. */
+  model: string;
+}
+
+export interface HabitatDef {
+  id: string;
+  unlockLevel: number;
+  cost: number;
+  resale: number;
+  attractiveness: number;
+  size: 2;
+  groundColor: string;
+}
+
+export interface ShopDef {
+  id: string;
+  unlockLevel: number;
+  cost: number;
+  resale: number;
+  earn: number;
+  periodMs: number;
+  size: 1;
+}
+
+export interface DecorationDef {
+  id: string;
+  unlockLevel: number;
+  cost: number;
+  resale: number;
+  attractiveness: number;
+  size: 1;
+  pathOnly: boolean;
+}
+
+export interface StockDef {
+  id: StockItem;
+  price: number;
+  baseCapacity: number;
+}

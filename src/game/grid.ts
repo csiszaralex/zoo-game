@@ -1,0 +1,117 @@
+import { ENTRANCE, GRID_SIZE, getDecoration, getHabitat, getShop } from '../data';
+import type { GameState, PlacedObject } from './types';
+
+export type GridError = 'outOfBounds' | 'occupied' | 'entranceBlocked' | 'needsPath';
+
+interface Tile {
+  x: number;
+  y: number;
+}
+
+/** Map/Set key of a tile. */
+export const tileKey = (x: number, y: number): string => `${x},${y}`;
+
+/** The four neighbour directions of a tile, as [dx, dy]. */
+export const NEIGHBOUR_DIRS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
+/** What a footprint is computed from: a path, or a catalog object with its definition id. */
+export type FootprintSource =
+  | { kind: 'path'; x: number; y: number }
+  | { kind: Exclude<PlacedObject['kind'], 'path'>; defId: string; x: number; y: number };
+
+/** Edge length of an object's square footprint: its definition's size (as `place` uses it); a path is one tile. */
+function sizeOf(o: FootprintSource): number {
+  switch (o.kind) {
+    case 'path':
+      return 1;
+    case 'habitat':
+      return getHabitat(o.defId).size;
+    case 'shop':
+      return getShop(o.defId).size;
+    case 'decor':
+      return getDecoration(o.defId).size;
+  }
+}
+
+function tilesOf(x: number, y: number, size: number): Tile[] {
+  const tiles: Tile[] = [];
+  for (let dy = 0; dy < size; dy++) {
+    for (let dx = 0; dx < size; dx++) tiles.push({ x: x + dx, y: y + dy });
+  }
+  return tiles;
+}
+
+export function footprint(o: FootprintSource): Tile[] {
+  return tilesOf(o.x, o.y, sizeOf(o));
+}
+
+function isPathOnlyDecor(o: PlacedObject): boolean {
+  return o.kind === 'decor' && getDecoration(o.defId).pathOnly;
+}
+
+export function canPlace(
+  state: GameState,
+  kind: PlacedObject['kind'],
+  size: number,
+  x: number,
+  y: number,
+  ignoreId?: number,
+  opts?: { pathOnly?: boolean },
+): GridError | null {
+  const tiles = tilesOf(x, y, size);
+  if (tiles.some((t) => t.x < 0 || t.y < 0 || t.x >= GRID_SIZE || t.y >= GRID_SIZE)) {
+    return 'outOfBounds';
+  }
+  if (tiles.some((t) => t.x === ENTRANCE.x && t.y === ENTRANCE.y)) return 'entranceBlocked';
+
+  const others = state.objects.filter((o) => o.id !== ignoreId);
+  const at = (t: Tile): PlacedObject[] =>
+    others.filter((o) => footprint(o).some((f) => f.x === t.x && f.y === t.y));
+
+  if (kind === 'decor' && opts?.pathOnly) {
+    const here = at(tiles[0] as Tile);
+    if (!here.some((o) => o.kind === 'path')) return 'needsPath';
+    if (here.some((o) => o.kind !== 'path')) return 'occupied';
+    return null;
+  }
+  if (tiles.some((t) => at(t).length > 0)) return 'occupied';
+  return null;
+}
+
+export function connectedObjectIds(state: Pick<GameState, 'objects'>): Set<number> {
+  const pathTiles = new Map<string, number>();
+  for (const o of state.objects) if (o.kind === 'path') pathTiles.set(tileKey(o.x, o.y), o.id);
+
+  const reachable = new Set<string>();
+  const queue: Tile[] = [{ x: ENTRANCE.x, y: ENTRANCE.y }];
+  reachable.add(tileKey(ENTRANCE.x, ENTRANCE.y));
+  for (let t = queue.shift(); t; t = queue.shift()) {
+    for (const [dx, dy] of NEIGHBOUR_DIRS) {
+      const k = tileKey(t.x + dx, t.y + dy);
+      if (pathTiles.has(k) && !reachable.has(k)) {
+        reachable.add(k);
+        queue.push({ x: t.x + dx, y: t.y + dy });
+      }
+    }
+  }
+
+  const result = new Set<number>();
+  for (const o of state.objects) {
+    if (o.kind === 'path') {
+      if (reachable.has(tileKey(o.x, o.y))) result.add(o.id);
+    } else if (isPathOnlyDecor(o)) {
+      if (reachable.has(tileKey(o.x, o.y))) result.add(o.id);
+    } else {
+      const touches = footprint(o).some((f) =>
+        NEIGHBOUR_DIRS.some(([dx, dy]) => reachable.has(tileKey(f.x + dx, f.y + dy))),
+      );
+      if (touches) result.add(o.id);
+    }
+  }
+  return result;
+}

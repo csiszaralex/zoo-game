@@ -1,0 +1,198 @@
+import { describe, expect, it } from 'vitest';
+import { PATH_COST, PATH_RESALE, START_COINS, START_PREMIUM } from '../data';
+import { applyCommand, type Command } from './commands';
+import { createNewGame } from './newGame';
+import type { GameState } from './types';
+
+const NOW = 1_000_000;
+const fresh = (): GameState => createNewGame(NOW, 'p1', 42);
+
+function ok(state: GameState, cmd: Command, now = NOW): GameState {
+  const r = applyCommand(state, cmd, now);
+  if (!r.ok) throw new Error(`expected ok, got ${r.error}`);
+  return r.state;
+}
+
+describe('createNewGame', () => {
+  it('new game starts with START_COINS, START_PREMIUM, level 1, xp 0, empty grid, stock at 0', () => {
+    const s = fresh();
+    expect(s).toMatchObject({
+      version: 1,
+      playerId: 'p1',
+      createdAt: NOW,
+      seed: 42,
+      coins: START_COINS,
+      premium: START_PREMIUM,
+      level: 1,
+      xp: 0,
+      objects: [],
+      nextId: 1,
+      mainBuilding: { lastCollectedAt: NOW },
+    });
+    expect(s.stock).toEqual({ grass: 0, meat: 0, grain: 0, fish: 0, fruit: 0, water: 0 });
+  });
+});
+
+describe('place', () => {
+  it('placing a habitat deducts its cost and assigns nextId', () => {
+    const s = ok(fresh(), { type: 'place', kind: 'habitat', defId: 'meadow', x: 0, y: 0 });
+    expect(s.coins).toBe(START_COINS - 100);
+    expect(s.nextId).toBe(2);
+    expect(s.objects[0]).toMatchObject({
+      id: 1,
+      kind: 'habitat',
+      defId: 'meadow',
+      animals: [],
+      meters: {
+        feed: { lastFilledAt: NOW },
+        water: { lastFilledAt: NOW },
+        groom: { lastFilledAt: NOW },
+        cuddle: { lastFilledAt: NOW },
+      },
+    });
+  });
+
+  it('placing a locked item fails with locked', () => {
+    const r = applyCommand(fresh(), { type: 'place', kind: 'habitat', defId: 'forest', x: 0, y: 0 }, NOW);
+    expect(r).toEqual({ ok: false, error: 'locked' });
+  });
+
+  it('without enough coins fails with notEnoughCoins and state is unchanged', () => {
+    const s = { ...fresh(), coins: 10 };
+    const before = structuredClone(s);
+    const r = applyCommand(s, { type: 'place', kind: 'habitat', defId: 'meadow', x: 0, y: 0 }, NOW);
+    expect(r).toEqual({ ok: false, error: 'notEnoughCoins' });
+    expect(s).toEqual(before);
+  });
+
+  it('unknown or missing defId fails with notFound; path ignores defId', () => {
+    expect(applyCommand(fresh(), { type: 'place', kind: 'shop', x: 0, y: 0 }, NOW)).toEqual({
+      ok: false,
+      error: 'notFound',
+    });
+    expect(applyCommand(fresh(), { type: 'place', kind: 'decor', defId: 'nope', x: 0, y: 0 }, NOW)).toEqual({
+      ok: false,
+      error: 'notFound',
+    });
+    const s = ok(fresh(), { type: 'place', kind: 'path', x: 7, y: 13 });
+    expect(s.coins).toBe(START_COINS - PATH_COST);
+    expect(s.objects[0]).toEqual({ id: 1, kind: 'path', x: 7, y: 13 });
+  });
+
+  it('grid errors are reported, pathOnly decor needs a path', () => {
+    expect(applyCommand(fresh(), { type: 'place', kind: 'path', x: 7, y: 14 }, NOW)).toEqual({
+      ok: false,
+      error: 'entranceBlocked',
+    });
+    const lvl3 = { ...fresh(), level: 3 };
+    expect(applyCommand(lvl3, { type: 'place', kind: 'decor', defId: 'bench', x: 3, y: 3 }, NOW)).toEqual({
+      ok: false,
+      error: 'needsPath',
+    });
+    const withPath = ok(lvl3, { type: 'place', kind: 'path', x: 3, y: 3 });
+    const s = ok(withPath, { type: 'place', kind: 'decor', defId: 'bench', x: 3, y: 3 });
+    expect(s.objects).toHaveLength(2);
+  });
+
+  it('a new shop gets lastCollectedAt = now', () => {
+    const s = ok({ ...fresh(), level: 2 }, { type: 'place', kind: 'shop', defId: 'feedingStation', x: 1, y: 1 }, 5);
+    expect(s.objects[0]).toMatchObject({ kind: 'shop', lastCollectedAt: 5 });
+  });
+
+  it('new game premium is START_PREMIUM', () => {
+    expect(fresh().premium).toBe(START_PREMIUM);
+  });
+});
+
+describe('move', () => {
+  it('moves for free, rejects paths and unknown ids, validates the target', () => {
+    const placed = ok(fresh(), { type: 'place', kind: 'habitat', defId: 'meadow', x: 0, y: 0 });
+    const moved = ok(placed, { type: 'move', id: 1, x: 1, y: 0 }); // overlaps itself: ignoreId
+    expect(moved.coins).toBe(placed.coins);
+    expect(moved.objects[0]).toMatchObject({ x: 1, y: 0 });
+    expect(applyCommand(placed, { type: 'move', id: 9, x: 3, y: 3 }, NOW)).toEqual({ ok: false, error: 'notFound' });
+    expect(applyCommand(placed, { type: 'move', id: 1, x: 14, y: 14 }, NOW)).toEqual({
+      ok: false,
+      error: 'outOfBounds',
+    });
+    const withPath = ok(placed, { type: 'place', kind: 'path', x: 5, y: 5 });
+    expect(applyCommand(withPath, { type: 'move', id: 2, x: 6, y: 5 }, NOW)).toEqual({
+      ok: false,
+      error: 'notFound',
+    });
+  });
+
+  it('a pathOnly decor can only move onto a path', () => {
+    let s = { ...fresh(), level: 3 };
+    s = ok(s, { type: 'place', kind: 'path', x: 3, y: 3 });
+    s = ok(s, { type: 'place', kind: 'decor', defId: 'bench', x: 3, y: 3 });
+    expect(applyCommand(s, { type: 'move', id: 2, x: 4, y: 3 }, NOW)).toEqual({ ok: false, error: 'needsPath' });
+  });
+});
+
+describe('sell', () => {
+  it('selling refunds resale; selling a habitat with animals fails with habitatNotEmpty', () => {
+    const placed = ok(fresh(), { type: 'place', kind: 'habitat', defId: 'meadow', x: 0, y: 0 });
+    const sold = ok(placed, { type: 'sell', id: 1 });
+    expect(sold.coins).toBe(placed.coins + 20);
+    expect(sold.objects).toHaveLength(0);
+
+    const occupied: GameState = structuredClone(placed);
+    const h = occupied.objects[0];
+    if (h?.kind !== 'habitat') throw new Error('test setup');
+    h.animals.push({ id: 5, speciesId: 'x', sex: 'm' });
+    expect(applyCommand(occupied, { type: 'sell', id: 1 }, NOW)).toEqual({ ok: false, error: 'habitatNotEmpty' });
+    expect(applyCommand(occupied, { type: 'sell', id: 77 }, NOW)).toEqual({ ok: false, error: 'notFound' });
+  });
+
+  it('sells a path for PATH_RESALE, but not under a pathOnly decor', () => {
+    let s = { ...fresh(), level: 3 };
+    s = ok(s, { type: 'place', kind: 'path', x: 3, y: 3 });
+    s = ok(s, { type: 'place', kind: 'decor', defId: 'bench', x: 3, y: 3 });
+    expect(applyCommand(s, { type: 'sell', id: 1 }, NOW)).toEqual({ ok: false, error: 'occupied' });
+    const afterBench = ok(s, { type: 'sell', id: 2 });
+    const afterPath = ok(afterBench, { type: 'sell', id: 1 });
+    expect(afterPath.coins).toBe(afterBench.coins + PATH_RESALE);
+  });
+});
+
+describe('buyStock', () => {
+  it('buyStock adds units and deducts price*amount; exceeding baseCapacity fails with stockFull', () => {
+    const s = ok(fresh(), { type: 'buyStock', item: 'meat', amount: 10 });
+    expect(s.stock.meat).toBe(10);
+    expect(s.coins).toBe(START_COINS - 60);
+    expect(applyCommand(s, { type: 'buyStock', item: 'meat', amount: 191 }, NOW)).toEqual({
+      ok: false,
+      error: 'stockFull',
+    });
+    expect(applyCommand({ ...s, coins: 1 }, { type: 'buyStock', item: 'meat', amount: 5 }, NOW)).toEqual({
+      ok: false,
+      error: 'notEnoughCoins',
+    });
+  });
+
+  it('throws on a non-positive or non-integer amount', () => {
+    expect(() => applyCommand(fresh(), { type: 'buyStock', item: 'meat', amount: 0 }, NOW)).toThrow();
+    expect(() => applyCommand(fresh(), { type: 'buyStock', item: 'meat', amount: 1.5 }, NOW)).toThrow();
+  });
+});
+
+describe('applyCommand', () => {
+  it('never mutates its input', () => {
+    let s = fresh();
+    s = ok(s, { type: 'place', kind: 'habitat', defId: 'meadow', x: 0, y: 0 });
+    s = ok(s, { type: 'place', kind: 'path', x: 5, y: 5 });
+    const before = structuredClone(s);
+    const cmds: Command[] = [
+      { type: 'place', kind: 'path', x: 6, y: 5 },
+      { type: 'move', id: 1, x: 2, y: 2 },
+      { type: 'sell', id: 1 },
+      { type: 'sell', id: 2 },
+      { type: 'buyStock', item: 'grass', amount: 3 },
+    ];
+    for (const c of cmds) {
+      applyCommand(s, c, NOW);
+      expect(s).toEqual(before);
+    }
+  });
+});

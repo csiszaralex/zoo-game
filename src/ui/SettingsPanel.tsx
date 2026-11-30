@@ -1,0 +1,93 @@
+import { useRef, useState, type ChangeEvent } from 'react';
+import type { GameState } from '../game';
+import { t } from '../i18n/t';
+import { exportSave, importSave } from '../save/exportImport';
+import { flushSave, initGameStore, now, useGameStore } from '../store/gameStore';
+import { Button } from './Button';
+import { Panel } from './Panel';
+import { pushToast } from './Toasts';
+
+/** A parsed, valid save waiting for the player to confirm the overwrite. */
+interface PendingImport {
+  fileName: string;
+  state: GameState;
+}
+
+/** Downloads the current state as `zoo-save-<local date>.json`. */
+function downloadSave(): void {
+  const url = URL.createObjectURL(exportSave(useGameStore.getState().state));
+  const a = document.createElement('a');
+  a.href = url;
+  // sv-SE formats a date as YYYY-MM-DD.
+  a.download = `zoo-save-${new Date(now()).toLocaleDateString('sv-SE')}.json`;
+  // Attached while clicked and revoked only after the click's task: some browsers ignore a detached
+  // anchor or cancel the download when the URL is revoked synchronously.
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+/**
+ * Save export and import. An imported file is validated first (an invalid one only shows an error and
+ * leaves the game alone), then the overwrite is confirmed here in the panel, then the state replaces the
+ * running game and is written to storage right away.
+ */
+export function SettingsPanel({ onClose }: { onClose: () => void }) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [pending, setPending] = useState<PendingImport | null>(null);
+
+  const onFile = (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    // Cleared so that picking the same file again fires change again.
+    input.value = '';
+    if (!file) return;
+    importSave(file)
+      .then((state) => setPending({ fileName: file.name, state }))
+      .catch((err: unknown) => {
+        console.warn('Import failed', err);
+        setPending(null);
+        pushToast(t('settings.importFailed'), 'error');
+      });
+  };
+
+  const confirmImport = () => {
+    if (!pending) return;
+    initGameStore(pending.state);
+    setPending(null);
+    flushSave()
+      .then(() => pushToast(t('settings.imported')))
+      .catch((err: unknown) => {
+        console.error('Saving the imported game failed', err);
+        pushToast(t('settings.saveFailed'), 'error');
+      });
+  };
+
+  return (
+    <Panel title={t('settings.title')} onClose={onClose}>
+      <section className="flex flex-col gap-1">
+        <Button onClick={downloadSave}>{t('settings.export')}</Button>
+        <p className="text-xs text-stone-500">{t('settings.exportHint')}</p>
+      </section>
+      <section className="flex flex-col gap-1">
+        <Button onClick={() => fileInput.current?.click()}>{t('settings.import')}</Button>
+        <p className="text-xs text-stone-500">{t('settings.importHint')}</p>
+        <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" onChange={onFile} />
+      </section>
+      {pending && (
+        <section className="flex flex-col gap-2 rounded-lg bg-amber-50 p-2">
+          <p className="text-sm">{t('settings.confirmImport', { file: pending.fileName })}</p>
+          <div className="flex gap-2">
+            <Button className="flex-1" active onClick={confirmImport}>
+              {t('settings.confirm')}
+            </Button>
+            <Button className="flex-1" onClick={() => setPending(null)}>
+              {t('settings.cancel')}
+            </Button>
+          </div>
+        </section>
+      )}
+    </Panel>
+  );
+}

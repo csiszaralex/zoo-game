@@ -1,0 +1,58 @@
+// Single home of tunable numbers.
+
+export const MINUTE_MS = 60_000;
+export const HOUR_MS = 60 * MINUTE_MS;
+
+export const START_COINS = 1000;
+export const START_PREMIUM = 10;
+export const GRID_SIZE = 15;
+export const ENTRANCE = { x: 7, y: 14 } as const;
+/** A care action is only available when the meter is at least this empty (0..1). */
+export const CARE_MIN_EMPTINESS = 0.1;
+export const SHOP_ACCRUAL_CAP_MS = 12 * HOUR_MS;
+export const LEVEL_UP_PREMIUM = 3;
+
+export const PATH_COST = 5;
+/** Share of the cost refunded on selling (shops, habitats, decorations, species, paths). */
+export const RESALE_RATE = 0.2;
+export const PATH_RESALE = Math.floor(PATH_COST * RESALE_RATE);
+
+export function resaleOf(cost: number): number {
+  return Math.floor(cost * RESALE_RATE);
+}
+
+/**
+ * Minutes of active play a level should take: 3 at level 1, +1 per level up to 11 at level 9
+ * (levels 1-9 within the spec's 3-15), then a flat 30 from level 10 on (spec: about 30 after
+ * level 10, one level a day).
+ * Levels 1-9 stay below the reference player's 12-minute session: its income comes in bursts at
+ * the start of each session (meters drain in between), so a level needing more than one session's
+ * XP takes two sessions (24 active minutes). Measured by src/sim/balance.test.ts.
+ */
+export function targetMinutes(level: number): number {
+  return level < 10 ? 2 + level : 30;
+}
+
+/** Coins granted per level-up: LEVEL_UP_COINS_BASE + level * LEVEL_UP_COINS_PER_LEVEL. */
+export const LEVEL_UP_COINS_BASE = 50;
+export const LEVEL_UP_COINS_PER_LEVEL = 25;
+
+export function levelUpCoins(level: number): number {
+  return LEVEL_UP_COINS_BASE + level * LEVEL_UP_COINS_PER_LEVEL;
+}
+
+/**
+ * Visitors per hour per point of attractiveness. VISITORS_PER_ATTRACTIVENESS * TICKET_PRICE (5 coins
+ * per point per hour) is pinned by the starter-zoo test in src/game/economy.test.ts; the economy is
+ * tuned through costs, shop numbers and the main building cap instead (src/sim/balance.test.ts).
+ */
+export const VISITORS_PER_ATTRACTIVENESS = 1;
+/** Coins per visitor, see VISITORS_PER_ATTRACTIVENESS. A starter zoo (meadow + 2 zebras, attractiveness 20) earns 100 coins/h. */
+export const TICKET_PRICE = 5;
+export const MAIN_BUILDING_BASE_CAP_MS = 1 * HOUR_MS;
+export const MAIN_BUILDING_CAP_PER_LEVEL_MS = 0.11 * HOUR_MS;
+
+/** Longest time admissions accrue before collecting: grows with level, never above SHOP_ACCRUAL_CAP_MS. */
+export function mainBuildingCapMs(level: number): number {
+  return Math.min(SHOP_ACCRUAL_CAP_MS, MAIN_BUILDING_BASE_CAP_MS + level * MAIN_BUILDING_CAP_PER_LEVEL_MS);
+}

@@ -1,0 +1,118 @@
+import { Stats } from '@react-three/drei';
+import { Canvas } from '@react-three/fiber';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { GRID_SIZE } from '../data';
+import { Ground } from './Ground';
+import { IsoCamera } from './IsoCamera';
+import { PALETTE } from './palette';
+import { PlacedObjects, type ObjectClickTarget } from './PlacedObjects';
+import type { Placement } from './placement';
+import { PlacementGhost } from './PlacementGhost';
+import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
+import type { TileXY } from './tiles';
+
+export type { ObjectClickTarget } from './PlacedObjects';
+export type { Placement } from './placement';
+
+interface SceneProps {
+  /** Not called while placing a path: path placement paints on drag (onTilePaint) instead. */
+  onTileClick: (x: number, y: number) => void;
+  /** Path placement mode: each tile a left drag (or a single finger) paints, the first one included (see strokeStep). */
+  onTilePaint: (x: number, y: number) => void;
+  /** 'main' for the main building, otherwise the PlacedObject id. Not called in placement mode. */
+  onObjectClick: (target: ObjectClickTarget) => void;
+  /** Non-null puts the scene in placement mode: a ghost follows the hovered tile and objects ignore clicks. */
+  placement: Placement | null;
+}
+
+/** Half-size of the directional light's shadow camera: covers the grid plus the apron row. */
+const SHADOW_EXTENT = GRID_SIZE / 2 + 2;
+
+const ignoreTileClick = () => {};
+
+/** `?debug` in the URL shows the fps meter (drei Stats); nothing debug-related renders without it. */
+const DEBUG = new URLSearchParams(window.location.search).has('debug');
+/**
+ * stats.js pins its panel top-left with an inline style (position:fixed;top:0;left:0), which would cover
+ * the HUD coins. Important utilities override the inline top/left: bottom-left, clear of the HUD and the
+ * right-side panels.
+ */
+const STATS_CLASS = 'top-auto! bottom-2! left-2!';
+
+/** Full-size canvas with the isometric zoo: ground grid, placed objects, main building and placement ghost. */
+export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: SceneProps) {
+  const [hover, setHover] = useState<TileXY | null>(null);
+  // Bail out of re-rendering when the hovered tile did not change (pointermove fires every pixel).
+  const onTileHover = useCallback((t: TileXY | null) => {
+    setHover((prev) => (prev?.x === t?.x && prev?.y === t?.y ? prev : t));
+  }, []);
+
+  const paintMode = placement?.kind === 'path';
+  // The path-painting drag in progress; strokeStep decides what each pointer event paints.
+  const stroke = useRef<Stroke | null>(null);
+  const step = useCallback(
+    (input: PaintInput) => {
+      const r = strokeStep(stroke.current, input);
+      stroke.current = r.stroke;
+      for (const t of r.paint) onTilePaint(t.x, t.y);
+    },
+    [onTilePaint],
+  );
+  useEffect(() => {
+    if (!paintMode) return;
+    // Release anywhere ends the stroke; a second pointer landing anywhere (pinch, two-finger pan) discards it.
+    const onUp = (e: PointerEvent) => step({ type: 'up', pointerId: e.pointerId });
+    const onCancel = (e: PointerEvent) => step({ type: 'cancel', pointerId: e.pointerId });
+    const onDown = (e: PointerEvent) =>
+      step({ type: 'down', pointerId: e.pointerId, pointerType: e.pointerType, button: e.button, tile: null });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('pointerdown', onDown);
+    return () => {
+      stroke.current = null;
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('pointerdown', onDown);
+    };
+  }, [paintMode, step]);
+
+  const onTilePointerDown = (tile: TileXY | null, e: PointerEvent) => {
+    if (!paintMode) return;
+    if (tile) onTileHover(tile);
+    step({ type: 'down', pointerId: e.pointerId, pointerType: e.pointerType, button: e.button, tile });
+  };
+  const onTilePointerMove = (tile: TileXY | null, e: PointerEvent) => {
+    if (paintMode) step({ type: 'move', pointerId: e.pointerId, tile });
+  };
+
+  return (
+    <Canvas shadows="percentage" dpr={[1, 2]}>
+      <color attach="background" args={[PALETTE.background]} />
+      <IsoCamera paintMode={paintMode} />
+      <hemisphereLight args={['#fff6e5', '#b9a27a', 0.9]} />
+      <directionalLight
+        position={[8, 14, 5]}
+        intensity={1.6}
+        color="#fff1dc"
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-SHADOW_EXTENT}
+        shadow-camera-right={SHADOW_EXTENT}
+        shadow-camera-top={SHADOW_EXTENT}
+        shadow-camera-bottom={-SHADOW_EXTENT}
+        shadow-camera-near={0.5}
+        shadow-camera-far={50}
+        shadow-bias={-0.0005}
+      />
+      <Ground
+        onTileClick={paintMode ? ignoreTileClick : onTileClick}
+        onTileHover={onTileHover}
+        onTilePointerDown={onTilePointerDown}
+        onTilePointerMove={onTilePointerMove}
+      />
+      <PlacedObjects onObjectClick={onObjectClick} interactive={placement === null} />
+      {placement && hover && <PlacementGhost placement={placement} tile={hover} />}
+      {DEBUG && <Stats className={STATS_CLASS} />}
+    </Canvas>
+  );
+}
