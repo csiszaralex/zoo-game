@@ -1,16 +1,16 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import type { Object3D } from 'three';
-import { GRID_SIZE } from '../data';
+import { CARE_TYPES, GRID_SIZE, type CareType } from '../data';
 import { connectedObjectIds, footprint } from '../game';
 import type { DecorObj, HabitatObj, PathObj, PlacedObject, ShopObj } from '../game';
 import { useGameStore } from '../store/gameStore';
-import type { FeedCounts } from './AnimalModel';
 import { FenceInstances } from './FenceInstances';
 import { HabitatView } from './HabitatView';
 import { InstancedPieces } from './InstancedPieces';
 import { NotConnectedMarker } from './NotConnectedMarker';
 import { PALETTE, SHOP_COLORS } from './palette';
 import { isDragClick, type ClickProps } from './pointer';
+import type { CareCounts } from './reactions';
 import { MAIN_BUILDING_TILES, PATH_HEIGHT, extent, tileCenter, tilesCenter } from './tiles';
 import { Visitors } from './Visitors';
 import { walkableTiles } from './wander';
@@ -34,22 +34,29 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
   const connected = useMemo(() => connectedObjectIds({ objects }), [objects]);
   const walkable = useMemo(() => walkableTiles(objects, connected), [objects, connected]);
 
-  // Feed events per habitat id, read by the animals each frame. Subscribed once here: this component
-  // is memoized, so hover changes in Scene never re-subscribe.
-  const [feedCounts] = useState(() => new Map<number, number>());
+  // Care events per habitat id and care type, read by the animals and CareEffects each frame. Subscribed once
+  // here: this component is memoized, so hover changes in Scene never re-subscribe. The counters are mutated in
+  // place (the Map is typed read-only for its readers).
+  const [careCounts] = useState(() => new Map<number, Record<CareType, number>>());
   useEffect(
     () =>
       useGameStore.getState().subscribeEvents((e) => {
-        if (e.type === 'xpGained' && e.care === 'feed') feedCounts.set(e.habitatId, (feedCounts.get(e.habitatId) ?? 0) + 1);
+        if (e.type !== 'xpGained') return;
+        let counts = careCounts.get(e.habitatId);
+        if (!counts) {
+          counts = Object.fromEntries(CARE_TYPES.map((c) => [c, 0])) as Record<CareType, number>;
+          careCounts.set(e.habitatId, counts);
+        }
+        counts[e.care]++;
       }),
-    [feedCounts],
+    [careCounts],
   );
-  // Drop the feed count of a habitat that is gone (ids are never reused, so nothing would read it again).
+  // Drop the counts of a habitat that is gone (ids are never reused, so nothing would read them again).
   useEffect(() => {
-    for (const id of feedCounts.keys()) {
-      if (!objects.some((o) => o.id === id && o.kind === 'habitat')) feedCounts.delete(id);
+    for (const id of careCounts.keys()) {
+      if (!objects.some((o) => o.id === id && o.kind === 'habitat')) careCounts.delete(id);
     }
-  }, [objects, feedCounts]);
+  }, [objects, careCounts]);
 
   const clickProps = (target: ObjectClickTarget): ClickProps =>
     interactive
@@ -69,7 +76,7 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
       <PathTiles paths={paths} onPathClick={interactive ? onObjectClick : undefined} />
       <FenceInstances habitats={habitats} onHabitatClick={interactive ? onObjectClick : undefined} />
       {objects.map((o) => (
-        <ObjectView key={o.id} obj={o} connected={connected.has(o.id)} clickProps={clickProps(o.id)} feedCounts={feedCounts} />
+        <ObjectView key={o.id} obj={o} connected={connected.has(o.id)} clickProps={clickProps(o.id)} careCounts={careCounts} />
       ))}
       <Visitors tiles={walkable} />
       <MainBuilding clickProps={clickProps('main')} />
@@ -81,13 +88,13 @@ interface ObjectViewProps {
   obj: PlacedObject;
   connected: boolean;
   clickProps: ClickProps;
-  feedCounts: FeedCounts;
+  careCounts: CareCounts;
 }
 
-function ObjectView({ obj, connected, clickProps, feedCounts }: ObjectViewProps) {
+function ObjectView({ obj, connected, clickProps, careCounts }: ObjectViewProps) {
   switch (obj.kind) {
     case 'habitat':
-      return <HabitatView obj={obj} connected={connected} clickProps={clickProps} feedCounts={feedCounts} />;
+      return <HabitatView obj={obj} connected={connected} clickProps={clickProps} careCounts={careCounts} />;
     case 'shop':
       return <ShopView obj={obj} connected={connected} clickProps={clickProps} />;
     case 'decor':

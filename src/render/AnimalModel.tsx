@@ -15,13 +15,12 @@ import {
   type Group,
 } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { getSpecies } from '../data';
+import { CARE_TYPES, getSpecies } from '../data';
+import type { AnimalAnchors } from './CareEffects';
 import { OVERLAY_LIFT } from './Ground';
 import { MODELS, type ModelDef } from './models';
+import { HOP_S, hopHeight, reactionFor, type CareCounts } from './reactions';
 import { animalArea, randomBetween, randomPointInArea, turnToward } from './wander';
-
-/** Feed events seen so far per habitat id; AnimalModel compares it with its own count to start eating. */
-export type FeedCounts = ReadonlyMap<number, number>;
 
 // The model files use neither Draco nor Meshopt; turning both off keeps drei from setting up decoders.
 // Nothing is preloaded: a model file loads when the first animal of its species is drawn.
@@ -80,7 +79,10 @@ interface Motion {
   /** Clock time (s) at which idling ends; NaN until the first frame sets it. */
   idleUntil: number;
   eatUntil: number;
-  feedSeen: number;
+  /** Care counts of the habitat seen so far, in CARE_TYPES order; a change starts that care's reaction. */
+  careSeen: number[];
+  /** Clock time (s) the current hop started; -Infinity when none. */
+  hopStart: number;
   frame: number;
   pendingDt: number;
   action: AnimationAction | null;
@@ -93,15 +95,17 @@ interface AnimalModelProps {
   /** Half-size of the fence rectangle (habitat-local, centered); the animal stays inset from it by its own size. */
   fenceHalfW: number;
   fenceHalfD: number;
-  feedCounts: FeedCounts;
+  careCounts: CareCounts;
+  /** Filled by this animal with its position each frame, for the habitat's CareEffects. */
+  anchors: AnimalAnchors;
 }
 
 /**
  * One animated animal wandering inside its habitat: walks to a random point, idles 2-8 s, and eats for
- * 4 s after the habitat is fed. Motion state is render-only (never stored or saved) and lives in this
+ * 4 s after the habitat is fed or watered, and hops after a cuddle (hearts and sparkles are CareEffects). Motion state is render-only (never stored or saved) and lives in this
  * component, which is keyed by the animal id. Coordinates are local to the habitat group.
  */
-export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habitatId, fenceHalfW, fenceHalfD, feedCounts }: AnimalModelProps) {
+export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habitatId, fenceHalfW, fenceHalfD, careCounts, anchors }: AnimalModelProps) {
   const def: ModelDef | undefined = MODELS[getSpecies(speciesId).model];
   if (!def) throw new Error(`No model for species ${speciesId}`);
   const gltf = useGLTF(def.url, USE_DRACO, USE_MESHOPT);
@@ -147,7 +151,8 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
       targetZ: z,
       idleUntil: Number.NaN,
       eatUntil: 0,
-      feedSeen: feedCounts.get(habitatId) ?? 0,
+      careSeen: CARE_TYPES.map((c) => careCounts.get(habitatId)?.[c] ?? 0),
+      hopStart: Number.NEGATIVE_INFINITY,
       frame: animalId % THROTTLE_EVERY,
       pendingDt: 0,
       action: null,
@@ -160,6 +165,14 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
     m.action?.fadeOut(CROSSFADE_S);
     m.action = next;
   };
+
+  useEffect(() => {
+    const anchor = { x: 0, z: 0, top: def.length };
+    anchors.set(animalId, anchor);
+    return () => {
+      anchors.delete(animalId);
+    };
+  }, [anchors, animalId, def.length]);
 
   useEffect(() => {
     // Start from the clip of the current mode. StrictMode runs this again after the cleanup below, on the
@@ -188,14 +201,22 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
     const t = clock.elapsedTime;
     if (Number.isNaN(m.idleUntil)) m.idleUntil = t + randomBetween(0, IDLE_MAX_S);
 
-    const fed = feedCounts.get(habitatId) ?? 0;
-    if (fed !== m.feedSeen) {
-      m.feedSeen = fed;
-      if (m.mode !== 'eat') m.resume = m.mode;
-      if (m.mode === 'idle') m.idleUntil += EAT_S;
-      m.mode = 'eat';
-      m.eatUntil = t + EAT_S;
-      play(clips.eat);
+    const counts = careCounts.get(habitatId);
+    if (counts) {
+      for (let i = 0; i < CARE_TYPES.length; i++) {
+        const care = CARE_TYPES[i]!;
+        if (counts[care] === m.careSeen[i]) continue;
+        m.careSeen[i] = counts[care];
+        const reaction = reactionFor(care);
+        if (reaction === 'hop') m.hopStart = t;
+        else if (reaction === 'eat') {
+          if (m.mode !== 'eat') m.resume = m.mode;
+          if (m.mode === 'idle') m.idleUntil += EAT_S;
+          m.mode = 'eat';
+          m.eatUntil = t + EAT_S;
+          play(clips.eat);
+        }
+      }
     }
 
     if (m.mode === 'eat' && t >= m.eatUntil) {
@@ -228,7 +249,14 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
         m.z += (dz / dist) * step;
       }
     }
-    g.position.set(m.x, OVERLAY_LIFT, m.z);
+    // The hop height is in world units; the group is scaled by def.scale, so it goes onto the position, not the model.
+    const hop = t - m.hopStart < HOP_S ? hopHeight(t - m.hopStart) : 0;
+    g.position.set(m.x, OVERLAY_LIFT + hop, m.z);
+    const anchor = anchors.get(animalId);
+    if (anchor) {
+      anchor.x = m.x;
+      anchor.z = m.z;
+    }
     g.rotation.y = m.heading;
 
     m.pendingDt += dt;

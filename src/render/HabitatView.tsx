@@ -1,21 +1,23 @@
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { getHabitat } from '../data';
 import { footprint } from '../game';
 import type { Animal, HabitatObj } from '../game';
-import { AnimalModel, type FeedCounts } from './AnimalModel';
+import { AnimalModel } from './AnimalModel';
+import { CareEffects, type AnimalAnchors } from './CareEffects';
 import { fenceHalfSize } from './fence';
 import { ModelErrorBoundary } from './ModelErrorBoundary';
 import { hasModel } from './models';
 import { OVERLAY_LIFT } from './Ground';
 import { NotConnectedMarker } from './NotConnectedMarker';
 import type { ClickProps } from './pointer';
+import type { CareCounts } from './reactions';
 import { extent, tilesCenter } from './tiles';
 
 interface HabitatViewProps {
   obj: HabitatObj;
   connected: boolean;
   clickProps: ClickProps;
-  feedCounts: FeedCounts;
+  careCounts: CareCounts;
 }
 
 /**
@@ -35,7 +37,8 @@ export function modelBoundaryKey(animals: readonly Animal[]): string {
 }
 
 /** A habitat: ground patch and its animated animals. The fences of all habitats are drawn together by FenceInstances. */
-export function HabitatView({ obj, connected, clickProps, feedCounts }: HabitatViewProps) {
+export function HabitatView({ obj, connected, clickProps, careCounts }: HabitatViewProps) {
+  const [anchors] = useState<AnimalAnchors>(() => new Map());
   const tiles = footprint(obj);
   const center = tilesCenter(tiles);
   const [w, d] = extent(tiles);
@@ -59,11 +62,13 @@ export function HabitatView({ obj, connected, clickProps, feedCounts }: HabitatV
               habitatId={obj.id}
               fenceHalfW={hw}
               fenceHalfD={hd}
-              feedCounts={feedCounts}
+              careCounts={careCounts}
+              anchors={anchors}
             />
           ))}
         </Suspense>
       </ModelErrorBoundary>
+      <CareEffects habitatId={obj.id} careCounts={careCounts} anchors={anchors} />
       {!connected && <NotConnectedMarker height={1.1} />}
     </group>
   );
