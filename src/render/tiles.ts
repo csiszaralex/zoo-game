@@ -45,6 +45,12 @@ export const FENCE_INSET = 0.06;
 export const PATH_HEIGHT = 0.04;
 
 /**
+ * Depth (z, world units) of the apron: the one non-playable row just beyond the grid's bottom edge (row GRID_SIZE), with
+ * the entrance approach and the main building (Ground, MAIN_BUILDING_TILES).
+ */
+export const APRON_DEPTH = 1;
+
+/**
  * Tiles of the main building: just beyond the bottom grid edge (row GRID_SIZE), right of the entrance,
  * so it never covers a playable tile. Render-only layout; the game logic has no main building position.
  */

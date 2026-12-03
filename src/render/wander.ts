@@ -1,11 +1,10 @@
 import { ENTRANCE } from '../data';
 import { NEIGHBOUR_DIRS, tileKey, type PlacedObject } from '../game';
+import type { Rand } from './random';
 import type { TileXY } from './tiles';
 
 // Pure helpers behind the animal and visitor motion (render only: they never touch the game state,
 // so Math.random is fine here; only src/game must be deterministic).
-
-type Rand = () => number;
 
 /** Animals keep their origin at least this far inside the fence (world units), however small they are. */
 export const ANIMAL_FENCE_MARGIN = 0.3;
@@ -30,11 +29,6 @@ export function randomPointInArea(halfW: number, halfD: number, rand: Rand = Mat
   const w = Math.max(0, halfW);
   const d = Math.max(0, halfD);
   return [(rand() * 2 - 1) * w, (rand() * 2 - 1) * d];
-}
-
-/** Uniform random number in [min, max). */
-export function randomBetween(min: number, max: number, rand: Rand = Math.random): number {
-  return min + rand() * (max - min);
 }
 
 /** Heading (radians) turned from `current` toward `target` by at most `maxStep`, the short way round. */

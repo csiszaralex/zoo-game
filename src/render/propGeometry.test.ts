@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Texture } from 'three';
+import { BoxGeometry, BufferAttribute, Group, Mesh, MeshStandardMaterial, Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { mergedProp } from './propGeometry';
@@ -29,6 +29,15 @@ describe('mergedProp', () => {
     const perBox = new BoxGeometry().getAttribute('position').count;
     expect([color.getX(0), color.getY(0), color.getZ(0)]).toEqual([red.color.r, red.color.g, red.color.b]);
     expect([color.getX(perBox), color.getY(perBox), color.getZ(perBox)]).toEqual([blue.color.r, blue.color.g, blue.color.b]);
+  });
+
+  it('multiplies the vertex colors of a mesh by its material color', () => {
+    const box = new BoxGeometry();
+    const n = box.getAttribute('position').count;
+    box.setAttribute('color', new BufferAttribute(new Float32Array(n * 3).fill(0.5), 3));
+    const g = mergedProp(new Group().add(new Mesh(box, new MeshStandardMaterial({ color: '#ffffff', vertexColors: true }))));
+    const color = g.getAttribute('color');
+    expect([color.getX(0), color.getY(0), color.getZ(0)]).toEqual([0.5, 0.5, 0.5]);
   });
 
   it('refuses a textured, multi-material or mirrored mesh', () => {

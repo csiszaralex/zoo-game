@@ -3,11 +3,11 @@ import { useThree } from '@react-three/fiber';
 import { useRef, useState, type ComponentRef } from 'react';
 import { MOUSE, TOUCH } from 'three';
 import { GRID_SIZE } from '../data';
-import { CAMERA_AZIMUTH } from './view';
+import { CAMERA_AZIMUTH, CAMERA_ELEVATION } from './view';
 
 /** Rotation around the vertical axis (CAMERA_AZIMUTH) and downward tilt of the isometric view. */
 const AZIMUTH = CAMERA_AZIMUTH;
-const ELEVATION = (35 * Math.PI) / 180;
+const ELEVATION = CAMERA_ELEVATION;
 /** Camera distance from its target; with an orthographic camera it only has to clear the scene. */
 const DISTANCE = 60;
 const CAMERA_POSITION: [number, number, number] = [

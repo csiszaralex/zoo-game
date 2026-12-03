@@ -3,6 +3,7 @@ import type { HabitatObj } from '../game';
 import { fenceHalfSize } from './fence';
 import { PALETTE } from './palette';
 import { PROPS } from './props';
+import { between, seeded, type Rand } from './random';
 import { extent, tilesCenter } from './tiles';
 import { CAMERA_AZIMUTH } from './view';
 import { ANIMAL_FENCE_MARGIN } from './wander';
@@ -71,27 +72,11 @@ export interface WaterStrip {
   rotY: number;
 }
 
-type Rand = () => number;
-
-/** mulberry32: a small seeded PRNG, so a habitat's props stay where they are across renders and reloads. */
-function seeded(seed: number): Rand {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 function seedOf(habitatId: number, defId: string): number {
   let h = Math.imul(habitatId, 0x9e3779b1);
   for (let i = 0; i < defId.length; i++) h = Math.imul(h ^ defId.charCodeAt(i), 0x01000193);
   return h;
 }
-
-const between = (min: number, max: number, rand: Rand): number => min + rand() * (max - min);
 
 /**
  * One side of the fence rectangle: the band along it lies between the fence (`perp` from the center) and

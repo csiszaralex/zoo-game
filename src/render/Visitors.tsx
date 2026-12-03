@@ -4,8 +4,9 @@ import { Color, Object3D, type InstancedMesh } from 'three';
 import { tileKey, visitorsPerHour } from '../game';
 import { useGameStore } from '../store/gameStore';
 import { PALETTE, VISITOR_SHIRTS } from './palette';
+import { between } from './random';
 import { PATH_HEIGHT, tileCenter, type TileXY } from './tiles';
-import { MAX_VISITORS, nextTile, randomBetween, spreadOffset, visitorFigureCount } from './wander';
+import { MAX_VISITORS, nextTile, spreadOffset, visitorFigureCount } from './wander';
 
 const BODY_RADIUS = 0.07;
 /** Length of the capsule's straight middle part; the whole body is this plus two radii tall. */
@@ -15,7 +16,8 @@ const HEAD_RADIUS = 0.065;
 const HEAD_Y = BODY_HEIGHT + HEAD_RADIUS * 0.7;
 /**
  * Each visitor walks up to this far off the tile center (per axis), at a fixed offset of its own.
- * Path tiles are PATH_INSET (PlacedObjects.tsx) wide, so LATERAL_OFFSET + BODY_RADIUS stays on the tile.
+ * A path tile is a whole tile with a curb CURB_WIDTH (pathCurbs.ts) wide along its open sides, so LATERAL_OFFSET +
+ * BODY_RADIUS stays on the tile and off the curb.
  */
 const LATERAL_OFFSET = 0.3;
 const SPEED_MIN = 0.3;
@@ -65,7 +67,7 @@ function headFor(w: Walker, to: TileXY): void {
   w.toZ = cz;
 }
 
-const segmentSpeed = (w: Walker): number => w.baseSpeed * randomBetween(1 - SEGMENT_SPEED_JITTER, 1 + SEGMENT_SPEED_JITTER);
+const segmentSpeed = (w: Walker): number => w.baseSpeed * between(1 - SEGMENT_SPEED_JITTER, 1 + SEGMENT_SPEED_JITTER);
 
 /**
  * Puts a walker at a random point between a random walkable tile and one of its neighbours, heading
@@ -82,7 +84,7 @@ function seat(w: Walker, tiles: readonly TileXY[], keys: ReadonlySet<string>): v
   w.x = fx + (w.toX - fx) * along + w.ox;
   w.z = fz + (w.toZ - fz) * along + w.oz;
   w.speed = segmentSpeed(w);
-  w.wait = randomBetween(0, START_STAGGER_S);
+  w.wait = between(0, START_STAGGER_S);
 }
 
 function newWalker(index: number, tiles: readonly TileXY[], keys: ReadonlySet<string>): Walker {
@@ -96,7 +98,7 @@ function newWalker(index: number, tiles: readonly TileXY[], keys: ReadonlySet<st
     z: 0,
     ox,
     oz,
-    baseSpeed: randomBetween(SPEED_MIN, SPEED_MAX),
+    baseSpeed: between(SPEED_MIN, SPEED_MAX),
     speed: 0,
     wait: 0,
     bob: Math.random(),
@@ -157,7 +159,7 @@ export const Visitors = memo(function Visitors({ tiles }: { tiles: readonly Tile
         w.from = w.to;
         headFor(w, next);
         w.speed = segmentSpeed(w);
-        if (Math.random() < PAUSE_CHANCE) w.wait = randomBetween(PAUSE_MIN_S, PAUSE_MAX_S);
+        if (Math.random() < PAUSE_CHANCE) w.wait = between(PAUSE_MIN_S, PAUSE_MAX_S);
       } else {
         const step = Math.min(dist, w.speed * dt);
         w.x += (dx / dist) * step;

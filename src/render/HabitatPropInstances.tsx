@@ -1,34 +1,17 @@
-import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { Suspense, useEffect, useMemo } from 'react';
-import { Color, DataTexture, LinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Object3D } from 'three';
+import { useMemo } from 'react';
+import { Color, DataTexture, LinearFilter, RepeatWrapping, SRGBColorSpace, type Object3D } from 'three';
 import type { HabitatObj } from '../game';
 import { OVERLAY_LIFT } from './Ground';
-import { habitatPieces, type PropPiece, type WaterPiece } from './habitatProps';
+import { habitatPieces, type WaterPiece } from './habitatProps';
 import { InstancedPieces, capacityFor } from './InstancedPieces';
-import { ModelErrorBoundary } from './ModelErrorBoundary';
-import { mergedProp } from './propGeometry';
-import { PROPS, castsShadow } from './props';
-
-// The prop files use neither Draco nor Meshopt (tools/models/import-props.ts); turning both off keeps drei from
-// setting up decoders. Nothing is preloaded: a prop file loads when the first habitat using it is drawn.
-const USE_DRACO = false;
-const USE_MESHOPT = false;
+import { PropGroups } from './PropInstances';
 
 /** Texture repeats along a strip's length; the ripples run across the strip. */
 const WATER_REPEAT = 6;
 /** How fast the ripples drift along the strip, in texture repeats per second. */
 const WATER_FLOW = 0.05;
 const WATER_TEXTURE_PX = 64;
-
-/** One material for every prop: the prop's material colors are baked into its vertex colors (mergedProp). */
-const PROP_MATERIAL = new MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 1 });
-
-function placeProp(p: PropPiece, target: Object3D) {
-  target.position.set(...p.pos);
-  target.rotation.set(0, p.rotY, 0);
-  target.scale.setScalar(p.scale);
-}
 
 function placeWater(w: WaterPiece, target: Object3D) {
   target.position.set(...w.pos);
@@ -40,35 +23,6 @@ function placeWater(w: WaterPiece, target: Object3D) {
 const waterTint = (w: WaterPiece, target: Color) => {
   target.set(w.color);
 };
-
-interface PropKindProps {
-  kind: string;
-  pieces: readonly PropPiece[];
-  onPieceClick: ((p: PropPiece) => void) | undefined;
-}
-
-function PropKindInstances({ kind, pieces, onPieceClick }: PropKindProps) {
-  const def = PROPS[kind];
-  if (!def) throw new Error(`No prop ${kind}`);
-  const gltf = useGLTF(def.url, USE_DRACO, USE_MESHOPT);
-  const geometry = useMemo(() => mergedProp(gltf.scene), [gltf.scene]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  const capacity = capacityFor(pieces.length);
-  return (
-    <InstancedPieces
-      key={capacity}
-      capacity={capacity}
-      pieces={pieces}
-      place={placeProp}
-      onPieceClick={onPieceClick}
-      castShadow={castsShadow(def)}
-      receiveShadow
-    >
-      <primitive object={geometry} attach="geometry" />
-      <primitive object={PROP_MATERIAL} attach="material" />
-    </InstancedPieces>
-  );
-}
 
 /** Ripples across the strip: a light texture the instance color tints, seamless in both directions. */
 function waterTexture(): DataTexture {
@@ -124,22 +78,14 @@ interface HabitatPropInstancesProps {
 
 /**
  * The props and water strips of every habitat (habitatPieces), instanced like the fences: one InstancedMesh per
- * prop kind in use, so one draw call per kind and pass (the shadow pass only for the tall kinds, castsShadow),
- * and one for all water strips. A prop file still loading draws nothing, one that fails to load draws nothing
- * either, and the other kinds keep theirs. A click on a prop or the water opens its habitat.
+ * prop kind in use (PropGroups) and one for all water strips. A click on a prop or the water opens its habitat.
  */
 export function HabitatPropInstances({ habitats, onHabitatClick }: HabitatPropInstancesProps) {
   const { props, water } = useMemo(() => habitatPieces(habitats, OVERLAY_LIFT), [habitats]);
   const onPieceClick = useMemo(() => onHabitatClick && ((p: { habitatId: number }) => onHabitatClick(p.habitatId)), [onHabitatClick]);
   return (
     <>
-      {[...props].map(([kind, pieces]) => (
-        <ModelErrorBoundary key={kind}>
-          <Suspense fallback={null}>
-            <PropKindInstances kind={kind} pieces={pieces} onPieceClick={onPieceClick} />
-          </Suspense>
-        </ModelErrorBoundary>
-      ))}
+      <PropGroups groups={props} onPieceClick={onPieceClick} />
       {water.length > 0 && <WaterInstances pieces={water} onPieceClick={onPieceClick} />}
     </>
   );

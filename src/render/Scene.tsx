@@ -2,6 +2,7 @@ import { Stats } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GRID_SIZE } from '../data';
+import { FOG_FAR, FOG_NEAR, installSquareFog } from './fog';
 import { Ground } from './Ground';
 import { IsoCamera } from './IsoCamera';
 import { PALETTE } from './palette';
@@ -9,6 +10,7 @@ import { PlacedObjects, type ObjectClickTarget } from './PlacedObjects';
 import type { Placement } from './placement';
 import { PlacementGhost } from './PlacementGhost';
 import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
+import { Scenery } from './Scenery';
 import type { TileXY } from './tiles';
 
 export type { ObjectClickTarget } from './PlacedObjects';
@@ -30,6 +32,16 @@ const SHADOW_EXTENT = GRID_SIZE / 2 + 2;
 
 const ignoreTileClick = () => {};
 
+installSquareFog();
+
+/**
+ * The sky behind the scene: a CSS gradient on the Canvas wrapper, seen through the WebGL canvas, which R3F creates with
+ * an alpha channel and which clears to transparent without a scene background, so the sky costs no draw call. The haze
+ * at the bottom is the fog color, so the fogged meadow (Scenery) meets it without a seam; the sky shows above the
+ * meadow's far edge when the view is zoomed out or panned toward it.
+ */
+const SKY = `linear-gradient(to bottom, ${PALETTE.sky} 0%, ${PALETTE.haze} 45%)`;
+
 /** `?debug` in the URL shows the fps meter (drei Stats); nothing debug-related renders without it. */
 const DEBUG = new URLSearchParams(window.location.search).has('debug');
 /**
@@ -39,7 +51,10 @@ const DEBUG = new URLSearchParams(window.location.search).has('debug');
  */
 const STATS_CLASS = 'top-auto! bottom-2! left-2!';
 
-/** Full-size canvas with the isometric zoo: ground grid, placed objects, main building and placement ghost. */
+/**
+ * Full-size canvas with the isometric zoo: ground grid, placed objects, main building, the scenery around them under
+ * a sky and fog, and the placement ghost.
+ */
 export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: SceneProps) {
   const [hover, setHover] = useState<TileXY | null>(null);
   // Bail out of re-rendering when the hovered tile did not change (pointermove fires every pixel).
@@ -86,10 +101,14 @@ export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: Sc
   };
 
   return (
-    <Canvas shadows="percentage" dpr={[1, 2]}>
-      <color attach="background" args={[PALETTE.background]} />
+    <Canvas shadows="percentage" dpr={[1, 2]} style={{ background: SKY }}>
+      <fog attach="fog" args={[PALETTE.haze, FOG_NEAR, FOG_FAR]} />
       <IsoCamera paintMode={paintMode} />
-      <hemisphereLight args={['#fff6e5', '#b9a27a', 0.9]} />
+      {/*
+        Warm sky light from above (a bluish one turned the grid's green grey), bounce light from the green meadow
+        below.
+      */}
+      <hemisphereLight args={['#fff6e5', PALETTE.meadow, 0.9]} />
       <directionalLight
         position={[8, 14, 5]}
         intensity={1.6}
@@ -110,6 +129,7 @@ export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: Sc
         onTilePointerDown={onTilePointerDown}
         onTilePointerMove={onTilePointerMove}
       />
+      <Scenery />
       <PlacedObjects onObjectClick={onObjectClick} interactive={placement === null} />
       {placement && hover && <PlacementGhost placement={placement} tile={hover} />}
       {DEBUG && <Stats className={STATS_CLASS} />}

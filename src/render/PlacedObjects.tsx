@@ -2,21 +2,26 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import type { Object3D } from 'three';
 import { CARE_TYPES, GRID_SIZE, type CareType } from '../data';
 import { connectedObjectIds, footprint } from '../game';
-import type { DecorObj, HabitatObj, PathObj, PlacedObject, ShopObj } from '../game';
+import type { HabitatObj, PathObj, PlacedObject, ShopObj } from '../game';
 import { useGameStore } from '../store/gameStore';
 import { FenceInstances } from './FenceInstances';
+import { cobbleTexture } from './groundTextures';
 import { HabitatPropInstances } from './HabitatPropInstances';
 import { HabitatView } from './HabitatView';
-import { InstancedPieces } from './InstancedPieces';
+import { InstancedPieces, capacityFor } from './InstancedPieces';
 import { NotConnectedMarker } from './NotConnectedMarker';
-import { PALETTE, SHOP_COLORS } from './palette';
+import { objectProp, objectPropPieces, type ObjectClickTarget, type ObjectPropPiece } from './objectProps';
+import { PALETTE } from './palette';
+import { pathCurbs, type CurbPiece } from './pathCurbs';
 import { isDragClick, type ClickProps } from './pointer';
+import { PropGroups } from './PropInstances';
+import { propDef } from './props';
 import type { CareCounts } from './reactions';
-import { MAIN_BUILDING_TILES, PATH_HEIGHT, extent, tileCenter, tilesCenter } from './tiles';
+import { PATH_HEIGHT, tileCenter, tilesCenter } from './tiles';
 import { Visitors } from './Visitors';
 import { walkableTiles } from './wander';
 
-export type ObjectClickTarget = 'main' | number;
+export type { ObjectClickTarget } from './objectProps';
 
 interface PlacedObjectsProps {
   onObjectClick: (target: ObjectClickTarget) => void;
@@ -24,11 +29,12 @@ interface PlacedObjectsProps {
   interactive: boolean;
 }
 
-/** Path tiles are slightly smaller than a tile so the grass grid shows between neighbours. */
-const PATH_INSET = 0.94;
 const MAX_PATHS = GRID_SIZE * GRID_SIZE;
 
-/** Everything placed on the grid plus the main building, with the "no path" marker on unconnected ones. */
+/**
+ * Everything placed on the grid plus the main building, with the "no path" marker on unconnected ones. The shops, the
+ * decorations and the main building are models instanced by kind (objectPropPieces): a click on one opens its object.
+ */
 // Memoized: the hovered tile changes Scene state often, and the objects do not depend on it.
 export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, interactive }: PlacedObjectsProps) {
   const objects = useGameStore((s) => s.state.objects);
@@ -71,6 +77,8 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
 
   const paths = useMemo(() => objects.filter((o): o is PathObj => o.kind === 'path'), [objects]);
   const habitats = useMemo(() => objects.filter((o): o is HabitatObj => o.kind === 'habitat'), [objects]);
+  const models = useMemo(() => objectPropPieces(objects), [objects]);
+  const onModelClick = useMemo(() => (interactive ? (p: ObjectPropPiece) => onObjectClick(p.target) : undefined), [interactive, onObjectClick]);
 
   return (
     <group>
@@ -80,8 +88,8 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
       {objects.map((o) => (
         <ObjectView key={o.id} obj={o} connected={connected.has(o.id)} clickProps={clickProps(o.id)} careCounts={careCounts} />
       ))}
+      <PropGroups groups={models} onPieceClick={onModelClick} />
       <Visitors tiles={walkable} />
-      <MainBuilding clickProps={clickProps('main')} />
     </group>
   );
 });
@@ -98,11 +106,11 @@ function ObjectView({ obj, connected, clickProps, careCounts }: ObjectViewProps)
     case 'habitat':
       return <HabitatView obj={obj} connected={connected} clickProps={clickProps} careCounts={careCounts} />;
     case 'shop':
-      return <ShopView obj={obj} connected={connected} clickProps={clickProps} />;
+      // The shop's model is drawn with the others of its kind (PropGroups); here only its marker.
+      return connected ? null : <ShopMarker obj={obj} clickProps={clickProps} />;
     case 'decor':
-      return <DecorView obj={obj} clickProps={clickProps} />;
     case 'path':
-      // Paths are drawn together by PathTiles.
+      // Decorations are drawn by PropGroups, paths by PathTiles.
       return null;
   }
 }
@@ -112,118 +120,45 @@ function placePath(p: PathObj, target: Object3D) {
   target.position.set(x, PATH_HEIGHT / 2, z);
 }
 
+function placeCurb(c: CurbPiece, target: Object3D) {
+  target.position.set(...c.pos);
+  target.scale.set(...c.scale);
+}
+
+/**
+ * The path tiles in one InstancedMesh (whole tiles, so neighbouring tiles join into one cobbled surface) and the curbs
+ * along the path network's edges in another (pathCurbs); the curbs are not clickable, a click goes through to the
+ * path tile they stand on.
+ */
 function PathTiles({ paths, onPathClick }: { paths: PathObj[]; onPathClick: ((id: number) => void) | undefined }) {
   const onPieceClick = useMemo(() => onPathClick && ((p: PathObj) => onPathClick(p.id)), [onPathClick]);
+  const curbs = useMemo(() => pathCurbs(paths), [paths]);
+  const curbCapacity = capacityFor(curbs.length);
   return (
-    <InstancedPieces capacity={MAX_PATHS} pieces={paths} place={placePath} onPieceClick={onPieceClick} receiveShadow>
-      <boxGeometry args={[PATH_INSET, PATH_HEIGHT, PATH_INSET]} />
-      <meshStandardMaterial color={PALETTE.path} flatShading />
-    </InstancedPieces>
+    <>
+      <InstancedPieces capacity={MAX_PATHS} pieces={paths} place={placePath} onPieceClick={onPieceClick} receiveShadow>
+        <boxGeometry args={[1, PATH_HEIGHT, 1]} />
+        <meshStandardMaterial color={PALETTE.path} map={cobbleTexture()} />
+      </InstancedPieces>
+      <InstancedPieces key={curbCapacity} capacity={curbCapacity} pieces={curbs} place={placeCurb} onPieceClick={undefined} receiveShadow>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color={PALETTE.curb} />
+      </InstancedPieces>
+    </>
   );
 }
 
-function ShopView({ obj, connected, clickProps }: { obj: ShopObj; connected: boolean; clickProps: ClickProps }) {
-  const center = tilesCenter(footprint(obj));
-  return (
-    <group position={center} {...clickProps}>
-      <mesh position={[0, 0.3, 0]} castShadow receiveShadow>
-        <boxGeometry args={[0.7, 0.6, 0.7]} />
-        <meshStandardMaterial color={SHOP_COLORS[obj.defId] ?? PALETTE.wall} flatShading />
-      </mesh>
-      {/* A four-sided cone turned 45 degrees is a pyramid roof aligned with the box. */}
-      <mesh position={[0, 0.8, 0]} rotation-y={Math.PI / 4} castShadow>
-        <coneGeometry args={[0.6, 0.4, 4]} />
-        <meshStandardMaterial color={PALETTE.roof} flatShading />
-      </mesh>
-      {!connected && <NotConnectedMarker height={1.35} />}
-    </group>
-  );
-}
+/** Above a shop that no path connects to the entrance, the "no path" marker hovers a little over its model. */
+const MARKER_CLEARANCE = 0.15;
 
-function DecorView({ obj, clickProps }: { obj: DecorObj; clickProps: ClickProps }) {
-  const center = tilesCenter(footprint(obj));
+/** The marker of an unconnected shop, in the shop's clickable group: a click on it opens the shop like its model. */
+function ShopMarker({ obj, clickProps }: { obj: ShopObj; clickProps: ClickProps }) {
+  const kind = objectProp(obj);
+  const def = kind === undefined ? undefined : propDef(kind);
+  const height = def ? def.rawHeight * def.scale : 0;
   return (
-    <group position={center} {...clickProps}>
-      <DecorShape defId={obj.defId} />
-    </group>
-  );
-}
-
-function DecorShape({ defId }: { defId: string }) {
-  switch (defId) {
-    case 'rock':
-      return (
-        <mesh position={[0, 0.18, 0]} scale={[1, 0.7, 0.85]} castShadow>
-          <dodecahedronGeometry args={[0.28, 0]} />
-          <meshStandardMaterial color={PALETTE.rock} flatShading />
-        </mesh>
-      );
-    case 'bush':
-      return (
-        <mesh position={[0, 0.25, 0]} castShadow>
-          <icosahedronGeometry args={[0.3, 0]} />
-          <meshStandardMaterial color={PALETTE.bush} flatShading />
-        </mesh>
-      );
-    case 'tree':
-      return (
-        <>
-          <mesh position={[0, 0.25, 0]} castShadow>
-            <cylinderGeometry args={[0.06, 0.08, 0.5, 6]} />
-            <meshStandardMaterial color={PALETTE.trunk} flatShading />
-          </mesh>
-          <mesh position={[0, 0.85, 0]} castShadow>
-            <coneGeometry args={[0.35, 0.9, 7]} />
-            <meshStandardMaterial color={PALETTE.leaf} flatShading />
-          </mesh>
-        </>
-      );
-    case 'bench':
-      // The bench shares its tile with a path, so it stands on top of the path tile.
-      return (
-        <group position={[0, PATH_HEIGHT, 0]}>
-          <mesh position={[0, 0.16, 0]} castShadow>
-            <boxGeometry args={[0.6, 0.05, 0.22]} />
-            <meshStandardMaterial color={PALETTE.wood} flatShading />
-          </mesh>
-          <mesh position={[0, 0.3, -0.1]} castShadow>
-            <boxGeometry args={[0.6, 0.18, 0.04]} />
-            <meshStandardMaterial color={PALETTE.wood} flatShading />
-          </mesh>
-          {[-0.25, 0.25].map((x) => (
-            <mesh key={x} position={[x, 0.07, 0]} castShadow>
-              <boxGeometry args={[0.05, 0.14, 0.2]} />
-              <meshStandardMaterial color={PALETTE.fence} flatShading />
-            </mesh>
-          ))}
-        </group>
-      );
-    default:
-      return (
-        <mesh position={[0, 0.15, 0]} castShadow>
-          <boxGeometry args={[0.3, 0.3, 0.3]} />
-          <meshStandardMaterial color={PALETTE.rock} flatShading />
-        </mesh>
-      );
-  }
-}
-
-function MainBuilding({ clickProps }: { clickProps: ClickProps }) {
-  const center = tilesCenter(MAIN_BUILDING_TILES);
-  const [w, d] = extent(MAIN_BUILDING_TILES);
-  return (
-    <group position={center} {...clickProps}>
-      <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
-        <boxGeometry args={[w - 0.2, 0.9, d - 0.2]} />
-        <meshStandardMaterial color={PALETTE.mainWall} flatShading />
-      </mesh>
-      {/* Gable roof: a three-sided cylinder (prism) laid along x; the inner turn points one edge up. */}
-      <group position={[0, 1.12, 0]} rotation-z={Math.PI / 2}>
-        <mesh rotation-y={Math.PI / 2} castShadow>
-          <cylinderGeometry args={[0.5, 0.5, w - 0.05, 3]} />
-          <meshStandardMaterial color={PALETTE.mainRoof} flatShading />
-        </mesh>
-      </group>
+    <group position={tilesCenter(footprint(obj))} {...clickProps}>
+      <NotConnectedMarker height={height + MARKER_CLEARANCE} clickable={clickProps.onClick !== undefined} />
     </group>
   );
 }

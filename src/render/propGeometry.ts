@@ -18,9 +18,10 @@ function toFloat32(attr: BufferAttribute | InterleavedBufferAttribute): BufferAt
 
 /**
  * A prop model as one geometry: every mesh of the file with its node transform applied and its material color
- * written into a color attribute, merged, so a prop kind is one InstancedMesh with one draw call per pass. Throws on
- * what the bake would silently lose: a textured material, a mesh with several materials, or a mirrored node (a
- * negative determinant would turn the faces inside out).
+ * written into a color attribute (times the mesh's own vertex colors, into which the import bakes the Fantasy Town
+ * color map, tools/models/import-props.ts), merged, so a prop kind is one InstancedMesh with one draw call per pass.
+ * Throws on what the bake would silently lose: a textured material, a mesh with several materials, or a mirrored node
+ * (a negative determinant would turn the faces inside out).
  */
 export function mergedProp(scene: Object3D): BufferGeometry {
   scene.updateMatrixWorld(true);
@@ -32,6 +33,7 @@ export function mergedProp(scene: Object3D): BufferGeometry {
     if (material.map) throw new Error(`prop mesh ${o.name} has a texture`);
     if (o.matrixWorld.determinant() < 0) throw new Error(`prop mesh ${o.name} is mirrored`);
     const g = (o.geometry as BufferGeometry).clone();
+    const own = g.getAttribute('color') as BufferAttribute | InterleavedBufferAttribute | undefined;
     for (const name of Object.keys(g.attributes)) {
       if (name === 'position' || name === 'normal') g.setAttribute(name, toFloat32(g.getAttribute(name)));
       else g.deleteAttribute(name);
@@ -40,7 +42,11 @@ export function mergedProp(scene: Object3D): BufferGeometry {
     const c = material.color;
     const n = g.getAttribute('position').count;
     const colors = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) colors.set([c.r, c.g, c.b], i * 3);
+    for (let i = 0; i < n; i++) {
+      // getX/Y/Z read a normalized integer color attribute as 0..1 too.
+      const [r, gr, b] = own ? [own.getX(i), own.getY(i), own.getZ(i)] : [1, 1, 1];
+      colors.set([c.r * r, c.g * gr, c.b * b], i * 3);
+    }
     g.setAttribute('color', new BufferAttribute(colors, 3));
     parts.push(g);
   });

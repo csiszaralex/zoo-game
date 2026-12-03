@@ -19,8 +19,9 @@ import { CARE_TYPES, getSpecies } from '../data';
 import type { AnimalAnchors } from './CareEffects';
 import { OVERLAY_LIFT } from './Ground';
 import { MODELS, type ModelDef } from './models';
+import { between } from './random';
 import { HOP_S, hopHeight, reactionFor, type CareCounts } from './reactions';
-import { animalArea, randomBetween, randomPointInArea, turnToward } from './wander';
+import { animalArea, randomPointInArea, turnToward } from './wander';
 
 // The model files use neither Draco nor Meshopt; turning both off keeps drei from setting up decoders.
 // Nothing is preloaded: a model file loads when the first animal of its species is drawn.
@@ -146,7 +147,7 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
       resume: 'idle',
       x,
       z,
-      heading: randomBetween(-Math.PI, Math.PI),
+      heading: between(-Math.PI, Math.PI),
       targetX: x,
       targetZ: z,
       idleUntil: Number.NaN,
@@ -199,7 +200,7 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
     const g = group.current;
     if (!g) return;
     const t = clock.elapsedTime;
-    if (Number.isNaN(m.idleUntil)) m.idleUntil = t + randomBetween(0, IDLE_MAX_S);
+    if (Number.isNaN(m.idleUntil)) m.idleUntil = t + between(0, IDLE_MAX_S);
 
     const counts = careCounts.get(habitatId);
     if (counts) {
@@ -234,7 +235,7 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
       const dist = Math.hypot(dx, dz);
       if (dist < ARRIVE_EPS) {
         m.mode = 'idle';
-        m.idleUntil = t + randomBetween(IDLE_MIN_S, IDLE_MAX_S);
+        m.idleUntil = t + between(IDLE_MIN_S, IDLE_MAX_S);
         play(clips.idle);
       } else {
         // The models face +Z, so heading 0 looks along +Z and atan2(dx, dz) faces the target.

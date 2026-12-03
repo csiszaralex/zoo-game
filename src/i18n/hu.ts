@@ -56,6 +56,9 @@ export const hu = {
   'decor.bush': 'Bokor',
   'decor.tree': 'Fa',
   'decor.bench': 'Pad',
+  'decor.flowerBed': 'Virágágyás',
+  'decor.lantern': 'Lámpás',
+  'decor.fountain': 'Szökőkút',
 
   'stock.grass': 'Fű',
   'stock.meat': 'Hús',

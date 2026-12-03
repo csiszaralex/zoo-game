@@ -8,7 +8,7 @@ A kifutók díszei, a boltok, a díszek, a táj és a látogatók modelljei. Min
 | Fantasy Town Kit | 2.0 | kenney.nl, `kenney_fantasy-town-kit_2.0.zip`, 3,9 MB | `fantasy-town-kit/Models/GLB format/` |
 | Mini Characters | 2.0 | kenney.nl, `kenney_mini-characters.zip`, 4,0 MB | `mini-characters/Models/GLB format/` |
 
-A Fantasy Town Kit és a Mini Characters modelljei egy közös `Textures/colormap.png` színtérképet használnak; az importnak ezt bele kell ágyaznia a GLB-be. A Nature Kit modelljei textúra nélküliek, csak anyagszínük van.
+A Fantasy Town Kit és a Mini Characters modelljei egy közös `Textures/colormap.png` színtérképet használnak. A Fantasy Town tárgyak színtérképét a `pnpm import-props` csúcspontszínekbe süti (`bakeColormap`, `tools/models/import-props.ts`): a színtérkép egyszínű és függőleges színátmenetes mezőkből áll, és minden háromszög UV-ja egy mezőn belül marad, így a három csúcs texelének interpolációja visszaadja a textúrát (az itt használt fájlokon legfeljebb 1/255 eltérés). Így minden tárgy egy közös, textúra nélküli anyaggal rajzolódik. A Nature Kit modelljei textúra nélküliek, csak anyagszínük van.
 
 ## Színek
 
@@ -26,8 +26,10 @@ A „Szerep” oszlop a játékbeli felhasználás; a „Fájl” a csomag mapp�
 | `toyBooth` (játékbolt) | `stall-red` | Fantasy Town |
 | `friesBooth` (sült krumpli) | `cart-high` | Fantasy Town |
 | `drinkStand` (italos) | `stall` és `lantern` együtt | Fantasy Town |
-| Főépület | `wall-wood-door`, `wall-wood-window-shutters`, `roof-gable`, `roof-gable-end` darabokból összerakva | Fantasy Town |
+| Főépület | `wall-wood-door`, `wall-wood-window-shutters`, `roof-gable` darabokból összerakva (két cella, cellánként egy két végén zárt `roof-gable`, ezért a `roof-gable-end` nem kellett) | Fantasy Town |
 | Bejárat | `hedge-large-gate` | Fantasy Town |
+
+Az összerakott modellek (`drink-stand`, `main-building`, `entrance-gate`, `flower-bed`) darabjai és helyük a `COMPOSITES` táblában vannak (`tools/models/import-props.ts`), a boltok és díszek modellje a `SHOP_PROPS` és `DECOR_PROPS` táblában (`src/render/objectProps.ts`).
 
 ### Díszek (5. feladat)
 
@@ -58,7 +60,7 @@ A díszek a kifutó külső sávjában állnak, ahová állat nem lép, ezért a
 
 ### Táj a pálya körül (5. feladat)
 
-`tree_default`, `tree_oak_dark`, `tree_pineRoundA`, `plant_bushDetailed`, `rock_largeC` (Nature Kit). Dombok: saját geometria.
+`tree_default`, `tree_oak_dark`, `tree_pineRoundA`, `plant_bushDetailed`, `rock_largeC` (Nature Kit, `SCENERY_PROPS` a `src/render/sceneryLayout.ts`-ben). Dombok: saját geometria.
 
 ### Látogatók (6. feladat)
 
