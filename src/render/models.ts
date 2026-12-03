@@ -1,3 +1,5 @@
+import { getSpecies } from '../data';
+
 export interface ModelDef {
   url: string;
   /** Nose-to-tail length in world units (1 tile = 1 unit) the model is scaled to. */
@@ -31,3 +33,17 @@ export const MODELS: Record<string, ModelDef> = {
   fox: model('/models/fox.glb', 5.9, 0.5, 0.4, { ...ANIMATED_PACK_CLIPS }),
   wolf: model('/models/wolf.glb', 5.5, 0.7, 0.5, { ...ANIMATED_PACK_CLIPS }),
 };
+
+/**
+ * Model keys of species whose model has not arrived yet; HabitatPanel hides these species from the buy list.
+ * When a model arrives its key moves from here to MODELS (models.test.ts checks every species is in exactly one).
+ */
+export const PENDING_MODELS: ReadonlySet<string> = new Set([
+  'lion', 'giraffe', 'elephant', 'crocodile', 'rhino', 'hippo', 'cheetah', 'tiger', 'brown_bear', 'polar_bear',
+  'panda', 'camel', 'goat', 'snow_leopard', 'raccoon', 'red_panda', 'capybara', 'tortoise', 'boar', 'indian_rhino',
+  'asian_elephant', 'bactrian_camel', 'okapi', 'leopard', 'hyena', 'reindeer', 'bison', 'meerkat',
+]);
+
+export function hasModel(speciesId: string): boolean {
+  return Object.hasOwn(MODELS, getSpecies(speciesId).model);
+}

@@ -1,4 +1,4 @@
-import { ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ENTRANCE, GRID_SIZE } from '../data';
+import { ALL_SHOPS, ALL_STOCK, ENTRANCE, GRID_SIZE, getHabitat, getSpecies } from '../data';
 import { applyCommand, createNewGame, type Command, type GameState } from '../game';
 
 // Stress-test save for the fps measurement: a full zoo built through the real game logic (applyCommand),
@@ -6,6 +6,12 @@ import { applyCommand, createNewGame, type Command, type GameState } from '../ga
 
 export const STRESS_HABITATS = 30;
 export const STRESS_ANIMALS_PER_HABITAT = 4;
+/**
+ * Fixed species and habitat lists, so the fps baseline keeps the same content when unlock levels are
+ * recalibrated. All four species have a model and take STRESS_ANIMALS_PER_HABITAT adults.
+ */
+export const STRESS_SPECIES: readonly string[] = ['zebra', 'donkey', 'alpaca', 'deer'];
+const STRESS_HABITAT_TYPES: readonly string[] = ['meadow', 'forest', 'rocky'];
 /** High enough that every habitat, shop and species used below is unlocked. */
 const STRESS_LEVEL = 10;
 /** Enough coins for everything; the remainder stays in the save. */
@@ -46,8 +52,8 @@ export function buildStressSave(now: number, playerId: string, seed: number): { 
     else run({ type: 'place', kind: 'path', x: ENTRANCE.x, y });
   }
 
-  const habitatDefs = ALL_HABITATS.filter((h) => h.unlockLevel <= STRESS_LEVEL);
-  const species = ALL_SPECIES.filter((s) => s.unlockLevel <= STRESS_LEVEL && s.maxAdults >= STRESS_ANIMALS_PER_HABITAT);
+  const habitatDefs = STRESS_HABITAT_TYPES.map(getHabitat);
+  const species = STRESS_SPECIES.map(getSpecies);
   // Every slot is as large as the largest habitat, so any of them fits any slot.
   const size = Math.max(...habitatDefs.map((h) => h.size));
 

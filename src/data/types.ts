@@ -12,6 +12,8 @@ export interface SpeciesDef {
   attractiveness: number;
   maxAdults: number;
   feed: FeedType;
+  /** Suggested HabitatDef id; any species may live in any habitat. */
+  habitat: string;
   /** Units of stock used per animal per feeding. */
   feedUnits: number;
   /** Units of water used per animal per watering. */

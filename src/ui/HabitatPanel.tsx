@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ALL_SPECIES, CARE_TYPES, getHabitat, getSpecies, type Sex, type SpeciesDef } from '../data';
 import { careStockNeed, habitatNeeds, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
+import { hasModel } from '../render/models';
 import { now, useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { blockedReason, runCommand } from './command';
@@ -33,8 +34,8 @@ export function HabitatPanel({ habitatId, onClose }: { habitatId: number; onClos
   const first = h.animals[0];
   const species = first ? getSpecies(first.speciesId) : null;
   const needs = habitatNeeds(h, at);
-  // An occupied habitat takes only its own species; an empty one any species.
-  const buyable: readonly SpeciesDef[] = species ? [species] : ALL_SPECIES;
+  // An occupied habitat takes only its own species; an empty one any species that has a model.
+  const buyable: readonly SpeciesDef[] = species ? [species] : ALL_SPECIES.filter((s) => hasModel(s.id));
   const sellCmd = { type: 'sell', id: h.id } as const;
 
   return (

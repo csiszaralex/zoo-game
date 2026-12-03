@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { connectedObjectIds } from '../game';
 import { migrate } from '../save/migrate';
-import { STRESS_ANIMALS_PER_HABITAT, STRESS_HABITATS, buildStressSave } from './stressSave';
+import { STRESS_ANIMALS_PER_HABITAT, STRESS_HABITATS, STRESS_SPECIES, buildStressSave } from './stressSave';
 
 const NOW = 1_800_000_000_000;
 
@@ -23,6 +23,19 @@ describe('buildStressSave', () => {
       shops: state.objects.filter((o) => o.kind === 'shop').length,
     });
     expect(counts.shops).toBeGreaterThan(0);
+  });
+
+  it('keeps the content of the fps baseline: the pinned species, 32/32/28/28 animals, 10 of each habitat type', () => {
+    const perSpecies = new Map<string, number>();
+    const perType = new Map<string, number>();
+    for (const o of state.objects) {
+      if (o.kind !== 'habitat') continue;
+      perType.set(o.defId, (perType.get(o.defId) ?? 0) + 1);
+      for (const a of o.animals) perSpecies.set(a.speciesId, (perSpecies.get(a.speciesId) ?? 0) + 1);
+    }
+    expect(Object.fromEntries(perType)).toEqual({ meadow: 10, forest: 10, rocky: 10 });
+    expect(Object.fromEntries(perSpecies)).toEqual({ zebra: 32, donkey: 32, alpaca: 28, deer: 28 });
+    expect([...perSpecies.keys()].sort()).toEqual([...STRESS_SPECIES].sort());
   });
 
   it('connects every object to the entrance by paths', () => {

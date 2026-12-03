@@ -21,6 +21,19 @@ function unique(ids: readonly string[]): boolean {
 }
 
 describe('definition data', () => {
+  it('has the 34 quadruped species of docs/art/animal-models.md section A', () => {
+    expect(ALL_SPECIES).toHaveLength(34);
+  });
+
+  it('has the 8 habitat types', () => {
+    expect(ALL_HABITATS.map((h) => h.id).sort()).toEqual(
+      ['arctic', 'desert', 'forest', 'jungle', 'meadow', 'rocky', 'savanna', 'swamp']);
+  });
+
+  it('every species suggests an existing habitat that unlocks no later than the species', () => {
+    for (const s of ALL_SPECIES) expect(getHabitat(s.habitat).unlockLevel, s.id).toBeLessThanOrEqual(s.unlockLevel);
+  });
+
   it('all ids are unique within each category', () => {
     expect(unique(ALL_SPECIES.map((d) => d.id))).toBe(true);
     expect(unique(ALL_HABITATS.map((d) => d.id))).toBe(true);
