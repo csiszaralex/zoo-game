@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_DECORATIONS, ALL_SHOPS } from '../data';
 import { DECOR_PROPS, ENTRANCE_GATE_PROP, MAIN_BUILDING_PROP, SHOP_PROPS, TURNED_DECORATIONS } from './objectProps';
 import { measureProp } from './propGeometry';
-import { PROPS } from './props';
+import { PROPS, VISITOR_PROPS } from './props';
 import { SCENERY_PROPS } from './sceneryLayout';
 import { MAIN_BUILDING_TILES, extent } from './tiles';
 
@@ -46,10 +46,10 @@ describe('PROPS', () => {
     }
   });
 
-  it('every shop, decoration, building and scenery kind has a row', () => {
+  it('every shop, decoration, building, scenery and visitor kind has a row', () => {
     for (const s of ALL_SHOPS) expect(PROPS[SHOP_PROPS[s.id] ?? ''], s.id).toBeDefined();
     for (const d of ALL_DECORATIONS) expect(PROPS[DECOR_PROPS[d.id] ?? ''], d.id).toBeDefined();
-    for (const kind of [MAIN_BUILDING_PROP, ENTRANCE_GATE_PROP, ...SCENERY_PROPS.map((p) => p.kind)]) expect(PROPS[kind], kind).toBeDefined();
+    for (const kind of [MAIN_BUILDING_PROP, ENTRANCE_GATE_PROP, ...SCENERY_PROPS.map((p) => p.kind), ...VISITOR_PROPS]) expect(PROPS[kind], kind).toBeDefined();
   });
 
   it('shops and decorations stand inside their one-tile footprint, the main building inside its tiles', async () => {

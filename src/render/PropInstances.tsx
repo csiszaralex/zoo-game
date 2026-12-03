@@ -1,6 +1,6 @@
 import { useGLTF } from '@react-three/drei';
 import { Suspense, useEffect, useMemo } from 'react';
-import { MeshStandardMaterial, type Object3D } from 'three';
+import { MeshStandardMaterial, type BufferGeometry, type Object3D } from 'three';
 import { InstancedPieces, capacityFor } from './InstancedPieces';
 import { ModelErrorBoundary } from './ModelErrorBoundary';
 import { mergedProp } from './propGeometry';
@@ -19,7 +19,18 @@ export interface PropPlacement {
 }
 
 /** One material for every prop: the prop's material colors are baked into its vertex colors (mergedProp). */
-const PROP_MATERIAL = new MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 1 });
+export const PROP_MATERIAL = new MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 1 });
+
+/**
+ * The merged geometry of a prop kind (mergedProp), loaded on first use (suspends until then) and disposed with the
+ * component.
+ */
+export function usePropGeometry(kind: string): BufferGeometry {
+  const gltf = useGLTF(propDef(kind).url, USE_DRACO, USE_MESHOPT);
+  const geometry = useMemo(() => mergedProp(gltf.scene), [gltf.scene]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return geometry;
+}
 
 function placeProp(p: PropPlacement, target: Object3D) {
   target.position.set(...p.pos);
@@ -39,9 +50,7 @@ interface PropKindProps<T extends PropPlacement> {
 
 function PropKindInstances<T extends PropPlacement>({ kind, pieces, onPieceClick, castShadow, receiveShadow = true }: PropKindProps<T>) {
   const def = propDef(kind);
-  const gltf = useGLTF(def.url, USE_DRACO, USE_MESHOPT);
-  const geometry = useMemo(() => mergedProp(gltf.scene), [gltf.scene]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  const geometry = usePropGeometry(kind);
   const capacity = capacityFor(pieces.length);
   return (
     <InstancedPieces

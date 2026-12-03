@@ -1,14 +1,16 @@
-// Imports the props (Kenney Nature Kit 2.1 and Fantasy Town Kit 2.0, CC0) into the game (docs/art/environment-assets.md
-// lists them).
+// Imports the props (Kenney Nature Kit 2.1, Fantasy Town Kit 2.0 and Mini Characters 2.0, CC0) into the game
+// (docs/art/environment-assets.md lists them).
 //   pnpm import-props   every prop kind in PROPS (src/render/props.ts), the one list of prop files
 //
 // A new prop gets its PROPS row first (with placeholder numbers), then this script; props.test.ts fails until the
 // row carries the numbers the script prints. A Fantasy Town prop is named in TOWN_PROPS, a prop put together from
-// several files in COMPOSITES; every other kind is the Nature Kit file of the same name (or a PROP_VARIANTS copy).
+// several files in COMPOSITES, a visitor figure is `visitor-<name>` (the Mini Characters file `character-<name>`, see
+// VISITOR_PREFIX); every other kind is the Nature Kit file of the same name (or a PROP_VARIANTS copy).
 //
 // For each prop kind:
 //   - its parts (partsOf) are read from the packs, each placed at its offset and turned around y, and merged into
-//     public/props/<kind>.glb. The Fantasy Town colour map is baked into vertex colours (bakeColormap), the Nature
+//     public/props/<kind>.glb. A skinned Mini Characters file is posed and its skin baked away (bakePose). The
+//     Fantasy Town and Mini Characters colour map is baked into vertex colours (bakeColormap), the Nature
 //     Kit's teal foliage and rock-top colours become the game's greens (FOLIAGE_COLORS), a variant's colours are
 //     applied over them, the materials are matte, opaque and lit (see `io` below for KHR_materials_unlit), and the
 //     file is pruned and deduplicated.
@@ -16,13 +18,13 @@
 // A .glb in public/props that no PROPS kind names is deleted, so the folder always matches PROPS.
 //
 // Only .glb files and the colour map .png they reference are read from the packs; nothing else in them is opened.
-import { Document, NodeIO, Scene, type Primitive } from '@gltf-transform/core';
+import { Document, Node, NodeIO, Scene, type Primitive } from '@gltf-transform/core';
 import { dedup, mergeDocuments, prune, unpartition } from '@gltf-transform/functions';
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { Color } from 'three';
+import { Color, Matrix3, Matrix4, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { PALETTE } from '../../src/render/palette';
 import { measureProp } from '../../src/render/propGeometry';
@@ -32,6 +34,7 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const PACK_DIRS = {
   nature: join(ROOT, 'model-trial/assets/nature-kit/Models/GLTF format'),
   town: join(ROOT, 'model-trial/assets/fantasy-town-kit/Models/GLB format'),
+  characters: join(ROOT, 'model-trial/assets/mini-characters/Models/GLB format'),
 } as const;
 type Pack = keyof typeof PACK_DIRS;
 const PROPS_DIR = join(ROOT, 'public/props');
@@ -62,6 +65,16 @@ const PROP_VARIANTS: Readonly<Record<string, { source: string; colors: Readonly<
 /** Prop kinds that are the Fantasy Town file of the same name. */
 const TOWN_PROPS: ReadonlySet<string> = new Set(['cart-high', 'fountain-round', 'lantern', 'stall-bench', 'stall-green', 'stall-red']);
 
+/**
+ * A visitor figure kind is this prefix and a Mini Characters name: `visitor-male-b` is `character-male-b.glb`.
+ */
+const VISITOR_PREFIX = 'visitor-';
+/**
+ * The clip whose first frame a visitor figure is frozen in. The kit's `static` clip is its bind pose, a T-pose with the
+ * arms held out level; the first frame of `idle` has them lowered by 45 degrees, which reads as a person standing.
+ */
+const VISITOR_POSE = 'idle';
+
 /** One file of a prop: turned `rotY` radians around y, then moved to `at` (glTF units, y up), before merging. */
 interface Part {
   pack: Pack;
@@ -69,6 +82,8 @@ interface Part {
   at?: [number, number, number];
   rotY?: number;
   colors?: Readonly<Record<string, string>>;
+  /** For a skinned file: the clip whose first frame is baked into the vertices (bakePose). */
+  pose?: string;
 }
 
 const QUARTER = Math.PI / 2;
@@ -121,6 +136,9 @@ function partsOf(kind: string): readonly Part[] {
   if (composite) return composite;
   const variant = PROP_VARIANTS[kind];
   if (variant) return [{ pack: 'nature', file: variant.source, colors: variant.colors }];
+  if (kind.startsWith(VISITOR_PREFIX)) {
+    return [{ pack: 'characters', file: `character-${kind.slice(VISITOR_PREFIX.length)}`, pose: VISITOR_POSE }];
+  }
   return [{ pack: TOWN_PROPS.has(kind) ? 'town' : 'nature', file: kind }];
 }
 
@@ -156,7 +174,10 @@ function decode(png: Uint8Array): Promise<Pixels> {
  * glTF UV (0, 0) is the image's top-left corner; a UV outside [0, 1] throws), in linear colour. The Fantasy Town colour map is made of
  * flat swatches and vertical gradients, and every triangle's UVs stay inside one swatch, so interpolating the three
  * corner texels reproduces the texture: on every Fantasy Town file used here at most 1/255 off, measured at 15 points
- * per triangle when this was written. The UVs and tangents are dropped, and with them the texture (prune).
+ * per triangle when this was written. The Mini Characters colour map is built the same way; on the four visitor files
+ * the same measurement (15 random points per triangle) found at most 1.3/255. Their materials carry a
+ * KHR_texture_transform that only names texCoord 0 (no offset, scale or turn), so dropping it with the other
+ * extensions changes no UV. The UVs and tangents are dropped, and with them the texture (prune).
  */
 async function bakeColormap(doc: Document): Promise<void> {
   const prims: Primitive[] = doc
@@ -191,6 +212,99 @@ async function bakeColormap(doc: Document): Promise<void> {
   for (const m of doc.getRoot().listMaterials()) m.setBaseColorTexture(null);
 }
 
+/**
+ * Freezes a skinned file in the first frame of `clip` and makes it a plain, unskinned mesh, so mergedProp
+ * (src/render/propGeometry.ts) can merge it like any prop. Every channel of the clip sets its joint to its first
+ * keyframe; every vertex of a skinned mesh is moved as glTF skinning moves it (the weighted sum of joint world matrix
+ * times inverse bind matrix; the skinned node's own transform does not count), its normal by the normal matrix of the
+ * same sum. The joint and weight attributes, the skins and every animation are removed. Throws on what this would get
+ * wrong: a cubic-spline or morph-weight channel, a second joint set, weights not summing to 1, or a skinned mesh used by
+ * several nodes (it would be posed twice).
+ */
+function bakePose(doc: Document, clip: string): void {
+  const root = doc.getRoot();
+  const anim = root.listAnimations().find((a) => a.getName() === clip);
+  if (!anim) throw new Error(`no clip ${clip}`);
+  for (const channel of anim.listChannels()) {
+    const node = channel.getTargetNode();
+    const sampler = channel.getSampler();
+    const out = sampler?.getOutput();
+    if (!node || !sampler || !out) throw new Error(`clip ${clip}: incomplete channel`);
+    if (sampler.getInterpolation() === 'CUBICSPLINE') throw new Error(`clip ${clip}: cubic-spline channel`);
+    const v: number[] = [];
+    out.getElement(0, v);
+    const path = channel.getTargetPath();
+    if (path === 'translation') node.setTranslation([v[0]!, v[1]!, v[2]!]);
+    else if (path === 'rotation') node.setRotation([v[0]!, v[1]!, v[2]!, v[3]!]);
+    else if (path === 'scale') node.setScale([v[0]!, v[1]!, v[2]!]);
+    else throw new Error(`clip ${clip}: ${path} channel`);
+  }
+  const buffer = root.listBuffers()[0] ?? null;
+  for (const node of root.listNodes()) {
+    const skin = node.getSkin();
+    if (!skin) continue;
+    const mesh = node.getMesh();
+    const ibm = skin.getInverseBindMatrices();
+    if (!mesh || !ibm) throw new Error(`skinned node ${node.getName()} without mesh or inverse bind matrices`);
+    if (mesh.listParents().filter((p) => p instanceof Node).length > 1) throw new Error(`skinned mesh ${mesh.getName()} is shared`);
+    const e: number[] = [];
+    const jointMatrices = skin.listJoints().map((joint, i) => {
+      ibm.getElement(i, e);
+      return new Matrix4().fromArray(joint.getWorldMatrix()).multiply(new Matrix4().fromArray(e));
+    });
+    for (const prim of mesh.listPrimitives()) {
+      const pos = prim.getAttribute('POSITION');
+      const nrm = prim.getAttribute('NORMAL');
+      const joints = prim.getAttribute('JOINTS_0');
+      const weights = prim.getAttribute('WEIGHTS_0');
+      if (!pos || !joints || !weights) throw new Error(`skinned mesh ${mesh.getName()} without positions, joints or weights`);
+      if (prim.getAttribute('JOINTS_1')) throw new Error(`skinned mesh ${mesh.getName()} has a second joint set`);
+      const n = pos.getCount();
+      const positions = new Float32Array(n * 3);
+      const normals = new Float32Array(n * 3);
+      const m = new Matrix4();
+      const normalMatrix = new Matrix3();
+      const p = new Vector3();
+      const j: number[] = [];
+      const w: number[] = [];
+      const t: number[] = [];
+      for (let i = 0; i < n; i++) {
+        joints.getElement(i, j);
+        weights.getElement(i, w);
+        const sum = w.reduce((a, b) => a + b, 0);
+        if (Math.abs(sum - 1) > 1e-3) throw new Error(`skinned mesh ${mesh.getName()}: weights sum to ${sum}`);
+        m.elements.fill(0);
+        for (let k = 0; k < 4; k++) {
+          const weight = w[k]!;
+          if (weight === 0) continue;
+          const jm = jointMatrices[j[k]!];
+          if (!jm) throw new Error(`skinned mesh ${mesh.getName()}: joint ${j[k]} out of range`);
+          for (let c = 0; c < 16; c++) m.elements[c]! += weight * jm.elements[c]!;
+        }
+        pos.getElement(i, t);
+        positions.set(p.set(t[0]!, t[1]!, t[2]!).applyMatrix4(m).toArray(), i * 3);
+        if (nrm) {
+          nrm.getElement(i, t);
+          normals.set(p.set(t[0]!, t[1]!, t[2]!).applyMatrix3(normalMatrix.getNormalMatrix(m)).normalize().toArray(), i * 3);
+        }
+      }
+      prim.setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(positions).setBuffer(buffer));
+      if (nrm) prim.setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(normals).setBuffer(buffer));
+      prim.setAttribute('JOINTS_0', null);
+      prim.setAttribute('WEIGHTS_0', null);
+    }
+    node.setSkin(null);
+  }
+  for (const skin of root.listSkins()) skin.dispose();
+  // An animation's channels and samplers outlive it unless disposed too, and keep their keyframe accessors and joint
+  // nodes from being pruned.
+  for (const a of root.listAnimations()) {
+    for (const channel of a.listChannels()) channel.dispose();
+    for (const sampler of a.listSamplers()) sampler.dispose();
+    a.dispose();
+  }
+}
+
 function recolor(doc: Document, colors: Readonly<Record<string, string>>): void {
   for (const m of doc.getRoot().listMaterials()) {
     const hex = colors[m.getName()];
@@ -218,6 +332,7 @@ const io = new NodeIO();
 
 async function readPart(part: Part): Promise<Document> {
   const doc = await io.read(join(PACK_DIRS[part.pack], `${part.file}.glb`));
+  if (part.pose) bakePose(doc, part.pose);
   await bakeColormap(doc);
   recolor(doc, { ...FOLIAGE_COLORS, ...part.colors });
   return doc;

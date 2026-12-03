@@ -3,7 +3,7 @@ export interface PropDef {
   /** Radius of the prop's foot around its origin, in glTF units (measureProp, src/render/propGeometry.ts). */
   rawRadius: number;
   /**
-   * Height above the ground in glTF units. In both kits y = 0 is the ground (a Nature Kit base reaches a little below
+   * Height above the ground in glTF units. In every kit y = 0 is the ground (a Nature Kit base reaches a little below
    * it), so a prop stands with its origin on the ground.
    */
   rawHeight: number;
@@ -17,16 +17,17 @@ export interface PropDef {
  * scale habitatProps gives fits half that band (habitatProps.test.ts). Most kinds are scaled close to that limit; the
  * trees, whose foot is the trunk, are scaled to stand about as tall as the larger animals. A shop, decoration or
  * building model (objectProps.ts) is scaled to fit its footprint, a scenery model (sceneryLayout.ts) to look right
- * beside the zoo.
+ * beside the zoo, a visitor figure (VISITOR_PROPS) to about half a tile tall.
  */
 function prop(url: string, rawRadius: number, rawHeight: number, scale: number): PropDef {
   return { url, rawRadius, rawHeight, scale };
 }
 
 /**
- * Key = prop kind (HABITAT_PROPS, src/render/habitatProps.ts; objectProps.ts; sceneryLayout.ts): the Nature Kit or Fantasy
- * Town file name, a recoloured copy's name (PROP_VARIANTS) or a model put together from several files (COMPOSITES,
- * both in tools/models/import-props.ts). Nothing is preloaded.
+ * Key = prop kind (HABITAT_PROPS, src/render/habitatProps.ts; objectProps.ts; sceneryLayout.ts; VISITOR_PROPS): the Nature
+ * Kit or Fantasy Town file name, a recoloured copy's name (PROP_VARIANTS), a model put together from several files
+ * (COMPOSITES) or a visitor figure `visitor-<name>`, the Mini Characters file `character-<name>` (VISITOR_PREFIX; all
+ * three in tools/models/import-props.ts). Nothing is preloaded.
  */
 export const PROPS: Record<string, PropDef> = {
   cactus_short: prop('/props/cactus_short.glb', 0.182, 0.483, 0.7),
@@ -77,7 +78,17 @@ export const PROPS: Record<string, PropDef> = {
   tree_pineTallA: prop('/props/tree_pineTallA.glb', 0.066, 1.48, 0.65),
   tree_plateau: prop('/props/tree_plateau.glb', 0.092, 1.199, 1),
   tree_thin_dark: prop('/props/tree_thin_dark.glb', 0.05, 1.44, 0.6),
+  'visitor-female-a': prop('/props/visitor-female-a.glb', 0.440, 0.776, 0.6),
+  'visitor-female-c': prop('/props/visitor-female-c.glb', 0.332, 0.776, 0.6),
+  'visitor-male-b': prop('/props/visitor-male-b.glb', 0.332, 0.661, 0.6),
+  'visitor-male-e': prop('/props/visitor-male-e.glb', 0.332, 0.676, 0.6),
 };
+
+/**
+ * The visitor figures (Visitors.tsx), Mini Characters people frozen in a standing pose by the import (VISITOR_PREFIX,
+ * tools/models/import-props.ts). Their scale makes them a little under half a tile tall (0.40 to 0.47 units).
+ */
+export const VISITOR_PROPS: readonly string[] = ['visitor-female-a', 'visitor-female-c', 'visitor-male-b', 'visitor-male-e'];
 
 /** The PROPS row of a kind; throws on a kind without one (props.test.ts checks every kind the game uses has one). */
 export function propDef(kind: string): PropDef {

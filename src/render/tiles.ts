@@ -38,6 +38,9 @@ export function extent(tiles: readonly TileXY[]): [number, number] {
   return [Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1];
 }
 
+/** Half a tile's side (a tile is 1 world unit): the distance from a tile's center to its edge. */
+export const TILE_HALF = 0.5;
+
 /** A habitat fence stands this far inside the footprint edge (world units). */
 export const FENCE_INSET = 0.06;
 

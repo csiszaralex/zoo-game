@@ -1,5 +1,5 @@
 import { ENTRANCE } from '../data';
-import { PATH_HEIGHT, tileCenter, type TileXY } from './tiles';
+import { PATH_HEIGHT, TILE_HALF, tileCenter, type TileXY } from './tiles';
 
 /** Width of the curb along a path's edge, inside the path tile. */
 export const CURB_WIDTH = 0.07;
@@ -31,7 +31,7 @@ export function pathCurbs(paths: readonly TileXY[]): CurbPiece[] {
     const [cx, , cz] = tileCenter(p.x, p.y);
     for (const { dx, dy } of SIDES) {
       if (isPath.has(key(p.x + dx, p.y + dy))) continue;
-      const off = 0.5 - CURB_WIDTH / 2;
+      const off = TILE_HALF - CURB_WIDTH / 2;
       curbs.push({
         pos: [cx + dx * off, CURB_HEIGHT / 2, cz + dy * off],
         scale: dx !== 0 ? [CURB_WIDTH, CURB_HEIGHT, 1] : [1, CURB_HEIGHT, CURB_WIDTH],
