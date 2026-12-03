@@ -1,14 +1,36 @@
 import { useFrame } from '@react-three/fiber';
-import { Suspense, memo, useEffect, useMemo, useRef } from 'react';
-import { Object3D, type InstancedMesh } from 'three';
+import { Suspense, memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  DynamicDrawUsage,
+  InstancedBufferAttribute,
+  Object3D,
+  type AnimationClip,
+  type BufferGeometry,
+  type DataTexture,
+  type InstancedMesh,
+  type MeshStandardMaterial,
+} from 'three';
 import { tileKey, visitorsPerHour } from '../game';
 import { useGameStore } from '../store/gameStore';
 import { ModelErrorBoundary } from './ModelErrorBoundary';
 import { CURB_WIDTH } from './pathCurbs';
-import { PROP_MATERIAL, usePropGeometry } from './PropInstances';
+import { mergedProp } from './propGeometry';
+import { PROP_MATERIAL, usePropGLTF } from './PropInstances';
 import { VISITOR_PROPS, propDef } from './props';
 import { between } from './random';
 import { PATH_HEIGHT, TILE_HALF, tileCenter, type TileXY } from './tiles';
+import {
+  IDLE_CLIP,
+  VISITOR_CLIPS,
+  LOADED_VISITOR_JOINT_ATTRIBUTE,
+  WALK_CLIP,
+  frameTimes,
+  packJointMatrices,
+  sampleClip,
+  visitorJointNames,
+  walkCycleLength,
+} from './visitorAnimation';
+import { VISITOR_ANIM, VISITOR_JOINT, jointTexture, visitorMaterial } from './visitorMaterial';
 import { MAX_VISITORS, nextTile, spreadOffset, turnToward, visitorFigureCount } from './wander';
 
 /** Visitor i is drawn as figure kind i % FIGURE_KINDS, in slot i / FIGURE_KINDS (rounded down) of that kind's mesh. */
@@ -34,9 +56,8 @@ const START_STAGGER_S = 3;
 const PAUSE_CHANCE = 0.25;
 const PAUSE_MIN_S = 0.5;
 const PAUSE_MAX_S = 2.5;
-const BOB_HEIGHT = 0.025;
-/** Bob cycles per world unit walked. */
-const BOB_FREQ = 4;
+/** Seconds a figure takes to blend from its idle clip to its walk clip, or back. */
+const CLIP_BLEND_S = 0.2;
 const ARRIVE_EPS = 0.02;
 /** How fast a figure turns toward where it walks (radians per second). */
 const TURN_SPEED = 8;
@@ -56,7 +77,10 @@ interface Walker {
   speed: number;
   /** Seconds left standing still before walking on. */
   wait: number;
-  bob: number;
+  /** Walk and idle clip phases in cycles (0..1) and the walk clip's weight (VISITOR_ANIM, visitorMaterial.ts). */
+  walkPhase: number;
+  idlePhase: number;
+  walkWeight: number;
   /** Turn around y; the figures face +z, so a heading of atan2(dx, dz) faces the direction (dx, dz). */
   heading: number;
 }
@@ -109,7 +133,9 @@ function newWalker(index: number, tiles: readonly TileXY[], keys: ReadonlySet<st
     baseSpeed: between(SPEED_MIN, SPEED_MAX),
     speed: 0,
     wait: 0,
-    bob: Math.random(),
+    walkPhase: Math.random(),
+    idlePhase: Math.random(),
+    walkWeight: 0,
     heading: Math.random() * 2 * Math.PI,
   };
   seat(w, tiles, keys);
@@ -121,27 +147,90 @@ const dummy = new Object3D();
 /** Figures of kind `kind` drawn when `count` visitors are (visitor i is kind i % FIGURE_KINDS). */
 const kindCount = (count: number, kind: number): number => Math.max(0, Math.ceil((count - kind) / FIGURE_KINDS));
 
+/** A loaded figure kind, as the frame loop drives it. */
+interface Figure {
+  mesh: InstancedMesh;
+  /** The mesh's per-instance VISITOR_ANIM attribute. */
+  anim: InstancedBufferAttribute;
+  /** World units one walk cycle carries the figure (walkCycleLength at the kind's scale). */
+  walkCycle: number;
+  /** Seconds of one idle loop. */
+  idleDuration: number;
+}
+
+interface FigureData {
+  geometry: BufferGeometry;
+  material: MeshStandardMaterial;
+  texture: DataTexture;
+  anim: InstancedBufferAttribute;
+  walkCycle: number;
+  idleDuration: number;
+}
+
+/** The geometry, joint texture and material of one figure kind from its loaded file (visitorAnimation.ts). */
+function buildFigure(file: { scene: Object3D; animations: AnimationClip[] }, scale: number): FigureData {
+  const names = visitorJointNames(file.scene);
+  const clips = VISITOR_CLIPS.map((name) => {
+    const clip = file.animations.find((a) => a.name === name);
+    if (!clip) throw new Error(`visitor file without clip ${name}`);
+    return clip;
+  });
+  const texture = jointTexture(packJointMatrices(clips.map((clip) => sampleClip(file.scene, names, clip, frameTimes(clip.duration)))));
+  const geometry = mergedProp(file.scene, [LOADED_VISITOR_JOINT_ATTRIBUTE]);
+  geometry.setAttribute(VISITOR_JOINT, geometry.getAttribute(LOADED_VISITOR_JOINT_ATTRIBUTE));
+  geometry.deleteAttribute(LOADED_VISITOR_JOINT_ATTRIBUTE);
+  const anim = new InstancedBufferAttribute(new Float32Array(SLOTS_PER_KIND * 3), 3).setUsage(DynamicDrawUsage);
+  geometry.setAttribute(VISITOR_ANIM, anim);
+  return {
+    geometry,
+    material: visitorMaterial(PROP_MATERIAL, texture),
+    texture,
+    anim,
+    walkCycle: walkCycleLength(file.scene, names, clips[WALK_CLIP]!) * scale,
+    idleDuration: clips[IDLE_CLIP]!.duration,
+  };
+}
+
 /**
  * One figure kind's InstancedMesh. Its model loads on first use (nothing is preloaded); while it loads, or if it fails
  * to, the kind draws nothing and the other kinds walk on.
  */
-function FigureKind({ kind, meshRef }: { kind: string; meshRef: (mesh: InstancedMesh | null) => void }) {
-  const geometry = usePropGeometry(kind);
+function FigureKind({ kind, onFigure }: { kind: string; onFigure: (figure: Figure | null) => void }) {
+  const file = usePropGLTF(kind);
+  const data = useMemo(() => buildFigure(file, propDef(kind).scale), [file, kind]);
+  useEffect(
+    () => () => {
+      data.geometry.dispose();
+      data.material.dispose();
+      data.texture.dispose();
+    },
+    [data],
+  );
+  const ref = useRef<InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    // Nothing is drawn until useFrame has written the matrices.
+    mesh.count = 0;
+    onFigure({ mesh, anim: data.anim, walkCycle: data.walkCycle, idleDuration: data.idleDuration });
+    return () => onFigure(null);
+  }, [data, onFigure]);
   // frustumCulled off: the instances move every frame, so a bounding sphere would go stale at once.
   // Visitors carry no event handlers and sit under no group that has one, so r3f never raycasts them.
   return (
-    <instancedMesh ref={meshRef} args={[undefined, undefined, SLOTS_PER_KIND]} frustumCulled={false}>
-      <primitive object={geometry} attach="geometry" />
-      <primitive object={PROP_MATERIAL} attach="material" />
+    <instancedMesh ref={ref} args={[undefined, undefined, SLOTS_PER_KIND]} frustumCulled={false}>
+      <primitive object={data.geometry} attach="geometry" />
+      <primitive object={data.material} attach="material" />
     </instancedMesh>
   );
 }
 
 /**
  * Visitor figures (Mini Characters people, VISITOR_PROPS) on random walks over the walkable tiles: one figure per
- * VISITORS_PER_FIGURE visitors per hour, at most MAX_VISITORS. One instanced mesh per figure kind, matrices written in
- * useFrame; a figure bobs as it walks and turns to face its way. The walkers' state is render-only and lives in this
- * component.
+ * VISITORS_PER_FIGURE visitors per hour, at most MAX_VISITORS. One instanced mesh per figure kind, matrices and
+ * animation state written in useFrame; a figure turns to face its way and plays its walk clip while it moves (at the
+ * pace of its steps), its idle clip while it stands, blending between them. The walkers' state is render-only and
+ * lives in this component.
  */
 export const Visitors = memo(function Visitors({ tiles }: { tiles: readonly TileXY[] }) {
   // A number: the component re-renders only when the figure count changes.
@@ -149,14 +238,12 @@ export const Visitors = memo(function Visitors({ tiles }: { tiles: readonly Tile
   const count = tiles.length === 0 ? 0 : target;
   // Refs, not state: the frame loop mutates both in place, and neither change needs a re-render.
   const walkersRef = useRef<Walker[]>([]);
-  /** The mounted mesh of each figure kind, by its index in VISITOR_PROPS; null while it is not drawn or loading. */
-  const meshesRef = useRef<(InstancedMesh | null)[]>(VISITOR_PROPS.map(() => null));
-  const meshRefs = useMemo(
+  /** Each figure kind once loaded and mounted, by its index in VISITOR_PROPS; null before and after. */
+  const figuresRef = useRef<(Figure | null)[]>(VISITOR_PROPS.map(() => null));
+  const onFigure = useMemo(
     () =>
-      VISITOR_PROPS.map((_, k) => (mesh: InstancedMesh | null) => {
-        // Nothing is drawn until useFrame has written the matrices.
-        if (mesh) mesh.count = 0;
-        meshesRef.current[k] = mesh;
+      VISITOR_PROPS.map((_, k) => (figure: Figure | null) => {
+        figuresRef.current[k] = figure;
       }),
     [],
   );
@@ -174,15 +261,18 @@ export const Visitors = memo(function Visitors({ tiles }: { tiles: readonly Tile
 
   useFrame((_, dt) => {
     const walkers = walkersRef.current;
-    const meshes = meshesRef.current;
+    const figures = figuresRef.current;
     while (walkers.length < count) walkers.push(newWalker(walkers.length, tiles, keys));
     for (let i = 0; i < count; i++) {
       const w = walkers[i];
       if (!w) continue;
+      const kind = i % FIGURE_KINDS;
+      const figure = figures[kind];
       const dx = w.toX + w.ox - w.x;
       const dz = w.toZ + w.oz - w.z;
       const dist = Math.hypot(dx, dz);
-      if (w.wait > 0) {
+      const walking = w.wait <= 0;
+      if (!walking) {
         w.wait -= dt;
       } else if (dist < ARRIVE_EPS) {
         const next = nextTile(w.from, w.to, keys);
@@ -194,24 +284,28 @@ export const Visitors = memo(function Visitors({ tiles }: { tiles: readonly Tile
         const step = Math.min(dist, w.speed * dt);
         w.x += (dx / dist) * step;
         w.z += (dz / dist) * step;
-        w.bob += step * BOB_FREQ;
         w.heading = turnToward(w.heading, Math.atan2(dx, dz), TURN_SPEED * dt);
+        // The walk clip advances with the distance walked, so the steps keep pace with the ground.
+        if (figure) w.walkPhase = (w.walkPhase + step / figure.walkCycle) % 1;
       }
-      const kind = i % FIGURE_KINDS;
-      const mesh = meshes[kind];
-      if (!mesh) continue;
-      const lift = PATH_HEIGHT + Math.abs(Math.sin(w.bob * Math.PI)) * BOB_HEIGHT;
-      dummy.position.set(w.x, lift, w.z);
+      w.walkWeight = walking ? Math.min(1, w.walkWeight + dt / CLIP_BLEND_S) : Math.max(0, w.walkWeight - dt / CLIP_BLEND_S);
+      if (!figure) continue;
+      w.idlePhase = (w.idlePhase + dt / figure.idleDuration) % 1;
+      const slot = Math.floor(i / FIGURE_KINDS);
+      dummy.position.set(w.x, PATH_HEIGHT, w.z);
       dummy.rotation.set(0, w.heading, 0);
       dummy.scale.setScalar(FIGURE_SCALES[kind] ?? 1);
       dummy.updateMatrix();
-      mesh.setMatrixAt(Math.floor(i / FIGURE_KINDS), dummy.matrix);
+      figure.mesh.setMatrixAt(slot, dummy.matrix);
+      figure.anim.setXYZ(slot, w.walkPhase, w.idlePhase, w.walkWeight);
     }
-    meshes.forEach((mesh, kind) => {
-      if (!mesh) return;
-      mesh.count = kindCount(count, kind);
-      mesh.instanceMatrix.needsUpdate = true;
-    });
+    for (let kind = 0; kind < figures.length; kind++) {
+      const figure = figures[kind];
+      if (!figure) continue;
+      figure.mesh.count = kindCount(count, kind);
+      figure.mesh.instanceMatrix.needsUpdate = true;
+      figure.anim.needsUpdate = true;
+    }
   });
 
   // A kind is mounted, and its model loaded, only once a visitor is drawn as it.
@@ -221,7 +315,7 @@ export const Visitors = memo(function Visitors({ tiles }: { tiles: readonly Tile
         kindCount(count, k) > 0 ? (
           <ModelErrorBoundary key={kind}>
             <Suspense fallback={null}>
-              <FigureKind kind={kind} meshRef={meshRefs[k]!} />
+              <FigureKind kind={kind} onFigure={onFigure[k]!} />
             </Suspense>
           </ModelErrorBoundary>
         ) : null,

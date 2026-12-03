@@ -20,10 +20,11 @@ function toFloat32(attr: BufferAttribute | InterleavedBufferAttribute): BufferAt
  * A prop model as one geometry: every mesh of the file with its node transform applied and its material color
  * written into a color attribute (times the mesh's own vertex colors, into which the import bakes the Fantasy Town
  * color map, tools/models/import-props.ts), merged, so a prop kind is one InstancedMesh with one draw call per pass.
+ * Every other attribute is dropped, except those named in `keep` (as plain floats; every mesh must have them).
  * Throws on what the bake would silently lose: a textured material, a mesh with several materials, or a mirrored node
  * (a negative determinant would turn the faces inside out).
  */
-export function mergedProp(scene: Object3D): BufferGeometry {
+export function mergedProp(scene: Object3D, keep: readonly string[] = []): BufferGeometry {
   scene.updateMatrixWorld(true);
   const parts: BufferGeometry[] = [];
   scene.traverse((o) => {
@@ -35,7 +36,7 @@ export function mergedProp(scene: Object3D): BufferGeometry {
     const g = (o.geometry as BufferGeometry).clone();
     const own = g.getAttribute('color') as BufferAttribute | InterleavedBufferAttribute | undefined;
     for (const name of Object.keys(g.attributes)) {
-      if (name === 'position' || name === 'normal') g.setAttribute(name, toFloat32(g.getAttribute(name)));
+      if (name === 'position' || name === 'normal' || keep.includes(name)) g.setAttribute(name, toFloat32(g.getAttribute(name)));
       else g.deleteAttribute(name);
     }
     g.applyMatrix4(o.matrixWorld);

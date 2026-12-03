@@ -6,8 +6,8 @@ Props (habitat props, shops, decorations, the main building, the entrance gate, 
 in `public/props/`, imported with `pnpm import-props` (tools/models/import-props.ts) from the Kenney Nature Kit, Fantasy
 Town Kit and Mini Characters in the gitignored `model-trial/assets/nature-kit/`, `model-trial/assets/fantasy-town-kit/`
 and `model-trial/assets/mini-characters/`: Nature Kit foliage and rock tops recoloured to the game's greens, the Fantasy
-Town and Mini Characters colour map baked into vertex colours, the Mini Characters posed and their skins removed, some
-files put together from several kit files.
+Town and Mini Characters colour map baked into vertex colours, the Mini Characters posed and their skins replaced by a
+joint index per vertex, some files put together from several kit files.
 
 | Files | Author | Made with | Source | Licence | Date |
 | --- | --- | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ files put together from several kit files.
 | `props/tree_pineTallA.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/tree_pineTallA.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
 | `props/tree_plateau.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/tree_plateau.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
 | `props/tree_thin_dark.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/tree_thin_dark.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
-| `props/visitor-female-a.glb` | Kenney (www.kenney.nl) | Mini Characters 2.0 | kenney.nl, `kenney_mini-characters.zip`, `Models/GLB format/character-female-a.glb` (frozen in the first frame of its `idle` clip, skin removed, colour map baked into vertex colours) | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
-| `props/visitor-female-c.glb` | Kenney (www.kenney.nl) | Mini Characters 2.0 | kenney.nl, `kenney_mini-characters.zip`, `Models/GLB format/character-female-c.glb` (frozen in the first frame of its `idle` clip, skin removed, colour map baked into vertex colours) | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
-| `props/visitor-male-b.glb` | Kenney (www.kenney.nl) | Mini Characters 2.0 | kenney.nl, `kenney_mini-characters.zip`, `Models/GLB format/character-male-b.glb` (frozen in the first frame of its `idle` clip, skin removed, colour map baked into vertex colours) | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
-| `props/visitor-male-e.glb` | Kenney (www.kenney.nl) | Mini Characters 2.0 | kenney.nl, `kenney_mini-characters.zip`, `Models/GLB format/character-male-e.glb` (frozen in the first frame of its `idle` clip, skin removed, colour map baked into vertex colours) | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/visitor-female-a.glb` | Kenney (www.kenney.nl) | Mini Characters 2.0 | kenney.nl, `kenney_mini-characters.zip`, `Models/GLB format/character-female-a.glb` (posed in the first frame of its `idle` clip, skin replaced by a joint index per vertex, only the `walk` and `idle` clips kept, colour map baked into vertex colours) | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/visitor-female-c.glb` | Kenney (www.kenney.nl) | Mini Characters 2.0 | kenney.nl, `kenney_mini-characters.zip`, `Models/GLB format/character-female-c.glb` (posed in the first frame of its `idle` clip, skin replaced by a joint index per vertex, only the `walk` and `idle` clips kept, colour map baked into vertex colours) | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/visitor-male-b.glb` | Kenney (www.kenney.nl) | Mini Characters 2.0 | kenney.nl, `kenney_mini-characters.zip`, `Models/GLB format/character-male-b.glb` (posed in the first frame of its `idle` clip, skin replaced by a joint index per vertex, only the `walk` and `idle` clips kept, colour map baked into vertex colours) | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/visitor-male-e.glb` | Kenney (www.kenney.nl) | Mini Characters 2.0 | kenney.nl, `kenney_mini-characters.zip`, `Models/GLB format/character-male-e.glb` (posed in the first frame of its `idle` clip, skin replaced by a joint index per vertex, only the `walk` and `idle` clips kept, colour map baked into vertex colours) | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |

@@ -85,7 +85,7 @@ export const PROPS: Record<string, PropDef> = {
 };
 
 /**
- * The visitor figures (Visitors.tsx), Mini Characters people frozen in a standing pose by the import (VISITOR_PREFIX,
+ * The visitor figures (Visitors.tsx), Mini Characters people posed standing by the import (VISITOR_PREFIX,
  * tools/models/import-props.ts). Their scale makes them a little under half a tile tall (0.40 to 0.47 units).
  */
 export const VISITOR_PROPS: readonly string[] = ['visitor-female-a', 'visitor-female-c', 'visitor-male-b', 'visitor-male-e'];

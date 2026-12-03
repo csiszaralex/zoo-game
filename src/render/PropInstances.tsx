@@ -1,6 +1,6 @@
 import { useGLTF } from '@react-three/drei';
 import { Suspense, useEffect, useMemo } from 'react';
-import { MeshStandardMaterial, type BufferGeometry, type Object3D } from 'three';
+import { MeshStandardMaterial, type AnimationClip, type BufferGeometry, type Object3D } from 'three';
 import { InstancedPieces, capacityFor } from './InstancedPieces';
 import { ModelErrorBoundary } from './ModelErrorBoundary';
 import { mergedProp } from './propGeometry';
@@ -21,12 +21,17 @@ export interface PropPlacement {
 /** One material for every prop: the prop's material colors are baked into its vertex colors (mergedProp). */
 export const PROP_MATERIAL = new MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 1 });
 
+/** The loaded file of a prop kind (suspends until it has loaded; cached, so shared by every user of the kind). */
+export function usePropGLTF(kind: string): { scene: Object3D; animations: AnimationClip[] } {
+  return useGLTF(propDef(kind).url, USE_DRACO, USE_MESHOPT);
+}
+
 /**
  * The merged geometry of a prop kind (mergedProp), loaded on first use (suspends until then) and disposed with the
  * component.
  */
 export function usePropGeometry(kind: string): BufferGeometry {
-  const gltf = useGLTF(propDef(kind).url, USE_DRACO, USE_MESHOPT);
+  const gltf = usePropGLTF(kind);
   const geometry = useMemo(() => mergedProp(gltf.scene), [gltf.scene]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return geometry;
