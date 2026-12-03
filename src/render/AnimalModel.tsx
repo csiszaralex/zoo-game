@@ -13,12 +13,10 @@ import {
   type AnimationAction,
   type Camera,
   type Group,
-  type Object3D,
 } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { getSpecies } from '../data';
 import { OVERLAY_LIFT } from './Ground';
-import { mergeSkinnedParts } from './mergeSkinned';
 import { MODELS, type ModelDef } from './models';
 import { animalArea, randomBetween, randomPointInArea, turnToward } from './wander';
 
@@ -26,9 +24,9 @@ import { animalArea, randomBetween, randomPointInArea, turnToward } from './wand
 export type FeedCounts = ReadonlyMap<number, number>;
 
 // The model files use neither Draco nor Meshopt; turning both off keeps drei from setting up decoders.
+// Nothing is preloaded: a model file loads when the first animal of its species is drawn.
 const USE_DRACO = false;
 const USE_MESHOPT = false;
-for (const m of Object.values(MODELS)) useGLTF.preload(m.url, USE_DRACO, USE_MESHOPT);
 
 const IDLE_MIN_S = 2;
 const IDLE_MAX_S = 8;
@@ -46,8 +44,12 @@ const ARRIVE_EPS = 0.03;
 const THROTTLE_EVERY = 3;
 /** Below this orthographic zoom (screen pixels per world unit) the animals count as far away. */
 const FAR_ZOOM_PX_PER_UNIT = 50;
-/** Radius of the sphere around an animal's origin tested against the camera frustum. */
-const CULL_RADIUS = 1;
+/**
+ * Radius of the sphere around an animal's origin (at its feet) tested against the camera frustum. It covers the
+ * tallest model: the giraffe's head is about 1.73 high and up to 0.91 forward of the origin while walking
+ * (MODELS.giraffe), under 1.96 away.
+ */
+const CULL_RADIUS = 2;
 
 // Scratch objects shared by every animal (useFrame callbacks run one after another).
 const projScreen = new Matrix4();
@@ -64,20 +66,6 @@ function frameFrustum(camera: Camera, time: number): Frustum {
     frustumTime = time;
   }
   return frustum;
-}
-
-// The model of each species with its parts merged into one SkinnedMesh (mergeSkinnedParts), built once per
-// cached gltf scene and cloned per animal: one draw call per animal and pass instead of one per part.
-// Lives as long as the gltf in drei's cache; never disposed, like the gltf itself.
-const mergedScenes = new WeakMap<Object3D, Object3D>();
-
-function mergedScene(scene: Object3D, label: string): Object3D {
-  let merged = mergedScenes.get(scene);
-  if (!merged) {
-    merged = mergeSkinnedParts(scene, label);
-    mergedScenes.set(scene, merged);
-  }
-  return merged;
 }
 
 interface Motion {
@@ -121,7 +109,8 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
   const group = useRef<Group>(null);
 
   const model = useMemo(() => {
-    const root = cloneSkinned(mergedScene(gltf.scene, def.url));
+    // Each Meshy model is a single skinned mesh, so the clone is drawn with one call per pass.
+    const root = cloneSkinned(gltf.scene);
     root.traverse((o) => {
       if (o instanceof Mesh) {
         o.castShadow = true;
@@ -132,7 +121,7 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
       }
     });
     return root;
-  }, [gltf.scene, def.url]);
+  }, [gltf.scene]);
 
   // Own mixer instead of drei's useAnimations: useAnimations updates its mixer every frame in its own
   // useFrame, which leaves no way to throttle it.
@@ -186,7 +175,7 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
       mixer.stopAllAction();
       m.action = null;
       // Each clone has its own Skeleton, whose bone DataTexture r3f never disposes for a <primitive>.
-      // Geometry and material are shared with the cached merged scene, so they are left alone.
+      // Geometry and material are shared with the cached gltf scene, so they are left alone.
       model.traverse((o) => {
         if (o instanceof SkinnedMesh) o.skeleton.dispose();
       });
@@ -257,7 +246,7 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
 
   return (
     <group ref={group} scale={def.scale}>
-      <primitive object={model} />
+      <primitive object={model} position-y={-def.rawFloorY} />
     </group>
   );
 });
