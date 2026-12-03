@@ -42,18 +42,18 @@ function eventText(e: GameEvent): string {
   }
 }
 
-/** Toast stack under the HUD: command errors (via pushToast) and the game events levelUp, collected, xpGained. */
+/** Toast stack at the top of the area under the HUD: command errors (via pushToast) and the game events levelUp, collected, xpGained. */
 export function Toasts() {
   const toasts = useToastStore((s) => s.toasts);
   useEffect(() => useGameStore.getState().subscribeEvents((e) => pushToast(eventText(e))), []);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-20 flex flex-col items-center gap-2" aria-live="polite">
+    <div className="pointer-events-none absolute inset-x-0 top-2 flex flex-col items-center gap-2 px-2" aria-live="polite">
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className={`rounded-full px-4 py-2 text-sm font-medium shadow-md ${
-            toast.tone === 'error' ? 'bg-red-600 text-white' : 'bg-stone-800/90 text-white'
+          className={`max-w-md rounded-full px-4 py-2 text-center text-sm font-bold text-white shadow-board ring-2 ring-white ${
+            toast.tone === 'error' ? 'bg-berry' : 'bg-leaf'
           }`}
         >
           {toast.text}

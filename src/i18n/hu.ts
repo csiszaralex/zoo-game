@@ -107,6 +107,7 @@ export const hu = {
 
   'build.title': 'Építés',
   'build.cat.habitat': 'Kifutók',
+  'build.cat.animal': 'Állatok',
   'build.cat.shop': 'Boltok',
   'build.cat.decor': 'Díszek',
   'build.cat.path': 'Ösvény',
@@ -116,6 +117,10 @@ export const hu = {
   'build.placeHint': 'Koppints egy mezőre a lerakáshoz.',
   'build.pathHint': 'Húzással több mezőre rakhatsz ösvényt.',
   'build.done': 'Kész',
+  'build.animalHint': 'Állatot a kifutójában vehetsz: koppints egy kifutóra a pályán.',
+
+  'card.habitat': 'Javasolt kifutó',
+  'card.feed': 'Eledel',
 
   'demolish.title': 'Bontás',
   'demolish.hint': 'Koppints egy kifutóra, boltra, díszre vagy ösvényre az eladásához.',
@@ -123,12 +128,12 @@ export const hu = {
   'habitatPanel.animals': 'Állatok: {count} / {max}',
   'habitatPanel.empty': 'Még nincs állat a kifutóban.',
   'habitatPanel.buy': 'Állat vásárlása',
-  'habitatPanel.sellAnimal': 'Eladás +{coins}',
-  'habitatPanel.sellHabitat': 'Kifutó eladása +{coins}',
+  'habitatPanel.sellAnimal': 'Eladás',
+  'habitatPanel.sellHabitat': 'Kifutó eladása',
 
   'stockPanel.title': 'Készlet',
   'stockPanel.amount': '{amount} / {capacity}',
-  'stockPanel.buy': '+{amount} ({cost} érme)',
+  'stockPanel.buy': '+{amount}',
 
   'settings.title': 'Beállítások',
   'settings.export': 'Mentés exportálása',
@@ -141,6 +146,8 @@ export const hu = {
   'settings.imported': 'A mentés betöltve.',
   'settings.importFailed': 'A fájl nem érvényes mentés, a jelenlegi játék maradt.',
   'settings.saveFailed': 'A betöltött mentést nem sikerült tárolni.',
+  'settings.creditsTitle': 'Készítők',
+  'settings.credits': 'Oroszlán modell: Meshy, CC BY 4.0',
 
   'boot.locked': 'A játék már nyitva van egy másik lapon.',
   'boot.lockedHint': 'Zárd be a másik lapot, majd töltsd újra ezt az oldalt.',

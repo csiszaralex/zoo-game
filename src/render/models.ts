@@ -72,7 +72,8 @@ export const MODELS: Record<string, ModelDef> = {
 };
 
 /**
- * Model keys of species whose model has not arrived yet; HabitatPanel hides these species from the buy list.
+ * Model keys of species whose model has not arrived yet. The UI offers only species with a model
+ * (SPECIES_WITH_MODEL in src/ui/Cards.tsx: the habitat panel's buy list and the build menu's animal tab).
  * When a model arrives its key moves from here to MODELS (models.test.ts checks every species is in exactly one).
  */
 export const PENDING_MODELS: ReadonlySet<string> = new Set(['tortoise', 'meerkat', 'bison', 'reindeer', 'hyena', 'leopard', 'rhino']);

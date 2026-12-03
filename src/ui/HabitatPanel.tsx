@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { ALL_SPECIES, CARE_TYPES, getHabitat, getSpecies, type Sex, type SpeciesDef } from '../data';
+import { CARE_TYPES, getHabitat, getSpecies, type CareType, type Sex, type SpeciesDef } from '../data';
 import { careStockNeed, habitatNeeds, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
-import { hasModel } from '../render/models';
 import { now, useGameStore } from '../store/gameStore';
 import { Button } from './Button';
+import { Portrait, Price, SPECIES_WITH_MODEL, SpeciesCard } from './Cards';
 import { blockedReason, runCommand } from './command';
-import { Panel } from './Panel';
+import { Icon } from './Icon';
+import { careIcon, KIND_ICON, sexIcon, stockIcon } from './icons';
+import { Panel, PanelSection } from './Panel';
 
 /** Meter bars and care buttons depend on time; the panel re-reads the clock this often. */
 const TICK_MS = 1000;
@@ -22,7 +24,18 @@ function useNow(): number {
   return time;
 }
 
-/** Panel of one habitat: four meters, care buttons, the animals with sell buttons, buying animals, selling the habitat. */
+/** Bar colour of each care meter; the same hues as the care icons (--color-care-*, src/index.css). */
+const METER_FILL: Record<CareType, string> = {
+  feed: 'bg-care-feed',
+  water: 'bg-care-water',
+  groom: 'bg-care-groom',
+  cuddle: 'bg-care-cuddle',
+};
+
+/** Below this fullness a meter is drawn as urgent (red track and percentage). */
+const LOW_FULLNESS = 0.3;
+
+/** Panel of one habitat: four meters, care buttons, the animals with portraits and sell buttons, buying animals, selling the habitat. */
 export function HabitatPanel({ habitatId, onClose }: { habitatId: number; onClose: () => void }) {
   const state = useGameStore((s) => s.state);
   const at = useNow();
@@ -35,27 +48,31 @@ export function HabitatPanel({ habitatId, onClose }: { habitatId: number; onClos
   const species = first ? getSpecies(first.speciesId) : null;
   const needs = habitatNeeds(h, at);
   // An occupied habitat takes only its own species; an empty one any species that has a model.
-  const buyable: readonly SpeciesDef[] = species ? [species] : ALL_SPECIES.filter((s) => hasModel(s.id));
+  const buyable: readonly SpeciesDef[] = species ? [species] : SPECIES_WITH_MODEL;
   const sellCmd = { type: 'sell', id: h.id } as const;
 
   return (
-    <Panel title={defName('habitat', h.defId)} onClose={onClose}>
+    <Panel title={defName('habitat', h.defId)} icon={KIND_ICON.habitat} onClose={onClose}>
       {species ? (
         <>
-          <section className="flex flex-col gap-1">
+          <section className="flex flex-col gap-2 rounded-card bg-mint/60 p-2.5 ring-1 ring-edge">
             {CARE_TYPES.map((c) => (
-              <Meter key={c} label={t(`meter.${c}`)} fullness={1 - needs[c]} />
+              <Meter key={c} care={c} fullness={1 - needs[c]} />
             ))}
           </section>
-          <section className="grid grid-cols-2 gap-2">
+          <section className="grid grid-cols-2 gap-2.5">
             {CARE_TYPES.map((c) => {
               const need = careStockNeed(species, h.animals.length, c);
               const cmd = { type: 'care', habitatId: h.id, care: c } as const;
               return (
                 <Button key={c} onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd, at)}>
-                  <span className="block">{t(`care.${c}`)}</span>
+                  <span className="flex items-center gap-1.5">
+                    <Icon name={careIcon(c)} className="size-7" />
+                    {t(`care.${c}`)}
+                  </span>
                   {need && (
-                    <span className="block text-xs text-stone-500">
+                    <span className="flex items-center gap-1 text-xs font-semibold text-ink-soft">
+                      <Icon name={stockIcon(need.item)} className="size-4" />
                       {t('common.amount', { amount: need.units, item: defName('stock', need.item) })}
                     </span>
                   )}
@@ -65,77 +82,71 @@ export function HabitatPanel({ habitatId, onClose }: { habitatId: number; onClos
           </section>
         </>
       ) : (
-        <p className="text-sm text-stone-600">{t('habitatPanel.empty')}</p>
+        <p className="rounded-card bg-mint p-3 text-sm font-semibold text-ink-soft">{t('habitatPanel.empty')}</p>
       )}
 
       {species && (
-        <section className="flex flex-col gap-2">
-          <h3 className="font-semibold">
-            {t('habitatPanel.animals', { count: h.animals.length, max: species.maxAdults })}
-          </h3>
+        <PanelSection title={t('habitatPanel.animals', { count: h.animals.length, max: species.maxAdults })}>
           {h.animals.map((a) => (
-            <div key={a.id} className="flex items-center justify-between gap-2">
-              <span>
-                {defName('species', a.speciesId)}, {t(`sex.${a.sex}`)}
+            <div key={a.id} className="flex items-center gap-2">
+              <Portrait speciesId={a.speciesId} className="size-11" />
+              <span className="flex min-w-0 flex-1 items-center gap-1 font-bold">
+                <span className="truncate">{defName('species', a.speciesId)}</span>
+                <Icon name={sexIcon(a.sex)} className="size-4" />
+                <span className="sr-only">{t(`sex.${a.sex}`)}</span>
               </span>
               <Button onClick={() => runCommand({ type: 'sellAnimal', habitatId: h.id, animalId: a.id })}>
-                {t('habitatPanel.sellAnimal', { coins: getSpecies(a.speciesId).resale })}
+                <span className="flex items-center gap-1.5">
+                  {t('habitatPanel.sellAnimal')}
+                  <Price coins={getSpecies(a.speciesId).resale} gain />
+                </span>
               </Button>
             </div>
           ))}
-        </section>
+        </PanelSection>
       )}
 
-      <section className="flex flex-col gap-2">
-        <h3 className="font-semibold">{t('habitatPanel.buy')}</h3>
+      <PanelSection title={t('habitatPanel.buy')}>
         {buyable.map((s) => (
-          <div key={s.id} className="flex flex-col gap-1">
-            <div className="flex justify-between text-sm">
-              <span className="font-medium">{defName('species', s.id)}</span>
-              <span className="text-stone-500">
-                {s.unlockLevel > state.level
-                  ? t('build.unlockAt', { level: s.unlockLevel })
-                  : t('common.coins', { coins: s.cost })}
-              </span>
-            </div>
-            {s.unlockLevel <= state.level && (
-              <div className="flex gap-2">
-                {SEXES.map((sex) => {
-                  const cmd = { type: 'buyAnimal', habitatId: h.id, speciesId: s.id, sex } as const;
-                  return (
-                    <Button key={sex} className="flex-1" onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd, at)}>
+          <SpeciesCard key={s.id} species={s} level={state.level}>
+            <div className="flex gap-2">
+              {SEXES.map((sex) => {
+                const cmd = { type: 'buyAnimal', habitatId: h.id, speciesId: s.id, sex } as const;
+                return (
+                  <Button key={sex} className="flex-1" onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd, at)}>
+                    <span className="flex items-center gap-1">
+                      <Icon name={sexIcon(sex)} className="size-4" />
                       {t(`sex.${sex}`)}
-                    </Button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                    </span>
+                  </Button>
+                );
+              })}
+            </div>
+          </SpeciesCard>
         ))}
-      </section>
+      </PanelSection>
 
-      <Button
-        onClick={() => runCommand(sellCmd)}
-        reason={blockedReason(state, sellCmd, at)}
-      >
-        {t('habitatPanel.sellHabitat', { coins: def.resale })}
+      <Button variant="danger" onClick={() => runCommand(sellCmd)} reason={blockedReason(state, sellCmd, at)}>
+        <span className="flex items-center gap-1.5">
+          {t('habitatPanel.sellHabitat')}
+          <Price coins={def.resale} gain />
+        </span>
       </Button>
     </Panel>
   );
 }
 
-function Meter({ label, fullness }: { label: string; fullness: number }) {
+function Meter({ care, fullness }: { care: CareType; fullness: number }) {
   const pct = Math.round(fullness * 100);
+  const low = fullness < LOW_FULLNESS;
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <span className="w-20">{label}</span>
-      <div className="h-3 flex-1 overflow-hidden rounded-full bg-stone-200">
-        <div
-          className={`h-full ${pct < 30 ? 'bg-red-500' : pct < 60 ? 'bg-amber-400' : 'bg-green-500'}`}
-          style={{ width: `${pct}%` }}
-        />
+    <div className="flex items-center gap-2 text-sm font-bold">
+      <Icon name={careIcon(care)} className="size-6" />
+      <span className="w-20">{t(`meter.${care}`)}</span>
+      <div className={`h-3.5 flex-1 overflow-hidden rounded-full ${low ? 'bg-berry-soft' : 'bg-white ring-1 ring-edge'}`}>
+        <div className={`h-full rounded-full ${METER_FILL[care]}`} style={{ width: `${pct}%` }} />
       </div>
-      <span className="w-10 text-right tabular-nums">{pct}%</span>
+      <span className={`w-10 text-right tabular-nums ${low ? 'text-berry' : ''}`}>{pct}%</span>
     </div>
   );
 }
