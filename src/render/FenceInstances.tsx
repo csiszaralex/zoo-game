@@ -2,18 +2,8 @@ import { useMemo } from 'react';
 import type { Object3D } from 'three';
 import type { HabitatObj } from '../game';
 import { FENCE_HEIGHT, FENCE_POST_SIZE, fencePieces, type FencePiece } from './fence';
-import { InstancedPieces } from './InstancedPieces';
+import { InstancedPieces, capacityFor } from './InstancedPieces';
 import { PALETTE } from './palette';
-
-/**
- * Instance capacity for `n` pieces: the next power of two (at least 64). The mesh is keyed by it, so it
- * is rebuilt only when the fence outgrows it, not on every new habitat.
- */
-function capacityFor(n: number): number {
-  let c = 64;
-  while (c < n) c *= 2;
-  return c;
-}
 
 function placePiece(p: FencePiece, target: Object3D) {
   target.position.set(...p.pos);

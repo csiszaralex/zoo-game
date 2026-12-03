@@ -2,9 +2,41 @@
 
 Animal models in `public/models/` and their portraits in `public/portraits/`, imported with
 `pnpm import-model <id>` (tools/models/import.ts) from the Meshy sources in the gitignored `model-trial/`.
+Habitat props in `public/props/`, imported with `pnpm import-props` (tools/models/import-props.ts) from the Kenney
+Nature Kit in the gitignored `model-trial/assets/nature-kit/`, recoloured (foliage and rock tops to the game's greens).
 
 | Files | Author | Made with | Source | Licence | Date |
 | --- | --- | --- | --- | --- | --- |
 | `<id>.glb` and `<id>.webp` for alpaca, asian_elephant, bactrian_camel, boar, brown_bear, camel, capybara, cheetah, crocodile, deer, donkey, elephant, fox, giraffe, goat, hippo, indian_rhino, okapi, panda, polar_bear, raccoon, red_panda, snow_leopard, tiger, wolf, zebra | Alex (own work) | Meshy Pro plan, API (`pnpm meshy run <id>`, tools/meshy/meshy.ts) | `model-trial/<id>/<id>.glb`, portrait from the image the model was made from | Own content; a Pro plan model needs no Meshy credit | 2026-12-03 |
 | `<id>.webp` for bison, hyena, leopard, meerkat, reindeer, rhino, tortoise (portrait only, no model yet) | Alex (own work) | Meshy Pro plan, API (tools/meshy/meshy.ts) | `model-trial/<id>/image-text-gpt-white.png` | Own content; a Pro plan image needs no Meshy credit | 2026-12-03 |
 | `lion.glb`, `lion.webp` | Alex, made with Meshy | Meshy free plan, web app | `model-trial/lion-manual/lion.glb`; portrait `tools/meshy/style-ref.png`, a render of that model | CC BY 4.0: credit "Oroszlán modell: Meshy, CC BY 4.0" | 2026-12-02 |
+| `props/cactus_short.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/cactus_short.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/cactus_tall.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/cactus_tall.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/crops_bambooStageB.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/crops_bambooStageB.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/crops_wheatStageB.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/crops_wheatStageB.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/flower_purpleA.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/flower_purpleA.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/flower_redA.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/flower_redA.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/flower_yellowA.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/flower_yellowA.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/grass.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/grass.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/lily_large.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/lily_large.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/mushroom_redGroup.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/mushroom_redGroup.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/mushroom_redTall.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/mushroom_redTall.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/plant_bush.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/plant_bush.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/plant_bushLargeTriangle.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/plant_bushLargeTriangle.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/plant_bushSmall.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/plant_bushSmall.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/plant_flatTall.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/plant_flatTall.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/rock_tallC.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/rock_tallC.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/rock_tallF.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/rock_tallF.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/rock_tallG.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/rock_tallG.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/rock_tallI.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/rock_tallI.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/stone_tallC.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/stone_tallC.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/stone_tallE.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/stone_tallE.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/stone_tallF_sand.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/stone_tallF.glb` (recoloured to sandstone) | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/stone_tallG_sand.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/stone_tallG.glb` (recoloured to sandstone) | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/stone_tallI.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/stone_tallI.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/stump_oldTall.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/stump_oldTall.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/tree_default_dark.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/tree_default_dark.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/tree_palmDetailedTall.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/tree_palmDetailedTall.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/tree_pineTallA.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/tree_pineTallA.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/tree_plateau.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/tree_plateau.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |
+| `props/tree_thin_dark.glb` | Kenney (www.kenney.nl) | Nature Kit 2.1 | kenney.nl, `kenney_nature-kit.zip`, `Models/GLTF format/tree_thin_dark.glb` | CC0 1.0 (the kit's `License.txt`) | 2026-12-03 |

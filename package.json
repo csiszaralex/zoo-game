@@ -12,7 +12,8 @@
     "lint": "oxlint",
     "stress-save": "tsx tools/stressSave.ts",
     "meshy": "tsx tools/meshy/meshy.ts",
-    "import-model": "tsx tools/models/import.ts"
+    "import-model": "tsx tools/models/import.ts",
+    "import-props": "tsx tools/models/import-props.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

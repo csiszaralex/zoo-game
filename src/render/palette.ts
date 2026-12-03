@@ -14,9 +14,17 @@ export const PALETTE = {
   mainRoof: '#b5523f',
   rock: '#9b958c',
   leaf: '#5e9a4b',
+  /** Darker foliage: the dark Nature Kit leaves of the habitat props (forest and swamp trees, lily pads) become it. */
+  leafDark: '#477d42',
   bush: '#6fae55',
   trunk: '#7a5636',
   gate: '#7b5a3c',
+  /** Water strips of the habitats (habitatWater): teal in the swamp, so it stands out on the olive ground, cold blue in the arctic habitat. */
+  swampWater: '#3f8a93',
+  arcticWater: '#7fb6d6',
+  /** Desert rocks (the recoloured `_sand` habitat props). */
+  sandstone: '#d29a5c',
+  sandstoneLight: '#ecc48c',
   notConnected: '#e0483e',
   ghostOk: '#4caf50',
   ghostBad: '#e53935',

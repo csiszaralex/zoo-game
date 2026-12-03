@@ -1,0 +1,71 @@
+# Környezeti modellek válogatása (Kenney)
+
+A kifutók díszei, a boltok, a díszek, a táj és a látogatók modelljei. Mindhárom csomag Kenney munkája, CC0 licenccel (a csomagok `License.txt` fájlja szerint). Hivatkozás nem kötelező, de a `public/models/LICENSES.md` minden bekerült fájlnál felsorolja a csomagot.
+
+| Csomag | Verzió | Letöltés | Forrásmappa a gitignore-olt `model-trial/assets/` alatt |
+| --- | --- | --- | --- |
+| Nature Kit | 2.1 | kenney.nl, `kenney_nature-kit.zip`, 10,5 MB | `nature-kit/Models/GLTF format/` (a `.glb` fájlok) |
+| Fantasy Town Kit | 2.0 | kenney.nl, `kenney_fantasy-town-kit_2.0.zip`, 3,9 MB | `fantasy-town-kit/Models/GLB format/` |
+| Mini Characters | 2.0 | kenney.nl, `kenney_mini-characters.zip`, 4,0 MB | `mini-characters/Models/GLB format/` |
+
+A Fantasy Town Kit és a Mini Characters modelljei egy közös `Textures/colormap.png` színtérképet használnak; az importnak ezt bele kell ágyaznia a GLB-be. A Nature Kit modelljei textúra nélküliek, csak anyagszínük van.
+
+## Színek
+
+A Nature Kit lombja és a sziklák teteje türkiz, ami elüt a játék fűzöld talajától és a Meshy állatoktól. Az import ezeket az anyagszíneket a játék zöldjére cseréli (anyagnév vagy színérték szerint), a többi színt meghagyja. A pontos leképezés az import feladata; ellenőrzés: képernyőkép a játékból. A sivatagi kövek kékesszürke `stone` anyaga homokkőszínt kap (`PROP_VARIANTS` a `tools/models/import-props.ts`-ben, `_sand` végű díszfajták).
+
+## Válogatás
+
+A „Szerep” oszlop a játékbeli felhasználás; a „Fájl” a csomag mappájában lévő név, kiterjesztés nélkül.
+
+### Boltok, főépület, bejárat (5. feladat)
+
+| Szerep | Fájl | Csomag |
+| --- | --- | --- |
+| `feedingStation` (állateledel) | `stall-green` | Fantasy Town |
+| `toyBooth` (játékbolt) | `stall-red` | Fantasy Town |
+| `friesBooth` (sült krumpli) | `cart-high` | Fantasy Town |
+| `drinkStand` (italos) | `stall` és `lantern` együtt | Fantasy Town |
+| Főépület | `wall-wood-door`, `wall-wood-window-shutters`, `roof-gable`, `roof-gable-end` darabokból összerakva | Fantasy Town |
+| Bejárat | `hedge-large-gate` | Fantasy Town |
+
+### Díszek (5. feladat)
+
+| Szerep | Fájl | Csomag |
+| --- | --- | --- |
+| `rock` | `rock_largeA` | Nature Kit |
+| `bush` | `plant_bushLarge` | Nature Kit |
+| `tree` | `tree_oak` | Nature Kit |
+| `bench` | `stall-bench` | Fantasy Town |
+| Új dísz: szökőkút | `fountain-round` | Fantasy Town |
+| Új dísz: lámpa | `lantern` | Fantasy Town |
+| Új dísz: virágágyás | `flower_yellowB`, `flower_redA` | Nature Kit |
+
+### Kifutótípusok díszei (4. feladat)
+
+| Kifutó | Fájlok (Nature Kit) |
+| --- | --- |
+| Rét (`meadow`) | `flower_purpleA`, `flower_yellowA`, `plant_bush`, `stump_oldTall` |
+| Szavanna (`savanna`) | `tree_plateau`, `crops_wheatStageB`, `grass`, `rock_tallF` |
+| Sziklás (`rocky`) | `rock_tallC`, `rock_tallG`, `rock_tallI`, `plant_bushSmall` |
+| Erdő (`forest`) | `tree_pineTallA`, `tree_default_dark`, `stump_oldTall`, `mushroom_redGroup`, `mushroom_redTall` |
+| Mocsár (`swamp`) | `lily_large`, `plant_flatTall`, `tree_thin_dark`, `crops_bambooStageB`; víz: saját felület |
+| Sivatag (`desert`) | `cactus_tall`, `cactus_short`, `stone_tallG`, `stone_tallF` (homokkőre színezve) |
+| Dzsungel (`jungle`) | `tree_palmDetailedTall`, `plant_bushLargeTriangle`, `crops_bambooStageB`, `flower_redA` |
+| Sarki (`arctic`) | `stone_tallC`, `stone_tallI`, `stone_tallE`; víz: saját felület |
+
+A díszek a kifutó külső sávjában állnak, ahová állat nem lép, ezért a talpuk sugara korlátos (`PROP_MAX_RADIUS`, `src/render/habitatProps.ts`). Ezért magas, keskeny modellek: egy széles, lapos szikla ekkora talppal csak kavics lenne. A sarki kifutó `stone_tall*` köveket kap, mert ezeken nincs a `rock_*` modellek zöld (`grass`) teteje.
+
+### Táj a pálya körül (5. feladat)
+
+`tree_default`, `tree_oak_dark`, `tree_pineRoundA`, `plant_bushDetailed`, `rock_largeC` (Nature Kit). Dombok: saját geometria.
+
+### Látogatók (6. feladat)
+
+`character-female-a`, `character-female-c`, `character-male-b`, `character-male-e` (Mini Characters). Mindegyikben van csontváz és `idle`, `walk` klip (kb. 230–260 KiB fájlonként); a 6. feladat mérése dönti el, hogy a csontvázas animáció belefér-e.
+
+## Kimaradt
+
+- A Nature Kit izometrikus és oldalnézeti PNG-i: a játék 3D.
+- A Mini Characters fantasy és sci-fi alakjai (lovag, robot, zombi, idegen, katona, rabló): nem illenek egy állatkert látogatói közé.
+- A Fantasy Town fal-, tető- és lépcsőelemei a főépületen kívül: a játékban nincs más épület.

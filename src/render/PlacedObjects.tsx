@@ -5,6 +5,7 @@ import { connectedObjectIds, footprint } from '../game';
 import type { DecorObj, HabitatObj, PathObj, PlacedObject, ShopObj } from '../game';
 import { useGameStore } from '../store/gameStore';
 import { FenceInstances } from './FenceInstances';
+import { HabitatPropInstances } from './HabitatPropInstances';
 import { HabitatView } from './HabitatView';
 import { InstancedPieces } from './InstancedPieces';
 import { NotConnectedMarker } from './NotConnectedMarker';
@@ -75,6 +76,7 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
     <group>
       <PathTiles paths={paths} onPathClick={interactive ? onObjectClick : undefined} />
       <FenceInstances habitats={habitats} onHabitatClick={interactive ? onObjectClick : undefined} />
+      <HabitatPropInstances habitats={habitats} onHabitatClick={interactive ? onObjectClick : undefined} />
       {objects.map((o) => (
         <ObjectView key={o.id} obj={o} connected={connected.has(o.id)} clickProps={clickProps(o.id)} careCounts={careCounts} />
       ))}

@@ -8,7 +8,7 @@ import type { TileXY } from './tiles';
 type Rand = () => number;
 
 /** Animals keep their origin at least this far inside the fence (world units), however small they are. */
-export const ANIMAL_FENCE_MARGIN = 0.2;
+export const ANIMAL_FENCE_MARGIN = 0.3;
 
 /**
  * How far inside the fence an animal's origin stays: half its body length, so a nose or tail pointing
