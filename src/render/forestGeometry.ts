@@ -6,7 +6,7 @@ import { forestDepth } from './forestLayout';
 import { PALETTE } from './palette';
 import { FOREST_HALF } from './viewReach';
 
-/** Below the grid tiles' top (y = 0) and the apron's, so the ground around the grid shows only outside them. */
+/** Below the grid tiles' top (y = 0), so the ground around the grid shows only outside them; it is also the apron's ground. */
 export const GROUND_Y = -0.02;
 /** The meadow verge along the road and the parking lot lies this little above the ground around it, without z-fighting. */
 export const VERGE_LIFT = 0.005;
@@ -91,7 +91,7 @@ function widen(r: GroundRect, by: number): GroundRect {
 /**
  * The meadow verge around the road and the parking lot: their rectangles widened by the edge band (EDGE_BAND), where
  * the scenery trees line the clearing, so the forest floor's dark green does not show between them. The road's part
- * runs from the apron's bottom edge to FOREST_HALF; the parts under the apron and the road are hidden by them.
+ * runs from the apron's bottom edge to FOREST_HALF; the part under the road is hidden by it.
  */
 export function vergeGeometry(): BufferGeometry {
   const road = widen(ROAD, EDGE_BAND);

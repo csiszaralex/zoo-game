@@ -37,8 +37,6 @@ export const PALETTE = {
   /** A car's cabin windows and its tyres. */
   carGlass: '#3d4f5c',
   tyre: '#2a2a2a',
-  /** Non-playable ground around the grid edge (apron in front of the entrance and main building). */
-  apron: '#d9c9a3',
   /** Path tiles, multiplied by the cobble texture (groundTextures). */
   path: '#e8d5a6',
   /** The curb along a path's edge (pathCurbs). */

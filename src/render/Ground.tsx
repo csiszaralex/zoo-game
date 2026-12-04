@@ -8,7 +8,7 @@ import { PALETTE } from './palette';
 import { isDragClick } from './pointer';
 import { PropGroups, type PropPlacement } from './PropInstances';
 import { propDef } from './props';
-import { APRON_DEPTH, tileCenter, worldToTile, type TileXY } from './tiles';
+import { tileCenter, worldToTile, type TileXY } from './tiles';
 
 const TILE_COUNT = GRID_SIZE * GRID_SIZE;
 const TILE_THICKNESS = 0.2;
@@ -41,7 +41,11 @@ const GATE: ReadonlyMap<string, readonly PropPlacement[]> = new Map([
   [ENTRANCE_GATE_PROP, [{ pos: [GATE_X, 0, GATE_Z + 0.5] as [number, number, number], rotY: 0, scale: propDef(ENTRANCE_GATE_PROP).scale }]],
 ]);
 
-/** The grass grid (one instanced mesh, a grass texture per tile), the apron below the bottom edge and the entrance gate. */
+/**
+ * The grass grid (one instanced mesh, a grass texture per tile), the cobbled approach and the entrance gate. The apron
+ * row below the bottom edge has no mesh of its own: the meadow ground around the grid (Scenery) shows there, so it
+ * reads as the same meadow with no seam.
+ */
 export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePointerMove }: GroundProps) {
   const tiles = useRef<InstancedMesh>(null);
 
@@ -60,8 +64,6 @@ export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePoin
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
   }, []);
-
-  const [, , apronZ] = tileCenter(0, GRID_SIZE);
 
   return (
     <group>
@@ -93,12 +95,6 @@ export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePoin
         <boxGeometry args={[1, TILE_THICKNESS, 1]} />
         <meshStandardMaterial color={PALETTE.grass} map={grassTexture()} />
       </instancedMesh>
-
-      {/* Apron: one non-playable row beyond the bottom edge for the entrance approach and the main building. */}
-      <mesh position={[0, -TILE_THICKNESS / 2 - 0.001, apronZ]} receiveShadow>
-        <boxGeometry args={[GRID_SIZE, TILE_THICKNESS, APRON_DEPTH]} />
-        <meshStandardMaterial color={PALETTE.apron} flatShading />
-      </mesh>
 
       {/* The entrance tile and the approach in front of it look like path: two cobbled tiles. */}
       <mesh position={[GATE_X, OVERLAY_LIFT, GATE_Z + 0.5]} rotation-x={-Math.PI / 2} receiveShadow>
