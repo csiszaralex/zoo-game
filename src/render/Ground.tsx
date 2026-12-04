@@ -8,10 +8,13 @@ import { PALETTE } from './palette';
 import { isDragClick } from './pointer';
 import { PropGroups, type PropPlacement } from './PropInstances';
 import { propDef } from './props';
-import { tileCenter, worldToTile, type TileXY } from './tiles';
+import { APRON_DEPTH, GRID_HALF, tileCenter, worldToTile, type TileXY } from './tiles';
 
 const TILE_COUNT = GRID_SIZE * GRID_SIZE;
 const TILE_THICKNESS = 0.2;
+/** The apron plane's center: the row below the grid's bottom edge, a hair below the grid tiles' top (y = 0). */
+const APRON_Z = GRID_HALF + APRON_DEPTH / 2;
+const APRON_Y = -0.005;
 /** Tiny lift that keeps flat overlays (entrance approach, habitat ground) above the grass without z-fighting. */
 export const OVERLAY_LIFT = 0.01;
 
@@ -42,9 +45,8 @@ const GATE: ReadonlyMap<string, readonly PropPlacement[]> = new Map([
 ]);
 
 /**
- * The grass grid (one instanced mesh, a grass texture per tile), the cobbled approach and the entrance gate. The apron
- * row below the bottom edge has no mesh of its own: the meadow ground around the grid (Scenery) shows there, so it
- * reads as the same meadow with no seam.
+ * The grass grid (one instanced mesh, a grass texture per tile), the apron below the bottom edge, the cobbled approach
+ * and the entrance gate.
  */
 export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePointerMove }: GroundProps) {
   const tiles = useRef<InstancedMesh>(null);
@@ -95,6 +97,16 @@ export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePoin
         <boxGeometry args={[1, TILE_THICKNESS, 1]} />
         <meshStandardMaterial color={PALETTE.grass} map={grassTexture()} />
       </instancedMesh>
+
+      {/*
+        Apron: the non-playable row below the bottom edge, where the main building and the gate stand. A flat meadow
+        plane just above the ground around the grid (Scenery), with the same Lambert material and color, so it shows no
+        seam, but it receives the shadows of the main building and the gate, which that ground does not.
+      */}
+      <mesh position={[0, APRON_Y, APRON_Z]} rotation-x={-Math.PI / 2} receiveShadow>
+        <planeGeometry args={[GRID_SIZE, APRON_DEPTH]} />
+        <meshLambertMaterial color={PALETTE.meadow} />
+      </mesh>
 
       {/* The entrance tile and the approach in front of it look like path: two cobbled tiles. */}
       <mesh position={[GATE_X, OVERLAY_LIFT, GATE_Z + 0.5]} rotation-x={-Math.PI / 2} receiveShadow>

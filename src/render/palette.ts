@@ -6,8 +6,9 @@ export const PALETTE = {
    */
   grass: '#a3ce75',
   /**
-   * The ground around the grid out to the forest (groundShade, forestGeometry): under the apron row, beside the road
-   * and the parking lot and up to MEADOW_DEPTH into the forest. Also the hemisphere light's bounce from below (Scene).
+   * The ground around the grid out to the forest (groundShade, forestGeometry): beside the road and the parking lot and
+   * up to MEADOW_DEPTH into the forest, and the apron plane (Ground) that lies over it in front of the entrance. Also
+   * the hemisphere light's bounce from below (Scene).
    * The grid comes out the same green (grass); its grass pattern and faint tile edges set it apart.
    */
   meadow: '#97bf6c',

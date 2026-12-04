@@ -4,7 +4,7 @@ import { PALETTE } from './palette';
 import { GRID_HALF } from './tiles';
 import { FOREST_HALF } from './viewReach';
 
-/** Below the grid tiles' top (y = 0), so the ground around the grid shows only outside them; it is also the apron's ground. */
+/** Below the grid tiles' top (y = 0) and the apron plane (Ground), so the ground around the grid shows only outside them. */
 export const GROUND_Y = -0.02;
 
 /** Spacing of the ground's vertex lattice (world units); it lines up with the grid's edge, so the grid's hole is exact. */
