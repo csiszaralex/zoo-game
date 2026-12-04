@@ -1,4 +1,4 @@
-# Mérések: Állatok és látvány (2026-12-04)
+# Mérések: Állatok és látvány (2026-12-04, 2026-12-05)
 
 Az „Állatok és látvány” projekt végén mért számok. A kapu és a célok forrása a spec Anti-célok
 része: [2026-12-03-animals-and-visuals-design.md](../superpowers/specs/2026-12-03-animals-and-visuals-design.md).
@@ -8,8 +8,9 @@ része: [2026-12-03-animals-and-visuals-design.md](../superpowers/specs/2026-12-
 - **Gép:** Alex laptopja, `ANGLE (Intel, Intel(R) UHD Graphics (0x0000A788) Direct3D11)`, Chrome 157.
 - **Ablak:** 1707×842 CSS px, DPR 1,5 (a vászon 2560×1263 képpont). A spec alapmérése 1920×911-es
   ablakban, DPR 1-gyel készült (1920×911 képpont), a mostani tehát kb. 1,85-ször több képpontot rajzol.
-- **Build:** production (`pnpm exec vite build`) a `b5ed070` commit és a vegyes mentés
-  munkakönyvtári kódja szerint, kiszolgálva `pnpm exec vite preview --port 5291` paranccsal.
+- **Build:** production (`pnpm exec vite build`), kiszolgálva `pnpm exec vite preview` paranccsal. A
+  laptop felbontású táblázat a `b5ed070` commit és a vegyes mentés munkakönyvtári kódja szerint
+  készült, tehát az erdő előtt; a plafon alatti mérések buildjeit ott sorolom fel.
 - **Mentés betöltése:** a mentés JSON-ja a build mellé másolva, egy azonos eredetű oldalról az
   IndexedDB `keyval-store` / `keyval` tár `zoo-save` kulcsára írva, majd az oldal újratöltve.
 - **fps:** betöltés után 8 és 12 s közötti várakozás, majd 3 × 10 s `requestAnimationFrame` mérés a
@@ -23,18 +24,56 @@ része: [2026-12-03-animals-and-visuals-design.md](../superpowers/specs/2026-12-
   szerepel. A JS és a CSS tömörítve kb. 400 kB (a build szerint a JS gzip-pel 397 kB); a modellek és
   a tárgyak binárisak, alig tömörülnek.
 
-## fps
+## fps a laptop felbontásán
 
 | Mentés | Tartalom | 3 × 10 s fps | p95 (ms) | Cél |
 | --- | --- | --- | --- | --- |
 | Rögzített stresszmentés (`pnpm stress-save`) | 30 kifutó, 120 állat, 4 faj, 3 kifutótípus, 10. szint | 59,9 / 59,6 / 58,5 | 16,9 / 16,9 / 17,0 | kapu: átlag ≥ 48 ✅ |
 | Vegyes mentés (`pnpm stress-save --mixed`) | 30 kifutó, 120 állat, 20 faj, mind a 8 kifutótípus | 57,7 / 53,4 / 58,6 | 17,0 / 33,4 / 16,9 | tájékoztató, 40 alatt Alex dönt ✅ |
-| 20. szintű mentés (`pnpm stress-save --level 20`) | a referenciajátékos a 11. napon: 20. szint, 36 kifutó, 138 állat | 59,8 / 55,2 / 59,9 | 16,8 / 33,3 / 16,9 | 60 fps ✅ (a 60 Hz-es kijelző a plafon) |
+| 20. szintű mentés (`pnpm stress-save --level 20`) | a referenciajátékos a 11. napon: 20. szint, 36 kifutó, 138 állat (ebből 40 modell nélküli faj, ezek nem látszottak; a mostani generátor 143 állatot ad, mind kirajzolható) | 59,8 / 55,2 / 59,9 | 16,8 / 33,3 / 16,9 | 60 fps ✅ (a 60 Hz-es kijelző a plafon) |
+
+Az erdő (Task 8b) kapuját ugyanígy, 1707×842-es ablakban mértük, felváltva az erdő előtti és az
+erdős buildet, 3 × 10 s-ig: erdő előtt 60 / 60 / 59,9 és 59,9 / 60 / 59,9, erdővel 59,4 / 59,7 / 59,9
+és 58 / 56,8 / 53,3 fps. A kapu (átlag ≥ 48) teljesül.
 
 A 60 fps a kijelző frissítési plafonja (vsync), ezért a tartalék ebből nem látszik. A rajzolási
 terhelés a Task 6 mérése szerint a stresszmentésen kb. 316 rajzolási hívás és 872 ezer háromszög
 képkockánként (WebGL2 `drawElements*`/`drawArrays*` számlálóval), ennek kb. 720 ezer része az
 állatoké az árnyékmenettel együtt.
+
+## Relatív költség a plafon alatt (2026-12-05)
+
+A spec Anti-céljai szerint a rögzített stresszmentés fps-e legfeljebb 5%-kal romolhat. A laptop
+felbontásán minden build a 60 fps-es plafonon fut, ott ez nem mérhető. Ezért a mérés nagyobb
+felbontáson készült, ahol minden build a plafon alatt marad.
+
+- **Eszköz:** `tools/fpsAb.ts` (a használata a fájl elején). Külön Chrome indul ideiglenes profillal,
+  emulált 2560×1264 CSS px-es nézettel, DPR 2-vel (5120×2528 képpont, a laptopos vászon kb. négyszerese;
+  a játék legfeljebb DPR 2-vel rajzol). A vsync bekapcsolva marad.
+- **Menet:** a két build felváltva (A, B, A, B), buildenként 12 s várakozás, majd 3 × 10 s mérés;
+  összesen buildenként 6 mérés átlaga. Mérés közben a gépen semmi más nem futott.
+- **Ellenőrzés:** minden körről képernyőkép készült. A kiinduló build (`ce034df`) a vegyes és a 20.
+  szintű mentést sérültnek vette (még nem ismerte a bennük lévő fajokat) és üres játékot rajzolt,
+  ezért ott nincs érvényes összehasonlítás.
+- **Elvetett módszer:** a Chrome vsync és képkockakorlát nélkül (`--disable-gpu-vsync`,
+  `--disable-frame-rate-limit`) nem használható, mert akkor a `requestAnimationFrame` nem várja meg a
+  videókártyát (1024 fps-t mért).
+
+| Összehasonlítás (rögzített stresszmentés) | A: fps / p95 | B: fps / p95 | B az A-hoz |
+| --- | --- | --- | --- |
+| A = `ce034df` (az ág kiindulása), B = `294722a` | 42,1 / 29,1 ms | 29,9 / 38,9 ms | −29,0% |
+| A = `4013a6b` (erdő előtt), B = `294722a` | 29,1 / 39,7 ms | 27,1 / 44,0 ms | −7,0% |
+
+A mostani build (`294722a`) ugyanezen a felbontáson: vegyes mentés 24,4 fps (p95 48,0 ms), 20. szintű
+mentés 26,2 fps (p95 43,9 ms).
+
+**Értelmezés:** a romlás kb. négyötöde már az erdő előtt megvolt (állatmodellek, díszek, sétáló
+látogatók; az állatok az árnyékmenettel képkockánként kb. 720 ezer háromszöget rajzolnak), az erdő és a
+záró javítások kb. 7%-ot tesznek hozzá. Ugyanaz a build két külön mérésben kb. 10%-kal eltérhet
+(29,9 és 27,1 fps), ezért csak a felváltva mért párok vethetők össze.
+
+**Döntés (Alex, 2026-12-05):** az 5%-os határ túllépését ezen az ágon elfogadjuk, mert a laptopon minden
+mentés a plafonon fut. A tartalékot a tabletes kör állítja vissza (lásd lent).
 
 ## Hálózati méret
 
@@ -45,10 +84,12 @@ képkockánként (WebGL2 `drawElements*`/`drawArrays*` számlálóval), ennek kb
 | Vegyes mentés | 14,2 MB (`decodedBodySize`) | 20 állatmodell 12,0 MB |
 | 20. szintű mentés | 6,8 MB (`decodedBodySize`) | 8 állatmodell 4,8 MB |
 
-Indításkor csak a mentésben szereplő fajok modelljei töltődnek le (az új játék egyet sem tölt).
+Indításkor csak a mentésben szereplő fajok modelljei töltődnek le (az új játék egyet sem tölt). Az ág
+előtti hálózati méretet nem mértük.
 
 ## Tablet (Galaxy Tab S7 FE)
 
 Nem mért, későbbi optimalizálás. Alex döntése (2026-12-03): a laptopon legyen szép és élvezhető, a
 tablet másodlagos. A legnagyobb tartalék az állatok háromszögszáma (kb. 720 ezer képkockánként az
-árnyékmenettel): egyszerűsített állatmodellek vagy az állatárnyék elhagyása a tableten.
+árnyékmenettel): egyszerűsített állatmodellek vagy az állatárnyék elhagyása a tableten. A tabletes kör
+ezzel a plafon alatti méréssel (`tools/fpsAb.ts`) ellenőrizze a javulást.

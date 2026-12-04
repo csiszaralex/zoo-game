@@ -215,6 +215,7 @@ A fenti szöveg a tervet rögzíti. A megvalósítás ezekben tér el tőle, min
 - **Ég és dombok:** az ég színátmenete és a dombok kimaradtak, helyettük sűrű erdő tölti ki a nézetet (Alex kérésére, 2026-12-04). A hátteret a `Scene.tsx` `BACKDROP` egyetlen színe adja, az erdő leírása a `docs/art/environment-assets.md`-ben van.
 - **HUD szintje:** a szint kerek jelvényben látszik, körülötte az XP-gyűrű, a részletek (szint, XP) kattintásra jelennek meg egy dobozban (Alex jóváhagyta a HUD újratervezését). Ez felváltja az ikonos szint és XP-sáv leírását.
 - **Zárolt fajkártyák:** a zárolt faj kártyája a nyitó szintet mutatja, árat nem (Alex döntése: "egy kis misztikum"). A kártya az árat vagy a nyitó szintet mutatja, a kettőt együtt soha.
+- **Teljesítmény:** a rögzített stresszmentés a plafon alatt mérve 29%-kal lassabb, mint az ág kiindulása, az 5%-os határ helyett (ebből kb. 7% az erdőé, a többi az állatmodelleké, díszeké és látogatóké). A laptopon minden mentés a 60 fps-es plafonon fut, ezért Alex ezt elfogadta (2026-12-05); a tartalékot a tabletes kör állítja vissza. A számok és a módszer: `docs/perf/2026-12-animals-and-visuals.md`.
 
 ## A builderre bízva
 
