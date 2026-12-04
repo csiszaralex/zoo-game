@@ -2,7 +2,17 @@ import { MapControls, OrthographicCamera } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { MOUSE, TOUCH } from 'three';
-import { CAMERA_AZIMUTH, CAMERA_ELEVATION, clampPan, clampZoom, fitZoom, wheelZoomFactor, zoomRange } from './view';
+import {
+  ARROW_KEYS_UI_ATTR,
+  CAMERA_AZIMUTH,
+  CAMERA_ELEVATION,
+  arrowPanOffset,
+  clampPan,
+  clampZoom,
+  fitZoom,
+  wheelZoomFactor,
+  zoomRange,
+} from './view';
 
 /** Rotation around the vertical axis (CAMERA_AZIMUTH) and downward tilt of the isometric view. */
 const AZIMUTH = CAMERA_AZIMUTH;
@@ -26,8 +36,15 @@ const NORMAL_TOUCHES = { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_ROTATE };
 const PAINT_BUTTONS = { MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN };
 const PAINT_TOUCHES = { TWO: TOUCH.DOLLY_PAN };
 
-/** Screen pixels the view pans per arrow key press (OrbitControls' default 7 crawls). */
-const KEY_PAN_PX = 40;
+/**
+ * Whether a key event belongs to the browser rather than to arrow-key panning: typed into a form field or an editable
+ * element, or pressed while the focus is inside UI marked with ARROW_KEYS_UI_ATTR (the side panel's scrolling list).
+ */
+function keyBelongsToUi(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  return target.closest(`input, textarea, select, [${ARROW_KEYS_UI_ATTR}]`) !== null;
+}
 
 /**
  * Orthographic isometric camera with MapControls: drag pans, wheel and pinch zoom, no rotation.
@@ -58,17 +75,33 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
     if (c) clampPan(c.target, c.object.position);
   }, []);
 
-  // Arrow keys pan the view (OrbitControls' key handling on the page body, so they work wherever the focus is). drei
-  // makes a new controls object when the default camera changes (once, when the OrthographicCamera above takes over),
-  // so this binds again to whichever is current.
-  const camera = useThree((s) => s.camera);
+  // Arrow keys pan the view by KEY_PAN_PX screen pixels (arrowPanOffset), wherever the focus is except in a form field
+  // or a side panel (keyBelongsToUi): there the browser keeps the key, so a caret moves and a list scrolls. A key with a
+  // modifier, or one another handler already took (defaultPrevented), is left alone too. The target and the camera move
+  // by the same offset, so the view angle stays; clampPan keeps the step over the grid, and update() fires 'change',
+  // which runs onChange (keepOverGrid) and drei's invalidate. The handler reads the controls from the ref on every key,
+  // so it follows whichever controls object drei currently has (MapControls makes a new one for a new default camera),
+  // and it does not depend on the controls' own key handling or on when drei reconnects them.
   useEffect(() => {
-    const c = controls.current;
-    if (!c) return;
-    c.listenToKeyEvents(document.body);
-    return () => c.stopListenToKeyEvents();
-  }, [camera]);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      const c = controls.current;
+      if (!c || !c.enabled || !c.enablePan || keyBelongsToUi(e.target)) return;
+      const offset = arrowPanOffset(e.key, c.object.zoom);
+      if (!offset) return;
+      e.preventDefault();
+      c.target.x += offset.x;
+      c.target.z += offset.z;
+      c.object.position.x += offset.x;
+      c.object.position.z += offset.z;
+      clampPan(c.target, c.object.position);
+      c.update();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
+  const camera = useThree((s) => s.camera);
   // Wheel zoom in proportion to the scroll amount (wheelZoomFactor). OrbitControls zooms by a fixed step per wheel
   // event whatever its deltaY, so a touchpad's many small events raced through the range. This listener runs first
   // (capture phase on window) and stops the event before it reaches the controls' own wheel listener on their element.
@@ -109,7 +142,6 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
         enableRotate={false}
         minZoom={minZoom}
         maxZoom={maxZoom}
-        keyPanSpeed={KEY_PAN_PX}
         onChange={keepOverGrid}
         mouseButtons={paintMode ? PAINT_BUTTONS : NORMAL_BUTTONS}
         touches={paintMode ? PAINT_TOUCHES : NORMAL_TOUCHES}

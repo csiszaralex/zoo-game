@@ -30,6 +30,48 @@ export function clampPan(target: XZ, position: XZ): void {
   target.z = z;
 }
 
+/** Screen pixels the view pans per arrow key press (IsoCamera); OrbitControls' default 7 crawled. */
+export const KEY_PAN_PX = 40;
+
+/**
+ * Attribute that marks UI (the side panel's scrolling body, Panel) whose arrow keys belong to the browser: IsoCamera
+ * does not pan for a key pressed while the focus is inside such an element, so the list scrolls instead.
+ */
+export const ARROW_KEYS_UI_ATTR = 'data-arrow-keys-ui';
+
+/** Screen direction of each arrow key: x to the right, y up the screen. */
+const ARROW_DIRECTION: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowRight: [1, 0],
+  ArrowLeft: [-1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+};
+
+/**
+ * World offset (on the ground, y = 0) that moves the view `right` pixels to the right and `up` pixels up the screen at
+ * `zoom` (pixels per world unit) for the isometric camera at CAMERA_AZIMUTH / CAMERA_ELEVATION. Screen right on the
+ * ground is (cos A, 0, -sin A); screen up is -(sin A, 0, cos A), stretched by 1 / sin E because a ground step toward
+ * the horizon covers only sin E of its length on screen. Adding it to the pan target and the camera shows what lay that
+ * far right / up.
+ */
+export function screenPanOffset(right: number, up: number, zoom: number): XZ {
+  const r = right / zoom;
+  const u = up / zoom / Math.sin(CAMERA_ELEVATION);
+  return {
+    x: r * Math.cos(CAMERA_AZIMUTH) - u * Math.sin(CAMERA_AZIMUTH),
+    z: -r * Math.sin(CAMERA_AZIMUTH) - u * Math.cos(CAMERA_AZIMUTH),
+  };
+}
+
+/**
+ * The pan of one press of the arrow key `key` (KeyboardEvent.key) at `zoom`: KEY_PAN_PX screen pixels in the arrow's
+ * screen direction (screenPanOffset), or null for any other key.
+ */
+export function arrowPanOffset(key: string, zoom: number): XZ | null {
+  const dir = ARROW_DIRECTION[key];
+  return dir ? screenPanOffset(dir[0] * KEY_PAN_PX, dir[1] * KEY_PAN_PX, zoom) : null;
+}
+
 /** The zoom range around the starting zoom (fitZoom): the view zooms out to MIN_ZOOM_SHARE of it and in to MAX_ZOOM_SHARE times it. */
 export const MIN_ZOOM_SHARE = 0.6;
 export const MAX_ZOOM_SHARE = 5;

@@ -1,13 +1,19 @@
+import { OrthographicCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
+  CAMERA_AZIMUTH,
+  CAMERA_ELEVATION,
+  KEY_PAN_PX,
   MAX_ZOOM_SHARE,
   MIN_ZOOM_SHARE,
   PAN_LIMIT,
   WHEEL_MAX_STEP,
   WHEEL_NOTCH_ZOOM,
+  arrowPanOffset,
   clampPan,
   clampZoom,
   fitZoom,
+  screenPanOffset,
   wheelZoomFactor,
   zoomRange,
 } from './view';
@@ -109,5 +115,70 @@ describe('wheelZoomFactor', () => {
   it('follows a touchpad pinch (ctrlKey, deltaY = -100 * ln scale) 1:1', () => {
     expect(wheelZoomFactor(-100 * Math.log(1.2), PIXEL, true)).toBeCloseTo(1.2);
     expect(wheelZoomFactor(-100 * Math.log(0.9), PIXEL, true)).toBeCloseTo(0.9);
+  });
+});
+
+describe('arrowPanOffset', () => {
+  const WIDTH = 1200;
+  const HEIGHT = 800;
+
+  /**
+   * Pixel offset from the screen centre at which a ground point `offset` away from the pan target shows, seen by a
+   * three OrthographicCamera set up like IsoCamera's (drei sizes left/right/top/bottom to the canvas in pixels). Moving
+   * the target and the camera by `offset` brings that point to the centre, so this is how far the view moved.
+   */
+  function screenShift(offset: { x: number; z: number }, zoom: number) {
+    const camera = new OrthographicCamera(-WIDTH / 2, WIDTH / 2, HEIGHT / 2, -HEIGHT / 2, 0.1, 200);
+    camera.zoom = zoom;
+    camera.position.set(
+      60 * Math.cos(CAMERA_ELEVATION) * Math.sin(CAMERA_AZIMUTH),
+      60 * Math.sin(CAMERA_ELEVATION),
+      60 * Math.cos(CAMERA_ELEVATION) * Math.cos(CAMERA_AZIMUTH),
+    );
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    const ndc = new Vector3(offset.x, 0, offset.z).project(camera);
+    return { right: (ndc.x * WIDTH) / 2, up: (ndc.y * HEIGHT) / 2 };
+  }
+
+  it.each([
+    ['ArrowRight', KEY_PAN_PX, 0],
+    ['ArrowLeft', -KEY_PAN_PX, 0],
+    ['ArrowUp', 0, KEY_PAN_PX],
+    ['ArrowDown', 0, -KEY_PAN_PX],
+  ])('%s moves the view KEY_PAN_PX screen pixels in its direction', (key, right, up) => {
+    const offset = arrowPanOffset(key, 30);
+    expect(offset).not.toBeNull();
+    const shift = screenShift(offset!, 30);
+    expect(shift.right).toBeCloseTo(right, 6);
+    expect(shift.up).toBeCloseTo(up, 6);
+  });
+
+  it('moves the same screen distance at any zoom, so its world size scales with 1 / zoom', () => {
+    const near = arrowPanOffset('ArrowUp', 60)!;
+    const far = arrowPanOffset('ArrowUp', 15)!;
+    expect(far.x).toBeCloseTo(near.x * 4, 9);
+    expect(far.z).toBeCloseTo(near.z * 4, 9);
+    expect(screenShift(far, 15).up).toBeCloseTo(KEY_PAN_PX, 6);
+  });
+
+  it('points the way the old OrbitControls key pan did', () => {
+    // OrbitControls panned an ortho camera along its matrix column 0 (screen right) and, with screenSpacePanning off,
+    // along up x right (into the screen on the ground) for the up arrow.
+    const right = arrowPanOffset('ArrowRight', 1)!;
+    expect(right.x).toBeCloseTo(KEY_PAN_PX * Math.cos(CAMERA_AZIMUTH), 9);
+    expect(right.z).toBeCloseTo(-KEY_PAN_PX * Math.sin(CAMERA_AZIMUTH), 9);
+    const up = arrowPanOffset('ArrowUp', 1)!;
+    expect(Math.atan2(-up.x, -up.z)).toBeCloseTo(CAMERA_AZIMUTH, 9);
+  });
+
+  it('gives null for any other key', () => {
+    expect(arrowPanOffset('a', 30)).toBeNull();
+    expect(arrowPanOffset('Enter', 30)).toBeNull();
+  });
+
+  it('is the screenPanOffset of KEY_PAN_PX in the arrow direction', () => {
+    expect(arrowPanOffset('ArrowLeft', 20)).toEqual(screenPanOffset(-KEY_PAN_PX, 0, 20));
   });
 });
