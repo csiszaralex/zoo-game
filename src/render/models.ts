@@ -1,5 +1,3 @@
-import { getSpecies } from '../data';
-
 export interface ModelDef {
   url: string;
   /** Nose-to-tail length in world units (1 tile = 1 unit) the model is scaled to. */
@@ -37,7 +35,10 @@ function model(
   return { url, length, scale: length / rawLength, rawFloorY, walkSpeed, clips };
 }
 
-/** Key = SpeciesDef.model. Clip names are checked against the files in models.test.ts. */
+/**
+ * Key = SpeciesDef.model. Clip names are checked against the files in models.test.ts, which also checks that the keys
+ * are exactly the species outside PENDING_MODELS (src/data/models.ts, the home of "which species have a model").
+ */
 export const MODELS: Record<string, ModelDef> = {
   zebra: model('/models/zebra.glb', 1.898, -0.912, 0.9, 0.6),
   donkey: model('/models/donkey.glb', 1.802, -0.962, 0.8, 0.55),
@@ -70,14 +71,3 @@ export const MODELS: Record<string, ModelDef> = {
   // Made by hand in the Meshy web app, with its own eating clip.
   lion: model('/models/lion.glb', 1.899, -0.697, 1, 0.65, { ...MESHY_DOG_CLIPS, eat: 'dog_chigouliang' }),
 };
-
-/**
- * Model keys of species whose model has not arrived yet. The UI offers only species with a model
- * (SPECIES_WITH_MODEL in src/ui/Cards.tsx: the habitat panel's buy list and the build menu's animal tab).
- * When a model arrives its key moves from here to MODELS (models.test.ts checks every species is in exactly one).
- */
-export const PENDING_MODELS: ReadonlySet<string> = new Set(['tortoise', 'meerkat', 'bison', 'reindeer', 'hyena', 'leopard', 'rhino']);
-
-export function hasModel(speciesId: string): boolean {
-  return Object.hasOwn(MODELS, getSpecies(speciesId).model);
-}

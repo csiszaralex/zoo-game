@@ -1,13 +1,12 @@
 import { Suspense, useState } from 'react';
 import { DataTexture, LinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
-import { getHabitat } from '../data';
+import { getHabitat, hasModel } from '../data';
 import { footprint } from '../game';
 import type { Animal, HabitatObj } from '../game';
 import { AnimalModel } from './AnimalModel';
 import { CareEffects, type AnimalAnchors } from './CareEffects';
 import { fenceHalfSize } from './fence';
 import { ModelErrorBoundary } from './ModelErrorBoundary';
-import { hasModel } from './models';
 import { OVERLAY_LIFT } from './Ground';
 import { NotConnectedMarker } from './NotConnectedMarker';
 import type { ClickProps } from './pointer';
@@ -84,7 +83,7 @@ function groundMaterial(defId: string): MeshStandardMaterial {
 }
 
 /**
- * The animals that can be drawn: a species without a model (PENDING_MODELS, for example in an imported save)
+ * The animals that can be drawn: a species without a model (PENDING_MODELS in src/data/models.ts, for example in an imported save)
  * is left out of the scene but stays in the game.
  */
 export function renderableAnimals(animals: readonly Animal[]): Animal[] {

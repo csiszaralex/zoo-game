@@ -1,12 +1,8 @@
 import type { ReactNode } from 'react';
-import { ALL_SPECIES, getHabitat, type SpeciesDef } from '../data';
+import { getHabitat, type SpeciesDef } from '../data';
 import { defName, formatNumber, t } from '../i18n/t';
-import { hasModel } from '../render/models';
 import { Icon } from './Icon';
 import { portraitUrl, stockIcon } from './icons';
-
-/** Species the player can buy: those whose model has arrived (PENDING_MODELS, src/render/models.ts). */
-export const SPECIES_WITH_MODEL: readonly SpeciesDef[] = ALL_SPECIES.filter((s) => hasModel(s.id));
 
 /**
  * A coin amount: the coin icon and the number; screen readers get the full "N érme". `gain` marks money the

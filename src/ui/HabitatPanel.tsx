@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { CARE_TYPES, getHabitat, getSpecies, type CareType, type Sex, type SpeciesDef } from '../data';
+import { CARE_TYPES, SPECIES_WITH_MODEL, getHabitat, getSpecies, hasModel, type CareType, type Sex, type SpeciesDef } from '../data';
 import { careStockNeed, habitatNeeds, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
 import { now, useGameStore } from '../store/gameStore';
 import { Button } from './Button';
-import { Portrait, Price, SPECIES_WITH_MODEL, SpeciesCard } from './Cards';
+import { Portrait, Price, SpeciesCard } from './Cards';
 import { blockedReason, runCommand } from './command';
 import { Icon } from './Icon';
 import { careIcon, KIND_ICON, sexIcon, stockIcon } from './icons';
@@ -47,8 +47,9 @@ export function HabitatPanel({ habitatId, onClose }: { habitatId: number; onClos
   const first = h.animals[0];
   const species = first ? getSpecies(first.speciesId) : null;
   const needs = habitatNeeds(h, at);
-  // An occupied habitat takes only its own species; an empty one any species that has a model.
-  const buyable: readonly SpeciesDef[] = species ? [species] : SPECIES_WITH_MODEL;
+  // An occupied habitat takes only its own species, and only if it has a model (a species without one can be in an
+  // imported save; it is not drawn, so no more of it is sold); an empty habitat takes any species that has a model.
+  const buyable: readonly SpeciesDef[] = species ? (hasModel(species.id) ? [species] : []) : SPECIES_WITH_MODEL;
   const sellCmd = { type: 'sell', id: h.id } as const;
 
   return (
@@ -106,25 +107,27 @@ export function HabitatPanel({ habitatId, onClose }: { habitatId: number; onClos
         </PanelSection>
       )}
 
-      <PanelSection title={t('habitatPanel.buy')}>
-        {buyable.map((s) => (
-          <SpeciesCard key={s.id} species={s} level={state.level}>
-            <div className="flex gap-2">
-              {SEXES.map((sex) => {
-                const cmd = { type: 'buyAnimal', habitatId: h.id, speciesId: s.id, sex } as const;
-                return (
-                  <Button key={sex} className="flex-1" onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd, at)}>
-                    <span className="flex items-center gap-1">
-                      <Icon name={sexIcon(sex)} className="size-4" />
-                      {t(`sex.${sex}`)}
-                    </span>
-                  </Button>
-                );
-              })}
-            </div>
-          </SpeciesCard>
-        ))}
-      </PanelSection>
+      {buyable.length > 0 && (
+        <PanelSection title={t('habitatPanel.buy')}>
+          {buyable.map((s) => (
+            <SpeciesCard key={s.id} species={s} level={state.level}>
+              <div className="flex gap-2">
+                {SEXES.map((sex) => {
+                  const cmd = { type: 'buyAnimal', habitatId: h.id, speciesId: s.id, sex } as const;
+                  return (
+                    <Button key={sex} className="flex-1" onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd, at)}>
+                      <span className="flex items-center gap-1">
+                        <Icon name={sexIcon(sex)} className="size-4" />
+                        {t(`sex.${sex}`)}
+                      </span>
+                    </Button>
+                  );
+                })}
+              </div>
+            </SpeciesCard>
+          ))}
+        </PanelSection>
+      )}
 
       <Button variant="danger" onClick={() => runCommand(sellCmd)} reason={blockedReason(state, sellCmd, at)}>
         <span className="flex items-center gap-1.5">

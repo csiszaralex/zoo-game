@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { connectedObjectIds } from '../game';
-import { ALL_HABITATS, getSpecies } from '../data';
-import { hasModel } from '../render/models';
+import { ALL_HABITATS, SPECIES_WITH_MODEL, getSpecies, hasModel } from '../data';
+import { REFERENCE_PLAYER, simulateDetailed } from './referencePlayer';
 import { migrate } from '../save/migrate';
 import {
   MIXED_ANIMALS,
   STRESS_ANIMALS_PER_HABITAT,
   STRESS_HABITATS,
   STRESS_SPECIES,
+  buildLevelStressSave,
   buildMixedStressSave,
   buildStressSave,
 } from './stressSave';
@@ -45,6 +46,7 @@ describe('buildStressSave', () => {
     expect(Object.fromEntries(perType)).toEqual({ meadow: 10, forest: 10, rocky: 10 });
     expect(Object.fromEntries(perSpecies)).toEqual({ zebra: 32, donkey: 32, alpaca: 28, deer: 28 });
     expect([...perSpecies.keys()].sort()).toEqual([...STRESS_SPECIES].sort());
+    for (const id of STRESS_SPECIES) expect(hasModel(id), id).toBe(true);
   });
 
   it('connects every object to the entrance by paths', () => {
@@ -111,5 +113,27 @@ describe('buildMixedStressSave', () => {
 
   it('is deterministic for the same inputs', () => {
     expect(buildMixedStressSave(NOW, 'stress-player', 7).state).toEqual(state);
+  });
+});
+
+describe('buildLevelStressSave', () => {
+  // At level 15 the full-content player (ALL_SPECIES) already holds species without a model, so this level tells
+  // the two runs apart.
+  const LEVEL = 15;
+  const reached = buildLevelStressSave(LEVEL);
+
+  it('reaches the level with animals of species that have a model only', () => {
+    expect(reached).toBeDefined();
+    const { state } = reached as NonNullable<typeof reached>;
+    expect(state.level).toBeGreaterThanOrEqual(LEVEL);
+    const animals = state.objects.flatMap((o) => (o.kind === 'habitat' ? o.animals : []));
+    expect(animals.length).toBeGreaterThan(0);
+    for (const a of animals) expect(hasModel(a.speciesId), a.speciesId).toBe(true);
+  });
+
+  it('takes the shortest whole day count: one day less stays below the level', () => {
+    const { days } = reached as NonNullable<typeof reached>;
+    expect(days).toBeGreaterThan(1);
+    expect(simulateDetailed({ ...REFERENCE_PLAYER, days: days - 1, species: SPECIES_WITH_MODEL }).final.level).toBeLessThan(LEVEL);
   });
 });

@@ -5,7 +5,7 @@
 // For each species id:
 //   - model-trial/<id>/<id>.glb (the lion: model-trial/lion-manual/lion.glb) -> public/models/<id>.glb, with only
 //     the base-color texture kept, scaled down to MODEL_TEXTURE_PX and stored as JPEG. A species without a source
-//     model gets no model (it stays in PENDING_MODELS, src/render/models.ts).
+//     model gets no model (it stays in PENDING_MODELS, src/data/models.ts).
 //   - its image -> public/portraits/<id>.webp, PORTRAIT_PX square on white. The image is the one
 //     model-trial/<id>/state.json names (see portraitSource); the lion's is tools/meshy/style-ref.png.
 //   - prints rawLength (z extent) and rawFloorY (lowest y while walking), the numbers the MODELS row needs
@@ -144,7 +144,7 @@ async function measure(glb: Uint8Array, io: NodeIO, walkClip: string): Promise<{
 async function importModel(id: string, io: NodeIO): Promise<void> {
   const src = modelSource(id);
   if (!src) {
-    console.log(`${id}: no source model, portrait only (keep it in PENDING_MODELS)`);
+    console.log(`${id}: no source model, portrait only (keep it in PENDING_MODELS, src/data/models.ts)`);
     return;
   }
   const doc = await io.read(src);

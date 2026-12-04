@@ -2,8 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { ALL_SPECIES } from '../data/species';
-import { MODELS, MODEL_TEXTURE_PX, PENDING_MODELS, hasModel } from './models';
+import { ALL_SPECIES, PENDING_MODELS, SPECIES_WITH_MODEL, hasModel } from '../data';
+import { MODELS, MODEL_TEXTURE_PX } from './models';
 
 const PUBLIC_DIR = join(process.cwd(), 'public');
 
@@ -34,8 +34,9 @@ describe('models', () => {
     for (const s of ALL_SPECIES) expect(Number(s.model in MODELS) + Number(PENDING_MODELS.has(s.model)), s.id).toBe(1);
   });
 
-  it('hasModel follows MODELS', () => {
-    expect(hasModel('zebra')).toBe(true);
+  it('hasModel and SPECIES_WITH_MODEL (src/data/models.ts) agree with MODELS', () => {
+    for (const s of ALL_SPECIES) expect(hasModel(s.id), s.id).toBe(s.model in MODELS);
+    expect(SPECIES_WITH_MODEL.map((s) => s.model).sort()).toEqual(Object.keys(MODELS).sort());
     expect(hasModel('tortoise')).toBe(false);
   });
 

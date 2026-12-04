@@ -4,14 +4,15 @@
 //   pnpm stress-save --mixed [output.json] the mixed save: 30 habitats, 120 animals of 20+ model species, all habitat types
 //   pnpm stress-save --level <n> [output.json]
 //                                          the reference player's zoo at the first simulated day count whose level is >= n
+//                                          (buying only species that have a model)
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { GameState } from '../src/game';
 import { exportSave } from '../src/save/exportImport';
 import { migrate } from '../src/save/migrate';
-import { REFERENCE_PLAYER, simulateDetailed } from '../src/sim/referencePlayer';
-import { STRESS_HABITATS, buildMixedStressSave, buildStressSave, type StressCounts } from '../src/sim/stressSave';
+import { REFERENCE_PLAYER } from '../src/sim/referencePlayer';
+import { STRESS_HABITATS, buildLevelStressSave, buildMixedStressSave, buildStressSave, type StressCounts } from '../src/sim/stressSave';
 
 const args = process.argv.slice(2);
 const mixed = args.includes('--mixed');
@@ -28,17 +29,10 @@ const seed = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
 let state: GameState;
 let counts: StressCounts | undefined;
 if (levelIndex >= 0) {
-  // The shortest run (in whole days) that reaches the level; the 60-day run is the longest there is.
-  let reached: GameState | undefined;
-  for (let days = 1; days <= REFERENCE_PLAYER.days && !reached; days++) {
-    const final = simulateDetailed({ ...REFERENCE_PLAYER, days }).final;
-    if (final.level >= targetLevel) {
-      reached = final;
-      console.log(`Reference player after ${days} days reaches level ${final.level}`);
-    }
-  }
+  const reached = buildLevelStressSave(targetLevel);
   if (!reached) throw new Error(`The reference player does not reach level ${targetLevel} in ${REFERENCE_PLAYER.days} days`);
-  state = reached;
+  console.log(`Reference player after ${reached.days} days reaches level ${reached.state.level}`);
+  state = reached.state;
 } else {
   ({ state, counts } = (mixed ? buildMixedStressSave : buildStressSave)(Date.now(), crypto.randomUUID(), seed));
 }

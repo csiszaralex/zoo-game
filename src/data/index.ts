@@ -6,6 +6,7 @@ import { ALL_STOCK } from './stock';
 import type { DecorationDef, HabitatDef, ShopDef, SpeciesDef, StockDef, StockItem } from './types';
 
 export * from './balance';
+export { PENDING_MODELS, SPECIES_WITH_MODEL, hasModel } from './models';
 export { expectedXpPerActiveMinute } from './xpIncome';
 export * from './types';
 export { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK };

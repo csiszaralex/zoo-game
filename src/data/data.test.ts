@@ -42,7 +42,8 @@ describe('definition data', () => {
     expect(unique(ALL_STOCK.map((d) => d.id))).toBe(true);
   });
 
-  // The model key is checked against MODELS in src/render/models.test.ts, so data stays free of render imports.
+  // The model key is checked against MODELS in src/render/models.test.ts (with PENDING_MODELS from src/data/models.ts),
+  // so data stays free of render imports.
   it('every species references an existing feed type', () => {
     for (const s of ALL_SPECIES) {
       expect(FEED_TYPES).toContain(s.feed);

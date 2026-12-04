@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, PATH_COST } from '../data';
+import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, PATH_COST, SPECIES_WITH_MODEL } from '../data';
 import { defName, t, type HuKey } from '../i18n/t';
 import type { Placement } from '../render/Scene';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
-import { Price, SPECIES_WITH_MODEL, SpeciesCard } from './Cards';
+import { Price, SpeciesCard } from './Cards';
 import { Icon } from './Icon';
 import { KIND_ICON, placementIcon, type IconName } from './icons';
 import { Panel } from './Panel';

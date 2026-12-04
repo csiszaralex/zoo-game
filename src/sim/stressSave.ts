@@ -1,9 +1,10 @@
-import { ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ENTRANCE, GRID_SIZE, getHabitat, getSpecies } from '../data';
+import { ALL_SHOPS, ALL_STOCK, ENTRANCE, GRID_SIZE, SPECIES_WITH_MODEL, getHabitat, getSpecies } from '../data';
 import { applyCommand, createNewGame, type Command, type GameState } from '../game';
-import { hasModel } from '../render/models';
+import { REFERENCE_PLAYER, simulateDetailed } from './referencePlayer';
 
-// Stress-test save for the fps measurement: a full zoo built through the real game logic (applyCommand),
-// so the result is valid by construction. Pure module: tools/stressSave.ts writes it to a file.
+// Stress-test saves for the fps measurement: zoos built through the real game logic (applyCommand), so the
+// result is valid by construction. Every animal in them has a model (SPECIES_WITH_MODEL), so the scene draws
+// all of them. Pure module: tools/stressSave.ts writes them to a file.
 
 export const STRESS_HABITATS = 30;
 export const STRESS_ANIMALS_PER_HABITAT = 4;
@@ -132,7 +133,7 @@ export function buildStressSave(now: number, playerId: string, seed: number): { 
 }
 
 /**
- * Plan of the mixed save, from the species that have a model (hasModel):
+ * Plan of the mixed save, from the species that have a model (SPECIES_WITH_MODEL):
  * - Species: the MIXED_MIN_SPECIES species with the largest maxAdults (ties in data order) get one habitat
  *   each; the habitats beyond them repeat that list from the largest species down, until there are
  *   STRESS_HABITATS habitats. Large species come first so the habitats can hold MIXED_ANIMALS animals.
@@ -141,7 +142,7 @@ export function buildStressSave(now: number, playerId: string, seed: number): { 
  *   habitats not yet at their species' maxAdults, until MIXED_ANIMALS animals are placed.
  */
 function mixedPlan(): HabitatPlan[] {
-  const ranked = ALL_SPECIES.filter((s) => hasModel(s.id)).sort((a, b) => b.maxAdults - a.maxAdults);
+  const ranked = [...SPECIES_WITH_MODEL].sort((a, b) => b.maxAdults - a.maxAdults);
   const distinct = ranked.slice(0, MIXED_MIN_SPECIES);
   const species = Array.from({ length: STRESS_HABITATS }, (_, i) => distinct[i % distinct.length]);
   const counts = species.map(() => 1);
@@ -170,4 +171,16 @@ export function buildMixedStressSave(now: number, playerId: string, seed: number
   const plan = mixedPlan();
   const level = Math.max(...plan.flatMap((p) => [getHabitat(p.habitatId).unlockLevel, getSpecies(p.speciesId).unlockLevel]));
   return buildLayout(now, playerId, seed, level, plan.map((p) => p.habitatId), (i) => plan[i]);
+}
+
+/**
+ * The reference player's zoo at the first whole simulated day count whose level is at least `targetLevel`, playing
+ * with the species that have a model only (SPECIES_WITH_MODEL); undefined when REFERENCE_PLAYER.days is not enough.
+ */
+export function buildLevelStressSave(targetLevel: number): { state: GameState; days: number } | undefined {
+  for (let days = 1; days <= REFERENCE_PLAYER.days; days++) {
+    const final = simulateDetailed({ ...REFERENCE_PLAYER, days, species: SPECIES_WITH_MODEL }).final;
+    if (final.level >= targetLevel) return { state: final, days };
+  }
+  return undefined;
 }
