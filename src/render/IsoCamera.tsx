@@ -2,7 +2,7 @@ import { MapControls, OrthographicCamera } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { MOUSE, TOUCH } from 'three';
-import { CAMERA_AZIMUTH, CAMERA_ELEVATION, clampPan, clampZoom, fitZoom, zoomRange } from './view';
+import { CAMERA_AZIMUTH, CAMERA_ELEVATION, clampPan, clampZoom, fitZoom, wheelZoomFactor, zoomRange } from './view';
 
 /** Rotation around the vertical axis (CAMERA_AZIMUTH) and downward tilt of the isometric view. */
 const AZIMUTH = CAMERA_AZIMUTH;
@@ -28,8 +28,6 @@ const PAINT_TOUCHES = { TWO: TOUCH.DOLLY_PAN };
 
 /** Screen pixels the view pans per arrow key press (OrbitControls' default 7 crawls). */
 const KEY_PAN_PX = 40;
-/** Wheel zoom speed: each wheel step scales the zoom by 0.95 ** ZOOM_SPEED (OrbitControls' default 1 is slow). */
-const ZOOM_SPEED = 2;
 
 /**
  * Orthographic isometric camera with MapControls: drag pans, wheel and pinch zoom, no rotation.
@@ -71,6 +69,28 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
     return () => c.stopListenToKeyEvents();
   }, [camera]);
 
+  // Wheel zoom in proportion to the scroll amount (wheelZoomFactor). OrbitControls zooms by a fixed step per wheel
+  // event whatever its deltaY, so a touchpad's many small events raced through the range. This listener runs first
+  // (capture phase on window) and stops the event before it reaches the controls' own wheel listener on their element.
+  // Pinch on a touch screen stays with the controls at their default zoomSpeed, which tracks the fingers 1:1.
+  // dollyOut(f) multiplies the camera zoom by f, clamps it to minZoom / maxZoom and runs update(), whose 'change' event
+  // calls onChange (keepOverGrid) and drei's invalidate. The zoom stays centred on the screen as before (zoomToCursor
+  // is off). Unlike the controls' own handler this also zooms during a drag, which is harmless for an ortho camera.
+  useEffect(() => {
+    const c = controls.current;
+    if (!c) return;
+    const onWheel = (e: WheelEvent) => {
+      const el = c.domElement;
+      if (!el || !(e.target instanceof Node) || !el.contains(e.target)) return;
+      if (!c.enabled || !c.enableZoom) return;
+      e.preventDefault();
+      e.stopPropagation();
+      c.dollyOut(wheelZoomFactor(e.deltaY, e.deltaMode, e.ctrlKey));
+    };
+    window.addEventListener('wheel', onWheel, { capture: true, passive: false });
+    return () => window.removeEventListener('wheel', onWheel, { capture: true });
+  }, [camera]);
+
   // After a resize the player's zoom stays, unless it falls outside the new range: then it is pulled onto the limit.
   useEffect(() => {
     const current = get().camera;
@@ -89,7 +109,6 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
         enableRotate={false}
         minZoom={minZoom}
         maxZoom={maxZoom}
-        zoomSpeed={ZOOM_SPEED}
         keyPanSpeed={KEY_PAN_PX}
         onChange={keepOverGrid}
         mouseButtons={paintMode ? PAINT_BUTTONS : NORMAL_BUTTONS}

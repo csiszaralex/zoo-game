@@ -62,3 +62,33 @@ export function zoomRange(width: number, height: number): ZoomRange {
 export function clampZoom(zoom: number, range: ZoomRange): number {
   return Math.min(range.max, Math.max(range.min, zoom));
 }
+
+/** Zoom multiplier of one mouse wheel notch (IsoCamera): the step OrbitControls took per wheel event at zoomSpeed 2. */
+export const WHEEL_NOTCH_ZOOM = 0.95 ** 2;
+/** Scroll amount of one mouse wheel notch: the deltaY a notched wheel usually reports in DOM_DELTA_PIXEL mode. */
+export const WHEEL_NOTCH_PX = 100;
+/** Pixels per line in DOM_DELTA_LINE mode: a notch of 3 lines (the usual system setting) zooms like WHEEL_NOTCH_PX. */
+export const WHEEL_LINE_PX = WHEEL_NOTCH_PX / 3;
+/** Pixels per page for a wheel event in DOM_DELTA_PAGE mode (the per-event clamp below limits it anyway). */
+export const WHEEL_PAGE_PX = 800;
+/** Strongest zoom change of a single wheel event: three notches, so one huge delta cannot jump across the range. */
+export const WHEEL_MAX_STEP = WHEEL_NOTCH_ZOOM ** 3;
+
+/** WheelEvent.deltaMode values (the DOM constants, kept here so the helper stays free of the DOM). */
+const DOM_DELTA_LINE = 1;
+const DOM_DELTA_PAGE = 2;
+
+/**
+ * The factor one wheel event multiplies the camera zoom by (IsoCamera). Proportional to the scroll amount, so a
+ * touchpad's many small events zoom little each and a mouse notch (WHEEL_NOTCH_PX) zooms by WHEEL_NOTCH_ZOOM.
+ * Scrolling down (`deltaY` > 0) zooms out. `ctrlKey` marks a touchpad pinch: browsers send it as a wheel event with
+ * ctrlKey set and `deltaY` = -100 * ln(pinch scale), so exp(-deltaY / 100) follows the fingers 1:1 (a real
+ * Ctrl + mouse wheel lands here too and takes the per-event limit). Every result lies within WHEEL_MAX_STEP and its
+ * inverse.
+ */
+export function wheelZoomFactor(deltaY: number, deltaMode: number, ctrlKey = false): number {
+  const unit = deltaMode === DOM_DELTA_LINE ? WHEEL_LINE_PX : deltaMode === DOM_DELTA_PAGE ? WHEEL_PAGE_PX : 1;
+  const px = deltaY * unit;
+  const factor = ctrlKey ? Math.exp(-px / 100) : WHEEL_NOTCH_ZOOM ** (px / WHEEL_NOTCH_PX);
+  return Math.min(1 / WHEEL_MAX_STEP, Math.max(WHEEL_MAX_STEP, factor));
+}
