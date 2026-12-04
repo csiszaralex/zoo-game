@@ -1,19 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { ALL_STOCK, SPECIES_WITH_MODEL, type StockItem } from '../data';
+import type { StockItem } from '../data';
 import { xpToNext } from '../game';
 import { defName, formatNumber, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { relevantStock } from './relevantStock';
 import { stockIcon, type IconName } from './icons';
 import { setToastClearance } from './Toasts';
-
-/** Stock items the player can use at this level: the feed of every unlocked species that has a model, plus water. */
-function relevantStock(level: number): StockItem[] {
-  const used = new Set<StockItem>(['water']);
-  for (const s of SPECIES_WITH_MODEL) if (s.unlockLevel <= level) used.add(s.feed);
-  return ALL_STOCK.map((s) => s.id).filter((id) => used.has(id));
-}
 
 /** Look of the level details box under the badge. */
 const BOX = 'pointer-events-auto rounded-board bg-board/90 p-1.5 text-ink shadow-board ring-1 ring-edge backdrop-blur';

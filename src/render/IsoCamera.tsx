@@ -4,8 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'rea
 import { MOUSE, TOUCH } from 'three';
 import {
   ARROW_KEYS_UI_ATTR,
-  CAMERA_AZIMUTH,
-  CAMERA_ELEVATION,
+  CAMERA_POSITION,
   arrowPanOffset,
   clampPan,
   clampZoom,
@@ -13,17 +12,6 @@ import {
   wheelZoomFactor,
   zoomRange,
 } from './view';
-
-/** Rotation around the vertical axis (CAMERA_AZIMUTH) and downward tilt of the isometric view. */
-const AZIMUTH = CAMERA_AZIMUTH;
-const ELEVATION = CAMERA_ELEVATION;
-/** Camera distance from its target; with an orthographic camera it only has to clear the scene. */
-const DISTANCE = 60;
-const CAMERA_POSITION: [number, number, number] = [
-  DISTANCE * Math.cos(ELEVATION) * Math.sin(AZIMUTH),
-  DISTANCE * Math.sin(ELEVATION),
-  DISTANCE * Math.cos(ELEVATION) * Math.cos(AZIMUTH),
-];
 
 /**
  * Pointer mapping. Normal: MapControls' defaults (left drag / one finger pans, wheel / pinch zooms; the

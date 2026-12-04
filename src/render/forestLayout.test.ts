@@ -72,7 +72,7 @@ describe('forestLayout', () => {
     expect(crowns.length * 15).toBeLessThan(75_000);
   });
 
-  it('hides no part of the zoo from the camera: each crown as a column of its top height and full width', () => {
+  it('regression guard: hides no part of the zoo from the camera (the hidesZoo predicate that builds the layout; its maths is tested in sceneryLayout.test.ts)', () => {
     for (const c of crowns) expect(hidesZoo(c.x, c.z, c.top, c.radius), `${c.x}, ${c.z}`).toBe(false);
     // In front of the zoo the canopy is there, only lowered.
     const front = crowns.filter((c) => c.x > GRID_HALF && Math.abs(c.z) < GRID_HALF && outside(c.x, c.z) < CANOPY_FULL);

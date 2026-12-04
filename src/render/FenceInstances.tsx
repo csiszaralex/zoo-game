@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { ConeGeometry, CylinderGeometry, type BufferGeometry, type Object3D } from 'three';
+import { ConeGeometry, CylinderGeometry, type BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { HabitatObj } from '../game';
-import { FENCE_HEIGHT, FENCE_POST_SIZE, fencePieces, type FencePiece } from './fence';
+import { FENCE_HEIGHT, FENCE_POST_SIZE, fencePieces, placePiece, placeRail, type FencePiece } from './fence';
 import { InstancedPieces, capacityFor } from './InstancedPieces';
 import { PALETTE } from './palette';
 
@@ -34,11 +34,6 @@ function sharedPost(): BufferGeometry {
   return post;
 }
 
-function placePiece(p: FencePiece, target: Object3D) {
-  target.position.set(...p.pos);
-  target.scale.set(...p.scale);
-}
-
 /** Sides of the rail's rounded profile, and how much slimmer it is than the size fencePieces gives the rail. */
 const RAIL_SIDES = 8;
 const RAIL_SLIM = 0.8;
@@ -56,22 +51,6 @@ let rail: BufferGeometry | undefined;
 function sharedRail(): BufferGeometry {
   rail ??= railGeometry();
   return rail;
-}
-
-/**
- * A rail from fencePieces, whose size runs along x or along z: the rod (along x) is turned a quarter round y for a rail
- * along z, so its length always runs along the rail and its profile keeps the rail's height and thickness.
- */
-function placeRail(p: FencePiece, target: Object3D) {
-  const [sx, sy, sz] = p.scale;
-  target.position.set(...p.pos);
-  if (sz > sx) {
-    target.rotation.set(0, Math.PI / 2, 0);
-    target.scale.set(sz, sy, sx);
-  } else {
-    target.rotation.set(0, 0, 0);
-    target.scale.set(sx, sy, sz);
-  }
 }
 
 interface FenceInstancesProps {

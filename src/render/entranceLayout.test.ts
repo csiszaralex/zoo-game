@@ -166,7 +166,7 @@ describe('the view onto the clearing', () => {
     expect(farSideTrees).toBeGreaterThan(3);
   });
 
-  it('lets no canopy crown hide any part of the parking lot or the road near the entrance', () => {
+  it('regression guard: no canopy crown hides the parking lot or the road near the entrance (the hidesClearing predicate that builds the layout)', () => {
     for (const c of forestLayout()) expect(hidesClearing(c.x, c.z, c.top, c.radius), `${c.x}, ${c.z}`).toBe(false);
   });
 

@@ -16,7 +16,7 @@ import { ModelErrorBoundary } from './ModelErrorBoundary';
 import { PATH_CURB_WIDTH } from './pathCurbs';
 import { mergedProp } from './propGeometry';
 import { PROP_MATERIAL, usePropGLTF } from './PropInstances';
-import { VISITOR_PROPS, propDef } from './props';
+import { VISITOR_PROPS, kindCount, propDef } from './props';
 import { between } from './random';
 import { PATH_HEIGHT, TILE_HALF, tileCenter, type TileXY } from './tiles';
 import {
@@ -143,9 +143,6 @@ function newWalker(index: number, tiles: readonly TileXY[], keys: ReadonlySet<st
 }
 
 const dummy = new Object3D();
-
-/** Figures of kind `kind` drawn when `count` visitors are (visitor i is kind i % FIGURE_KINDS). */
-const kindCount = (count: number, kind: number): number => Math.max(0, Math.ceil((count - kind) / FIGURE_KINDS));
 
 /** A loaded figure kind, as the frame loop drives it. */
 interface Figure {

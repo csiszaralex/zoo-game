@@ -11,8 +11,15 @@ function fogAt(d: number): number {
 }
 
 describe('fog', () => {
-  it('leaves the zoo and the scenery ring clear', () => {
-    expect(fogAt(GRID_HALF + SCENERY_OUTER)).toBe(0);
+  it('leaves the zoo and the scenery ring clear: the fog starts at their outer edge and then only thickens', () => {
+    // FOG_NEAR is defined as GRID_HALF + SCENERY_OUTER, so the first assertion pins that constant; the rest check
+    // the curve it starts: clear inside, rising past the edge, and FOG_FAR beyond the farthest seen ground.
+    expect(FOG_NEAR).toBe(GRID_HALF + SCENERY_OUTER);
+    expect(fogAt(GRID_HALF)).toBe(0);
+    expect(fogAt(FOG_NEAR + 0.5)).toBeGreaterThan(0);
+    expect(fogAt(FOG_NEAR + 0.5)).toBeLessThan(fogAt(VIEW_REACH));
+    expect(VIEW_REACH).toBeGreaterThan(FOG_NEAR);
+    expect(FOG_FAR).toBeGreaterThan(VIEW_REACH);
   });
 
   it('only gently hazes the farthest forest any view sees', () => {

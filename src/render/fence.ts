@@ -1,3 +1,4 @@
+import type { Object3D } from 'three';
 import { footprint } from '../game';
 import type { HabitatObj } from '../game';
 import { FENCE_INSET, extent, tilesCenter } from './tiles';
@@ -81,4 +82,26 @@ export function fencePieces(habitats: readonly Pick<HabitatObj, 'id' | 'kind' | 
     for (const r of layout.rails) rails.push({ habitatId: h.id, pos: [cx + r.pos[0], r.pos[1], cz + r.pos[2]], scale: r.size });
   }
   return { posts, rails };
+}
+
+/** Puts a post at its position and scale; it never sets a rotation (posts are round, so they need none). */
+export function placePiece(p: FencePiece, target: Object3D) {
+  target.position.set(...p.pos);
+  target.scale.set(...p.scale);
+}
+
+/**
+ * A rail from fencePieces, whose size runs along x or along z: the rod (along x) is turned a quarter round y for a rail
+ * along z, so its length always runs along the rail and its profile keeps the rail's height and thickness.
+ */
+export function placeRail(p: FencePiece, target: Object3D) {
+  const [sx, sy, sz] = p.scale;
+  target.position.set(...p.pos);
+  if (sz > sx) {
+    target.rotation.set(0, Math.PI / 2, 0);
+    target.scale.set(sz, sy, sx);
+  } else {
+    target.rotation.set(0, 0, 0);
+    target.scale.set(sx, sy, sz);
+  }
 }

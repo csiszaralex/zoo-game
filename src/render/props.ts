@@ -90,6 +90,11 @@ export const PROPS: Record<string, PropDef> = {
  */
 export const VISITOR_PROPS: readonly string[] = ['visitor-female-a', 'visitor-female-c', 'visitor-male-b', 'visitor-male-e'];
 
+/** Figures of kind `kind` drawn when `count` visitors are (visitor i is kind i % kinds). */
+export function kindCount(count: number, kind: number, kinds = VISITOR_PROPS.length): number {
+  return Math.max(0, Math.ceil((count - kind) / kinds));
+}
+
 /** The PROPS row of a kind; throws on a kind without one (props.test.ts checks every kind the game uses has one). */
 export function propDef(kind: string): PropDef {
   const def = PROPS[kind];

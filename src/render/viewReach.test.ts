@@ -1,6 +1,7 @@
+import { OrthographicCamera, Plane, Ray, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { GRID_SIZE } from '../data';
-import { CAMERA_ELEVATION, MIN_ZOOM_SHARE, PAN_LIMIT } from './view';
+import { CAMERA_ELEVATION, CAMERA_POSITION, MIN_ZOOM_SHARE, PAN_LIMIT, fitZoom } from './view';
 import { ASPECT_MAX, ASPECT_MIN, FOREST_HALF, VIEW_REACH, groundAt, seenFromSomeView, viewHalfSize } from './viewReach';
 
 /** Canvas aspects from 4:3 to 21:9: the two ends, common screens and the one where fitZoom switches from width to height. */
@@ -70,4 +71,40 @@ describe('the camera views the forest must fill', () => {
       expect(Math.abs(z)).toBeLessThan(FOREST_HALF);
     }
   });
+});
+
+describe('groundAt and viewHalfSize against a real three camera', () => {
+  /** The ground point (y = 0) a screen corner (ndcX, ndcY of -1 or 1) of the camera sees. */
+  function groundCorner(camera: OrthographicCamera, ndcX: number, ndcY: number): [number, number] {
+    const near = new Vector3(ndcX, ndcY, -1).unproject(camera);
+    const far = new Vector3(ndcX, ndcY, 1).unproject(camera);
+    const hit = new Ray(near, far.sub(near).normalize()).intersectPlane(new Plane(new Vector3(0, 1, 0), 0), new Vector3());
+    expect(hit).not.toBeNull();
+    return [hit!.x, hit!.z];
+  }
+
+  for (const aspect of [ASPECT_MIN, ASPECT_MAX]) {
+    for (const [tx, tz] of [[0, 0], [3, -2]] as const) {
+      it(`the corners of a ${aspect.toFixed(2)} canvas at the zoom-out limit, panned to (${tx}, ${tz}), land where groundAt puts them`, () => {
+        const width = 1000 * aspect;
+        const height = 1000;
+        const zoom = fitZoom(width, height) * MIN_ZOOM_SHARE;
+        // Like drei's OrthographicCamera: a frustum of the canvas size in pixels, scaled by the zoom.
+        const camera = new OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 0.1, 200);
+        camera.zoom = zoom;
+        camera.position.set(CAMERA_POSITION[0] + tx, CAMERA_POSITION[1], CAMERA_POSITION[2] + tz);
+        camera.lookAt(tx, 0, tz);
+        camera.updateMatrixWorld();
+        camera.updateProjectionMatrix();
+
+        const [a, h] = viewHalfSize(aspect);
+        for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+          const [x, z] = groundCorner(camera, sx, sy);
+          const [ex, ez] = groundAt(tx, tz, sx * a, sy * h);
+          expect(x).toBeCloseTo(ex, 6);
+          expect(z).toBeCloseTo(ez, 6);
+        }
+      });
+    }
+  }
 });

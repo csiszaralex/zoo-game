@@ -38,8 +38,14 @@ describe('startFx', () => {
     expect(startFx(null, 'water', 1.3)).toBeNull();
   });
 
-  it('every care type gives a state or leaves it unchanged', () => {
-    for (const care of CARE_TYPES) expect(() => startFx(null, care, 0)).not.toThrow();
+  it('gives each care type its effect from nothing: a hop for cuddle, sparkles for groom, none for feed and water', () => {
+    const fromNothing = Object.fromEntries(CARE_TYPES.map((care) => [care, startFx(null, care, 2)]));
+    expect(fromNothing).toEqual({
+      feed: null,
+      water: null,
+      groom: { kind: 'sparkle', startedAt: 2 },
+      cuddle: { kind: 'hop', startedAt: 2 },
+    });
   });
 });
 

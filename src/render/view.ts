@@ -14,6 +14,15 @@ export const CAMERA_ELEVATION = (35 * Math.PI) / 180;
 export const SIN_A = Math.sin(CAMERA_AZIMUTH);
 export const COS_A = Math.cos(CAMERA_AZIMUTH);
 
+/** Camera distance from its target; with an orthographic camera it only has to clear the scene. */
+export const CAMERA_DISTANCE = 60;
+/** Where the isometric camera starts (target at the origin), at CAMERA_AZIMUTH and CAMERA_ELEVATION. */
+export const CAMERA_POSITION: [number, number, number] = [
+  CAMERA_DISTANCE * Math.cos(CAMERA_ELEVATION) * Math.sin(CAMERA_AZIMUTH),
+  CAMERA_DISTANCE * Math.sin(CAMERA_ELEVATION),
+  CAMERA_DISTANCE * Math.cos(CAMERA_ELEVATION) * Math.cos(CAMERA_AZIMUTH),
+];
+
 /**
  * How far ground point (x, z) lies along the view, toward the camera (CAMERA_AZIMUTH): its projection on (SIN_A, COS_A).
  * Larger is nearer the camera and lower on the screen.
