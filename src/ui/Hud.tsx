@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ALL_SPECIES, ALL_STOCK, type StockItem } from '../data';
 import { xpToNext } from '../game';
 import { defName, formatNumber, t } from '../i18n/t';
@@ -14,58 +14,119 @@ function relevantStock(level: number): StockItem[] {
   return ALL_STOCK.map((s) => s.id).filter((id) => used.has(id));
 }
 
-/** Top bar: coins, premium, level badge with XP bar, and the stock of every feed in use. It wraps on narrow screens. */
+/** Look of the level details box under the badge. */
+const BOX = 'pointer-events-auto rounded-board bg-board/90 p-1.5 text-ink shadow-board ring-1 ring-edge backdrop-blur';
+
+/** Every pill in the top row floats on its own over the scene: no box around them, a shadow and an edge each. */
+const PILL = 'pointer-events-auto flex items-center rounded-full text-ink shadow-board ring-1 ring-edge';
+
+/**
+ * Top row floating over the scene: the feed stock pills on the left, the level badge in the middle, the coin and
+ * premium pills on the right. The gaps between them let clicks through to the scene. The pills wrap inside their
+ * column on narrow screens.
+ */
 export function Hud() {
-  const coins = useGameStore((s) => s.state.coins);
-  const premium = useGameStore((s) => s.state.premium);
+  return (
+    <div className="pointer-events-none grid grid-cols-[1fr_auto_1fr] items-start gap-2 p-2">
+      <StockBox />
+      <LevelBadge />
+      <MoneyBox />
+    </div>
+  );
+}
+
+/** The stock of every feed in use, one pill each. */
+function StockBox() {
+  const level = useGameStore((s) => s.state.level);
+  const stock = useGameStore((s) => s.state.stock);
+  const items = useMemo(() => relevantStock(level), [level]);
+  return (
+    <ul className="flex flex-wrap gap-1.5 justify-self-start">
+      {items.map((id) => (
+        <li
+          key={id}
+          title={defName('stock', id)}
+          className={`${PILL} gap-1 bg-mint py-1 pl-1.5 pr-2.5 text-sm font-bold tabular-nums`}
+        >
+          <Icon name={stockIcon(id)} />
+          <span className="sr-only">{defName('stock', id)}:</span>
+          {formatNumber(stock[id])}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Radius of the XP ring around the level badge, in its 48x48 viewBox; the stroke stays inside the badge. */
+const RING_R = 21;
+const RING_LENGTH = 2 * Math.PI * RING_R;
+
+/** The level in a round badge ringed by the XP progress; a click shows the level and the XP under it. */
+function LevelBadge() {
   const level = useGameStore((s) => s.state.level);
   const xp = useGameStore((s) => s.state.xp);
-  const stock = useGameStore((s) => s.state.stock);
   const next = xpToNext(level);
-  const items = useMemo(() => relevantStock(level), [level]);
-
+  const share = Math.min(1, xp / next);
+  const [open, setOpen] = useState(false);
   return (
-    <div className="pointer-events-auto m-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-board bg-board/90 p-2 text-ink shadow-board ring-1 ring-edge backdrop-blur">
-      <Currency icon="coin" label={t('hud.coins')} value={coins} className="bg-sun-soft" />
-      <Currency icon="premium" label={t('hud.premium')} value={premium} className="bg-gem-soft" />
-      <div className="flex items-center gap-2">
-        <span
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-leaf text-xl font-extrabold text-white shadow-press-leaf"
-          title={t('hud.level', { level })}
-        >
-          <span aria-hidden>{level}</span>
-          <span className="sr-only">{t('hud.level', { level })}</span>
+    <div className="pointer-events-auto relative flex flex-col items-center">
+      <Button
+        onClick={() => setOpen((o) => !o)}
+        variant="primary"
+        shape="badge"
+        expanded={open}
+        label={t('hud.level', { level })}
+        className="relative size-12"
+      >
+        <svg viewBox="0 0 48 48" className="absolute inset-0 size-full -rotate-90" aria-hidden>
+          <circle cx="24" cy="24" r={RING_R} fill="none" strokeWidth="4" className="stroke-white/35" />
+          <circle
+            cx="24"
+            cy="24"
+            r={RING_R}
+            fill="none"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeDasharray={RING_LENGTH}
+            strokeDashoffset={RING_LENGTH * (1 - share)}
+            className="stroke-xp"
+          />
+        </svg>
+        <span aria-hidden className="text-xl font-extrabold">
+          {level}
         </span>
-        <div className="flex w-36 flex-col gap-0.5">
+      </Button>
+      {open && (
+        <div className={`${BOX} absolute top-full mt-2 flex w-40 flex-col gap-1 px-2.5 py-2`}>
+          <span className="text-sm font-extrabold">{t('hud.level', { level })}</span>
           <div className="flex items-center gap-1">
             <Icon name="xp" className="size-4" />
             <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-xp/15">
-              <div className="h-full rounded-full bg-xp" style={{ width: `${Math.min(100, (xp / next) * 100)}%` }} />
+              <div className="h-full rounded-full bg-xp" style={{ width: `${share * 100}%` }} />
             </div>
           </div>
           <span className="text-xs font-semibold text-ink-soft tabular-nums">{t('hud.xp', { xp, next })}</span>
         </div>
-      </div>
-      <ul className="flex flex-wrap gap-1.5">
-        {items.map((id) => (
-          <li
-            key={id}
-            title={defName('stock', id)}
-            className="flex items-center gap-1 rounded-full bg-mint py-1 pl-1.5 pr-2.5 text-sm font-bold tabular-nums ring-1 ring-edge"
-          >
-            <Icon name={stockIcon(id)} />
-            <span className="sr-only">{defName('stock', id)}:</span>
-            {formatNumber(stock[id])}
-          </li>
-        ))}
-      </ul>
+      )}
+    </div>
+  );
+}
+
+/** Coins and premium, one pill each. */
+function MoneyBox() {
+  const coins = useGameStore((s) => s.state.coins);
+  const premium = useGameStore((s) => s.state.premium);
+  return (
+    <div className="flex flex-wrap justify-end gap-1.5 justify-self-end">
+      <Currency icon="coin" label={t('hud.coins')} value={coins} className="bg-sun-soft" />
+      <Currency icon="premium" label={t('hud.premium')} value={premium} className="bg-gem-soft" />
     </div>
   );
 }
 
 function Currency({ icon, label, value, className }: { icon: IconName; label: string; value: number; className: string }) {
   return (
-    <div title={label} className={`flex items-center gap-1.5 rounded-full py-1 pl-1 pr-3 ${className}`}>
+    <div title={label} className={`${PILL} gap-1.5 py-1 pl-1 pr-3 ${className}`}>
       <Icon name={icon} className="size-7" />
       <span className="sr-only">{label}:</span>
       <span className="text-xl font-extrabold tabular-nums">{formatNumber(value)}</span>
@@ -82,10 +143,13 @@ interface ActionDockProps {
   onSettings: () => void;
 }
 
-/** Column of the main actions at the left edge, under the HUD: build, demolish, stock, settings. */
+/**
+ * Column of the main actions at the left edge, under the stock box: build, demolish, stock, settings. The column is as
+ * wide as its widest button and the others stretch to it.
+ */
 export function ActionDock({ onBuild, onDemolish, demolishing, onStock, onSettings }: ActionDockProps) {
   return (
-    <nav className="pointer-events-auto absolute left-2 top-2 flex flex-col gap-2.5">
+    <nav className="pointer-events-auto absolute left-2 top-0 flex flex-col items-stretch gap-2">
       <DockButton icon="build" label={t('hud.build')} onClick={onBuild} />
       <DockButton
         icon="demolish"
@@ -115,9 +179,9 @@ function DockButton({
   pressed?: boolean;
 }): ReactNode {
   return (
-    <Button onClick={onClick} variant={variant} pressed={pressed} shape="dock" className="w-22">
-      <span className={`grid size-10 place-items-center rounded-full ${variant === 'danger' ? 'bg-white' : 'bg-mint'}`}>
-        <Icon name={icon} className="size-7" />
+    <Button onClick={onClick} variant={variant} pressed={pressed} shape="dock">
+      <span className={`grid size-8 place-items-center rounded-full ${variant === 'danger' ? 'bg-white' : 'bg-mint'}`}>
+        <Icon name={icon} className="size-6" />
       </span>
       <span className="text-xs">{label}</span>
     </Button>
