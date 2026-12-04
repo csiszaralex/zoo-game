@@ -1,60 +1,62 @@
 import { useMemo } from 'react';
-import { Path, Shape, ShapeGeometry, type Object3D } from 'three';
-import { GRID_SIZE } from '../data';
-import { FOG_FAR } from './fog';
-import { InstancedPieces, capacityFor } from './InstancedPieces';
+import { MeshLambertMaterial, type Color, type Object3D } from 'three';
+import { EntranceRoad } from './EntranceRoad';
+import { GROUND_Y, VERGE_LIFT, crownGeometry, groundGeometry, vergeGeometry } from './forestGeometry';
+import { forestChunks, forestLayout, type CrownPiece } from './forestLayout';
+import { InstancedPieces } from './InstancedPieces';
 import { PALETTE } from './palette';
 import { PropGroups } from './PropInstances';
-import { sceneryLayout, type HillPiece } from './sceneryLayout';
+import { sceneryLayout } from './sceneryLayout';
 
-/** Below the grid tiles' top (y = 0) and the apron's, so the meadow shows only outside them. */
-const MEADOW_Y = -0.02;
-/** The meadow reaches a little past FOG_FAR, where the fog has made everything the haze color. */
-const MEADOW_HALF = FOG_FAR + 1;
+function placeCrown(c: CrownPiece, target: Object3D) {
+  target.position.set(c.x, GROUND_Y, c.z);
+  target.rotation.set(0, c.rotY, 0);
+  target.scale.set(c.radius, c.top, c.radius);
+}
+
+function colorCrown(c: CrownPiece, target: Color) {
+  target.set(c.color);
+}
 
 /**
- * The ground around the grid: a flat square frame from the grid edge out to MEADOW_HALF, with a hole where the grid
- * tiles are, so no meadow fragment is shaded under the grid. The fog fades its rim into the haze and the sky behind it
- * (Scene). Made once.
+ * Drawn after the other opaque meshes (three sorts them by renderOrder first, default 0): where the crowns, the scenery
+ * and the zoo already cover the ground, the depth test rejects its pixels before shading them.
  */
-function meadowGeometry(): ShapeGeometry {
-  const square = (half: number, shape: Path) => {
-    shape.moveTo(-half, -half);
-    shape.lineTo(half, -half);
-    shape.lineTo(half, half);
-    shape.lineTo(-half, half);
-    shape.closePath();
-    return shape;
-  };
-  const frame = square(MEADOW_HALF, new Shape()) as Shape;
-  frame.holes.push(square(GRID_SIZE / 2, new Path()));
-  return new ShapeGeometry(frame).rotateX(-Math.PI / 2);
-}
-
-function placeHill(h: HillPiece, target: Object3D) {
-  target.position.set(h.x, MEADOW_Y, h.z);
-  target.scale.set(h.radius, h.height, h.radius);
-}
+const GROUND_RENDER_ORDER = 1;
 
 /**
- * The land around the zoo (sceneryLayout): the meadow plane, low hills and trees, bushes and rocks instanced by kind.
- * Nothing here is clickable (no handlers, so R3F does not raycast it) or casts shadows; the fog fades the outer ring.
+ * The land around the zoo: the ground (meadow, then forest floor), the entrance road and parking lot (EntranceRoad) on
+ * a meadow verge, the scenery ring's trees, bushes and rocks instanced by kind, with a row of them along the road and
+ * the parking lot (sceneryLayout), and behind them the forest canopy (forestLayout) that fills every
+ * view the camera allows: a few instanced meshes of crowns, one per chunk (forestChunks), so the chunks out of view
+ * are culled. The chunks share one geometry and one material: three sorts opaque meshes by material before depth, so
+ * with one material it draws the chunks nearest first, as the crowns within each chunk are. Nothing here is clickable
+ * (no handlers, so R3F does not raycast it) or casts shadows; the fog fades the farthest forest a little.
  */
 export function Scenery() {
-  const { props, hills } = useMemo(() => sceneryLayout(), []);
-  const meadow = useMemo(() => meadowGeometry(), []);
+  const props = useMemo(() => sceneryLayout(), []);
+  const chunks = useMemo(() => forestChunks(forestLayout()), []);
+  const ground = useMemo(() => groundGeometry(), []);
+  const verge = useMemo(() => vergeGeometry(), []);
+  const crown = useMemo(() => crownGeometry(), []);
+  const crownMaterial = useMemo(() => new MeshLambertMaterial({ vertexColors: true, flatShading: true }), []);
   return (
     <group>
-      {/* Lambert, not standard: flat matte ground needs no PBR, and the meadow covers much of the screen. */}
-      <mesh geometry={meadow} position={[0, MEADOW_Y, 0]}>
+      {/* Lambert, not standard: flat matte ground needs no PBR, and it covers much of the screen. */}
+      <mesh geometry={ground} position={[0, GROUND_Y, 0]} renderOrder={GROUND_RENDER_ORDER}>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      <mesh geometry={verge} position={[0, GROUND_Y + VERGE_LIFT, 0]} renderOrder={GROUND_RENDER_ORDER}>
         <meshLambertMaterial color={PALETTE.meadow} />
       </mesh>
-      <InstancedPieces capacity={capacityFor(hills.length)} pieces={hills} place={placeHill} onPieceClick={undefined}>
-        {/* A smooth dome: the upper half of a sphere of radius 1, scaled per hill to its radius and height. */}
-        <sphereGeometry args={[1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshLambertMaterial color={PALETTE.hill} />
-      </InstancedPieces>
+      <EntranceRoad />
       <PropGroups groups={props} onPieceClick={undefined} castShadow={false} receiveShadow={false} />
+      {chunks.map((crowns, i) => (
+        <InstancedPieces key={i} capacity={crowns.length} pieces={crowns} place={placeCrown} color={colorCrown} onPieceClick={undefined}>
+          <primitive object={crown} attach="geometry" />
+          <primitive object={crownMaterial} attach="material" />
+        </InstancedPieces>
+      ))}
     </group>
   );
 }

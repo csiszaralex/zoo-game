@@ -1,0 +1,153 @@
+import { ENTRANCE, GRID_SIZE } from '../data';
+import { PALETTE } from './palette';
+import { between, seeded } from './random';
+import { APRON_DEPTH, PATH_HEIGHT, tileCenter } from './tiles';
+import { CAMERA_AZIMUTH, CAMERA_ELEVATION, MIN_ZOOM_SHARE } from './view';
+import { ASPECT_MAX, ASPECT_MIN, FOREST_HALF, viewHalfSize } from './viewReach';
+
+/**
+ * The entrance road and the parking lot below the apron (render only: the game has no road, parking or cars). The
+ * road continues the cobbled approach in front of the entrance (Ground) straight out to the forest's edge, the parking
+ * lot opens off its -x side (the main building stands on the +x side of the entrance, MAIN_BUILDING_TILES).
+ */
+
+const HALF = GRID_SIZE / 2;
+
+/** World x of the entrance tile's center: the middle of the approach and the road. */
+export const ENTRANCE_X = tileCenter(ENTRANCE.x, ENTRANCE.y)[0];
+
+/** Half the road's width (world units): a little wider than the 1-tile cobbled approach it continues. */
+export const ROAD_HALF = 0.7;
+/** The road starts at the apron's bottom edge, where the cobbled approach (Ground) ends, and runs to FOREST_HALF. */
+export const ROAD_START_Z = HALF + APRON_DEPTH;
+/** Top of the road and the parking lot's concrete above the ground plane: as high as a path tile. */
+export const ROAD_TOP = PATH_HEIGHT;
+
+/** The parking lot's stalls: STALLS_PER_ROW side by side in each of two rows, with a driving aisle between the rows. */
+export const STALL_WIDTH = 0.55;
+export const STALL_DEPTH = 1;
+export const STALLS_PER_ROW = 8;
+export const AISLE_DEPTH = 1;
+/** The parking lot starts this far below the apron, so the cars in its first row hide nothing of the zoo (hidesZoo). */
+const PARKING_GAP = 0.5;
+
+/** An axis-aligned rectangle on the ground. */
+export interface GroundRect {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+/** The road: from the apron's bottom edge to FOREST_HALF, ROAD_HALF either side of ENTRANCE_X. */
+export const ROAD: GroundRect = { minX: ENTRANCE_X - ROAD_HALF, maxX: ENTRANCE_X + ROAD_HALF, minZ: ROAD_START_Z, maxZ: FOREST_HALF };
+
+/**
+ * The stretch of road nothing may hide (hidesClearing): from the apron out to the farthest road point the starting view
+ * shows (zoom fitZoom, pan target at the grid center) on a canvas from ASPECT_MIN to ASPECT_MAX. That view's half
+ * height is MIN_ZOOM_SHARE of the fully zoomed-out one (viewHalfSize); its bottom edge lies half height / sin(elevation)
+ * along the ground toward the camera (groundAt), and a road point (ENTRANCE_X, z) is that near when
+ * ENTRANCE_X sin A + z cos A equals it.
+ */
+export const ROAD_KEPT_IN_VIEW: GroundRect = {
+  ...ROAD,
+  maxZ: Math.max(
+    ...[ASPECT_MIN, ASPECT_MAX].map((aspect) => {
+      const near = (viewHalfSize(aspect)[1] * MIN_ZOOM_SHARE) / Math.sin(CAMERA_ELEVATION);
+      return (near - ENTRANCE_X * Math.sin(CAMERA_AZIMUTH)) / Math.cos(CAMERA_AZIMUTH);
+    }),
+  ),
+};
+
+/** The parking lot: against the road's -x edge, two rows of stalls and the aisle, 4.4 x 3 world units. */
+export const PARKING: GroundRect = {
+  minX: ROAD.minX - STALLS_PER_ROW * STALL_WIDTH,
+  maxX: ROAD.minX,
+  minZ: ROAD_START_Z + PARKING_GAP,
+  maxZ: ROAD_START_Z + PARKING_GAP + 2 * STALL_DEPTH + AISLE_DEPTH,
+};
+
+/** Distance from (x, z) to `r` (0 inside it). */
+function rectDistance(x: number, z: number, r: GroundRect): number {
+  const dx = Math.max(r.minX - x, 0, x - r.maxX);
+  const dz = Math.max(r.minZ - z, 0, z - r.maxZ);
+  return Math.hypot(dx, dz);
+}
+
+/** Distance from (x, z) to the clearing of the road and the parking lot (0 on them). The road runs on past FOREST_HALF. */
+export function clearingDistance(x: number, z: number): number {
+  return Math.min(rectDistance(x, z, { ...ROAD, maxZ: Infinity }), rectDistance(x, z, PARKING));
+}
+
+/**
+ * The band along the clearing's edge where the forest's edge stands: scenery trees, bushes and rocks (sceneryLayout),
+ * no canopy crown nearer the clearing than this plus its own radius (forestLayout), and a meadow verge under it.
+ */
+export const EDGE_BAND = 1;
+
+/** A stall: its center and which way a car parked in it faces (+1: toward +z, -1: toward -z). */
+export interface Stall {
+  x: number;
+  z: number;
+  facing: 1 | -1;
+}
+
+/** The stalls of both rows, each facing the aisle between them. */
+export function parkingStalls(): Stall[] {
+  const stalls: Stall[] = [];
+  const rows: [number, 1 | -1][] = [
+    [PARKING.minZ + STALL_DEPTH / 2, 1],
+    [PARKING.maxZ - STALL_DEPTH / 2, -1],
+  ];
+  for (const [z, facing] of rows) {
+    for (let i = 0; i < STALLS_PER_ROW; i++) stalls.push({ x: PARKING.minX + (i + 0.5) * STALL_WIDTH, z, facing });
+  }
+  return stalls;
+}
+
+/** Car size (world units): body, cabin on top of it and wheels, all boxes (entranceGeometry). */
+export const CAR = {
+  length: 0.8,
+  width: 0.4,
+  /** The body's underside clears the road by this much; the wheels fill the gap. */
+  clearance: 0.07,
+  bodyHeight: 0.2,
+  cabinLength: 0.42,
+  cabinWidth: 0.36,
+  cabinHeight: 0.15,
+  wheelSize: 0.14,
+  wheelWidth: 0.06,
+} as const;
+/** Height of a car's top above the ground plane: it stands on the parking lot's concrete. */
+export const CAR_TOP = ROAD_TOP + CAR.clearance + CAR.bodyHeight + CAR.cabinHeight;
+/** Farthest horizontal reach of a car from its center (half its body's diagonal). */
+export const CAR_REACH = Math.hypot(CAR.length / 2, CAR.width / 2);
+
+/** The car paints (PALETTE) a parked car is picked from. */
+const CAR_COLORS: readonly string[] = [PALETTE.carRed, PALETTE.carBlue, PALETTE.carYellow, PALETTE.carWhite, PALETTE.carGreen];
+/** Share of the stalls taken by a car. */
+const OCCUPANCY = 0.6;
+/** Fixed seed: the same cars in every zoo and on every load. */
+const CAR_SEED = 0xca75;
+
+/** A parked car: its center on the ground, turned by rotY (0: facing +z), in one of the car paints. */
+export interface CarPiece {
+  x: number;
+  z: number;
+  rotY: number;
+  color: string;
+}
+
+/** The parked cars, the same on every call: about OCCUPANCY of the stalls, each car facing the aisle. */
+export function parkedCars(): CarPiece[] {
+  const rand = seeded(CAR_SEED);
+  const cars: CarPiece[] = [];
+  for (const s of parkingStalls()) {
+    const taken = rand() < OCCUPANCY;
+    const color = CAR_COLORS[Math.floor(rand() * CAR_COLORS.length)]!;
+    // A car stands a little off its stall's center, as parked by hand.
+    const jitter = between(-0.04, 0.04, rand);
+    if (taken) cars.push({ x: s.x + jitter, z: s.z, rotY: s.facing === 1 ? 0 : Math.PI, color });
+  }
+  return cars;
+}

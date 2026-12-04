@@ -2,8 +2,7 @@ import { MapControls, OrthographicCamera } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useRef, useState, type ComponentRef } from 'react';
 import { MOUSE, TOUCH } from 'three';
-import { GRID_SIZE } from '../data';
-import { CAMERA_AZIMUTH, CAMERA_ELEVATION } from './view';
+import { CAMERA_AZIMUTH, CAMERA_ELEVATION, MAX_ZOOM_SHARE, MIN_ZOOM_SHARE, PAN_LIMIT, fitZoom } from './view';
 
 /** Rotation around the vertical axis (CAMERA_AZIMUTH) and downward tilt of the isometric view. */
 const AZIMUTH = CAMERA_AZIMUTH;
@@ -15,8 +14,6 @@ const CAMERA_POSITION: [number, number, number] = [
   DISTANCE * Math.sin(ELEVATION),
   DISTANCE * Math.cos(ELEVATION) * Math.cos(AZIMUTH),
 ];
-/** The pan target may move at most this far from the grid center along x and z (world units). */
-const PAN_LIMIT = GRID_SIZE / 2;
 
 /**
  * Pointer mapping. Normal: MapControls' defaults (left drag / one finger pans, wheel / pinch zooms; the
@@ -28,15 +25,6 @@ const NORMAL_BUTTONS = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTA
 const NORMAL_TOUCHES = { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_ROTATE };
 const PAINT_BUTTONS = { MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN };
 const PAINT_TOUCHES = { TWO: TOUCH.DOLLY_PAN };
-
-/**
- * Zoom that fits the whole grid on screen. Seen from the iso angle the grid is a diamond
- * GRID_SIZE * sqrt(2) wide and that times sin(ELEVATION) tall; the extra units leave a margin.
- */
-function fitZoom(width: number, height: number): number {
-  const diag = GRID_SIZE * Math.SQRT2;
-  return Math.min(width / (diag + 3), height / (diag * Math.sin(ELEVATION) + 4));
-}
 
 /**
  * Orthographic isometric camera with MapControls: drag pans, wheel and pinch zoom, no rotation.
@@ -72,8 +60,8 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
         ref={controls}
         makeDefault
         enableRotate={false}
-        minZoom={zoom * 0.6}
-        maxZoom={zoom * 5}
+        minZoom={zoom * MIN_ZOOM_SHARE}
+        maxZoom={zoom * MAX_ZOOM_SHARE}
         onChange={clampPan}
         mouseButtons={paintMode ? PAINT_BUTTONS : NORMAL_BUTTONS}
         touches={paintMode ? PAINT_TOUCHES : NORMAL_TOUCHES}

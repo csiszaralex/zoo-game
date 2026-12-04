@@ -1,14 +1,18 @@
 import { ShaderChunk } from 'three';
 import { GRID_SIZE } from '../data';
+import { VIEW_REACH } from './viewReach';
 import { SCENERY_OUTER } from './sceneryLayout';
 
+/** How much of the haze the fog lays over the farthest ground any view can see (VIEW_REACH): a gentle fade, 0..1. */
+export const FAR_HAZE = 0.25;
+
 /**
- * The fog starts this far from the grid center (world units, along the farther of x and z) and is full at FOG_FAR.
- * three's fog is a smoothstep between the two: clear over the grid, the apron row and most of the scenery ring, about
- * 16 % at the ring's outer edge, and the meadow beyond it dissolves into the haze.
+ * The fog starts this far from the grid center (world units, along the farther of x and z), at the scenery ring's
+ * outer edge, so the zoo and the ring stay clear. three's fog is a smoothstep from FOG_NEAR to FOG_FAR; FOG_FAR is set
+ * so that it reaches exactly FAR_HAZE at VIEW_REACH (the smoothstep inverted at FAR_HAZE: 0.5 - sin(asin(1 - 2y) / 3)).
  */
-export const FOG_NEAR = GRID_SIZE / 2 + SCENERY_OUTER - 1;
-export const FOG_FAR = GRID_SIZE / 2 + SCENERY_OUTER + 3;
+export const FOG_NEAR = GRID_SIZE / 2 + SCENERY_OUTER;
+export const FOG_FAR = FOG_NEAR + (VIEW_REACH - FOG_NEAR) / (0.5 - Math.sin(Math.asin(1 - 2 * FAR_HAZE) / 3));
 
 /**
  * three's fog grows with the depth from the camera. Under the tilted orthographic camera that would fog the far side

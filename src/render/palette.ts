@@ -6,16 +6,37 @@ export const PALETTE = {
    */
   grass: '#a3ce75',
   /**
-   * The meadow outside the grid (Scenery) and the hemisphere light's bounce from below (Scene). The grid comes out the
-   * same green (grass); its grass pattern and faint tile edges set it apart.
+   * The meadow around the grid out to the forest, the entrance lane through it (Scenery), and the hemisphere light's
+   * bounce from below (Scene). The grid comes out the same green (grass); its grass pattern and faint tile edges set it
+   * apart.
    */
   meadow: '#97bf6c',
-  /** The low hills of the scenery. */
-  hill: '#7fae58',
-  /** The fog color (Scene, fog.ts) and the haze at the bottom of the sky gradient, into which the far meadow fades. */
+  /**
+   * The dark ground deep under the forest canopy (groundShade, forestGeometry), seen in the gaps between the crowns, and
+   * the canvas behind the scene (Scene).
+   */
+  forestFloor: '#2c4a27',
+  /** The ground some way into the forest (groundShade): a light green just darker than the meadow, before the dark floor. */
+  forestEdge: '#7fa862',
+  /** The darkest crown green of the forest canopy (forestLayout CROWN_SHADES; the others are leafDark, leaf and bush). */
+  canopyDeep: '#3b6b36',
+  /** The fog color (Scene, fog.ts): the farthest forest fades a little toward it. */
   haze: '#dfe9dc',
-  /** The top of the sky gradient behind the scene (Scene). */
-  sky: '#a9d3ee',
+  /** The entrance road and the parking lot (entranceGeometry): light grey concrete. */
+  concrete: '#c9c8c2',
+  /** The curbs along the road and around the parking lot. */
+  roadCurb: '#a9a8a2',
+  /** The painted stall lines of the parking lot. */
+  parkingLine: '#f4f4ef',
+  /** The paints of the parked cars (entranceLayout CAR_COLORS). */
+  carRed: '#c8463c',
+  carBlue: '#3f6fb0',
+  carYellow: '#e0b43c',
+  carWhite: '#e9e9e4',
+  carGreen: '#4f8a5a',
+  /** A car's cabin windows and its tyres. */
+  carGlass: '#3d4f5c',
+  tyre: '#2a2a2a',
   /** Non-playable ground around the grid edge (apron in front of the entrance and main building). */
   apron: '#d9c9a3',
   /** Path tiles, multiplied by the cobble texture (groundTextures). */

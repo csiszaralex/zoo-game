@@ -1,3 +1,5 @@
+import { GRID_SIZE } from '../data';
+
 /**
  * Rotation of the isometric camera around the vertical axis (IsoCamera): it looks from +x and +z toward the grid
  * center, so the +x and +z sides of an object face the viewer.
@@ -6,3 +8,20 @@ export const CAMERA_AZIMUTH = Math.PI / 4;
 
 /** Downward tilt of the isometric camera (IsoCamera) from the horizontal. */
 export const CAMERA_ELEVATION = (35 * Math.PI) / 180;
+
+/** The pan target may move at most this far from the grid center along x and z (world units, IsoCamera). */
+export const PAN_LIMIT = GRID_SIZE / 2;
+
+/** The zoom range around the starting zoom (fitZoom): the view zooms out to MIN_ZOOM_SHARE of it and in to MAX_ZOOM_SHARE times it. */
+export const MIN_ZOOM_SHARE = 0.6;
+export const MAX_ZOOM_SHARE = 5;
+
+/**
+ * Zoom (pixels per world unit) that fits the whole grid on a canvas of `width` x `height` pixels. Seen from the iso
+ * angle the grid is a diamond GRID_SIZE * sqrt(2) wide and that times sin(CAMERA_ELEVATION) tall; the extra units
+ * leave a margin.
+ */
+export function fitZoom(width: number, height: number): number {
+  const diag = GRID_SIZE * Math.SQRT2;
+  return Math.min(width / (diag + 3), height / (diag * Math.sin(CAMERA_ELEVATION) + 4));
+}

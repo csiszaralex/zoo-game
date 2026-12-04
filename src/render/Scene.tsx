@@ -35,12 +35,13 @@ const ignoreTileClick = () => {};
 installSquareFog();
 
 /**
- * The sky behind the scene: a CSS gradient on the Canvas wrapper, seen through the WebGL canvas, which R3F creates with
- * an alpha channel and which clears to transparent without a scene background, so the sky costs no draw call. The haze
- * at the bottom is the fog color, so the fogged meadow (Scenery) meets it without a seam; the sky shows above the
- * meadow's far edge when the view is zoomed out or panned toward it.
+ * Behind the scene: a CSS color on the Canvas wrapper, seen through the WebGL canvas, which R3F creates with an alpha
+ * channel and which clears to transparent without a scene background. The forest (Scenery) fills every view the camera
+ * allows on a canvas from 4:3 to 21:9 (viewReach.test.ts), so the camera never looks past it there and no sky is
+ * drawn; a wider canvas (or a window widened after the starting zoom was set) could see past the forest's edge onto
+ * this, so it is the forest floor's color.
  */
-const SKY = `linear-gradient(to bottom, ${PALETTE.sky} 0%, ${PALETTE.haze} 45%)`;
+const BACKDROP = PALETTE.forestFloor;
 
 /** `?debug` in the URL shows the fps meter (drei Stats); nothing debug-related renders without it. */
 const DEBUG = new URLSearchParams(window.location.search).has('debug');
@@ -52,8 +53,8 @@ const DEBUG = new URLSearchParams(window.location.search).has('debug');
 const STATS_CLASS = 'top-auto! bottom-2! left-2!';
 
 /**
- * Full-size canvas with the isometric zoo: ground grid, placed objects, main building, the scenery around them under
- * a sky and fog, and the placement ghost.
+ * Full-size canvas with the isometric zoo: ground grid, placed objects, main building, the scenery and forest around
+ * them under a light fog, and the placement ghost.
  */
 export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: SceneProps) {
   const [hover, setHover] = useState<TileXY | null>(null);
@@ -101,12 +102,12 @@ export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: Sc
   };
 
   return (
-    <Canvas shadows="percentage" dpr={[1, 2]} style={{ background: SKY }}>
+    <Canvas shadows="percentage" dpr={[1, 2]} style={{ background: BACKDROP }}>
       <fog attach="fog" args={[PALETTE.haze, FOG_NEAR, FOG_FAR]} />
       <IsoCamera paintMode={paintMode} />
       {/*
         Warm sky light from above (a bluish one turned the grid's green grey), bounce light from the green meadow
-        below.
+        below (the meadow around the grid, not the darker forest floor farther out).
       */}
       <hemisphereLight args={['#fff6e5', PALETTE.meadow, 0.9]} />
       <directionalLight

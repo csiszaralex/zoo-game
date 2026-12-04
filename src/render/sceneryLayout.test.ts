@@ -4,8 +4,10 @@ import { Mesh, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { GRID_SIZE } from '../data';
+import { EDGE_BAND, ROAD, clearingDistance } from './entranceLayout';
 import { PROPS } from './props';
 import {
+  EDGE_GAP,
   SCENERY_OUTER,
   SCENERY_PROPS,
   TALL_HEIGHT,
@@ -16,6 +18,7 @@ import {
   sceneryLayout,
 } from './sceneryLayout';
 import { CAMERA_AZIMUTH, CAMERA_ELEVATION } from './view';
+import { VIEW_REACH } from './viewReach';
 
 const HALF = GRID_SIZE / 2;
 
@@ -24,31 +27,37 @@ describe('sceneryLayout', () => {
     expect(sceneryLayout()).toEqual(sceneryLayout());
   });
 
-  it('puts every model in the ring, clear of the grid, the apron row, the entrance lane and the hills', () => {
-    const { props, hills } = sceneryLayout();
-    let count = 0;
+  it('puts every model in the ring or in the edge band of the road and the parking lot, its reach off the clearing', () => {
+    const props = sceneryLayout();
+    let ring = 0;
+    let edge = 0;
+    let farthestEdge = 0;
     for (const [kind, pieces] of props) {
-      expect(PROPS[kind], kind).toBeDefined();
+      const sp = SCENERY_PROPS.find((s) => s.kind === kind);
+      if (!sp) throw new Error(`No scenery prop ${kind}`);
       for (const p of pieces) {
         const [x, , z] = p.pos;
-        expect(inSceneryRing(x, z), `${kind} at ${x}, ${z}`).toBe(true);
-        for (const h of hills) expect(Math.hypot(x - h.x, z - h.z)).toBeGreaterThan(h.radius * 0.8);
-        count++;
+        const d = clearingDistance(x, z);
+        const inEdge = d < EDGE_BAND && clearance(x, z) >= 0 && d - sp.rawReach * p.scale >= EDGE_GAP;
+        expect(inSceneryRing(x, z) || inEdge, `${kind} at ${x}, ${z}`).toBe(true);
+        // No model reaches onto the road or the parking lot.
+        expect(d - sp.rawReach * p.scale, `${kind} at ${x}, ${z}`).toBeGreaterThanOrEqual(EDGE_GAP);
+        if (inEdge) {
+          edge++;
+          farthestEdge = Math.max(farthestEdge, z);
+        } else ring++;
       }
     }
-    // Every kind is used and the ring is well filled (about 2 models per tile of ring would be crowded).
+    // Every kind is used, the ring is densely filled (the front of the forest behind it), and the edge band lines the
+    // road out of every view.
     expect([...props.keys()].sort()).toEqual(SCENERY_PROPS.map((p) => p.kind).sort());
-    expect(count).toBeGreaterThan(150);
-  });
-
-  it('keeps every hill off the grid, the apron row and the entrance lane', () => {
-    const { hills } = sceneryLayout();
-    expect(hills.length).toBeGreaterThan(4);
-    for (const h of hills) expect(clearance(h.x, h.z)).toBeGreaterThanOrEqual(h.radius);
+    expect(ring).toBeGreaterThan(300);
+    expect(edge).toBeGreaterThan(100);
+    expect(farthestEdge).toBeGreaterThan(VIEW_REACH);
   });
 
   it('hides no part of the zoo from the camera: trees as tall as the tallest, the rest at their own size', () => {
-    const { props, hills } = sceneryLayout();
+    const props = sceneryLayout();
     let trees = 0;
     for (const [kind, pieces] of props) {
       const sp = SCENERY_PROPS.find((p) => p.kind === kind);
@@ -61,8 +70,7 @@ describe('sceneryLayout', () => {
         if (sp.tall) trees++;
       }
     }
-    for (const hill of hills) expect(hidesZoo(hill.x, hill.z, hill.height, hill.radius)).toBe(false);
-    expect(trees).toBeGreaterThan(60);
+    expect(trees).toBeGreaterThan(150);
   });
 
   it('measures the cover of a tall thing along the camera view, only on the camera side', () => {
@@ -104,5 +112,8 @@ describe('sceneryLayout', () => {
     expect(inSceneryRing(0, half + 0.9)).toBe(false);
     expect(inSceneryRing(half + 1, 0)).toBe(true);
     expect(inSceneryRing(half + SCENERY_OUTER + 0.1, 0)).toBe(false);
+    // The road below the entrance and its edge band are not the ring's.
+    expect(inSceneryRing(0, half + 3)).toBe(false);
+    expect(inSceneryRing(ROAD.maxX + EDGE_BAND - 0.1, half + 3)).toBe(false);
   });
 });

@@ -1,9 +1,11 @@
-import { ENTRANCE, GRID_SIZE } from '../data';
+import { GRID_SIZE } from '../data';
+import { EDGE_BAND, PARKING, ROAD, ROAD_KEPT_IN_VIEW, clearingDistance, type GroundRect } from './entranceLayout';
 import type { PropPlacement } from './PropInstances';
 import { propDef } from './props';
 import { between, seeded, type Rand } from './random';
-import { APRON_DEPTH, tileCenter } from './tiles';
+import { APRON_DEPTH } from './tiles';
 import { CAMERA_AZIMUTH, CAMERA_ELEVATION } from './view';
+import { FOREST_HALF, seenFromSomeView } from './viewReach';
 
 /** A scenery model, how often it is picked relative to the others, and its size for the view rule (hidesZoo). */
 export interface SceneryProp {
@@ -31,40 +33,16 @@ const HALF = GRID_SIZE / 2;
 export const SCENERY_GAP = 0.4;
 /** ...and ends this far outside it: a ring 3.6 tiles wide. */
 export const SCENERY_OUTER = 4;
-/** Half the width of the lane kept clear in front of the entrance, so the approach is not walled off by trees. */
-export const ENTRANCE_LANE_HALF = 1.2;
 /** Spacing of the candidate spots, each jittered by up to JITTER either way on both axes. */
-const SPACING = 0.9;
-const JITTER = 0.35;
-/** Share of the candidate spots that get a model. */
-const DENSITY = 0.7;
+const SPACING = 0.8;
+const JITTER = 0.3;
+/** Share of the candidate spots that get a model: dense, so the ring reads as the edge of the forest behind it (forestLayout). */
+const DENSITY = 0.9;
 /** A model's scale is its PROPS scale times a factor in this range. */
 const SCALE_MIN = 0.8;
 export const SCALE_MAX = 1.25;
-const HILL_COUNT = 9;
-const HILL_RADIUS_MIN = 1.2;
-const HILL_RADIUS_MAX = 2.2;
-const HILL_HEIGHT_MIN = 0.6;
-const HILL_HEIGHT_MAX = 1.1;
-/** Step by which a hill in front of the zoo shrinks until it hides nothing of it (hidesZoo). */
-const HILL_SHRINK = 0.1;
-/** Models keep this share of a hill's radius away from its center, so none stands buried in the hill. */
-const HILL_CLEARANCE = 0.85;
 /** Fixed seed: the scenery is the same in every zoo and on every load. */
 const SCENERY_SEED = 0x5ce4e7;
-
-/** A hill: a low dome of `radius` and `height` centered at (x, z) on the ground. */
-export interface HillPiece {
-  x: number;
-  z: number;
-  radius: number;
-  height: number;
-}
-
-export interface SceneryLayout {
-  props: Map<string, PropPlacement[]>;
-  hills: HillPiece[];
-}
 
 const TALL_PROPS = SCENERY_PROPS.filter((p) => p.tall);
 /** Height and reach (world units) of the tallest tree at the largest scale: every tree is checked as if it were this one. */
@@ -93,51 +71,81 @@ function segmentHitsRect(x: number, z: number, dx: number, dz: number, minX: num
 }
 
 /**
- * True when something `height` tall reaching `radius` around (x, z) could hide part of the zoo (the grid and the apron
- * row) from the camera. The camera looks down at CAMERA_ELEVATION from the CAMERA_AZIMUTH side (+x and +z), so a
- * point `height` up hides the ground up to height / tan(CAMERA_ELEVATION) farther along the view direction, toward
- * -x and -z. The thing is taken as a column: the segment from its foot to the end of its top's cover, widened by
- * its reach, must miss the zoo. Behind the zoo (-x, -z) only something reaching over its edge fails.
+ * True when something `height` tall reaching `radius` around (x, z) could hide part of the ground rectangle `r` from
+ * the camera. The camera looks down at CAMERA_ELEVATION from the CAMERA_AZIMUTH side (+x and +z), so a point `height`
+ * up hides the ground up to height / tan(CAMERA_ELEVATION) farther along the view direction, toward -x and -z. The
+ * thing is taken as a column: the segment from its foot to the end of its top's cover, widened by its reach, must miss
+ * the rectangle. Behind it (-x, -z) only something reaching over its edge fails.
  */
-export function hidesZoo(x: number, z: number, height: number, radius: number): boolean {
+export function hidesRect(x: number, z: number, height: number, radius: number, r: GroundRect): boolean {
   const cover = height / Math.tan(CAMERA_ELEVATION);
   return segmentHitsRect(
     x,
     z,
     -cover * Math.sin(CAMERA_AZIMUTH),
     -cover * Math.cos(CAMERA_AZIMUTH),
-    -HALF - radius,
-    HALF + radius,
-    -HALF - radius,
-    HALF + APRON_DEPTH + radius,
+    r.minX - radius,
+    r.maxX + radius,
+    r.minZ - radius,
+    r.maxZ + radius,
   );
 }
 
+/** The zoo: the grid and the apron row below it. */
+const ZOO: GroundRect = { minX: -HALF, maxX: HALF, minZ: -HALF, maxZ: HALF + APRON_DEPTH };
+
+/** True when something `height` tall reaching `radius` around (x, z) could hide part of the zoo (hidesRect). */
+export function hidesZoo(x: number, z: number, height: number, radius: number): boolean {
+  return hidesRect(x, z, height, radius, ZOO);
+}
+
+/**
+ * True when something `height` tall reaching `radius` around (x, z) could hide part of the parking lot, or of the road
+ * from the apron out to ROAD_KEPT_IN_VIEW.maxZ (hidesRect), the same rule as for the zoo.
+ */
+export function hidesClearing(x: number, z: number, height: number, radius: number): boolean {
+  return hidesRect(x, z, height, radius, PARKING) || hidesRect(x, z, height, radius, ROAD_KEPT_IN_VIEW);
+}
+
+/** True when something could hide part of the zoo or of the clearing (hidesZoo, hidesClearing). */
+function hidesAny(x: number, z: number, height: number, radius: number): boolean {
+  return hidesZoo(x, z, height, radius) || hidesClearing(x, z, height, radius);
+}
+
 /** Distance of (x, z) outside the grid edge along the farther axis (Chebyshev distance minus half the grid). */
-function outside(x: number, z: number): number {
+export function outside(x: number, z: number): number {
   return Math.max(Math.abs(x), Math.abs(z)) - HALF;
 }
 
-const ENTRANCE_X = tileCenter(ENTRANCE.x, ENTRANCE.y)[0];
-
 /**
- * How far (x, z) is from the nearest place scenery must leave free: the grid plus SCENERY_GAP, the apron row below
- * it, and the entrance lane. Negative inside them.
+ * How far (x, z) is from the nearest place scenery must leave free: the grid plus SCENERY_GAP and the apron row below
+ * it. Negative inside them. (The road and the parking lot keep their own distance, clearingDistance.)
  */
 export function clearance(x: number, z: number): number {
   let room = outside(x, z) - SCENERY_GAP;
   if (z > HALF) {
     // The apron row below the grid, as wide as the grid.
     const apron = Math.max(Math.abs(x) - HALF, z - HALF - APRON_DEPTH) - SCENERY_GAP;
-    room = Math.min(room, apron, Math.abs(x - ENTRANCE_X) - ENTRANCE_LANE_HALF);
+    room = Math.min(room, apron);
   }
   return room;
 }
 
-/** True where scenery may stand: in the ring, clear of the grid, the apron row and the entrance lane (clearance). */
+/**
+ * True where the ring's lattice may put scenery: in the ring, clear of the grid and the apron row (clearance), and
+ * beyond the edge band of the road and the parking lot (EDGE_BAND), which gets its own row of models (sceneryLayout).
+ */
 export function inSceneryRing(x: number, z: number): boolean {
-  return clearance(x, z) >= 0 && outside(x, z) <= SCENERY_OUTER;
+  return clearance(x, z) >= 0 && outside(x, z) <= SCENERY_OUTER && clearingDistance(x, z) >= EDGE_BAND;
 }
+
+/** Spacing and jitter of the candidate spots in the edge band along the road and the parking lot. */
+const EDGE_SPACING = 0.5;
+const EDGE_JITTER = 0.15;
+/** Share of the edge band's candidate spots that get a model. */
+const EDGE_DENSITY = 0.85;
+/** A model in the edge band keeps this much room between its reach and the clearing. */
+export const EDGE_GAP = 0.05;
 
 /** A prop from `list` by weight, with one draw of `rand`. */
 function pick(list: readonly SceneryProp[], rand: Rand): SceneryProp {
@@ -152,42 +160,37 @@ function pick(list: readonly SceneryProp[], rand: Rand): SceneryProp {
   return last;
 }
 
-/** A spot on the middle line of the ring's outer half, `t` of the way (0..1) around the square. */
-function ringSpot(t: number): [number, number] {
-  const r = HALF + (SCENERY_GAP + 3 * SCENERY_OUTER) / 4;
-  const s = (t % 1) * 4;
-  const side = Math.floor(s);
-  const u = (s - side) * 2 - 1;
-  switch (side) {
-    case 0:
-      return [u * r, -r];
-    case 1:
-      return [r, u * r];
-    case 2:
-      return [-u * r, r];
-    default:
-      return [-r, -u * r];
-  }
+/** The model for a spot after the view rule, with its scale, or null where nothing may stand there. */
+function placeable(x: number, z: number, picked: SceneryProp, low: SceneryProp, factor: number): { prop: SceneryProp; scale: number } | null {
+  // A tree that could hide part of the zoo or of the clearing (at the tallest tree's size) gives way to a low bush or
+  // rock, and a low one that still would (at its own size) is left out.
+  const prop = picked.tall && hidesAny(x, z, TALL_HEIGHT, TALL_REACH) ? low : picked;
+  const def = propDef(prop.kind);
+  const scale = def.scale * factor;
+  if (!prop.tall && hidesAny(x, z, def.rawHeight * scale, prop.rawReach * scale)) return null;
+  return { prop, scale };
+}
+
+/** A tree this far outside every view can still show: its top reaches TALL_HEIGHT / tan(elevation) up the screen. */
+const TALL_SEEN_MARGIN = TALL_HEIGHT / Math.tan(CAMERA_ELEVATION) + TALL_REACH;
+
+function add(props: Map<string, PropPlacement[]>, kind: string, placement: PropPlacement) {
+  const list = props.get(kind) ?? [];
+  list.push(placement);
+  props.set(kind, list);
 }
 
 /**
- * The scenery around the grid, the same on every call: hills on the outer half of the ring, as large as the free room
- * around them allows (clearance), then trees, bushes and rocks on a jittered lattice over the ring (inSceneryRing),
- * clear of the hills. Nothing hides any part of the zoo from the camera (hidesZoo): on the camera's sides the band
- * next to the grid holds only bushes and rocks, and the trees stand farther out. Grouped by prop kind for PropGroups.
+ * The scenery around the grid, the same on every call: trees, bushes and rocks on a jittered lattice over the ring
+ * (inSceneryRing), and a denser row of them in the edge band along the road and the parking lot (EDGE_BAND), from the
+ * apron out to the forest's edge, so the forest meets the clearing with whole trees rather than canopy crowns. An edge
+ * model keeps its whole reach off the clearing (EDGE_GAP). Nothing hides any part of the zoo, the parking lot or the
+ * road near the entrance from the camera (hidesZoo, hidesClearing): on their camera sides (+x, +z) the band next to
+ * them holds only bushes and rocks, and the trees stand farther out; on their far sides the trees stay. Grouped by
+ * prop kind for PropGroups.
  */
-export function sceneryLayout(): SceneryLayout {
+export function sceneryLayout(): Map<string, PropPlacement[]> {
   const rand = seeded(SCENERY_SEED);
-  const hills: HillPiece[] = [];
-  for (let i = 0; i < HILL_COUNT; i++) {
-    const [x, z] = ringSpot((i + between(-0.3, 0.3, rand)) / HILL_COUNT);
-    let radius = Math.min(between(HILL_RADIUS_MIN, HILL_RADIUS_MAX, rand), clearance(x, z));
-    const height = between(HILL_HEIGHT_MIN, HILL_HEIGHT_MAX, rand);
-    // On the camera's sides a hill shrinks until it hides nothing of the zoo (taken as a column of its full height).
-    while (radius >= HILL_RADIUS_MIN && hidesZoo(x, z, height, radius)) radius -= HILL_SHRINK;
-    // A hill squeezed smaller than HILL_RADIUS_MIN (beside the entrance lane, or in front of the zoo) is left out.
-    if (radius >= HILL_RADIUS_MIN) hills.push({ x, z, radius, height });
-  }
   const props = new Map<string, PropPlacement[]>();
   const reach = HALF + SCENERY_OUTER;
   for (let gz = -reach; gz <= reach; gz += SPACING) {
@@ -200,17 +203,27 @@ export function sceneryLayout(): SceneryLayout {
       const factor = between(SCALE_MIN, SCALE_MAX, rand);
       const rotY = rand() * 2 * Math.PI;
       if (!keep || !inSceneryRing(x, z)) continue;
-      if (hills.some((h) => Math.hypot(x - h.x, z - h.z) < h.radius * HILL_CLEARANCE)) continue;
-      // A tree that could hide part of the zoo (at the tallest tree's size) gives way to a low bush or rock, and a low
-      // one that still would (at its own size) is left out.
-      const prop = picked.tall && hidesZoo(x, z, TALL_HEIGHT, TALL_REACH) ? low : picked;
-      const def = propDef(prop.kind);
-      const scale = def.scale * factor;
-      if (!prop.tall && hidesZoo(x, z, def.rawHeight * scale, prop.rawReach * scale)) continue;
-      const list = props.get(prop.kind) ?? [];
-      list.push({ pos: [x, 0, z], rotY, scale });
-      props.set(prop.kind, list);
+      const placed = placeable(x, z, picked, low, factor);
+      if (placed) add(props, placed.prop.kind, { pos: [x, 0, z], rotY, scale: placed.scale });
     }
   }
-  return { props, hills };
+  // The edge band: over the surroundings of the road and the parking lot, from the grid's bottom edge to past FOREST_HALF.
+  for (let gz = HALF; gz <= FOREST_HALF + EDGE_BAND; gz += EDGE_SPACING) {
+    for (let gx = PARKING.minX - EDGE_BAND; gx <= ROAD.maxX + EDGE_BAND; gx += EDGE_SPACING) {
+      const x = gx + between(-EDGE_JITTER, EDGE_JITTER, rand);
+      const z = gz + between(-EDGE_JITTER, EDGE_JITTER, rand);
+      const picked = pick(SCENERY_PROPS, rand);
+      const low = pick(LOW_PROPS, rand);
+      const keep = rand() < EDGE_DENSITY;
+      const factor = between(SCALE_MIN, SCALE_MAX, rand);
+      const rotY = rand() * 2 * Math.PI;
+      const d = clearingDistance(x, z);
+      if (!keep || d >= EDGE_BAND || clearance(x, z) < 0 || !seenFromSomeView(x, z, TALL_SEEN_MARGIN)) continue;
+      const placed = placeable(x, z, picked, low, factor);
+      if (placed && d - placed.prop.rawReach * placed.scale >= EDGE_GAP) {
+        add(props, placed.prop.kind, { pos: [x, 0, z], rotY, scale: placed.scale });
+      }
+    }
+  }
+  return props;
 }
