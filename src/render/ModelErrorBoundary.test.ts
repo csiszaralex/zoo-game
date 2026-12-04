@@ -14,6 +14,13 @@ describe('ModelErrorBoundary', () => {
     expect(boundary.render()).toBeNull();
   });
 
+  it('draws its fallback once a child has thrown', () => {
+    const boundary = new ModelErrorBoundary({ children: 'model', fallback: 'click boxes' });
+    expect(boundary.render()).toBe('model');
+    boundary.state = ModelErrorBoundary.getDerivedStateFromError();
+    expect(boundary.render()).toBe('click boxes');
+  });
+
   it('warns once per error, however many habitats hit it', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const error = new Error('Could not load /models/test-404.glb');

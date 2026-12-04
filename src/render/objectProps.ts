@@ -2,7 +2,7 @@ import { getDecoration } from '../data';
 import { footprint, type PlacedObject } from '../game';
 import type { PropPlacement } from './PropInstances';
 import { propDef } from './props';
-import { MAIN_BUILDING_TILES, PATH_HEIGHT, tilesCenter } from './tiles';
+import { MAIN_BUILDING_TILES, PATH_HEIGHT, extent, tilesCenter, type TileXY } from './tiles';
 
 /** What a click on a placed object opens: 'main' for the main building, otherwise the PlacedObject id. */
 export type ObjectClickTarget = 'main' | number;
@@ -39,13 +39,26 @@ const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 /** Decorations turned by their id; the built ones (bench, lantern, fountain) and the shops stay square to the grid. */
 export const TURNED_DECORATIONS: ReadonlySet<string> = new Set(['rock', 'bush', 'tree', 'flowerBed']);
 
-/** One placed model and what a click on it opens. */
+/**
+ * One placed model and what a click on it opens. Its clickSize covers its footprint and the model's height, so the
+ * object stays clickable on its own tiles while its model is not drawn (PropGroups).
+ */
 export interface ObjectPropPiece extends PropPlacement {
   target: ObjectClickTarget;
+  clickSize: readonly [number, number, number];
 }
 
-function piece(kind: string, target: ObjectClickTarget, center: [number, number, number], lift: number, rotY: number): ObjectPropPiece {
-  return { target, pos: [center[0], center[1] + lift, center[2]], rotY, scale: propDef(kind).scale };
+function piece(kind: string, target: ObjectClickTarget, tiles: readonly TileXY[], lift: number, rotY: number): ObjectPropPiece {
+  const def = propDef(kind);
+  const center = tilesCenter(tiles);
+  const [width, depth] = extent(tiles);
+  return {
+    target,
+    pos: [center[0], center[1] + lift, center[2]],
+    rotY,
+    scale: def.scale,
+    clickSize: [width, def.rawHeight * def.scale, depth],
+  };
 }
 
 /** Prop kind of a shop or decoration, or undefined for a path or habitat (or an id with no model). */
@@ -70,15 +83,15 @@ export function objectPropPieces(objects: readonly PlacedObject[]): Map<string, 
   for (const obj of objects) {
     const kind = objectProp(obj);
     if (!kind) continue;
-    const center = tilesCenter(footprint(obj));
+    const tiles = footprint(obj);
     if (obj.kind === 'decor') {
       const lift = getDecoration(obj.defId).pathOnly ? PATH_HEIGHT : 0;
       const rotY = TURNED_DECORATIONS.has(obj.defId) ? (obj.id * GOLDEN_ANGLE) % (2 * Math.PI) : 0;
-      add(kind, piece(kind, obj.id, center, lift, rotY));
+      add(kind, piece(kind, obj.id, tiles, lift, rotY));
     } else {
-      add(kind, piece(kind, obj.id, center, 0, 0));
+      add(kind, piece(kind, obj.id, tiles, 0, 0));
     }
   }
-  add(MAIN_BUILDING_PROP, piece(MAIN_BUILDING_PROP, 'main', tilesCenter(MAIN_BUILDING_TILES), 0, 0));
+  add(MAIN_BUILDING_PROP, piece(MAIN_BUILDING_PROP, 'main', MAIN_BUILDING_TILES, 0, 0));
   return groups;
 }
