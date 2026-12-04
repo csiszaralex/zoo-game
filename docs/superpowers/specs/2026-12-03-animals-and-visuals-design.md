@@ -208,6 +208,14 @@ egyenként lehet cserélni (Meshy vagy másik csomag).
 - **Szintgörbe:** a szimulátor kimenete (aktív perc és naptári idő szintenként) a 34 fajjal.
 - **Képernyőképek** minden kifutótípusról és az egész pályáról, Alexnek átnézésre.
 
+## Eltérések a megvalósításban
+
+A fenti szöveg a tervet rögzíti. A megvalósítás ezekben tér el tőle, mindegyik Alex döntése:
+
+- **Ég és dombok:** az ég színátmenete és a dombok kimaradtak, helyettük sűrű erdő tölti ki a nézetet (Alex kérésére, 2026-12-04). A hátteret a `Scene.tsx` `BACKDROP` egyetlen színe adja, az erdő leírása a `docs/art/environment-assets.md`-ben van.
+- **HUD szintje:** a szint kerek jelvényben látszik, körülötte az XP-gyűrű, a részletek (szint, XP) kattintásra jelennek meg egy dobozban (Alex jóváhagyta a HUD újratervezését). Ez felváltja az ikonos szint és XP-sáv leírását.
+- **Zárolt fajkártyák:** a zárolt faj kártyája a nyitó szintet mutatja, árat nem (Alex döntése: "egy kis misztikum"). A kártya az árat vagy a nyitó szintet mutatja, a kettőt együtt soha.
+
 ## A builderre bízva
 
 - A konkrét csomagelemek kiválasztása a fenti stílusmérce szerint; a letöltés előtt Alex OK-ja kell.

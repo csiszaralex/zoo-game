@@ -95,8 +95,8 @@ public/models, public/portraits, public/props, public/icons
 - [ ] **0.3** Letöltés csomagonként külön, üres mappába: `model-trial/assets/<csomag>/`. Kicsomagolás
   után semmit nem futtatunk belőle.
 - [ ] **0.4** Válogatás: a `docs/art/environment-assets.md` táblázata (szerep, forrásfájl, csomag,
-  licenc) a 4–7. feladat tárgyaihoz: kifutótípusonként 3–5 dísz, víz, 4 bolt, főépület, a díszek,
-  2–4 látogatófigura, táj (fák, bokrok, dombok), ikonok. A kilógó stílusú elemek kimaradnak.
+  licenc) a 4. és 7. feladat közötti feladatok tárgyaihoz: kifutótípusonként 3 és 5 közötti számú dísz, víz, 4 bolt, főépület, a díszek,
+  2 és 4 közötti számú látogatófigura, táj (fák, bokrok, dombok), ikonok. A kilógó stílusú elemek kimaradnak.
 - [ ] **0.5** Alexnek képernyőkép a válogatásról a `model-trial/viewer.html`-ben. A dokumentum a
   5. feladattal megy commitra.
 
@@ -145,7 +145,7 @@ it('every species is either in MODELS or in PENDING_MODELS, never both', () => {
   használja a szint szerinti szűrés helyett, hogy a tartalma a kalibrálástól független maradjon.
   Ellenőrzés: `pnpm stress-save` ugyanazt a 30 kifutót és 120 állatot adja (32/32/28/28).
 - [ ] **1.5** `pnpm simulate --calibrate`, majd `pnpm test`: a `balance.test.ts` minden esete PASS
-  (2 naptári nap plafon, 1–9. szint ≤ 15 perc, 10+ 20–45 perc). Ha valamelyik bukik, a fajszámokat
+  (2 naptári nap plafon, az 1. és 9. szint között legfeljebb 15 perc, 10. szinttől 20 és 45 perc között). Ha valamelyik bukik, a fajszámokat
   kell hangolni, a tesztet nem.
 - [ ] **1.6** A felület ideiglenesen: az állatvásárlás listája (`HabitatPanel` `buyable`) csak
   `hasModel` fajokat mutat. Ez a 7. feladatig így marad.
@@ -277,7 +277,7 @@ it('every habitat type has props and every prop has a file', () => { /* HABITAT_
 - [ ] **5.3** Ösvény: kőburkolat-hatás és szegély. Rács: fűminta a sakktábla helyett. Kerítés: a
   `FenceInstances` oszlop- és léc-geometriája csomagbeli vagy finomabb formát kap, a `fence.test.ts`
   elrendezése változatlan.
-- [ ] **5.4** `Scenery`: a rácson kívül 2–4 tile széles gyűrűben fák, bokrok, dombok, példányosítva,
+- [ ] **5.4** `Scenery`: a rácson kívül 2 és 4 tile közötti széles gyűrűben fák, bokrok, dombok, példányosítva,
   `raycast` nélkül; ég színátmenet; köd, amely a távoli gyűrűt halványítja; fények a csomagszínekhez.
 - [ ] **5.5** typecheck, lint, test; képernyőkép az egész pályáról; `git add`; üzenet:
   `feat(render): replace placeholder buildings and scenery with models`. **OK.**
@@ -288,7 +288,7 @@ it('every habitat type has props and every prop has a file', () => { /* HABITAT_
 - Modify: `src/render/Visitors.tsx`, `src/render/palette.ts`, `public/models/LICENSES.md`
 - Create: `public/props/visitor-*.glb`
 
-- [ ] **6.1** A kapszula helyett 2–4 figura a 0.4-ből, figurafajtánként egy `InstancedMesh`; a mostani
+- [ ] **6.1** A kapszula helyett 2 és 4 közötti számú figura a 0.4-ből, figurafajtánként egy `InstancedMesh`; a mostani
   billegés, mozgás és szóródás marad. A `wander.test.ts` változatlanul PASS.
 - [ ] **6.2** Mérés a stresszmentéssel (8.1 módszerével). Csontvázas animáció csak akkor, ha utána is
   ≥ 48 fps; különben marad a billegés, és ez a feljegyzésbe kerül.

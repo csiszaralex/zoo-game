@@ -12,7 +12,7 @@ része: [2026-12-03-animals-and-visuals-design.md](../superpowers/specs/2026-12-
   munkakönyvtári kódja szerint, kiszolgálva `pnpm exec vite preview --port 5291` paranccsal.
 - **Mentés betöltése:** a mentés JSON-ja a build mellé másolva, egy azonos eredetű oldalról az
   IndexedDB `keyval-store` / `keyval` tár `zoo-save` kulcsára írva, majd az oldal újratöltve.
-- **fps:** betöltés után 8–12 s várakozás, majd 3 × 10 s `requestAnimationFrame` mérés a
+- **fps:** betöltés után 8 és 12 s közötti várakozás, majd 3 × 10 s `requestAnimationFrame` mérés a
   konzolból: fps = képkockák száma / eltelt idő, p95 = a képkockák közti idők 95. percentilise.
 - **Előfeltétel:** a Chrome előtérben, semmi nem takarja. Takart vagy terhelt ablakban a Chrome
   1707×898-as nézetet és hamis számokat ad (ugyanezzel a builddel 33,3 / 29,7 / 24,1 fps-t); ilyen

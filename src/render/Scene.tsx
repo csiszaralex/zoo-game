@@ -48,7 +48,7 @@ const BACKDROP = PALETTE.forestFloor;
 const DEBUG = new URLSearchParams(window.location.search).has('debug');
 /**
  * stats.js pins its panel top-left with an inline style (position:fixed;top:0;left:0), which would cover
- * the HUD coins. Important utilities override the inline top/left: bottom-left, clear of the HUD and the
+ * the HUD stock pills. Important utilities override the inline top/left: bottom-left, clear of the HUD and the
  * right-side panels.
  */
 const STATS_CLASS = 'top-auto! bottom-2! left-2!';

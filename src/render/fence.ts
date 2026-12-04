@@ -3,7 +3,7 @@ import type { HabitatObj } from '../game';
 import { FENCE_INSET, extent, tilesCenter } from './tiles';
 
 export const FENCE_HEIGHT = 0.35;
-/** Width and depth of a fence post (a square box FENCE_HEIGHT tall). */
+/** Width and depth of a fence post: the thickness of its six-sided log (with the pointed cap it is FENCE_HEIGHT tall). */
 export const FENCE_POST_SIZE = 0.07;
 
 export interface FenceRail {
@@ -53,7 +53,10 @@ export function fenceLayout(w: number, d: number): FenceLayout {
 export interface FencePiece {
   habitatId: number;
   pos: [number, number, number];
-  /** Scale of the shared geometry: 1 for posts (the geometry is the post), the rail size for rails (unit box). */
+  /**
+   * Scale of the shared geometry: 1 for posts (the geometry is the post), the rail size for rails (the rod of
+   * `railGeometry` in FenceInstances.tsx is 1 long along x and is scaled to it).
+   */
   scale: [number, number, number];
 }
 

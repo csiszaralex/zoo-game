@@ -53,29 +53,29 @@ Az 1. kör a próba: öt különböző testalkat. A 2. kör a mostani 6 faj, a 3
 | 8 | 2 | szarvas | `deer` | red deer stag with antlers | erdő | grass | most is a játékban | a játékban |
 | 9 | 2 | róka | `fox` | red fox with a bushy tail | erdő | meat | most is a játékban | a játékban |
 | 10 | 2 | farkas | `wolf` | grey wolf | erdő | meat | most is a játékban | a játékban |
-| 11 | 3 | orrszarvú | `rhino` | rhinoceros with two horns | szavanna | grass | modellre vár (`PENDING_MODELS`) |
-| 12 | 3 | víziló | `hippo` | hippopotamus | mocsár | grass | a játékban |
-| 13 | 3 | gepárd | `cheetah` | cheetah with black spots | szavanna | meat | a játékban |
-| 14 | 3 | tigris | `tiger` | orange tiger with black stripes | dzsungel | meat | a játékban |
-| 15 | 3 | barnamedve | `brown_bear` | brown bear | erdő | fish | a játékban |
-| 16 | 3 | jegesmedve | `polar_bear` | white polar bear | sarki | fish | a játékban |
-| 17 | 3 | óriáspanda | `panda` | giant panda | erdő | grass | a játékban |
-| 18 | 3 | teve | `camel` | dromedary camel with one hump | sivatag | grass | a játékban |
-| 19 | 3 | kecske | `goat` | mountain goat with curved horns | sziklás | grass | a játékban |
-| 20 | 3 | hópárduc | `snow_leopard` | snow leopard with a long thick tail | sziklás | meat | a játékban |
-| 21 | 3 | mosómedve | `raccoon` | raccoon with a striped tail | erdő | fruit | a játékban |
-| 22 | 3 | vörös panda | `red_panda` | red panda with a striped tail | erdő | fruit | a játékban |
-| 23 | 3 | vízidisznó | `capybara` | capybara | mocsár | grass | a játékban |
+| 11 | 3 | orrszarvú | `rhino` | rhinoceros with two horns | szavanna | grass |  | modellre vár (`PENDING_MODELS`) |
+| 12 | 3 | víziló | `hippo` | hippopotamus | mocsár | grass |  | a játékban |
+| 13 | 3 | gepárd | `cheetah` | cheetah with black spots | szavanna | meat |  | a játékban |
+| 14 | 3 | tigris | `tiger` | orange tiger with black stripes | dzsungel | meat |  | a játékban |
+| 15 | 3 | barnamedve | `brown_bear` | brown bear | erdő | fish |  | a játékban |
+| 16 | 3 | jegesmedve | `polar_bear` | white polar bear | sarki | fish |  | a játékban |
+| 17 | 3 | óriáspanda | `panda` | giant panda | erdő | grass |  | a játékban |
+| 18 | 3 | teve | `camel` | dromedary camel with one hump | sivatag | grass |  | a játékban |
+| 19 | 3 | kecske | `goat` | mountain goat with curved horns | sziklás | grass |  | a játékban |
+| 20 | 3 | hópárduc | `snow_leopard` | snow leopard with a long thick tail | sziklás | meat |  | a játékban |
+| 21 | 3 | mosómedve | `raccoon` | raccoon with a striped tail | erdő | fruit |  | a játékban |
+| 22 | 3 | vörös panda | `red_panda` | red panda with a striped tail | erdő | fruit |  | a játékban |
+| 23 | 3 | vízidisznó | `capybara` | capybara | mocsár | grass |  | a játékban |
 | 24 | 3 | óriásteknős | `tortoise` | giant tortoise with a domed shell | rét | grass | páncél, rövid lábak | modellre vár (`PENDING_MODELS`) |
-| 25 | 3 | vaddisznó | `boar` | wild boar with small tusks | erdő | grain | a játékban |
+| 25 | 3 | vaddisznó | `boar` | wild boar with small tusks | erdő | grain |  | a játékban |
 | 26 | 3 | indiai orrszarvú | `indian_rhino` | Indian rhinoceros with a single horn and armor-like skin folds | mocsár | grass | az orrszarvú párja, egy szarv | a játékban |
 | 27 | 3 | ázsiai elefánt | `asian_elephant` | Asian elephant with small ears | dzsungel | grass | az elefánt párja, kis fül | a játékban |
 | 28 | 3 | kétpúpú teve | `bactrian_camel` | Bactrian camel with two humps and shaggy fur | sivatag | grass | a teve párja, két púp | a játékban |
 | 29 | 3 | okapi | `okapi` | okapi with striped legs | dzsungel | fruit | a zsiráf rokona | a játékban |
-| 30 | 3 | leopárd | `leopard` | leopard with rosette spots | dzsungel | meat | modellre vár (`PENDING_MODELS`) |
-| 31 | 3 | hiéna | `hyena` | spotted hyena | szavanna | meat | modellre vár (`PENDING_MODELS`) |
-| 32 | 3 | rénszarvas | `reindeer` | reindeer with large antlers | sarki | grass | modellre vár (`PENDING_MODELS`) |
-| 33 | 3 | bölény | `bison` | American bison with a shaggy hump | rét | grass | modellre vár (`PENDING_MODELS`) |
+| 30 | 3 | leopárd | `leopard` | leopard with rosette spots | dzsungel | meat |  | modellre vár (`PENDING_MODELS`) |
+| 31 | 3 | hiéna | `hyena` | spotted hyena | szavanna | meat |  | modellre vár (`PENDING_MODELS`) |
+| 32 | 3 | rénszarvas | `reindeer` | reindeer with large antlers | sarki | grass |  | modellre vár (`PENDING_MODELS`) |
+| 33 | 3 | bölény | `bison` | American bison with a shaggy hump | rét | grass |  | modellre vár (`PENDING_MODELS`) |
 | 34 | 3 | szurikáta | `meerkat` | meerkat | sivatag | meat | kicsi test | modellre vár (`PENDING_MODELS`) |
 
 ## B. Kétlábúak (rig: Humanoid, kísérlet), 6 faj
