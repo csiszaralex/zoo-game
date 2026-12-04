@@ -5,7 +5,7 @@ import { PALETTE } from './palette';
 import { PROPS } from './props';
 import { between, seeded, type Rand } from './random';
 import { extent, tilesCenter } from './tiles';
-import { CAMERA_AZIMUTH } from './view';
+import { alongView } from './view';
 import { ANIMAL_FENCE_MARGIN } from './wander';
 
 /**
@@ -104,10 +104,10 @@ function pointOn(side: Side, t: number, u: number): [number, number] {
   return side.alongX ? [t, p] : [p, t];
 }
 
-/** Whether a side's outward normal points toward the camera (CAMERA_AZIMUTH), so its band is in plain view. */
+/** Whether a side's outward normal points toward the camera (alongView), so its band is in plain view. */
 function facesCamera(side: Side): boolean {
   const [nx, nz] = side.alongX ? [0, side.sign] : [side.sign, 0];
-  return nx * Math.sin(CAMERA_AZIMUTH) + nz * Math.cos(CAMERA_AZIMUTH) > 0;
+  return alongView(nx, nz) > 0;
 }
 
 /**

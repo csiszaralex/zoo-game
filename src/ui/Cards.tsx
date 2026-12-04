@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { getHabitat, type SpeciesDef } from '../data';
 import { defName, formatNumber, t } from '../i18n/t';
 import { Icon } from './Icon';
-import { portraitUrl, stockIcon } from './icons';
+import { PORTRAIT_PX, portraitUrl, stockIcon } from './icons';
 
 /**
  * A coin amount: the coin icon and the number; screen readers get the full "N érme". `gain` marks money the
@@ -40,8 +40,8 @@ export function Portrait({ speciesId, className = 'size-16' }: { speciesId: stri
       aria-hidden
       draggable={false}
       loading="lazy"
-      width={256}
-      height={256}
+      width={PORTRAIT_PX}
+      height={PORTRAIT_PX}
       className={`shrink-0 rounded-card bg-white object-cover ring-2 ring-edge ${className}`}
     />
   );

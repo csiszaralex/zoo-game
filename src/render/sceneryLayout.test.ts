@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { Mesh, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
-import { GRID_SIZE } from '../data';
 import { EDGE_BAND, ROAD, clearingDistance } from './entranceLayout';
 import { PROPS } from './props';
 import {
@@ -17,10 +16,9 @@ import {
   inSceneryRing,
   sceneryLayout,
 } from './sceneryLayout';
+import { GRID_HALF } from './tiles';
 import { CAMERA_AZIMUTH, CAMERA_ELEVATION } from './view';
 import { VIEW_REACH } from './viewReach';
-
-const HALF = GRID_SIZE / 2;
 
 describe('sceneryLayout', () => {
   it('is the same on every call', () => {
@@ -76,12 +74,12 @@ describe('sceneryLayout', () => {
   it('measures the cover of a tall thing along the camera view, only on the camera side', () => {
     // A thing on the +x side, level with the grid center, hides the grid until its top's cover (height / tan of the
     // camera elevation, along the view's x share) plus its reach clears the edge.
-    const clear = HALF + TALL_REACH + (TALL_HEIGHT / Math.tan(CAMERA_ELEVATION)) * Math.sin(CAMERA_AZIMUTH);
+    const clear = GRID_HALF + TALL_REACH + (TALL_HEIGHT / Math.tan(CAMERA_ELEVATION)) * Math.sin(CAMERA_AZIMUTH);
     expect(hidesZoo(clear + 0.01, 0, TALL_HEIGHT, TALL_REACH)).toBe(false);
     expect(hidesZoo(clear - 0.01, 0, TALL_HEIGHT, TALL_REACH)).toBe(true);
     // Behind the zoo the same tree right next to the edge hides nothing.
-    expect(hidesZoo(-HALF - TALL_REACH - 0.01, 0, TALL_HEIGHT, TALL_REACH)).toBe(false);
-    expect(hidesZoo(0, -HALF - TALL_REACH - 0.01, TALL_HEIGHT, TALL_REACH)).toBe(false);
+    expect(hidesZoo(-GRID_HALF - TALL_REACH - 0.01, 0, TALL_HEIGHT, TALL_REACH)).toBe(false);
+    expect(hidesZoo(0, -GRID_HALF - TALL_REACH - 0.01, TALL_HEIGHT, TALL_REACH)).toBe(false);
   });
 
   it('knows the reach of each scenery model from its file', async () => {
@@ -106,14 +104,13 @@ describe('sceneryLayout', () => {
   });
 
   it('leaves the grid and the apron row free', () => {
-    const half = HALF;
     expect(inSceneryRing(0, 0)).toBe(false);
-    expect(inSceneryRing(half - 0.1, 0)).toBe(false);
-    expect(inSceneryRing(0, half + 0.9)).toBe(false);
-    expect(inSceneryRing(half + 1, 0)).toBe(true);
-    expect(inSceneryRing(half + SCENERY_OUTER + 0.1, 0)).toBe(false);
+    expect(inSceneryRing(GRID_HALF - 0.1, 0)).toBe(false);
+    expect(inSceneryRing(0, GRID_HALF + 0.9)).toBe(false);
+    expect(inSceneryRing(GRID_HALF + 1, 0)).toBe(true);
+    expect(inSceneryRing(GRID_HALF + SCENERY_OUTER + 0.1, 0)).toBe(false);
     // The road below the entrance and its edge band are not the ring's.
-    expect(inSceneryRing(0, half + 3)).toBe(false);
-    expect(inSceneryRing(ROAD.maxX + EDGE_BAND - 0.1, half + 3)).toBe(false);
+    expect(inSceneryRing(0, GRID_HALF + 3)).toBe(false);
+    expect(inSceneryRing(ROAD.maxX + EDGE_BAND - 0.1, GRID_HALF + 3)).toBe(false);
   });
 });

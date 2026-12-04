@@ -1,7 +1,7 @@
 import { ShaderChunk } from 'three';
-import { GRID_SIZE } from '../data';
 import { VIEW_REACH } from './viewReach';
 import { SCENERY_OUTER } from './sceneryLayout';
+import { GRID_HALF } from './tiles';
 
 /** How much of the haze the fog lays over the farthest ground any view can see (VIEW_REACH): a gentle fade, 0..1. */
 export const FAR_HAZE = 0.25;
@@ -11,7 +11,7 @@ export const FAR_HAZE = 0.25;
  * outer edge, so the zoo and the ring stay clear. three's fog is a smoothstep from FOG_NEAR to FOG_FAR; FOG_FAR is set
  * so that it reaches exactly FAR_HAZE at VIEW_REACH (the smoothstep inverted at FAR_HAZE: 0.5 - sin(asin(1 - 2y) / 3)).
  */
-export const FOG_NEAR = GRID_SIZE / 2 + SCENERY_OUTER;
+export const FOG_NEAR = GRID_HALF + SCENERY_OUTER;
 export const FOG_FAR = FOG_NEAR + (VIEW_REACH - FOG_NEAR) / (0.5 - Math.sin(Math.asin(1 - 2 * FAR_HAZE) / 3));
 
 /**

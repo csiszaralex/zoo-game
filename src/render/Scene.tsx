@@ -1,7 +1,6 @@
 import { Stats } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GRID_SIZE } from '../data';
 import { FOG_FAR, FOG_NEAR, installSquareFog } from './fog';
 import { Ground } from './Ground';
 import { IsoCamera } from './IsoCamera';
@@ -11,7 +10,7 @@ import type { Placement } from './placement';
 import { PlacementGhost } from './PlacementGhost';
 import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
 import { Scenery } from './Scenery';
-import type { TileXY } from './tiles';
+import { GRID_HALF, type TileXY } from './tiles';
 
 export type { ObjectClickTarget } from './PlacedObjects';
 export type { Placement } from './placement';
@@ -28,7 +27,7 @@ interface SceneProps {
 }
 
 /** Half-size of the directional light's shadow camera: covers the grid plus the apron row. */
-const SHADOW_EXTENT = GRID_SIZE / 2 + 2;
+const SHADOW_EXTENT = GRID_HALF + 2;
 
 const ignoreTileClick = () => {};
 
@@ -111,11 +110,11 @@ export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: Sc
         Warm sky light from above (a bluish one turned the grid's green grey), bounce light from the green meadow
         below (the meadow around the grid, not the darker forest floor farther out).
       */}
-      <hemisphereLight args={['#fff6e5', PALETTE.meadow, 0.9]} />
+      <hemisphereLight args={[PALETTE.skyLight, PALETTE.meadow, 0.9]} />
       <directionalLight
         position={[8, 14, 5]}
         intensity={1.6}
-        color="#fff1dc"
+        color={PALETTE.sunlight}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-SHADOW_EXTENT}

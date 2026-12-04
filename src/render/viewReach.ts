@@ -1,4 +1,4 @@
-import { CAMERA_AZIMUTH, CAMERA_ELEVATION, MIN_ZOOM_SHARE, PAN_LIMIT, fitZoom } from './view';
+import { CAMERA_ELEVATION, COS_A, MIN_ZOOM_SHARE, PAN_LIMIT, SIN_A, alongView, fitZoom } from './view';
 
 /**
  * The canvas aspect ratios (width / height) the forest must fill at every zoom and pan: 4:3 to 21:9. Portrait aspects
@@ -20,8 +20,6 @@ export function viewHalfSize(aspect: number): [number, number] {
   return [width / 2 / zoom, height / 2 / zoom];
 }
 
-const SIN_A = Math.sin(CAMERA_AZIMUTH);
-const COS_A = Math.cos(CAMERA_AZIMUTH);
 /** A ground point this far below the view's center line (along the screen's up axis) is 1 / sin(elevation) farther away. */
 const SIN_E = Math.sin(CAMERA_ELEVATION);
 
@@ -47,7 +45,7 @@ function seenAt(x: number, z: number, aspect: number, margin: number): boolean {
   const ax = Math.abs(COS_A);
   const az = Math.abs(SIN_A);
   const across = x * COS_A - z * SIN_A;
-  const along = x * SIN_A + z * COS_A;
+  const along = alongView(x, z);
   return (
     Math.abs(x) <= PAN_LIMIT + a * ax + b * az + margin &&
     Math.abs(z) <= PAN_LIMIT + a * az + b * ax + margin &&

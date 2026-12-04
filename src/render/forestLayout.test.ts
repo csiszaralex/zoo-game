@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { GRID_SIZE } from '../data';
 import { EDGE_BAND, ENTRANCE_X, clearingDistance } from './entranceLayout';
 import {
   CANOPY_FULL,
@@ -12,13 +11,12 @@ import {
   FOREST_CHUNKS,
   forestChunks,
   forestLayout,
-  nearness,
   type CrownPiece,
 } from './forestLayout';
 import { hidesClearing, hidesZoo, outside } from './sceneryLayout';
+import { GRID_HALF } from './tiles';
+import { alongView } from './view';
 import { FOREST_HALF, VIEW_REACH, seenFromSomeView } from './viewReach';
-
-const HALF = GRID_SIZE / 2;
 
 /** The crowns bucketed by 1-unit cells, for quick nearest-crown lookups. */
 function crownGrid(crowns: readonly CrownPiece[]) {
@@ -46,11 +44,8 @@ describe('forestLayout', () => {
 
   it('lists the crowns nearest the camera first, so the depth test rejects the hidden parts of the later ones', () => {
     for (let i = 1; i < crowns.length; i++) {
-      expect(nearness(crowns[i]!.x, crowns[i]!.z)).toBeLessThanOrEqual(nearness(crowns[i - 1]!.x, crowns[i - 1]!.z));
+      expect(alongView(crowns[i]!.x, crowns[i]!.z)).toBeLessThanOrEqual(alongView(crowns[i - 1]!.x, crowns[i - 1]!.z));
     }
-    // Nearer means toward the camera at +x, +z.
-    expect(nearness(1, 1)).toBeGreaterThan(nearness(0, 0));
-    expect(nearness(-1, 0)).toBeLessThan(nearness(0, 0));
   });
 
   it('splits the crowns into chunks that keep every crown once, in the same order, each within its square', () => {
@@ -80,7 +75,7 @@ describe('forestLayout', () => {
   it('hides no part of the zoo from the camera: each crown as a column of its top height and full width', () => {
     for (const c of crowns) expect(hidesZoo(c.x, c.z, c.top, c.radius), `${c.x}, ${c.z}`).toBe(false);
     // In front of the zoo the canopy is there, only lowered.
-    const front = crowns.filter((c) => c.x > HALF && Math.abs(c.z) < HALF && outside(c.x, c.z) < CANOPY_FULL);
+    const front = crowns.filter((c) => c.x > GRID_HALF && Math.abs(c.z) < GRID_HALF && outside(c.x, c.z) < CANOPY_FULL);
     expect(front.length).toBeGreaterThan(5);
   });
 
@@ -111,7 +106,7 @@ describe('forestLayout', () => {
   });
 
   it('rises from a sparse, low inner edge to the full canopy, so it does not stand as a wall behind the ring', () => {
-    const band = (lo: number, hi: number) => crowns.filter((c) => outside(c.x, c.z) >= lo && outside(c.x, c.z) < hi && c.x < -HALF);
+    const band = (lo: number, hi: number) => crowns.filter((c) => outside(c.x, c.z) >= lo && outside(c.x, c.z) < hi && c.x < -GRID_HALF);
     const inner = band(CANOPY_START, CANOPY_START + 0.8);
     const full = band(CANOPY_FULL, CANOPY_FULL + 0.8);
     const meanTop = (list: CrownPiece[]) => list.reduce((s, c) => s + c.top, 0) / list.length;

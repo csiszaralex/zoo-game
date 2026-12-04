@@ -13,7 +13,7 @@ import {
 import { tileKey, visitorsPerHour } from '../game';
 import { useGameStore } from '../store/gameStore';
 import { ModelErrorBoundary } from './ModelErrorBoundary';
-import { CURB_WIDTH } from './pathCurbs';
+import { PATH_CURB_WIDTH } from './pathCurbs';
 import { mergedProp } from './propGeometry';
 import { PROP_MATERIAL, usePropGLTF } from './PropInstances';
 import { VISITOR_PROPS, propDef } from './props';
@@ -42,10 +42,10 @@ const FIGURE_SCALES = VISITOR_PROPS.map((kind) => propDef(kind).scale);
 const FIGURE_RADIUS = Math.max(...VISITOR_PROPS.map((kind) => propDef(kind).rawRadius * propDef(kind).scale));
 /**
  * Each visitor walks up to this far off the tile center (per axis), at a fixed offset of its own.
- * A path tile is a whole tile with a curb CURB_WIDTH (pathCurbs.ts) wide along its open sides, so LATERAL_OFFSET +
- * FIGURE_RADIUS stays on the tile and off the curb.
+ * A path tile is a whole tile with a curb PATH_CURB_WIDTH (pathCurbs.ts) wide along its open sides, so
+ * LATERAL_OFFSET + FIGURE_RADIUS stays on the tile and off the curb.
  */
-const LATERAL_OFFSET = TILE_HALF - CURB_WIDTH - FIGURE_RADIUS;
+const LATERAL_OFFSET = TILE_HALF - PATH_CURB_WIDTH - FIGURE_RADIUS;
 const SPEED_MIN = 0.3;
 const SPEED_MAX = 0.45;
 /** Each tile-to-tile segment walks at the visitor's own speed times a factor in this range. */

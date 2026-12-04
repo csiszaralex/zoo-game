@@ -6,9 +6,9 @@ export const PALETTE = {
    */
   grass: '#a3ce75',
   /**
-   * The meadow around the grid out to the forest, the entrance lane through it (Scenery), and the hemisphere light's
-   * bounce from below (Scene). The grid comes out the same green (grass); its grass pattern and faint tile edges set it
-   * apart.
+   * The ground around the grid out to the forest (groundShade, forestGeometry): under the apron row, beside the road
+   * and the parking lot and up to MEADOW_DEPTH into the forest. Also the hemisphere light's bounce from below (Scene).
+   * The grid comes out the same green (grass); its grass pattern and faint tile edges set it apart.
    */
   meadow: '#97bf6c',
   /**
@@ -57,4 +57,10 @@ export const PALETTE = {
   notConnected: '#e0483e',
   ghostOk: '#4caf50',
   ghostBad: '#e53935',
+  /** The care effects over an animal (CareEffects): its hearts and its sparkles. */
+  heart: '#ff5a8a',
+  sparkle: '#ffb300',
+  /** The lights (Scene): the hemisphere light's warm sky color from above, and the directional light's warm white. */
+  skyLight: '#fff6e5',
+  sunlight: '#fff1dc',
 } as const;

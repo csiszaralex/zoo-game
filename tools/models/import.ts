@@ -20,12 +20,12 @@ import { AnimationClip, AnimationMixer, Box3, SkinnedMesh } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ALL_SPECIES, getSpecies } from '../../src/data';
 import { MESHY_DOG_CLIPS, MODEL_TEXTURE_PX, MODELS } from '../../src/render/models';
+import { PORTRAIT_PX } from '../../src/ui/icons';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const TRIAL_DIR = join(ROOT, 'model-trial');
 const MODELS_DIR = join(ROOT, 'public/models');
 const PORTRAITS_DIR = join(ROOT, 'public/portraits');
-const PORTRAIT_PX = 256;
 const WHITE = { r: 255, g: 255, b: 255 };
 
 /** Sources that do not follow the model-trial/<id>/<id>.glb and state.json layout. */

@@ -1,4 +1,3 @@
-import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -18,15 +17,13 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { CARE_TYPES, getSpecies } from '../data';
 import type { AnimalAnchors } from './CareEffects';
 import { OVERLAY_LIFT } from './Ground';
+import { useModelFile } from './modelFile';
 import { MODELS, type ModelDef } from './models';
 import { between } from './random';
 import { HOP_S, hopHeight, reactionFor, type CareCounts } from './reactions';
 import { animalArea, randomPointInArea, turnToward } from './wander';
 
-// The model files use neither Draco nor Meshopt; turning both off keeps drei from setting up decoders.
 // Nothing is preloaded: a model file loads when the first animal of its species is drawn.
-const USE_DRACO = false;
-const USE_MESHOPT = false;
 
 const IDLE_MIN_S = 2;
 const IDLE_MAX_S = 8;
@@ -109,7 +106,7 @@ interface AnimalModelProps {
 export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habitatId, fenceHalfW, fenceHalfD, careCounts, anchors }: AnimalModelProps) {
   const def: ModelDef | undefined = MODELS[getSpecies(speciesId).model];
   if (!def) throw new Error(`No model for species ${speciesId}`);
-  const gltf = useGLTF(def.url, USE_DRACO, USE_MESHOPT);
+  const gltf = useModelFile(def.url);
   const [halfW, halfD] = animalArea(fenceHalfW, fenceHalfD, def.length);
   const group = useRef<Group>(null);
 

@@ -1,8 +1,8 @@
-import { ENTRANCE, GRID_SIZE } from '../data';
+import { ENTRANCE } from '../data';
 import { PALETTE } from './palette';
 import { between, seeded } from './random';
-import { APRON_DEPTH, PATH_HEIGHT, tileCenter } from './tiles';
-import { CAMERA_AZIMUTH, CAMERA_ELEVATION, MIN_ZOOM_SHARE } from './view';
+import { APRON_DEPTH, GRID_HALF, PATH_HEIGHT, tileCenter } from './tiles';
+import { CAMERA_ELEVATION, COS_A, MIN_ZOOM_SHARE, alongView } from './view';
 import { ASPECT_MAX, ASPECT_MIN, FOREST_HALF, viewHalfSize } from './viewReach';
 
 /**
@@ -11,15 +11,13 @@ import { ASPECT_MAX, ASPECT_MIN, FOREST_HALF, viewHalfSize } from './viewReach';
  * lot opens off its -x side (the main building stands on the +x side of the entrance, MAIN_BUILDING_TILES).
  */
 
-const HALF = GRID_SIZE / 2;
-
 /** World x of the entrance tile's center: the middle of the approach and the road. */
 export const ENTRANCE_X = tileCenter(ENTRANCE.x, ENTRANCE.y)[0];
 
 /** Half the road's width (world units): a little wider than the 1-tile cobbled approach it continues. */
 export const ROAD_HALF = 0.7;
 /** The road starts at the apron's bottom edge, where the cobbled approach (Ground) ends, and runs to FOREST_HALF. */
-export const ROAD_START_Z = HALF + APRON_DEPTH;
+export const ROAD_START_Z = GRID_HALF + APRON_DEPTH;
 /** Top of the road and the parking lot's concrete above the ground plane: as high as a path tile. */
 export const ROAD_TOP = PATH_HEIGHT;
 
@@ -46,15 +44,15 @@ export const ROAD: GroundRect = { minX: ENTRANCE_X - ROAD_HALF, maxX: ENTRANCE_X
  * The stretch of road nothing may hide (hidesClearing): from the apron out to the farthest road point the starting view
  * shows (zoom fitZoom, pan target at the grid center) on a canvas from ASPECT_MIN to ASPECT_MAX. That view's half
  * height is MIN_ZOOM_SHARE of the fully zoomed-out one (viewHalfSize); its bottom edge lies half height / sin(elevation)
- * along the ground toward the camera (groundAt), and a road point (ENTRANCE_X, z) is that near when
- * ENTRANCE_X sin A + z cos A equals it.
+ * along the ground toward the camera (groundAt), and a road point (ENTRANCE_X, z) is that near when its alongView
+ * equals it, alongView(ENTRANCE_X, 0) + z cos A.
  */
 export const ROAD_KEPT_IN_VIEW: GroundRect = {
   ...ROAD,
   maxZ: Math.max(
     ...[ASPECT_MIN, ASPECT_MAX].map((aspect) => {
       const near = (viewHalfSize(aspect)[1] * MIN_ZOOM_SHARE) / Math.sin(CAMERA_ELEVATION);
-      return (near - ENTRANCE_X * Math.sin(CAMERA_AZIMUTH)) / Math.cos(CAMERA_AZIMUTH);
+      return (near - alongView(ENTRANCE_X, 0)) / COS_A;
     }),
   ),
 };
@@ -81,7 +79,7 @@ export function clearingDistance(x: number, z: number): number {
 
 /**
  * The band along the clearing's edge where the forest's edge stands: scenery trees, bushes and rocks (sceneryLayout),
- * no canopy crown nearer the clearing than this plus its own radius (forestLayout), and a meadow verge under it.
+ * and no canopy crown nearer the clearing than this plus its own radius (forestLayout).
  */
 export const EDGE_BAND = 1;
 

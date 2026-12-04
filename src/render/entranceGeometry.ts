@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { CAR, PARKING, ROAD, ROAD_TOP, STALL_DEPTH, STALL_WIDTH, STALLS_PER_ROW } from './entranceLayout';
 import { GROUND_Y } from './forestGeometry';
 import { PALETTE } from './palette';
+import { CURB_TOP } from './tiles';
 
 /** A box spanning [minX, maxX] x [minY, maxY] x [minZ, maxZ]. */
 function box(minX: number, maxX: number, minY: number, maxY: number, minZ: number, maxZ: number): BoxGeometry {
@@ -23,13 +24,10 @@ export function concreteGeometry(): BufferGeometry {
   ]);
 }
 
-/** Width of a curb and how far it rises above the concrete. */
-export const CURB_WIDTH = 0.06;
-export const CURB_RISE = 0.03;
+/** Width of a road or parking lot curb; it rises from the concrete to CURB_TOP (tiles.ts). */
+export const ROAD_CURB_WIDTH = 0.06;
 /** The road's curbs start this far below the apron's bottom edge, so even they hide nothing of it (hidesZoo). */
 export const CURB_START = ROAD.minZ + 0.15;
-/** Top of a curb above the ground plane. */
-export const CURB_TOP = ROAD_TOP + CURB_RISE;
 
 /** A curb, as the footprint rectangle of its top (minX, maxX, minZ, maxZ) on the concrete's edge. */
 export type CurbRun = [number, number, number, number];
@@ -39,7 +37,7 @@ export type CurbRun = [number, number, number, number];
  * road, and along the parking lot's other three sides.
  */
 export function curbRuns(): CurbRun[] {
-  const w = CURB_WIDTH;
+  const w = ROAD_CURB_WIDTH;
   return [
     [ROAD.maxX - w, ROAD.maxX, CURB_START, ROAD.maxZ],
     [ROAD.minX, ROAD.minX + w, CURB_START, PARKING.minZ + w],

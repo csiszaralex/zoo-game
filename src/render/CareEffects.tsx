@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import { DoubleSide, Shape, ShapeGeometry, type Group, type Mesh, type MeshBasicMaterial } from 'three';
 import { ALL_SPECIES, CARE_TYPES, type CareType } from '../data';
+import { PALETTE } from './palette';
 import { fxProgress, seedSeen, startFx, type CareCounts, type FxState } from './reactions';
 
 /** Where an animal is, in its habitat's local coordinates; AnimalModel updates it in place every frame. */
@@ -33,8 +34,6 @@ const SPARKLE_RISE = 0.15;
 /** Drawn after the opaque scene and the other transparent meshes. */
 const FX_RENDER_ORDER = 10;
 const HEART_RISE = 0.45;
-const HEART_COLOR = '#ff5a8a';
-const SPARKLE_COLOR = '#ffb300';
 
 function heartGeometry(): ShapeGeometry {
   const s = new Shape();
@@ -178,7 +177,7 @@ export function CareEffects({ habitatId, careCounts, anchors }: CareEffectsProps
           visible={false}
           raycast={() => {}}
         >
-          <meshBasicMaterial color={HEART_COLOR} transparent side={DoubleSide} depthWrite={false} />
+          <meshBasicMaterial color={PALETTE.heart} transparent side={DoubleSide} depthWrite={false} />
         </mesh>
       ))}
       {Array.from({ length: SPARKLES }, (_, i) => (
@@ -193,7 +192,7 @@ export function CareEffects({ habitatId, careCounts, anchors }: CareEffectsProps
           raycast={() => {}}
         >
           {/* depthTest off: the sparkles stay visible when the animal's body is in front of them. */}
-          <meshBasicMaterial color={SPARKLE_COLOR} transparent side={DoubleSide} depthWrite={false} depthTest={false} />
+          <meshBasicMaterial color={PALETTE.sparkle} transparent side={DoubleSide} depthWrite={false} depthTest={false} />
         </mesh>
       ))}
     </group>

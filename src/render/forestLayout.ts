@@ -2,11 +2,8 @@ import { PALETTE } from './palette';
 import { between, seeded, type Rand } from './random';
 import { EDGE_BAND, clearingDistance } from './entranceLayout';
 import { SCENERY_OUTER, hidesClearing, hidesZoo, outside } from './sceneryLayout';
-import { CAMERA_AZIMUTH, CAMERA_ELEVATION } from './view';
+import { COS_A, SIN_A, alongView, coverOf } from './view';
 import { FOREST_HALF, seenFromSomeView } from './viewReach';
-
-const SIN_A = Math.sin(CAMERA_AZIMUTH);
-const COS_A = Math.cos(CAMERA_AZIMUTH);
 
 /** Smallest and largest horizontal radius of a canopy crown (world units). */
 export const CROWN_RADIUS_MIN = 0.55;
@@ -24,8 +21,8 @@ const CROWN_TOP_FLOOR = 0.6;
 export const CANOPY_START = SCENERY_OUTER - 1.5;
 export const CANOPY_FULL = SCENERY_OUTER + 1;
 /** Share of the candidate spots kept and crown height factor at CANOPY_START; both grow linearly to 1 at CANOPY_FULL. */
-const EDGE_DENSITY = 0.35;
-const EDGE_HEIGHT = 0.55;
+const CANOPY_EDGE_DENSITY = 0.35;
+const CANOPY_EDGE_HEIGHT = 0.55;
 /** Spacing of the candidate spots, each jittered by up to JITTER either way on both axes. */
 const SPACING = 1.1;
 const JITTER = 0.3;
@@ -82,13 +79,12 @@ export function forestDepth(x: number, z: number): number {
  * behind the edge band of the road and the parking lot (EDGE_BAND, where the scenery trees line the clearing), and
  * within CLEARING_FULL behind it only crowns of the full canopy stand. Like the scenery trees a crown hides no part of
  * the zoo, the parking lot or the road near the entrance (hidesZoo, hidesClearing, as a column of its top's height):
- * in front of them it is lowered, or left out. Sorted nearest the camera first (nearness).
+ * in front of them it is lowered, or left out. Sorted nearest the camera first (alongView).
  */
 export function forestLayout(): CrownPiece[] {
   const rand = seeded(FOREST_SEED);
   const crowns: CrownPiece[] = [];
   const reach = FOREST_HALF;
-  const cover = 1 / Math.tan(CAMERA_ELEVATION);
   for (let gz = -reach; gz <= reach; gz += SPACING) {
     for (let gx = -reach; gx <= reach; gx += SPACING) {
       const x = gx + between(-JITTER, JITTER, rand);
@@ -101,15 +97,15 @@ export function forestLayout(): CrownPiece[] {
       const out = outside(x, z);
       if (out < CANOPY_START) continue;
       const u = Math.min(1, (out - CANOPY_START) / (CANOPY_FULL - CANOPY_START));
-      if (keepRoll >= EDGE_DENSITY + (1 - EDGE_DENSITY) * u) continue;
+      if (keepRoll >= CANOPY_EDGE_DENSITY + (1 - CANOPY_EDGE_DENSITY) * u) continue;
       // Behind the clearing's edge band, and near it only as part of the full canopy: no lone crown, and none lowered for
       // the zoo (only for the clearing, below).
       const back = clearingDistance(x, z) - EDGE_BAND - radius;
       if (back < 0) continue;
-      let top = full * (EDGE_HEIGHT + (1 - EDGE_HEIGHT) * u);
+      let top = full * (CANOPY_EDGE_HEIGHT + (1 - CANOPY_EDGE_HEIGHT) * u);
       if (back < CLEARING_FULL && (u < 1 || hidesZoo(x, z, top, radius))) continue;
-      // On screen a crown spans from its foot to where its top hides the ground, top / tan(elevation) toward -x, -z.
-      const k = top * cover;
+      // On screen a crown spans from its foot to where its top hides the ground (coverOf), toward -x, -z.
+      const k = coverOf(top);
       if (!seenFromSomeView(x, z, radius) && !seenFromSomeView(x - k * SIN_A, z - k * COS_A, radius)) continue;
       // Lowered until it hides nothing of the zoo, the parking lot or the road near the entrance (hidesClearing): beside
       // the clearing the canopy steps down toward it like the band models in front, instead of leaving a gap.
@@ -119,15 +115,7 @@ export function forestLayout(): CrownPiece[] {
     }
   }
   // Nearest the camera first, so the GPU's depth test rejects the hidden parts of the crowns drawn after them.
-  return crowns.sort((a, b) => nearness(b.x, b.z) - nearness(a.x, a.z));
-}
-
-/**
- * How near ground point (x, z) is to the camera along its view: larger is nearer. The camera looks from +x and +z
- * (CAMERA_AZIMUTH), so this is the point's distance along the ground toward it.
- */
-export function nearness(x: number, z: number): number {
-  return x * SIN_A + z * COS_A;
+  return crowns.sort((a, b) => alongView(b.x, b.z) - alongView(a.x, a.z));
 }
 
 /**

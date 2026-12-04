@@ -51,7 +51,10 @@ export function iconUrl(name: IconName): string {
   return `/icons/${name}.svg`;
 }
 
-/** Public URL of a species portrait (256 px WebP on white, tools/models/import.ts writes them). */
+/** Side of a species portrait in pixels: a square WebP on white (tools/models/import.ts writes them, Portrait shows them). */
+export const PORTRAIT_PX = 256;
+
+/** Public URL of a species portrait (PORTRAIT_PX square). */
 export function portraitUrl(speciesId: string): string {
   return `/portraits/${speciesId}.webp`;
 }

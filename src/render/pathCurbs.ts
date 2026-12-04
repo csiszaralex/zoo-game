@@ -1,10 +1,8 @@
 import { ENTRANCE } from '../data';
-import { PATH_HEIGHT, TILE_HALF, tileCenter, type TileXY } from './tiles';
+import { CURB_TOP, TILE_HALF, tileCenter, type TileXY } from './tiles';
 
-/** Width of the curb along a path's edge, inside the path tile. */
-export const CURB_WIDTH = 0.07;
-/** Height of a curb's top above the ground; the path's top is PATH_HEIGHT. */
-export const CURB_HEIGHT = PATH_HEIGHT + 0.03;
+/** Width of the curb along a path's edge, inside the path tile; it rises from the ground to CURB_TOP. */
+export const PATH_CURB_WIDTH = 0.07;
 
 /** A curb as a unit box: its center and its size (x, y, z). */
 export interface CurbPiece {
@@ -31,10 +29,10 @@ export function pathCurbs(paths: readonly TileXY[]): CurbPiece[] {
     const [cx, , cz] = tileCenter(p.x, p.y);
     for (const { dx, dy } of SIDES) {
       if (isPath.has(key(p.x + dx, p.y + dy))) continue;
-      const off = TILE_HALF - CURB_WIDTH / 2;
+      const off = TILE_HALF - PATH_CURB_WIDTH / 2;
       curbs.push({
-        pos: [cx + dx * off, CURB_HEIGHT / 2, cz + dy * off],
-        scale: dx !== 0 ? [CURB_WIDTH, CURB_HEIGHT, 1] : [1, CURB_HEIGHT, CURB_WIDTH],
+        pos: [cx + dx * off, CURB_TOP / 2, cz + dy * off],
+        scale: dx !== 0 ? [PATH_CURB_WIDTH, CURB_TOP, 1] : [1, CURB_TOP, PATH_CURB_WIDTH],
       });
     }
   }

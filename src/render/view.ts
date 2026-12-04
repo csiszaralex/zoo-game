@@ -1,4 +1,5 @@
 import { GRID_SIZE } from '../data';
+import { GRID_HALF } from './tiles';
 
 /**
  * Rotation of the isometric camera around the vertical axis (IsoCamera): it looks from +x and +z toward the grid
@@ -9,8 +10,28 @@ export const CAMERA_AZIMUTH = Math.PI / 4;
 /** Downward tilt of the isometric camera (IsoCamera) from the horizontal. */
 export const CAMERA_ELEVATION = (35 * Math.PI) / 180;
 
-/** The pan target may move at most this far from the grid center along x and z (world units, IsoCamera). */
-export const PAN_LIMIT = GRID_SIZE / 2;
+/** Sine and cosine of CAMERA_AZIMUTH: (SIN_A, COS_A) is the ground direction from the view's target toward the camera. */
+export const SIN_A = Math.sin(CAMERA_AZIMUTH);
+export const COS_A = Math.cos(CAMERA_AZIMUTH);
+
+/**
+ * How far ground point (x, z) lies along the view, toward the camera (CAMERA_AZIMUTH): its projection on (SIN_A, COS_A).
+ * Larger is nearer the camera and lower on the screen.
+ */
+export function alongView(x: number, z: number): number {
+  return x * SIN_A + z * COS_A;
+}
+
+/**
+ * How far along the ground, away from the camera (toward -x and -z), a point `height` above the ground hides it: the
+ * camera looks down at CAMERA_ELEVATION, so the cover is height / tan(elevation).
+ */
+export function coverOf(height: number): number {
+  return height / Math.tan(CAMERA_ELEVATION);
+}
+
+/** The pan target may move at most this far from the grid center along x and z (world units, IsoCamera): the grid's edge. */
+export const PAN_LIMIT = GRID_HALF;
 
 interface XZ {
   x: number;
@@ -58,8 +79,8 @@ export function screenPanOffset(right: number, up: number, zoom: number): XZ {
   const r = right / zoom;
   const u = up / zoom / Math.sin(CAMERA_ELEVATION);
   return {
-    x: r * Math.cos(CAMERA_AZIMUTH) - u * Math.sin(CAMERA_AZIMUTH),
-    z: -r * Math.sin(CAMERA_AZIMUTH) - u * Math.cos(CAMERA_AZIMUTH),
+    x: r * COS_A - u * SIN_A,
+    z: -r * SIN_A - u * COS_A,
   };
 }
 

@@ -1,21 +1,16 @@
-import { BufferGeometry, Color, Float32BufferAttribute, IcosahedronGeometry, PlaneGeometry } from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { GRID_SIZE } from '../data';
-import { EDGE_BAND, PARKING, ROAD, type GroundRect } from './entranceLayout';
+import { BufferGeometry, Color, Float32BufferAttribute, IcosahedronGeometry } from 'three';
 import { forestDepth } from './forestLayout';
 import { PALETTE } from './palette';
+import { GRID_HALF } from './tiles';
 import { FOREST_HALF } from './viewReach';
 
 /** Below the grid tiles' top (y = 0), so the ground around the grid shows only outside them; it is also the apron's ground. */
 export const GROUND_Y = -0.02;
-/** The meadow verge along the road and the parking lot lies this little above the ground around it, without z-fighting. */
-export const VERGE_LIFT = 0.005;
-const HALF = GRID_SIZE / 2;
 
 /** Spacing of the ground's vertex lattice (world units); it lines up with the grid's edge, so the grid's hole is exact. */
 const GROUND_STEP = 1;
 /** The ground reaches past FOREST_HALF to the next lattice line. */
-export const GROUND_HALF = HALF + Math.ceil((FOREST_HALF - HALF) / GROUND_STEP) * GROUND_STEP;
+export const GROUND_HALF = GRID_HALF + Math.ceil((FOREST_HALF - GRID_HALF) / GROUND_STEP) * GROUND_STEP;
 /**
  * The ground's color by how deep a point lies in the forest (forestDepth): plain meadow up to MEADOW_DEPTH into the
  * canopy, then a linear blend to the light forest green PALETTE.forestEdge by EDGE_SHADE_DEPTH, and on to the dark
@@ -59,7 +54,7 @@ export function groundGeometry(): BufferGeometry {
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
       const [cx, cz] = [at(i) + GROUND_STEP / 2, at(j) + GROUND_STEP / 2];
-      if (Math.abs(cx) < HALF && Math.abs(cz) < HALF) continue;
+      if (Math.abs(cx) < GRID_HALF && Math.abs(cz) < GRID_HALF) continue;
       const a = j * (n + 1) + i;
       const b = a + 1;
       const c = a + n + 1;
@@ -74,28 +69,6 @@ export function groundGeometry(): BufferGeometry {
   geometry.setAttribute('color', new Float32BufferAttribute(color, 3));
   geometry.setAttribute('normal', new Float32BufferAttribute(position.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
   return geometry;
-}
-
-/** A flat rectangle on the ground (y = 0), facing up. */
-function groundRect(r: GroundRect): PlaneGeometry {
-  const w = r.maxX - r.minX;
-  const d = r.maxZ - r.minZ;
-  return new PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(r.minX + w / 2, 0, r.minZ + d / 2);
-}
-
-/** `r` widened by `by` on every side. */
-function widen(r: GroundRect, by: number): GroundRect {
-  return { minX: r.minX - by, maxX: r.maxX + by, minZ: r.minZ - by, maxZ: r.maxZ + by };
-}
-
-/**
- * The meadow verge around the road and the parking lot: their rectangles widened by the edge band (EDGE_BAND), where
- * the scenery trees line the clearing, so the forest floor's dark green does not show between them. The road's part
- * runs from the apron's bottom edge to FOREST_HALF; the part under the road is hidden by it.
- */
-export function vergeGeometry(): BufferGeometry {
-  const road = widen(ROAD, EDGE_BAND);
-  return mergeGeometries([groundRect({ ...road, minZ: ROAD.minZ, maxZ: FOREST_HALF }), groundRect(widen(PARKING, EDGE_BAND))]);
 }
 
 /** Brightness of a crown's corners at its foot, its upper ring and its top: the lower part lies in the canopy's shade. */

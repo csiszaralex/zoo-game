@@ -1,6 +1,5 @@
 import { Color, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { GRID_SIZE } from '../data';
 import { EDGE_BAND, PARKING, ROAD } from './entranceLayout';
 import {
   EDGE_SHADE_DEPTH,
@@ -10,10 +9,10 @@ import {
   crownGeometry,
   groundGeometry,
   groundShade,
-  vergeGeometry,
 } from './forestGeometry';
 import { forestDepth } from './forestLayout';
 import { PALETTE } from './palette';
+import { GRID_HALF } from './tiles';
 import { FOREST_HALF } from './viewReach';
 
 describe('crownGeometry', () => {
@@ -85,13 +84,13 @@ describe('groundGeometry', () => {
     }
     expect(farthest).toBe(GROUND_HALF);
     expect(GROUND_HALF).toBeGreaterThanOrEqual(FOREST_HALF);
-    expect(nearest).toBeCloseTo(GRID_SIZE / 2, 6);
+    expect(nearest).toBeCloseTo(GRID_HALF, 6);
     // No triangle lies over the grid.
     const index = ground.index!.array;
     for (let t = 0; t < index.length; t += 3) {
       const cx = (pos.getX(index[t]!) + pos.getX(index[t + 1]!) + pos.getX(index[t + 2]!)) / 3;
       const cz = (pos.getZ(index[t]!) + pos.getZ(index[t + 1]!) + pos.getZ(index[t + 2]!)) / 3;
-      expect(Math.abs(cx) >= GRID_SIZE / 2 || Math.abs(cz) >= GRID_SIZE / 2).toBe(true);
+      expect(Math.abs(cx) >= GRID_HALF || Math.abs(cz) >= GRID_HALF).toBe(true);
     }
     const normal = ground.getAttribute('normal');
     for (const i of used) expect(normal.getY(i)).toBe(1);
@@ -146,16 +145,5 @@ describe('groundGeometry', () => {
       expect(forestDepth(x, z), `${x}, ${z}`).toBeLessThanOrEqual(MEADOW_DEPTH);
       expect(colorDistance(groundShade(forestDepth(x, z), new Color()), meadow)).toBeLessThan(1e-9);
     }
-  });
-
-  it('lays the meadow verge under the edge band of the road, out to the forest edge, and of the parking lot', () => {
-    const verge = vergeGeometry();
-    verge.computeBoundingBox();
-    const box = verge.boundingBox!;
-    expect(box.min.x).toBeCloseTo(PARKING.minX - EDGE_BAND, 4);
-    expect(box.max.x).toBeCloseTo(ROAD.maxX + EDGE_BAND, 4);
-    expect(box.min.z).toBeCloseTo(PARKING.minZ - EDGE_BAND, 4);
-    expect(box.max.z).toBeCloseTo(FOREST_HALF, 4);
-    expect(box.max.y).toBeCloseTo(0, 6);
   });
 });

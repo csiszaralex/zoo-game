@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ENTRANCE, GRID_SIZE } from '../data';
-import { CURB_TOP, CURB_WIDTH, carPaintGeometry, carTrimGeometry, curbRuns } from './entranceGeometry';
+import { ENTRANCE } from '../data';
+import { ROAD_CURB_WIDTH, carPaintGeometry, carTrimGeometry, curbRuns } from './entranceGeometry';
 import {
   CAR,
   CAR_REACH,
@@ -21,11 +21,9 @@ import {
 import { forestLayout } from './forestLayout';
 import { PROPS } from './props';
 import { SCENERY_PROPS, hidesClearing, hidesRect, hidesZoo, sceneryLayout } from './sceneryLayout';
-import { APRON_DEPTH, MAIN_BUILDING_TILES, tileCenter } from './tiles';
+import { APRON_DEPTH, CURB_TOP, GRID_HALF, MAIN_BUILDING_TILES, tileCenter } from './tiles';
 import { CAMERA_AZIMUTH, MIN_ZOOM_SHARE } from './view';
 import { ASPECT_MAX, ASPECT_MIN, VIEW_REACH, groundAt, viewHalfSize } from './viewReach';
-
-const HALF = GRID_SIZE / 2;
 
 describe('the entrance road', () => {
   it('continues the cobbled approach from the apron edge straight out past every view', () => {
@@ -40,14 +38,14 @@ describe('the entrance road', () => {
 
   it('hides nothing of the zoo: its surface past the apron edge, and its curbs', () => {
     // The road joins the apron flush at its edge, like the approach; a step past it the surface hides nothing.
-    for (let z = ROAD.minZ + 0.05; z < HALF + 6; z += 0.1) {
+    for (let z = ROAD.minZ + 0.05; z < GRID_HALF + 6; z += 0.1) {
       for (const x of [ROAD.minX, ENTRANCE_X, ROAD.maxX]) expect(hidesZoo(x, z, ROAD_TOP, 0), `${x}, ${z}`).toBe(false);
     }
     for (const [x0, x1, z0, z1] of curbRuns()) {
       for (let t = 0; t <= 1; t += 0.05) {
         const x = x0 + (x1 - x0) * t;
         const z = z0 + (z1 - z0) * t;
-        expect(hidesZoo(x, z, CURB_TOP, CURB_WIDTH), `${x}, ${z}`).toBe(false);
+        expect(hidesZoo(x, z, CURB_TOP, ROAD_CURB_WIDTH), `${x}, ${z}`).toBe(false);
       }
     }
   });
@@ -56,7 +54,7 @@ describe('the entrance road', () => {
 describe('the parking lot', () => {
   it('lies beside the road on the -x side, outside the grid and the apron row, away from the main building', () => {
     expect(PARKING.maxX).toBeCloseTo(ROAD.minX, 9);
-    expect(PARKING.minZ).toBeGreaterThan(HALF + APRON_DEPTH);
+    expect(PARKING.minZ).toBeGreaterThan(GRID_HALF + APRON_DEPTH);
     expect(PARKING.maxX).toBeLessThan(ENTRANCE_X);
     for (const t of MAIN_BUILDING_TILES) expect(tileCenter(t.x, t.y)[0]).toBeGreaterThan(ENTRANCE_X);
     // About 2 x 4 to 3 x 5 tiles.

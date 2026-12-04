@@ -3,15 +3,19 @@ import { describe, expect, it } from 'vitest';
 import {
   CAMERA_AZIMUTH,
   CAMERA_ELEVATION,
+  COS_A,
   KEY_PAN_PX,
   MAX_ZOOM_SHARE,
   MIN_ZOOM_SHARE,
   PAN_LIMIT,
+  SIN_A,
   WHEEL_MAX_STEP,
   WHEEL_NOTCH_ZOOM,
+  alongView,
   arrowPanOffset,
   clampPan,
   clampZoom,
+  coverOf,
   fitZoom,
   screenPanOffset,
   wheelZoomFactor,
@@ -180,5 +184,34 @@ describe('arrowPanOffset', () => {
 
   it('is the screenPanOffset of KEY_PAN_PX in the arrow direction', () => {
     expect(arrowPanOffset('ArrowLeft', 20)).toEqual(screenPanOffset(-KEY_PAN_PX, 0, 20));
+  });
+});
+
+describe('alongView and coverOf', () => {
+  // An orthographic camera at the iso angle (as IsoCamera places it), looking at the grid center.
+  const camera = new OrthographicCamera(-10, 10, 10, -10, 0.1, 200);
+  camera.position.set(
+    60 * Math.cos(CAMERA_ELEVATION) * Math.sin(CAMERA_AZIMUTH),
+    60 * Math.sin(CAMERA_ELEVATION),
+    60 * Math.cos(CAMERA_ELEVATION) * Math.cos(CAMERA_AZIMUTH),
+  );
+  camera.lookAt(0, 0, 0);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  const screen = (x: number, y: number, z: number) => new Vector3(x, y, z).project(camera);
+
+  it('alongView grows toward the camera: a ground point farther along it is lower on the screen', () => {
+    expect(alongView(1, 1)).toBeGreaterThan(alongView(0, 0));
+    expect(screen(1, 0, 1).y).toBeLessThan(screen(0, 0, 0).y);
+    // Points with the same alongView lie on one screen row.
+    expect(screen(2, 0, -2).y).toBeCloseTo(screen(0, 0, 0).y, 9);
+  });
+
+  it('coverOf(height): a point that high above the ground hides the ground point that far away from the camera', () => {
+    const [x, z, h] = [1.5, -0.5, 1.2];
+    const top = screen(x, h, z);
+    const hidden = screen(x - coverOf(h) * SIN_A, 0, z - coverOf(h) * COS_A);
+    expect(hidden.x).toBeCloseTo(top.x, 9);
+    expect(hidden.y).toBeCloseTo(top.y, 9);
   });
 });

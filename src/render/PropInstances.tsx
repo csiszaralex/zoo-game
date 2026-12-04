@@ -1,17 +1,12 @@
-import { useGLTF } from '@react-three/drei';
 import { Suspense, useEffect, useMemo } from 'react';
 import { MeshStandardMaterial, type AnimationClip, type BufferGeometry, type Object3D } from 'three';
 import { clickBoxes, type ClickBox } from './clickBoxes';
 import { InstancedPieces, capacityFor } from './InstancedPieces';
 import { ModelErrorBoundary } from './ModelErrorBoundary';
+import { useModelFile } from './modelFile';
 import { PALETTE } from './palette';
 import { mergedProp } from './propGeometry';
 import { castsShadow, propDef } from './props';
-
-// The prop files use neither Draco nor Meshopt (tools/models/import-props.ts); turning both off keeps drei from
-// setting up decoders. Nothing is preloaded: a prop file loads when the first piece using it is drawn.
-const USE_DRACO = false;
-const USE_MESHOPT = false;
 
 /** One copy of a prop model in world coordinates: standing at `pos`, turned `rotY` around y, scaled uniformly. */
 export interface PropPlacement {
@@ -28,9 +23,12 @@ export interface PropPlacement {
 /** One material for every prop: the prop's material colors are baked into its vertex colors (mergedProp). */
 export const PROP_MATERIAL = new MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 1 });
 
-/** The loaded file of a prop kind (suspends until it has loaded; cached, so shared by every user of the kind). */
+/**
+ * The loaded file of a prop kind (suspends until it has loaded; cached, so shared by every user of the kind). Nothing is
+ * preloaded: a prop file loads when the first piece using it is drawn.
+ */
 export function usePropGLTF(kind: string): { scene: Object3D; animations: AnimationClip[] } {
-  return useGLTF(propDef(kind).url, USE_DRACO, USE_MESHOPT);
+  return useModelFile(propDef(kind).url);
 }
 
 /**

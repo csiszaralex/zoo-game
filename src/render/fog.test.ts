@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { GRID_SIZE } from '../data';
 import { FAR_HAZE, FOG_FAR, FOG_NEAR } from './fog';
 import { VIEW_REACH } from './viewReach';
 import { SCENERY_OUTER } from './sceneryLayout';
+import { GRID_HALF } from './tiles';
 
 /** three's fog factor (fog_fragment): smoothstep from FOG_NEAR to FOG_FAR of the fog distance. */
 function fogAt(d: number): number {
@@ -12,7 +12,7 @@ function fogAt(d: number): number {
 
 describe('fog', () => {
   it('leaves the zoo and the scenery ring clear', () => {
-    expect(fogAt(GRID_SIZE / 2 + SCENERY_OUTER)).toBe(0);
+    expect(fogAt(GRID_HALF + SCENERY_OUTER)).toBe(0);
   });
 
   it('only gently hazes the farthest forest any view sees', () => {

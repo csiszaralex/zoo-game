@@ -1,10 +1,9 @@
-import { GRID_SIZE } from '../data';
 import { EDGE_BAND, PARKING, ROAD, ROAD_KEPT_IN_VIEW, clearingDistance, type GroundRect } from './entranceLayout';
 import type { PropPlacement } from './PropInstances';
 import { propDef } from './props';
 import { between, seeded, type Rand } from './random';
-import { APRON_DEPTH } from './tiles';
-import { CAMERA_AZIMUTH, CAMERA_ELEVATION } from './view';
+import { APRON_DEPTH, GRID_HALF } from './tiles';
+import { COS_A, SIN_A, coverOf } from './view';
 import { FOREST_HALF, seenFromSomeView } from './viewReach';
 
 /** A scenery model, how often it is picked relative to the others, and its size for the view rule (hidesZoo). */
@@ -27,8 +26,6 @@ export const SCENERY_PROPS: readonly SceneryProp[] = [
 ];
 const LOW_PROPS = SCENERY_PROPS.filter((p) => !p.tall);
 
-/** Half the grid's side (world units): the grid spans -HALF..HALF on x and z. */
-const HALF = GRID_SIZE / 2;
 /** The scenery ring starts this far outside the grid edge (below the apron row on the bottom side)... */
 export const SCENERY_GAP = 0.4;
 /** ...and ends this far outside it: a ring 3.6 tiles wide. */
@@ -73,17 +70,17 @@ function segmentHitsRect(x: number, z: number, dx: number, dz: number, minX: num
 /**
  * True when something `height` tall reaching `radius` around (x, z) could hide part of the ground rectangle `r` from
  * the camera. The camera looks down at CAMERA_ELEVATION from the CAMERA_AZIMUTH side (+x and +z), so a point `height`
- * up hides the ground up to height / tan(CAMERA_ELEVATION) farther along the view direction, toward -x and -z. The
- * thing is taken as a column: the segment from its foot to the end of its top's cover, widened by its reach, must miss
- * the rectangle. Behind it (-x, -z) only something reaching over its edge fails.
+ * up hides the ground up to coverOf(height) farther along the view direction, toward -x and -z. The thing is taken as
+ * a column: the segment from its foot to the end of its top's cover, widened by its reach, must miss the rectangle.
+ * Behind it (-x, -z) only something reaching over its edge fails.
  */
 export function hidesRect(x: number, z: number, height: number, radius: number, r: GroundRect): boolean {
-  const cover = height / Math.tan(CAMERA_ELEVATION);
+  const cover = coverOf(height);
   return segmentHitsRect(
     x,
     z,
-    -cover * Math.sin(CAMERA_AZIMUTH),
-    -cover * Math.cos(CAMERA_AZIMUTH),
+    -cover * SIN_A,
+    -cover * COS_A,
     r.minX - radius,
     r.maxX + radius,
     r.minZ - radius,
@@ -92,7 +89,7 @@ export function hidesRect(x: number, z: number, height: number, radius: number, 
 }
 
 /** The zoo: the grid and the apron row below it. */
-const ZOO: GroundRect = { minX: -HALF, maxX: HALF, minZ: -HALF, maxZ: HALF + APRON_DEPTH };
+const ZOO: GroundRect = { minX: -GRID_HALF, maxX: GRID_HALF, minZ: -GRID_HALF, maxZ: GRID_HALF + APRON_DEPTH };
 
 /** True when something `height` tall reaching `radius` around (x, z) could hide part of the zoo (hidesRect). */
 export function hidesZoo(x: number, z: number, height: number, radius: number): boolean {
@@ -114,7 +111,7 @@ function hidesAny(x: number, z: number, height: number, radius: number): boolean
 
 /** Distance of (x, z) outside the grid edge along the farther axis (Chebyshev distance minus half the grid). */
 export function outside(x: number, z: number): number {
-  return Math.max(Math.abs(x), Math.abs(z)) - HALF;
+  return Math.max(Math.abs(x), Math.abs(z)) - GRID_HALF;
 }
 
 /**
@@ -123,9 +120,9 @@ export function outside(x: number, z: number): number {
  */
 export function clearance(x: number, z: number): number {
   let room = outside(x, z) - SCENERY_GAP;
-  if (z > HALF) {
+  if (z > GRID_HALF) {
     // The apron row below the grid, as wide as the grid.
-    const apron = Math.max(Math.abs(x) - HALF, z - HALF - APRON_DEPTH) - SCENERY_GAP;
+    const apron = Math.max(Math.abs(x) - GRID_HALF, z - GRID_HALF - APRON_DEPTH) - SCENERY_GAP;
     room = Math.min(room, apron);
   }
   return room;
@@ -140,10 +137,10 @@ export function inSceneryRing(x: number, z: number): boolean {
 }
 
 /** Spacing and jitter of the candidate spots in the edge band along the road and the parking lot. */
-const EDGE_SPACING = 0.5;
-const EDGE_JITTER = 0.15;
+const BAND_SPACING = 0.5;
+const BAND_JITTER = 0.15;
 /** Share of the edge band's candidate spots that get a model. */
-const EDGE_DENSITY = 0.85;
+const BAND_DENSITY = 0.85;
 /** A model in the edge band keeps this much room between its reach and the clearing. */
 export const EDGE_GAP = 0.05;
 
@@ -171,8 +168,8 @@ function placeable(x: number, z: number, picked: SceneryProp, low: SceneryProp, 
   return { prop, scale };
 }
 
-/** A tree this far outside every view can still show: its top reaches TALL_HEIGHT / tan(elevation) up the screen. */
-const TALL_SEEN_MARGIN = TALL_HEIGHT / Math.tan(CAMERA_ELEVATION) + TALL_REACH;
+/** A tree this far outside every view can still show: its top reaches coverOf(TALL_HEIGHT) up the screen. */
+const TALL_SEEN_MARGIN = coverOf(TALL_HEIGHT) + TALL_REACH;
 
 function add(props: Map<string, PropPlacement[]>, kind: string, placement: PropPlacement) {
   const list = props.get(kind) ?? [];
@@ -192,7 +189,7 @@ function add(props: Map<string, PropPlacement[]>, kind: string, placement: PropP
 export function sceneryLayout(): Map<string, PropPlacement[]> {
   const rand = seeded(SCENERY_SEED);
   const props = new Map<string, PropPlacement[]>();
-  const reach = HALF + SCENERY_OUTER;
+  const reach = GRID_HALF + SCENERY_OUTER;
   for (let gz = -reach; gz <= reach; gz += SPACING) {
     for (let gx = -reach; gx <= reach; gx += SPACING) {
       const x = gx + between(-JITTER, JITTER, rand);
@@ -208,13 +205,13 @@ export function sceneryLayout(): Map<string, PropPlacement[]> {
     }
   }
   // The edge band: over the surroundings of the road and the parking lot, from the grid's bottom edge to past FOREST_HALF.
-  for (let gz = HALF; gz <= FOREST_HALF + EDGE_BAND; gz += EDGE_SPACING) {
-    for (let gx = PARKING.minX - EDGE_BAND; gx <= ROAD.maxX + EDGE_BAND; gx += EDGE_SPACING) {
-      const x = gx + between(-EDGE_JITTER, EDGE_JITTER, rand);
-      const z = gz + between(-EDGE_JITTER, EDGE_JITTER, rand);
+  for (let gz = GRID_HALF; gz <= FOREST_HALF + EDGE_BAND; gz += BAND_SPACING) {
+    for (let gx = PARKING.minX - EDGE_BAND; gx <= ROAD.maxX + EDGE_BAND; gx += BAND_SPACING) {
+      const x = gx + between(-BAND_JITTER, BAND_JITTER, rand);
+      const z = gz + between(-BAND_JITTER, BAND_JITTER, rand);
       const picked = pick(SCENERY_PROPS, rand);
       const low = pick(LOW_PROPS, rand);
-      const keep = rand() < EDGE_DENSITY;
+      const keep = rand() < BAND_DENSITY;
       const factor = between(SCALE_MIN, SCALE_MAX, rand);
       const rotY = rand() * 2 * Math.PI;
       const d = clearingDistance(x, z);
