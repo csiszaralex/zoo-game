@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import { DoubleSide, Shape, ShapeGeometry, type Group, type Mesh, type MeshBasicMaterial } from 'three';
-import { CARE_TYPES, type CareType } from '../data';
+import { ALL_SPECIES, CARE_TYPES, type CareType } from '../data';
 import { fxProgress, seedSeen, startFx, type CareCounts, type FxState } from './reactions';
 
 /** Where an animal is, in its habitat's local coordinates; AnimalModel updates it in place every frame. */
@@ -15,8 +15,11 @@ export interface AnimalAnchor {
 /** Anchors of the animals of one habitat, by animal id. */
 export type AnimalAnchors = Map<number, AnimalAnchor>;
 
-/** The effects follow at most this many animals, so a full habitat still costs a fixed handful of meshes. */
-const MAX_ANIMALS = 4;
+/**
+ * The effects follow up to this many animals: the largest habitat population (maxAdults of any species), so every
+ * animal of a full habitat gets its heart. The meshes are hidden while no effect plays.
+ */
+const MAX_ANIMALS = Math.max(...ALL_SPECIES.map((s) => s.maxAdults));
 /** Sparkles in the pool; they are shared out over the followed animals (a lone animal gets all of them). */
 const SPARKLES = 12;
 const HEART_SIZE = 0.16;
