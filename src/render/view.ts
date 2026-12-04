@@ -12,6 +12,24 @@ export const CAMERA_ELEVATION = (35 * Math.PI) / 180;
 /** The pan target may move at most this far from the grid center along x and z (world units, IsoCamera). */
 export const PAN_LIMIT = GRID_SIZE / 2;
 
+interface XZ {
+  x: number;
+  z: number;
+}
+
+/**
+ * Pulls the pan `target` back within PAN_LIMIT along x and z and moves the camera `position` by the same offset, so the
+ * view angle stays. Mutates both (they are the controls' own vectors).
+ */
+export function clampPan(target: XZ, position: XZ): void {
+  const x = Math.min(PAN_LIMIT, Math.max(-PAN_LIMIT, target.x));
+  const z = Math.min(PAN_LIMIT, Math.max(-PAN_LIMIT, target.z));
+  position.x += x - target.x;
+  position.z += z - target.z;
+  target.x = x;
+  target.z = z;
+}
+
 /** The zoom range around the starting zoom (fitZoom): the view zooms out to MIN_ZOOM_SHARE of it and in to MAX_ZOOM_SHARE times it. */
 export const MIN_ZOOM_SHARE = 0.6;
 export const MAX_ZOOM_SHARE = 5;

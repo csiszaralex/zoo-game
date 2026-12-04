@@ -1,8 +1,8 @@
 import { MapControls, OrthographicCamera } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { MOUSE, TOUCH } from 'three';
-import { CAMERA_AZIMUTH, CAMERA_ELEVATION, MAX_ZOOM_SHARE, MIN_ZOOM_SHARE, PAN_LIMIT, fitZoom } from './view';
+import { CAMERA_AZIMUTH, CAMERA_ELEVATION, MAX_ZOOM_SHARE, MIN_ZOOM_SHARE, clampPan, fitZoom } from './view';
 
 /** Rotation around the vertical axis (CAMERA_AZIMUTH) and downward tilt of the isometric view. */
 const AZIMUTH = CAMERA_AZIMUTH;
@@ -26,6 +26,11 @@ const NORMAL_TOUCHES = { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_ROTATE };
 const PAINT_BUTTONS = { MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN };
 const PAINT_TOUCHES = { TWO: TOUCH.DOLLY_PAN };
 
+/** Screen pixels the view pans per arrow key press (OrbitControls' default 7 crawls). */
+const KEY_PAN_PX = 40;
+/** Wheel zoom speed: each wheel step scales the zoom by 0.95 ** ZOOM_SPEED (OrbitControls' default 1 is slow). */
+const ZOOM_SPEED = 2;
+
 /**
  * Orthographic isometric camera with MapControls: drag pans, wheel and pinch zoom, no rotation.
  * In paint mode the left button and one finger do not pan (see PAINT_BUTTONS).
@@ -39,19 +44,24 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
   });
   const controls = useRef<ComponentRef<typeof MapControls>>(null);
 
-  // Keeps the pan target over the grid; the camera moves by the same offset so the view angle stays.
-  const clampPan = () => {
+  // Keeps the pan target over the grid. Stable on purpose: drei's MapControls disconnects and reconnects the controls
+  // whenever its onChange prop changes, which drops the document listeners of a drag in progress and leaves the
+  // controls stuck in their drag state (they then ignore the wheel too). The scene re-renders on every pointer move.
+  const keepOverGrid = useCallback(() => {
+    const c = controls.current;
+    if (c) clampPan(c.target, c.object.position);
+  }, []);
+
+  // Arrow keys pan the view (OrbitControls' key handling on the page body, so they work wherever the focus is). drei
+  // makes a new controls object when the default camera changes (once, when the OrthographicCamera above takes over),
+  // so this binds again to whichever is current.
+  const camera = useThree((s) => s.camera);
+  useEffect(() => {
     const c = controls.current;
     if (!c) return;
-    const t = c.target;
-    const x = Math.min(PAN_LIMIT, Math.max(-PAN_LIMIT, t.x));
-    const z = Math.min(PAN_LIMIT, Math.max(-PAN_LIMIT, t.z));
-    if (x === t.x && z === t.z) return;
-    c.object.position.x += x - t.x;
-    c.object.position.z += z - t.z;
-    t.x = x;
-    t.z = z;
-  };
+    c.listenToKeyEvents(document.body);
+    return () => c.stopListenToKeyEvents();
+  }, [camera]);
 
   return (
     <>
@@ -62,7 +72,9 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
         enableRotate={false}
         minZoom={zoom * MIN_ZOOM_SHARE}
         maxZoom={zoom * MAX_ZOOM_SHARE}
-        onChange={clampPan}
+        zoomSpeed={ZOOM_SPEED}
+        keyPanSpeed={KEY_PAN_PX}
+        onChange={keepOverGrid}
         mouseButtons={paintMode ? PAINT_BUTTONS : NORMAL_BUTTONS}
         touches={paintMode ? PAINT_TOUCHES : NORMAL_TOUCHES}
       />
