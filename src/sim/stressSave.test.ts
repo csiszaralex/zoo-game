@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { connectedObjectIds } from '../game';
+import { ALL_HABITATS, getSpecies } from '../data';
+import { hasModel } from '../render/models';
 import { migrate } from '../save/migrate';
-import { STRESS_ANIMALS_PER_HABITAT, STRESS_HABITATS, STRESS_SPECIES, buildStressSave } from './stressSave';
+import {
+  MIXED_ANIMALS,
+  STRESS_ANIMALS_PER_HABITAT,
+  STRESS_HABITATS,
+  STRESS_SPECIES,
+  buildMixedStressSave,
+  buildStressSave,
+} from './stressSave';
 
 const NOW = 1_800_000_000_000;
 
@@ -45,5 +54,62 @@ describe('buildStressSave', () => {
 
   it('is deterministic for the same inputs', () => {
     expect(buildStressSave(NOW, 'stress-player', 7).state).toEqual(state);
+  });
+});
+
+describe('buildMixedStressSave', () => {
+  const { state, counts } = buildMixedStressSave(NOW, 'stress-player', 7);
+  const habitats = state.objects.filter((o) => o.kind === 'habitat');
+
+  it('produces a save that passes migrate unchanged', () => {
+    expect(migrate(JSON.parse(JSON.stringify(state)))).toEqual(state);
+  });
+
+  it('has exactly 30 habitats and 120 animals, and the counts say so', () => {
+    expect(habitats).toHaveLength(STRESS_HABITATS);
+    expect(habitats.reduce((n, h) => n + h.animals.length, 0)).toBe(MIXED_ANIMALS);
+    expect(MIXED_ANIMALS).toBe(120);
+    expect(counts).toEqual({
+      habitats: 30,
+      animals: 120,
+      paths: state.objects.filter((o) => o.kind === 'path').length,
+      shops: state.objects.filter((o) => o.kind === 'shop').length,
+    });
+  });
+
+  it('uses at least 20 distinct species, all with a model', () => {
+    const ids = new Set(habitats.flatMap((h) => h.animals.map((a) => a.speciesId)));
+    expect(ids.size).toBeGreaterThanOrEqual(20);
+    for (const id of ids) expect(hasModel(id)).toBe(true);
+  });
+
+  it('uses all 8 habitat types', () => {
+    const types = new Set(habitats.map((h) => h.defId));
+    expect(types.size).toBe(8);
+    expect([...types].sort()).toEqual(ALL_HABITATS.map((h) => h.id).sort());
+  });
+
+  it("puts every species into its own habitat type and never over its maxAdults", () => {
+    for (const h of habitats) {
+      expect(h.animals.length).toBeGreaterThan(0);
+      const ids = new Set(h.animals.map((a) => a.speciesId));
+      expect(ids.size).toBe(1);
+      const sp = getSpecies(h.animals[0]?.speciesId ?? '');
+      expect(h.defId).toBe(sp.habitat);
+      expect(h.animals.length).toBeLessThanOrEqual(sp.maxAdults);
+    }
+  });
+
+  it('varies the animals per habitat', () => {
+    expect(new Set(habitats.map((h) => h.animals.length)).size).toBeGreaterThan(1);
+  });
+
+  it('connects every object to the entrance by paths', () => {
+    const connected = connectedObjectIds(state);
+    for (const o of state.objects) expect(connected.has(o.id)).toBe(true);
+  });
+
+  it('is deterministic for the same inputs', () => {
+    expect(buildMixedStressSave(NOW, 'stress-player', 7).state).toEqual(state);
   });
 });
