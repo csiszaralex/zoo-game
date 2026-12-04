@@ -70,10 +70,11 @@ export function App() {
     [],
   );
 
-  // Escape leaves placement or demolish mode, otherwise closes the open panel.
+  // Escape leaves placement or demolish mode, otherwise closes the open panel. An Escape already taken (the HUD level
+  // details box closing, LevelBadge) does neither.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (mode.kind !== 'none') setMode(NO_MODE);
       else setPanel(null);
     };

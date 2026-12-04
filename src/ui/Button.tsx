@@ -1,43 +1,50 @@
 import type { ReactNode } from 'react';
 
 /**
- * plain: white; primary: leaf green (also a pressed plain button); danger: berry red, for selling a habitat and demolish
- * mode; bare: no surface of its own, for a button whose content draws it (the HUD stock pills).
+ * plain: white; mint: the plain look on the mint tint (the HUD stock pills); primary: leaf green (also a pressed plain
+ * button); danger: berry red, for selling a habitat and demolish mode.
  */
-export type ButtonVariant = 'plain' | 'primary' | 'danger' | 'bare';
+export type ButtonVariant = 'plain' | 'mint' | 'primary' | 'danger';
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   plain: 'bg-board text-ink shadow-press ring-1 ring-edge hover:bg-leaf-soft disabled:hover:bg-board',
+  mint: 'bg-mint text-ink shadow-press ring-1 ring-edge hover:bg-leaf-soft disabled:hover:bg-mint',
   primary: 'bg-leaf text-white shadow-press-leaf hover:brightness-110 disabled:hover:brightness-100',
   danger: 'bg-berry text-white shadow-press-berry hover:brightness-110 disabled:hover:brightness-100',
-  bare: 'text-ink hover:brightness-105',
 };
 
+/** The 44x44 px touch minimum, as the button's own size. */
+const TOUCH = 'min-h-11 min-w-11';
+
 /**
- * Padding, corner radius and content alignment per use. They are chosen here, never overridden through className: two
- * Tailwind utilities of the same property (px-3 and px-1) win by their order in the generated CSS, not by
- * their order in className, so an override would silently lose.
+ * Padding, corner radius, content alignment and the touch minimum per use. They are chosen here, never overridden
+ * through className: two Tailwind utilities of the same property (px-3 and px-1) win by their order in the generated
+ * CSS, not by their order in className, so an override would silently lose.
  */
 export type ButtonShape = 'text' | 'wide' | 'icon' | 'tab' | 'dock' | 'card' | 'badge' | 'pill';
 
 const SHAPE_CLASS: Record<ButtonShape, string> = {
-  text: 'items-center justify-center rounded-control px-3 py-1.5',
-  wide: 'items-center justify-center rounded-control px-5 py-1.5',
-  icon: 'items-center justify-center rounded-control p-0',
-  tab: 'items-center justify-center rounded-control px-0.5 py-1',
-  dock: 'items-center justify-center rounded-control px-2 py-1.5',
-  card: 'items-stretch justify-start rounded-control p-2',
+  text: `${TOUCH} items-center justify-center rounded-control px-3 py-1.5`,
+  wide: `${TOUCH} items-center justify-center rounded-control px-5 py-1.5`,
+  icon: `${TOUCH} items-center justify-center rounded-control p-0`,
+  tab: `${TOUCH} items-center justify-center rounded-control px-0.5 py-1`,
+  dock: `${TOUCH} items-center justify-center rounded-control px-2 py-1.5`,
+  card: `${TOUCH} items-stretch justify-start rounded-control p-2`,
   /** A round button (the HUD level badge). */
-  badge: 'items-center justify-center rounded-full p-0',
-  /** Around a smaller pill drawn by the content: the 44 px touch area stays, the pill is centered in it. */
-  pill: 'items-center justify-center rounded-full p-0',
+  badge: `${TOUCH} items-center justify-center rounded-full p-0`,
+  /**
+   * A small pill led by an icon (the HUD stock pills): drawn lower than 44 px, but a transparent ::before, 44 px high
+   * and centred on it, takes the touches above and below, so the touch area stays 44x44 px. Leave 44 px of height
+   * around it so neighbouring touch areas do not overlap.
+   */
+  pill: "relative min-w-11 items-center justify-center rounded-full py-1 pl-1.5 pr-2.5 before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 before:content-['']",
 };
 
 const REASON_CLASS: Record<ButtonVariant, string> = {
   plain: 'text-ink-soft',
+  mint: 'text-ink-soft',
   primary: 'text-white/85',
   danger: 'text-white/85',
-  bare: 'text-ink-soft',
 };
 
 interface ButtonProps {
@@ -58,14 +65,15 @@ interface ButtonProps {
   /** Accessible name for a button whose content is only an icon. */
   label?: string;
   /**
-   * Only classes for properties the base classes do not set, such as w-* or flex-1. Padding, radius and alignment come
-   * from `shape`; min-w-* / min-h-* would lose to the base min-w-11 / min-h-11 (see SHAPE_CLASS).
+   * Only classes for properties the base and shape classes do not set, such as w-* or flex-1. Padding, radius,
+   * alignment and the min-w-* / min-h-* touch minimum come from `shape` (see SHAPE_CLASS).
    */
   className?: string;
 }
 
 /**
- * The UI's only button: at least 44x44 px (min-h-11 / min-w-11) for touch, disabled with its reason shown.
+ * The UI's only button: a touch area of at least 44x44 px (TOUCH, or the pill's ::before), disabled with its reason
+ * shown.
  * It stands on a 3 px edge (shadow-press*, src/index.css) and sinks onto it while pressed.
  */
 export function Button({ onClick, children, reason, disabled, pressed, expanded, variant = 'plain', shape = 'text', label, className = '' }: ButtonProps) {
@@ -80,7 +88,7 @@ export function Button({ onClick, children, reason, disabled, pressed, expanded,
       aria-expanded={expanded}
       aria-label={label}
       title={label}
-      className={`flex min-h-11 min-w-11 flex-col gap-0.5 text-sm font-bold transition-[translate,box-shadow,filter] duration-75 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sun active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-55 disabled:active:translate-y-0 motion-reduce:transition-none ${SHAPE_CLASS[shape]} ${VARIANT_CLASS[look]} ${className}`}
+      className={`flex flex-col gap-0.5 text-sm font-bold transition-[translate,box-shadow,filter] duration-75 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sun active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-55 disabled:active:translate-y-0 motion-reduce:transition-none ${SHAPE_CLASS[shape]} ${VARIANT_CLASS[look]} ${className}`}
     >
       {children}
       {reason && <span className={`text-xs font-semibold ${REASON_CLASS[look]}`}>{reason}</span>}

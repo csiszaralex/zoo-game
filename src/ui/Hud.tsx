@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ALL_SPECIES, ALL_STOCK, type StockItem } from '../data';
 import { xpToNext } from '../game';
 import { defName, formatNumber, t } from '../i18n/t';
@@ -6,6 +6,7 @@ import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import { stockIcon, type IconName } from './icons';
+import { setToastClearance } from './Toasts';
 
 /** Stock items the player can use at this level: the feed of every unlocked species, plus water. */
 function relevantStock(level: number): StockItem[] {
@@ -17,8 +18,11 @@ function relevantStock(level: number): StockItem[] {
 /** Look of the level details box under the badge. */
 const BOX = 'pointer-events-auto rounded-board bg-board/90 p-1.5 text-ink shadow-board ring-1 ring-edge backdrop-blur';
 
-/** Every pill in the top row floats on its own over the scene: no box around them, a shadow and an edge each. */
-const PILL = 'pointer-events-auto flex items-center rounded-full text-ink shadow-board ring-1 ring-edge';
+/**
+ * Look of the coin and premium pills, which only show a value: a soft drop shadow and no press edge, so they read
+ * differently from the clickable stock pills (Button shape 'pill', standing on its edge).
+ */
+const MONEY_PILL = 'pointer-events-auto flex items-center rounded-full text-ink shadow-board ring-1 ring-edge';
 
 /**
  * Top row floating over the scene: the feed stock pills on the left, the level badge in the middle, the coin and
@@ -26,16 +30,20 @@ const PILL = 'pointer-events-auto flex items-center rounded-full text-ink shadow
  * column on narrow screens.
  */
 export function Hud({ onStockItem }: { onStockItem: (item: StockItem) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
   return (
-    <div className="pointer-events-none grid grid-cols-[1fr_auto_1fr] items-start gap-2 p-2">
+    <div ref={ref} className="pointer-events-none grid grid-cols-[1fr_auto_1fr] items-start gap-2 p-2">
       <StockBox onPick={onStockItem} />
-      <LevelBadge />
+      <LevelBadge hud={ref} />
       <MoneyBox />
     </div>
   );
 }
 
-/** The stock of every feed in use, one pill each; a click opens the stock panel at that item (`onPick`). */
+/**
+ * The stock of every feed in use, one pill each; a click opens the stock panel at that item (`onPick`). Each pill sits
+ * in a 44 px high row item, the height its touch area needs (Button shape 'pill').
+ */
 function StockBox({ onPick }: { onPick: (item: StockItem) => void }) {
   const level = useGameStore((s) => s.state.level);
   const stock = useGameStore((s) => s.state.stock);
@@ -43,14 +51,14 @@ function StockBox({ onPick }: { onPick: (item: StockItem) => void }) {
   return (
     <ul className="flex flex-wrap gap-1.5 justify-self-start">
       {items.map((id) => (
-        <li key={id} className="pointer-events-auto">
+        <li key={id} className="pointer-events-auto flex min-h-11 items-center">
           <Button
             onClick={() => onPick(id)}
-            variant="bare"
+            variant="mint"
             shape="pill"
             label={t('hud.stockItem', { item: defName('stock', id), amount: formatNumber(stock[id]) })}
           >
-            <span className={`${PILL} gap-1 bg-mint py-1 pl-1.5 pr-2.5 text-sm font-bold tabular-nums`}>
+            <span className="flex items-center gap-1 tabular-nums">
               <Icon name={stockIcon(id)} />
               {formatNumber(stock[id])}
             </span>
@@ -65,15 +73,60 @@ function StockBox({ onPick }: { onPick: (item: StockItem) => void }) {
 const RING_R = 21;
 const RING_LENGTH = 2 * Math.PI * RING_R;
 
-/** The level in a round badge ringed by the XP progress; a click shows the level and the XP under it. */
-function LevelBadge() {
+/**
+ * The level in a round badge ringed by the XP progress; a click shows the level and the XP in a box under it.
+ * The box closes on the badge, on Escape (taken before App's Escape, which then leaves the panel and mode alone) and on
+ * a press anywhere outside the badge and the box. From the lg breakpoint (1024 px) it is centred under the badge;
+ * narrower, it hangs from the badge's right edge and opens to the left, away from the side panel (Panel, at the right
+ * edge), so the two stay apart down to 768 px width; below that it paints over the panel (z-10) instead of under it. While it reaches into the area under the HUD (`hud`, which App lays out right
+ * above that area), the toasts move down below it (setToastClearance).
+ */
+function LevelBadge({ hud }: { hud: RefObject<HTMLDivElement | null> }) {
   const level = useGameStore((s) => s.state.level);
   const xp = useGameStore((s) => s.state.xp);
   const next = xpToNext(level);
   const share = Math.min(1, xp / next);
   const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      setOpen(false);
+    };
+    // Capture phase, so a handler further down that stops the event's propagation cannot hide the press from it.
+    const onPointer = (e: PointerEvent) => {
+      if (!(e.target instanceof Node) || !root.current?.contains(e.target)) setOpen(false);
+    };
+    // On document, so it runs before App's Escape listener on window.
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer, true);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer, true);
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    const hudEl = hud.current;
+    const boxEl = box.current;
+    if (!open || !hudEl || !boxEl) return;
+    const measure = () => setToastClearance(boxEl.getBoundingClientRect().bottom - hudEl.getBoundingClientRect().bottom);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(hudEl);
+    observer.observe(boxEl);
+    return () => {
+      observer.disconnect();
+      setToastClearance(0);
+    };
+  }, [open, hud]);
+
   return (
-    <div className="pointer-events-auto relative flex flex-col items-center">
+    <div ref={root} className="pointer-events-auto relative flex flex-col items-center">
       <Button
         onClick={() => setOpen((o) => !o)}
         variant="primary"
@@ -101,7 +154,7 @@ function LevelBadge() {
         </span>
       </Button>
       {open && (
-        <div className={`${BOX} absolute top-full mt-2 flex w-40 flex-col gap-1 px-2.5 py-2`}>
+        <div ref={box} className={`${BOX} absolute right-0 top-full z-10 mt-2 flex w-40 lg:right-auto lg:left-1/2 lg:-translate-x-1/2 flex-col gap-1 px-2.5 py-2`}>
           <span className="text-sm font-extrabold">{t('hud.level', { level })}</span>
           <div className="flex items-center gap-1">
             <Icon name="xp" className="size-4" />
@@ -130,7 +183,7 @@ function MoneyBox() {
 
 function Currency({ icon, label, value, className }: { icon: IconName; label: string; value: number; className: string }) {
   return (
-    <div title={label} className={`${PILL} gap-1.5 py-1 pl-1 pr-3 ${className}`}>
+    <div title={label} className={`${MONEY_PILL} gap-1.5 py-1 pl-1 pr-3 ${className}`}>
       <Icon name={icon} className="size-7" />
       <span className="sr-only">{label}:</span>
       <span className="text-xl font-extrabold tabular-nums">{formatNumber(value)}</span>
