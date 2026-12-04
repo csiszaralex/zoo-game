@@ -25,32 +25,36 @@ const PILL = 'pointer-events-auto flex items-center rounded-full text-ink shadow
  * premium pills on the right. The gaps between them let clicks through to the scene. The pills wrap inside their
  * column on narrow screens.
  */
-export function Hud() {
+export function Hud({ onStockItem }: { onStockItem: (item: StockItem) => void }) {
   return (
     <div className="pointer-events-none grid grid-cols-[1fr_auto_1fr] items-start gap-2 p-2">
-      <StockBox />
+      <StockBox onPick={onStockItem} />
       <LevelBadge />
       <MoneyBox />
     </div>
   );
 }
 
-/** The stock of every feed in use, one pill each. */
-function StockBox() {
+/** The stock of every feed in use, one pill each; a click opens the stock panel at that item (`onPick`). */
+function StockBox({ onPick }: { onPick: (item: StockItem) => void }) {
   const level = useGameStore((s) => s.state.level);
   const stock = useGameStore((s) => s.state.stock);
   const items = useMemo(() => relevantStock(level), [level]);
   return (
     <ul className="flex flex-wrap gap-1.5 justify-self-start">
       {items.map((id) => (
-        <li
-          key={id}
-          title={defName('stock', id)}
-          className={`${PILL} gap-1 bg-mint py-1 pl-1.5 pr-2.5 text-sm font-bold tabular-nums`}
-        >
-          <Icon name={stockIcon(id)} />
-          <span className="sr-only">{defName('stock', id)}:</span>
-          {formatNumber(stock[id])}
+        <li key={id} className="pointer-events-auto">
+          <Button
+            onClick={() => onPick(id)}
+            variant="bare"
+            shape="pill"
+            label={t('hud.stockItem', { item: defName('stock', id), amount: formatNumber(stock[id]) })}
+          >
+            <span className={`${PILL} gap-1 bg-mint py-1 pl-1.5 pr-2.5 text-sm font-bold tabular-nums`}>
+              <Icon name={stockIcon(id)} />
+              {formatNumber(stock[id])}
+            </span>
+          </Button>
         </li>
       ))}
     </ul>

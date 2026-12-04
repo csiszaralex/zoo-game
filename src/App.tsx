@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Scene, type ObjectClickTarget, type Placement } from './render/Scene';
 import { placeCommand } from './render/placement';
 import { boot, type BootResult } from './boot';
+import type { StockItem } from './data';
 import { t } from './i18n/t';
 import { useGameStore } from './store/gameStore';
 import { Button } from './ui/Button';
@@ -21,8 +22,8 @@ declare global {
   }
 }
 
-/** The side panel on screen; at most one at a time. */
-type OpenPanel = { kind: 'build' } | { kind: 'stock' } | { kind: 'settings' } | { kind: 'habitat'; id: number } | null;
+/** The side panel on screen; at most one at a time. The stock panel's `focus` is the item it scrolls to and rings. */
+type OpenPanel = { kind: 'build' } | { kind: 'stock'; focus?: StockItem } | { kind: 'settings' } | { kind: 'habitat'; id: number } | null;
 
 /** Path painting skips tiles that already hold a path: dragging along an existing path is not an error. */
 function hasPath(x: number, y: number): boolean {
@@ -126,7 +127,7 @@ export function App() {
       <Scene onTileClick={onTileClick} onTilePaint={onTilePaint} onObjectClick={onObjectClick} placement={placement} />
       {/* The HUD sits in the flow, so when it wraps on a narrow screen the area under it (panels, dock, toasts) shrinks with it. */}
       <div className="pointer-events-none absolute inset-0 flex flex-col">
-        <Hud />
+        <Hud onStockItem={(item) => setPanel({ kind: 'stock', focus: item })} />
         <div className="relative min-h-0 flex-1">
           <ActionDock
             onBuild={() => setPanel({ kind: 'build' })}
@@ -136,7 +137,7 @@ export function App() {
             onSettings={() => setPanel({ kind: 'settings' })}
           />
           {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}
-          {panel?.kind === 'stock' && <StockPanel onClose={closePanel} />}
+          {panel?.kind === 'stock' && <StockPanel focus={panel.focus} onClose={closePanel} />}
           {panel?.kind === 'settings' && <SettingsPanel onClose={closePanel} />}
           {panel?.kind === 'habitat' && <HabitatPanel key={panel.id} habitatId={panel.id} onClose={closePanel} />}
           {placement && <PlacementBar placement={placement} onExit={exitMode} />}

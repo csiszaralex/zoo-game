@@ -107,6 +107,7 @@ export const hu = {
   'hud.demolish': 'Bontás',
   'hud.stock': 'Készlet',
   'hud.settings': 'Beállítások',
+  'hud.stockItem': '{item}: {amount}, vásárlás',
 
   'build.title': 'Építés',
   'build.cat.habitat': 'Kifutók',

@@ -1,4 +1,5 @@
-import { ALL_STOCK } from '../data';
+import { useEffect, useRef } from 'react';
+import { ALL_STOCK, type StockItem } from '../data';
 import { stockCost } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
@@ -12,16 +13,27 @@ import { Panel } from './Panel';
 /** Amounts offered per purchase. */
 const BUY_AMOUNTS = [10, 50] as const;
 
-/** Every stock item with icon, fill bar, amount / capacity and buy buttons, disabled with the reason buyStock would give. */
-export function StockPanel({ onClose }: { onClose: () => void }) {
+/**
+ * Every stock item with icon, fill bar, amount / capacity and buy buttons, disabled with the reason buyStock would give.
+ * The `focus` item (a HUD stock pill was clicked) is scrolled into view and ringed.
+ */
+export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () => void }) {
   const state = useGameStore((s) => s.state);
+  const focused = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    focused.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [focus]);
 
   return (
     <Panel title={t('stockPanel.title')} icon="stock" onClose={onClose}>
       {ALL_STOCK.map((def) => {
         const amount = state.stock[def.id];
         return (
-          <div key={def.id} className="flex flex-col gap-2 rounded-card bg-mint/60 p-2.5 ring-1 ring-edge">
+          <div
+            key={def.id}
+            ref={def.id === focus ? focused : undefined}
+            className={`flex flex-col gap-2 rounded-card bg-mint/60 p-2.5 ${def.id === focus ? 'ring-3 ring-sun' : 'ring-1 ring-edge'}`}
+          >
             <div className="flex items-center gap-2.5">
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white ring-1 ring-edge">
                 <Icon name={stockIcon(def.id)} className="size-7" />

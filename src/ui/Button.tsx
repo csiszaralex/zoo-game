@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react';
 
-/** plain: white; primary: leaf green (also a pressed plain button); danger: berry red, for selling a habitat and demolish mode. */
-export type ButtonVariant = 'plain' | 'primary' | 'danger';
+/**
+ * plain: white; primary: leaf green (also a pressed plain button); danger: berry red, for selling a habitat and demolish
+ * mode; bare: no surface of its own, for a button whose content draws it (the HUD stock pills).
+ */
+export type ButtonVariant = 'plain' | 'primary' | 'danger' | 'bare';
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   plain: 'bg-board text-ink shadow-press ring-1 ring-edge hover:bg-leaf-soft disabled:hover:bg-board',
   primary: 'bg-leaf text-white shadow-press-leaf hover:brightness-110 disabled:hover:brightness-100',
   danger: 'bg-berry text-white shadow-press-berry hover:brightness-110 disabled:hover:brightness-100',
+  bare: 'text-ink hover:brightness-105',
 };
 
 /**
@@ -14,7 +18,7 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
  * Tailwind utilities of the same property (px-3 and px-1) win by their order in the generated CSS, not by
  * their order in className, so an override would silently lose.
  */
-export type ButtonShape = 'text' | 'wide' | 'icon' | 'tab' | 'dock' | 'card' | 'badge';
+export type ButtonShape = 'text' | 'wide' | 'icon' | 'tab' | 'dock' | 'card' | 'badge' | 'pill';
 
 const SHAPE_CLASS: Record<ButtonShape, string> = {
   text: 'items-center justify-center rounded-control px-3 py-1.5',
@@ -25,12 +29,15 @@ const SHAPE_CLASS: Record<ButtonShape, string> = {
   card: 'items-stretch justify-start rounded-control p-2',
   /** A round button (the HUD level badge). */
   badge: 'items-center justify-center rounded-full p-0',
+  /** Around a smaller pill drawn by the content: the 44 px touch area stays, the pill is centered in it. */
+  pill: 'items-center justify-center rounded-full p-0',
 };
 
 const REASON_CLASS: Record<ButtonVariant, string> = {
   plain: 'text-ink-soft',
   primary: 'text-white/85',
   danger: 'text-white/85',
+  bare: 'text-ink-soft',
 };
 
 interface ButtonProps {
