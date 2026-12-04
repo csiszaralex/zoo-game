@@ -2,7 +2,7 @@ import { MapControls, OrthographicCamera } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { MOUSE, TOUCH } from 'three';
-import { CAMERA_AZIMUTH, CAMERA_ELEVATION, MAX_ZOOM_SHARE, MIN_ZOOM_SHARE, clampPan, fitZoom } from './view';
+import { CAMERA_AZIMUTH, CAMERA_ELEVATION, clampPan, clampZoom, fitZoom, zoomRange } from './view';
 
 /** Rotation around the vertical axis (CAMERA_AZIMUTH) and downward tilt of the isometric view. */
 const AZIMUTH = CAMERA_AZIMUTH;
@@ -37,12 +37,20 @@ const ZOOM_SPEED = 2;
  */
 export function IsoCamera({ paintMode }: { paintMode: boolean }) {
   const get = useThree((s) => s.get);
-  // Computed once on mount: later window resizes keep the player's zoom.
+  // The starting zoom is computed once on mount; later window resizes keep the player's zoom unless it leaves the
+  // new range below.
   const [zoom] = useState(() => {
     const { width, height } = get().size;
     return fitZoom(width, height);
   });
   const controls = useRef<ComponentRef<typeof MapControls>>(null);
+
+  // The zoom limits follow the canvas size: the forest (viewReach.ts) assumes the zoom-out limit of the current canvas.
+  // Plain numbers as props are applied to the controls without reconnecting them (see keepOverGrid).
+  const width = useThree((s) => s.size.width);
+  const height = useThree((s) => s.size.height);
+  const range = zoomRange(width, height);
+  const { min: minZoom, max: maxZoom } = range;
 
   // Keeps the pan target over the grid. Stable on purpose: drei's MapControls disconnects and reconnects the controls
   // whenever its onChange prop changes, which drops the document listeners of a drag in progress and leaves the
@@ -63,6 +71,15 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
     return () => c.stopListenToKeyEvents();
   }, [camera]);
 
+  // After a resize the player's zoom stays, unless it falls outside the new range: then it is pulled onto the limit.
+  useEffect(() => {
+    const current = get().camera;
+    const clamped = clampZoom(current.zoom, { min: minZoom, max: maxZoom });
+    if (clamped === current.zoom) return;
+    current.zoom = clamped;
+    current.updateProjectionMatrix();
+  }, [get, camera, minZoom, maxZoom]);
+
   return (
     <>
       <OrthographicCamera makeDefault position={CAMERA_POSITION} zoom={zoom} near={0.1} far={200} />
@@ -70,8 +87,8 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
         ref={controls}
         makeDefault
         enableRotate={false}
-        minZoom={zoom * MIN_ZOOM_SHARE}
-        maxZoom={zoom * MAX_ZOOM_SHARE}
+        minZoom={minZoom}
+        maxZoom={maxZoom}
         zoomSpeed={ZOOM_SPEED}
         keyPanSpeed={KEY_PAN_PX}
         onChange={keepOverGrid}

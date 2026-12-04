@@ -1,6 +1,10 @@
 import { CAMERA_AZIMUTH, CAMERA_ELEVATION, MIN_ZOOM_SHARE, PAN_LIMIT, fitZoom } from './view';
 
-/** The canvas aspect ratios (width / height) the forest must fill at every zoom and pan: 4:3 to 21:9. */
+/**
+ * The canvas aspect ratios (width / height) the forest must fill at every zoom and pan: 4:3 to 21:9. Portrait aspects
+ * below 4:3 are NOT covered yet (the view there is taller than the forest assumes and reaches bare ground); that is
+ * left to the tablet round.
+ */
 export const ASPECT_MIN = 4 / 3;
 export const ASPECT_MAX = 21 / 9;
 

@@ -43,3 +43,22 @@ export function fitZoom(width: number, height: number): number {
   const diag = GRID_SIZE * Math.SQRT2;
   return Math.min(width / (diag + 3), height / (diag * Math.sin(CAMERA_ELEVATION) + 4));
 }
+
+export interface ZoomRange {
+  min: number;
+  max: number;
+}
+
+/**
+ * The zoom limits on a canvas of `width` x `height` pixels: MIN_ZOOM_SHARE and MAX_ZOOM_SHARE of its fitZoom. The forest
+ * (viewReach.ts) assumes the zoom-out limit of the current canvas, so IsoCamera recomputes this when the canvas resizes.
+ */
+export function zoomRange(width: number, height: number): ZoomRange {
+  const fit = fitZoom(width, height);
+  return { min: fit * MIN_ZOOM_SHARE, max: fit * MAX_ZOOM_SHARE };
+}
+
+/** `zoom` limited to `range`: a zoom inside it is returned as is. */
+export function clampZoom(zoom: number, range: ZoomRange): number {
+  return Math.min(range.max, Math.max(range.min, zoom));
+}

@@ -38,8 +38,10 @@ installSquareFog();
  * Behind the scene: a CSS color on the Canvas wrapper, seen through the WebGL canvas, which R3F creates with an alpha
  * channel and which clears to transparent without a scene background. The forest (Scenery) fills every view the camera
  * allows on a canvas from 4:3 to 21:9 (viewReach.test.ts), so the camera never looks past it there and no sky is
- * drawn; a wider canvas (or a window widened after the starting zoom was set) could see past the forest's edge onto
- * this, so it is the forest floor's color.
+ * drawn; a canvas wider than 21:9 could see past the forest's edge onto this, so it is the forest floor's color. The
+ * zoom limits follow the canvas size (IsoCamera), so resizing the window keeps the guarantee. Portrait and squarer
+ * aspects below 4:3 are NOT covered yet: there the view can reach bare ground and this flat color (to be handled in the
+ * tablet round).
  */
 const BACKDROP = PALETTE.forestFloor;
 
