@@ -3,7 +3,7 @@ import { createNewGame, type Animal, type GameState, type HabitatObj } from '../
 import { testAnimal, testHabitat } from '../game/testAnimal';
 import { ALL_GENES, BREEDING, type GeneDef } from '../data';
 import { hu } from '../i18n/hu';
-import { ageText, animalHome, durationText, geneLines, leavesNoPair, moveTargets, pairCandidates } from './animalInfo';
+import { ageText, animalHome, centreJobOf, durationText, geneLines, leavesNoPair, moveTargets, pairCandidates } from './animalInfo';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -125,5 +125,18 @@ describe('geneLines', () => {
 
   it('every colour gene has a Hungarian name', () => {
     for (const g of ALL_GENES) expect(hu, g.id).toHaveProperty(`gene.${g.id}`);
+  });
+});
+
+describe('centreJobOf', () => {
+  it('finds the animal’s job of the asked kind only, so a nursery stay is not read as a gene test', () => {
+    const job = { habitatId: 1, animalId: 3, endsAt: 99 };
+    const state: GameState = {
+      ...createNewGame(0, 'p1', 1),
+      objects: [{ id: 50, kind: 'centre', x: 0, y: 0, defId: 'breedingCentre', slots: [{ kind: 'nursery', job }, { kind: 'geneTest', job: null }] }],
+    };
+    expect(centreJobOf(state, 3, 'nursery')).toEqual(job);
+    expect(centreJobOf(state, 3, 'geneTest')).toBeNull();
+    expect(centreJobOf(state, 4, 'nursery')).toBeNull();
   });
 });

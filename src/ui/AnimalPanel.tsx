@@ -2,10 +2,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { BREEDING, MAX_NAME_LENGTH, getSpecies, liveGenesOf } from '../data';
 import {
   animalResale,
-  centreOf,
   childrenOf,
   findAnimal,
   geneTestFee,
+  inCentre,
   isAdult,
   nurseryFee,
   pairFee,
@@ -18,7 +18,7 @@ import {
 import { defName, t, type HuKey } from '../i18n/t';
 import { setHighlight } from '../render/highlight';
 import { useGameStore } from '../store/gameStore';
-import { ageText, durationText, geneLines, leavesNoPair, moveTargets, pairCandidates } from './animalInfo';
+import { ageText, centreJobOf, durationText, geneLines, leavesNoPair, moveTargets, pairCandidates } from './animalInfo';
 import { Button } from './Button';
 import { Portrait, Price } from './Cards';
 import { blockedReason, runCommand } from './command';
@@ -111,7 +111,7 @@ export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onBack, onClose
 
       <PanelSection title={t('animalPanel.move')}>
         {targets.length === 0 ? (
-          <p className="text-sm font-semibold text-ink-soft">{pairing ? t('error.busy') : centreJob(state, animal.id) ? t('error.inCentre') : t('animalPanel.noTarget')}</p>
+          <p className="text-sm font-semibold text-ink-soft">{pairing ? t('error.busy') : inCentre(state, animal.id) ? t('error.inCentre') : t('animalPanel.noTarget')}</p>
         ) : (
           targets.map((target) => (
             <div
@@ -231,7 +231,7 @@ interface PairingProps {
 function Pairing({ state, h, animal, pairing, at }: PairingProps) {
   const note = (text: string) => <p className="text-sm font-semibold text-ink-soft">{text}</p>;
   if (!isAdult(animal, at)) {
-    const job = centreJob(state, animal.id);
+    const job = centreJobOf(state, animal.id, 'nursery');
     if (job) return note(t('animalPanel.inNursery', { time: durationText(job.endsAt - at) }));
     const cmd = { type: 'startNursery', habitatId: h.id, animalId: animal.id } as const;
     const species = getSpecies(animal.speciesId);
@@ -286,11 +286,6 @@ function Pairing({ state, h, animal, pairing, at }: PairingProps) {
   );
 }
 
-/** The centre job the animal is in now (nursery or gene test), if any. */
-function centreJob(state: GameState, animalId: number) {
-  return centreOf(state)?.slots.find((s) => s.job?.animalId === animalId)?.job ?? null;
-}
-
 /**
  * The colour genes of the animal's species that are in play: the variant it shows is visible to all; after a gene
  * test every gene reads shows, carrier or none; before it, the gene test button (or its countdown).
@@ -299,7 +294,7 @@ function Genes({ state, h, animal, at }: { state: GameState; h: HabitatObj; anim
   const genes = liveGenesOf(animal.speciesId);
   if (genes.length === 0) return null;
   const shown = visibleVariant(animal, genes);
-  const job = centreJob(state, animal.id);
+  const job = centreJobOf(state, animal.id, 'geneTest');
   const cmd = { type: 'startGeneTest', habitatId: h.id, animalId: animal.id } as const;
   const status = { shows: 'animalPanel.geneShows', carrier: 'animalPanel.geneCarrier', clear: 'animalPanel.geneClear' } as const;
   return (

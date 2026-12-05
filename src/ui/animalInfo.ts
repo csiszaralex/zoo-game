@@ -1,10 +1,12 @@
-import { HOUR_MS, MINUTE_MS, type GeneDef } from '../data';
+import { HOUR_MS, MINUTE_MS, type CentreSlotKind, type GeneDef } from '../data';
 import {
   applyCommand,
+  centreOf,
   isAdult,
   pairChance,
   relation,
   type Animal,
+  type CentreSlot,
   type CommandError,
   type GameState,
   type HabitatObj,
@@ -87,4 +89,9 @@ export function geneLines(a: Animal, genes: readonly GeneDef[]): { gene: GeneDef
     const shows = gene.dominant ? copies >= 1 : copies === 2;
     return { gene, status: shows ? 'shows' : copies > 0 ? 'carrier' : 'clear' };
   });
+}
+
+/** The animal's running centre job of `kind` (nursery or gene test), or null. */
+export function centreJobOf(state: GameState, animalId: number, kind: CentreSlotKind): CentreSlot['job'] {
+  return centreOf(state)?.slots.find((s) => s.kind === kind && s.job?.animalId === animalId)?.job ?? null;
 }
