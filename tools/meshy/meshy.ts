@@ -303,8 +303,9 @@ const RETEXTURE = { ai_model: 'meshy-6', texture_resolution: '2k', enable_pbr: f
 
 /**
  * Retextures the base animal's Image to 3D model (its `model` step in state.json) and saves the base colour texture as
- * model-trial/<base>/<id>.png. The finished task is kept in model-trial/<base>/retexture.json, so a second run does
- * not pay again.
+ * model-trial/<base>/<id>.png. The task id goes into model-trial/<base>/retexture.json as soon as the task is created,
+ * so a rerun after a timeout or a failed download waits for (and downloads from) the same task instead of paying again;
+ * a finished one is skipped.
  */
 async function retexture(id: string | undefined): Promise<void> {
   const row = loadRetextures().find((r) => r.id === id);
@@ -313,18 +314,27 @@ async function retexture(id: string | undefined): Promise<void> {
   const model = readJson<RunState>(join(dir, 'state.json'), {}).model;
   if (!model) throw new Error(`model-trial/${row.base}/state.json has no model step to retexture`);
   const doneFile = join(dir, 'retexture.json');
-  const done = readJson<Candidates>(doneFile, {});
-  if (done[row.id]) {
-    console.log(`${row.id}: already done (task ${done[row.id]?.taskId})`);
+  const tasks = readJson<Record<string, StepState & { done?: boolean }>>(doneFile, {});
+  const save = () => writeFileSync(doneFile, JSON.stringify(tasks, null, 2));
+  const known = tasks[row.id];
+  // An entry without `done` comes from before this flag and was written only after its download.
+  if (known && known.done !== false) {
+    console.log(`${row.id}: already done (task ${known.taskId})`);
     return;
   }
-  console.log(`${row.id}: retexture of ${row.base} (model task ${model.taskId})`);
-  const taskId = await createTask('/retexture', { input_task_id: model.taskId, text_style_prompt: row.prompt, ...RETEXTURE });
+  let taskId = known?.taskId;
+  if (taskId) console.log(`${row.id}: resuming task ${taskId}, no new charge`);
+  else {
+    console.log(`${row.id}: retexture of ${row.base} (model task ${model.taskId})`);
+    taskId = await createTask('/retexture', { input_task_id: model.taskId, text_style_prompt: row.prompt, ...RETEXTURE });
+    tasks[row.id] = { taskId, credits: 0, done: false };
+    save();
+  }
   const task = await waitTask('/retexture', taskId, 'retexture');
   const textures = task.texture_urls as { base_color?: string }[] | undefined;
   await download(textures?.[0]?.base_color ?? '', join(dir, `${row.id}.png`));
-  done[row.id] = { taskId, credits: task.consumed_credits ?? 0 };
-  writeFileSync(doneFile, JSON.stringify(done, null, 2));
+  tasks[row.id] = { taskId, credits: task.consumed_credits ?? 0, done: true };
+  save();
 }
 
 const [command, arg, arg2] = process.argv.slice(2);
