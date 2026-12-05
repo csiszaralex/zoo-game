@@ -22,6 +22,7 @@ export const ICON_NAMES = [
   'care-cuddle',
   'build',
   'demolish',
+  'move',
   'stock',
   'settings',
   'close',
@@ -83,16 +84,14 @@ export const KIND_ICON = {
   path: 'path',
 } as const satisfies Record<Placement['kind'] | 'animal', IconName>;
 
-/** Icon of what is being placed: a shop or decoration its own (DEF_ICONS), a habitat or path its tab's. */
+/** Icon of a catalog definition: a shop or decoration its own (DEF_ICONS), a habitat its tab's. */
+export function defIcon(kind: 'habitat' | 'shop' | 'decor', defId: string): IconName {
+  return kind === 'habitat' ? KIND_ICON.habitat : (DEF_ICONS[kind][defId] ?? 'build');
+}
+
+/** Icon of what is being placed: a path its tab's, anything else its definition's (defIcon). */
 export function placementIcon(p: Placement): IconName {
-  switch (p.kind) {
-    case 'habitat':
-    case 'path':
-      return KIND_ICON[p.kind];
-    case 'shop':
-    case 'decor':
-      return DEF_ICONS[p.kind][p.defId] ?? 'build';
-  }
+  return p.kind === 'path' ? KIND_ICON.path : defIcon(p.kind, p.defId);
 }
 
 /** Build-menu icon of each shop and decoration, by def id (icons.test.ts checks every id is here). */

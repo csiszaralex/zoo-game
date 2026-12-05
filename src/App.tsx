@@ -6,11 +6,12 @@ import type { StockItem } from './data';
 import { t } from './i18n/t';
 import { useGameStore } from './store/gameStore';
 import { Button } from './ui/Button';
-import { BuildMenu, DemolishBar, PlacementBar } from './ui/BuildMenu';
+import { BuildMenu, DemolishBar, MoveBar, PlacementBar } from './ui/BuildMenu';
 import { runCommand } from './ui/command';
 import { HabitatPanel } from './ui/HabitatPanel';
+import { LevelUpDialog } from './ui/LevelUpDialog';
 import { ActionDock, Hud } from './ui/Hud';
-import { NO_MODE, demolishCommand, placementOf, toggleDemolish, type Mode } from './ui/mode';
+import { NO_MODE, demolishCommand, isOnPicked, moveTarget, placementOf, toggleDemolish, toggleMove, type Mode } from './ui/mode';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { StockPanel } from './ui/StockPanel';
 import { Toasts } from './ui/Toasts';
@@ -70,7 +71,7 @@ export function App() {
     [],
   );
 
-  // Escape leaves placement or demolish mode, otherwise closes the open panel. An Escape already taken (the HUD level
+  // Escape leaves placement, demolish or move mode, otherwise closes the open panel. An Escape already taken (the HUD level
   // details box closing, LevelBadge) does neither.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -82,25 +83,36 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [mode]);
 
-  // Placement stays on after a place, so several can be placed in a row. Scene never calls this while
+  // Placement stays on after a place, so several can be placed in a row; a successful move drops the picked object
+  // and move mode waits for the next one, as does a tap on the picked object itself. Scene never calls this while
   // placing a path: paths are painted through onTilePaint.
   const onTileClick = useCallback(
     (x: number, y: number) => {
-      if (placement) runCommand(placeCommand(placement, x, y));
-      else setPanel(null);
+      const picked = mode.kind === 'move' ? mode.placement : null;
+      if (!placement) setPanel(null);
+      else if (picked && isOnPicked(picked, useGameStore.getState().state, x, y)) {
+        setMode({ kind: 'move', placement: null });
+      } else if (runCommand(placeCommand(placement, x, y)) && mode.kind === 'move') {
+        setMode({ kind: 'move', placement: null });
+      }
     },
-    [placement],
+    [placement, mode],
   );
   const onTilePaint = useCallback((x: number, y: number) => {
     if (!hasPath(x, y)) runCommand({ type: 'place', kind: 'path', x, y });
   }, []);
-  // Demolish mode sells the clicked object (not the main building). Otherwise a shop or the main building
-  // collects, a habitat opens its panel, decor and paths do nothing.
+  // Demolish mode sells the clicked object (not the main building); move mode picks it (not the main building or a
+  // path). Otherwise a shop or the main building collects, a habitat opens its panel, decor and paths do nothing.
   const onObjectClick = useCallback(
     (target: ObjectClickTarget) => {
       if (mode.kind === 'demolish') {
         const cmd = demolishCommand(target);
         if (cmd) runCommand(cmd);
+        return;
+      }
+      if (mode.kind === 'move') {
+        const picked = moveTarget(target, useGameStore.getState().state);
+        if (picked) setMode({ kind: 'move', placement: picked });
         return;
       }
       const obj = target === 'main' ? null : useGameStore.getState().state.objects.find((o) => o.id === target);
@@ -119,6 +131,10 @@ export function App() {
     setPanel(null);
     setMode(toggleDemolish);
   }, []);
+  const onMove = useCallback(() => {
+    setPanel(null);
+    setMode(toggleMove);
+  }, []);
   const exitMode = useCallback(() => setMode(NO_MODE), []);
 
   if (booted?.kind === 'locked') return <LockedScreen />;
@@ -134,6 +150,8 @@ export function App() {
             onBuild={() => setPanel({ kind: 'build' })}
             onDemolish={onDemolish}
             demolishing={mode.kind === 'demolish'}
+            onMove={onMove}
+            moving={mode.kind === 'move'}
             onStock={() => setPanel({ kind: 'stock' })}
             onSettings={() => setPanel({ kind: 'settings' })}
           />
@@ -141,12 +159,14 @@ export function App() {
           {panel?.kind === 'stock' && <StockPanel focus={panel.focus} onClose={closePanel} />}
           {panel?.kind === 'settings' && <SettingsPanel onClose={closePanel} />}
           {panel?.kind === 'habitat' && <HabitatPanel key={panel.id} habitatId={panel.id} onClose={closePanel} />}
-          {placement && <PlacementBar placement={placement} onExit={exitMode} />}
+          {mode.kind === 'place' && <PlacementBar placement={mode.placement} onExit={exitMode} />}
+          {mode.kind === 'move' && <MoveBar picked={mode.placement} onExit={exitMode} />}
           {mode.kind === 'demolish' && <DemolishBar onExit={exitMode} />}
           <Toasts />
           {corruptKey && <CorruptSaveNotice backupKey={corruptKey} onDismiss={() => setCorruptKey(null)} />}
         </div>
       </div>
+      <LevelUpDialog />
     </div>
   );
 }

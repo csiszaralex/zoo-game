@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { unlocksAt } from '../data';
+import { addLevelUp, dismissLevelUp, recordLevelUp, summaryUnlocks, useLevelUpStore } from './levelUp';
+
+describe('level-up summary', () => {
+  it('starts from one level-up', () => {
+    expect(addLevelUp(null, { level: 5, coins: 150, premium: 1 })).toEqual({ fromLevel: 5, toLevel: 5, coins: 150, premium: 1 });
+  });
+
+  it('adds a further level-up: the highest level, summed rewards', () => {
+    const first = addLevelUp(null, { level: 5, coins: 150, premium: 1 });
+    expect(addLevelUp(first, { level: 6, coins: 175, premium: 1 })).toEqual({ fromLevel: 5, toLevel: 6, coins: 325, premium: 2 });
+  });
+
+  it('lists the unlocks of every level reached', () => {
+    expect(summaryUnlocks({ fromLevel: 5, toLevel: 6, coins: 0, premium: 0 })).toEqual([...unlocksAt(5), ...unlocksAt(6)]);
+  });
+});
+
+describe('level-up store', () => {
+  it('gathers the level-up events until dismissed, and ignores other events', () => {
+    recordLevelUp({ type: 'levelUp', level: 3, coins: 100, premium: 1 });
+    recordLevelUp({ type: 'collected', target: 'main', coins: 40 });
+    recordLevelUp({ type: 'levelUp', level: 4, coins: 125, premium: 1 });
+    expect(useLevelUpStore.getState().summary).toEqual({ fromLevel: 3, toLevel: 4, coins: 225, premium: 2 });
+    dismissLevelUp();
+    expect(useLevelUpStore.getState().summary).toBeNull();
+  });
+});

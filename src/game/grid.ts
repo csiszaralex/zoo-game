@@ -25,7 +25,7 @@ export type FootprintSource =
   | { kind: Exclude<PlacedObject['kind'], 'path'>; defId: string; x: number; y: number };
 
 /** Edge length of an object's square footprint: its definition's size (as `place` uses it); a path is one tile. */
-function sizeOf(o: FootprintSource): number {
+export function sizeOf(o: FootprintSource): number {
   switch (o.kind) {
     case 'path':
       return 1;

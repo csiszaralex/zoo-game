@@ -7,6 +7,7 @@ import type { DecorationDef, HabitatDef, ShopDef, SpeciesDef, StockDef, StockIte
 
 export * from './balance';
 export { PENDING_MODELS, SPECIES_WITH_MODEL, hasModel } from './models';
+export { unlocksAt, type Unlock } from './unlocks';
 export { expectedXpPerActiveMinute } from './xpIncome';
 export * from './types';
 export { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK };

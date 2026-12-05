@@ -162,6 +162,18 @@ export function PlacementBar({ placement, onExit }: { placement: Placement; onEx
   );
 }
 
+/** Bar shown in move mode: first asks for the object to move, then for its new tile, naming the picked object. */
+export function MoveBar({ picked, onExit }: { picked: Placement | null; onExit: () => void }) {
+  return (
+    <ModeBar
+      icon="move"
+      title={t('move.title')}
+      hint={picked ? t('move.placeHint', { name: placementName(picked) }) : t('move.pickHint')}
+      onExit={onExit}
+    />
+  );
+}
+
 /** Bar shown in demolish mode, so the player sees that a click sells. */
 export function DemolishBar({ onExit }: { onExit: () => void }) {
   return <ModeBar icon="demolish" title={t('demolish.title')} hint={t('demolish.hint')} onExit={onExit} />;

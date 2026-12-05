@@ -105,6 +105,7 @@ export const hu = {
   'hud.xp': '{xp} / {next} XP',
   'hud.build': 'Építés',
   'hud.demolish': 'Bontás',
+  'hud.move': 'Áthelyezés',
   'hud.stock': 'Készlet',
   'hud.settings': 'Beállítások',
   'hud.stockItem': '{item}: {amount}, vásárlás',
@@ -128,6 +129,10 @@ export const hu = {
 
   'demolish.title': 'Bontás',
   'demolish.hint': 'Koppints egy kifutóra, boltra, díszre vagy ösvényre az eladásához.',
+
+  'move.title': 'Áthelyezés',
+  'move.pickHint': 'Koppints egy kifutóra, boltra vagy díszre az áthelyezéséhez.',
+  'move.placeHint': 'Koppints az új helyére. {name}',
 
   'habitatPanel.animals': 'Állatok: {count} / {max}',
   'habitatPanel.empty': 'Még nincs állat a kifutóban.',
@@ -158,7 +163,10 @@ export const hu = {
   'boot.corrupt': 'A mentett játék sérült volt, ezért új játék indult. A régi mentés megmaradt ezen a kulcson: {key}',
   'boot.dismiss': 'Rendben',
 
-  'toast.levelUp': 'Szintlépés! {level}. szint, jutalom: {coins} érme és {premium} prémium.',
+  'levelUp.title': 'Szintlépés!',
+  'levelUp.reward': 'Jutalom',
+  'levelUp.unlocked': 'Megnyílt',
+  'levelUp.ok': 'Szuper',
   'toast.collected': '+{coins} érme begyűjtve.',
   'toast.xpGained': '+{amount} XP',
 } satisfies Record<string, string>;
