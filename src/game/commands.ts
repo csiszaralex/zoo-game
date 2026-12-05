@@ -69,6 +69,7 @@ export const COMMAND_ERRORS = [
   'noCentre',
   'centreFull',
   'inCentre',
+  'centreBusy',
 ] as const;
 export type CommandError = (typeof COMMAND_ERRORS)[number];
 
@@ -191,7 +192,7 @@ function sell(state: GameState, cmd: Extract<Command, { type: 'sell' }>): Comman
     if (obj.animals.length > 0) return fail('habitatNotEmpty');
     resale = getHabitat(obj.defId).resale;
   } else if (obj.kind === 'centre') {
-    if (obj.slots.some((s) => s.job !== null)) return fail('busy');
+    if (obj.slots.some((s) => s.job !== null)) return fail('centreBusy');
     resale = getCentre(obj.defId).resale;
   } else if (obj.kind === 'shop') {
     resale = getShop(obj.defId).resale;

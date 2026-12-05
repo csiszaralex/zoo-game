@@ -90,6 +90,7 @@ export const hu = {
   'error.noCentre': 'Ehhez Tenyészközpont kell.',
   'error.centreFull': 'Nincs szabad hely a Tenyészközpontban.',
   'error.inCentre': 'Az állat épp a Tenyészközpontban van.',
+  'error.centreBusy': 'A Tenyészközpontban épp van állat.',
 
   'care.feed': 'Etetés',
   'care.water': 'Itatás',

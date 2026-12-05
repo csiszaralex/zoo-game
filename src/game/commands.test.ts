@@ -422,12 +422,12 @@ describe('breeding centre', () => {
     expect(applyCommand({ ...s, coins: 0 }, { type: 'buyCentreSlot', centreId: 999 }, NOW)).toEqual({ ok: false, error: 'notFound' });
   });
 
-  it('sells for its resale unless a place is busy', () => {
+  it('sells for its resale unless an animal is in one of its places', () => {
     const s = built();
     const id = centre(s).id;
     expect(applyCommand(s, { type: 'sell', id }, NOW)).toMatchObject({ ok: true, state: { coins: s.coins + BREEDING_CENTRE.resale } });
     const busy = { ...s, objects: s.objects.map((o) => (o.kind === 'centre' ? { ...o, slots: [{ kind: 'nursery' as const, job: { habitatId: 1, animalId: 2, endsAt: NOW + 1 } }] } : o)) };
-    expect(applyCommand(busy, { type: 'sell', id }, NOW)).toEqual({ ok: false, error: 'busy' });
+    expect(applyCommand(busy, { type: 'sell', id }, NOW)).toEqual({ ok: false, error: 'centreBusy' });
   });
 
   it('moves like any other building', () => {
