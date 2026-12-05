@@ -30,6 +30,7 @@ export type Command =
   | { type: 'buyAnimal'; habitatId: number; speciesId: string; sex: Sex }
   | { type: 'sellAnimal'; habitatId: number; animalId: number }
   | { type: 'renameAnimal'; habitatId: number; animalId: number; name: string }
+  | { type: 'moveAnimal'; fromHabitatId: number; animalId: number; toHabitatId: number }
   | { type: 'care'; habitatId: number; care: CareType }
   | { type: 'collect'; target: 'main' | number };
 
@@ -254,6 +255,21 @@ function renameAnimal(state: GameState, cmd: Extract<Command, { type: 'renameAni
   return success(withHabitat(state, { ...h, animals: h.animals.map((a) => (a.id === animal.id ? { ...a, name } : a)) }));
 }
 
+/** Moves an animal, unchanged and for free, into another habitat; an empty target takes the source's meters. */
+function moveAnimal(state: GameState, cmd: Extract<Command, { type: 'moveAnimal' }>): CommandResult {
+  const from = findHabitat(state, cmd.fromHabitatId);
+  const to = findHabitat(state, cmd.toHabitatId);
+  const animal = from?.animals.find((a) => a.id === cmd.animalId);
+  if (!from || !to || !animal) return fail('notFound');
+  if (from.id === to.id) return fail('notNeeded');
+  const first = to.animals[0];
+  if (first && first.speciesId !== animal.speciesId) return fail('wrongSpecies');
+  if (to.animals.length >= getSpecies(animal.speciesId).maxAdults) return fail('habitatFull');
+  const left = { ...from, animals: from.animals.filter((a) => a.id !== animal.id) };
+  const arrived = { ...to, animals: [...to.animals, animal], meters: first ? to.meters : from.meters };
+  return success(withHabitat(withHabitat(state, left), arrived));
+}
+
 function sellAnimal(state: GameState, cmd: Extract<Command, { type: 'sellAnimal' }>): CommandResult {
   const h = findHabitat(state, cmd.habitatId);
   const animal = h?.animals.find((a) => a.id === cmd.animalId);
@@ -328,6 +344,8 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return sellAnimal(state, cmd);
     case 'renameAnimal':
       return renameAnimal(state, cmd);
+    case 'moveAnimal':
+      return moveAnimal(state, cmd);
     case 'care':
       return care(state, cmd, now);
     case 'collect':

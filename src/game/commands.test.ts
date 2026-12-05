@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MAX_NAME_LENGTH, PATH_COST, PATH_RESALE, START_COINS, START_PREMIUM, namesFor } from '../data';
 import { applyCommand, type Command } from './commands';
 import { createNewGame } from './newGame';
+import { fullMeters } from './meters';
 import { testAnimal } from './testAnimal';
 import type { GameState, HabitatObj } from './types';
 
@@ -226,5 +227,55 @@ describe('animal identity', () => {
       expect(applyCommand(s, { type: 'renameAnimal', habitatId: 1, animalId: id, name }, NOW)).toEqual({ ok: false, error: 'invalidName' });
     }
     expect(applyCommand(s, { type: 'renameAnimal', habitatId: 1, animalId: 999, name: 'Csíkos' }, NOW)).toEqual({ ok: false, error: 'notFound' });
+  });
+});
+
+describe('moveAnimal', () => {
+  const habitat = (id: number, animals: HabitatObj['animals'], filledAt: number): HabitatObj => ({
+    id,
+    kind: 'habitat',
+    x: id * 10,
+    y: 0,
+    defId: 'savanna',
+    animals,
+    meters: fullMeters(filledAt),
+  });
+  const zebras = (from: number, count: number) => Array.from({ length: count }, (_, i) => testAnimal(from + i, 'zebra', 'f'));
+  const zoo = (...objects: HabitatObj[]): GameState => ({ ...fresh(), objects, nextId: 100 });
+  const move = (s: GameState, fromHabitatId: number, animalId: number, toHabitatId: number) =>
+    applyCommand(s, { type: 'moveAnimal', fromHabitatId, animalId, toHabitatId }, NOW);
+  const find = (s: GameState, id: number) => s.objects.find((o) => o.id === id) as HabitatObj;
+
+  it('moves the animal unchanged, for free, into a habitat of the same species', () => {
+    const named = { ...testAnimal(11, 'zebra', 'm'), name: 'Jabari', bornAt: 5, motherId: 3, fatherId: 4 };
+    const s = zoo(habitat(1, [named, testAnimal(12, 'zebra', 'f')], 100), habitat(2, zebras(21, 1), 200));
+    const r = move(s, 1, 11, 2);
+    if (!r.ok) throw new Error(r.error);
+    expect(find(r.state, 1).animals.map((a) => a.id)).toEqual([12]);
+    expect(find(r.state, 2).animals).toEqual([testAnimal(21, 'zebra', 'f'), named]);
+    expect(find(r.state, 2).meters).toEqual(fullMeters(200));
+    expect(r.state.coins).toBe(s.coins);
+  });
+
+  it('an empty target takes the source meters, not full ones', () => {
+    const s = zoo(habitat(1, zebras(11, 1), 100), habitat(2, [], 900));
+    const r = move(s, 1, 11, 2);
+    if (!r.ok) throw new Error(r.error);
+    expect(find(r.state, 2).meters).toEqual(fullMeters(100));
+    expect(find(r.state, 1).animals).toEqual([]);
+  });
+
+  it('refuses another species, a full target, the same habitat and unknown ids', () => {
+    const s = zoo(
+      habitat(1, zebras(11, 2), 0),
+      habitat(2, [testAnimal(21, 'lion', 'f')], 0),
+      habitat(3, zebras(31, 6), 0),
+    );
+    expect(move(s, 1, 11, 2)).toEqual({ ok: false, error: 'wrongSpecies' });
+    expect(move(s, 1, 11, 3)).toEqual({ ok: false, error: 'habitatFull' });
+    expect(move(s, 1, 11, 1)).toEqual({ ok: false, error: 'notNeeded' });
+    expect(move(s, 1, 999, 2)).toEqual({ ok: false, error: 'notFound' });
+    expect(move(s, 1, 11, 999)).toEqual({ ok: false, error: 'notFound' });
+    expect(move(s, 999, 11, 2)).toEqual({ ok: false, error: 'notFound' });
   });
 });
