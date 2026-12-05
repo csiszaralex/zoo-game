@@ -8,6 +8,7 @@ import {
   MAX_VISITORS,
   animalArea,
   animalFenceInset,
+  entranceTile,
   nextTile,
   pathNeighbours,
   randomPointInArea,
@@ -158,5 +159,12 @@ describe('pathNeighbours / nextTile', () => {
 
   it('stays put on an isolated tile', () => {
     expect(nextTile({ x: 9, y: 9 }, { x: 9, y: 9 }, new Set([tileKey(9, 9)]))).toEqual({ x: 9, y: 9 });
+  });
+});
+
+describe('entranceTile', () => {
+  it('is the entrance itself, where new visitors walk in', () => {
+    const tiles = walkableTiles([{ id: 1, kind: 'path', x: ENTRANCE.x, y: ENTRANCE.y - 1 }], new Set([1]));
+    expect(entranceTile(tiles)).toEqual({ x: ENTRANCE.x, y: ENTRANCE.y });
   });
 });

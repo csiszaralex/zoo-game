@@ -76,6 +76,13 @@ export function walkableTiles(objects: readonly PlacedObject[], connected: Reado
   return tiles;
 }
 
+/** Where visitors walk in: the entrance, which walkableTiles always lists with the paths (or the first tile). */
+export function entranceTile(tiles: readonly TileXY[]): TileXY {
+  const entrance = tiles.find((t) => t.x === ENTRANCE.x && t.y === ENTRANCE.y) ?? tiles[0];
+  if (!entrance) throw new Error('entranceTile needs at least one tile');
+  return entrance;
+}
+
 /** The 4-neighbours of `t` whose key is in `keys`. */
 export function pathNeighbours(t: TileXY, keys: ReadonlySet<string>): TileXY[] {
   const out: TileXY[] = [];

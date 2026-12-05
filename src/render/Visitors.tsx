@@ -31,7 +31,7 @@ import {
   walkCycleLength,
 } from './visitorAnimation';
 import { VISITOR_ANIM, VISITOR_JOINT, jointTexture, visitorMaterial } from './visitorMaterial';
-import { MAX_VISITORS, nextTile, spreadOffset, turnToward, visitorFigureCount } from './wander';
+import { MAX_VISITORS, entranceTile, nextTile, spreadOffset, turnToward, visitorFigureCount } from './wander';
 
 /** Visitor i is drawn as figure kind i % FIGURE_KINDS, in slot i / FIGURE_KINDS (rounded down) of that kind's mesh. */
 const FIGURE_KINDS = VISITOR_PROPS.length;
@@ -50,6 +50,8 @@ const SPEED_MIN = 0.3;
 const SPEED_MAX = 0.45;
 /** Each tile-to-tile segment walks at the visitor's own speed times a factor in this range. */
 const SEGMENT_SPEED_JITTER = 0.15;
+/** Visitors who walk in through the entrance wait up to this long first, so they come in one by one. */
+const ENTER_STAGGER_S = 8;
 /** New visitors wait up to this long before their first step, so a batch does not start as one blob. */
 const START_STAGGER_S = 3;
 /** Chance to stop for a moment on reaching a tile, and how long. */
@@ -119,7 +121,26 @@ function seat(w: Walker, tiles: readonly TileXY[], keys: ReadonlySet<string>): v
   w.wait = between(0, START_STAGGER_S);
 }
 
-function newWalker(index: number, tiles: readonly TileXY[], keys: ReadonlySet<string>): Walker {
+/**
+ * Puts a walker on the entrance, heading into the zoo, after a longer random wait than seat's, so new visitors come
+ * in through the gate one by one instead of appearing somewhere on the paths.
+ */
+function enter(w: Walker, tiles: readonly TileXY[], keys: ReadonlySet<string>): void {
+  const from = entranceTile(tiles);
+  const [fx, , fz] = tileCenter(from.x, from.y);
+  w.from = from;
+  headFor(w, nextTile(from, from, keys));
+  w.x = fx + w.ox;
+  w.z = fz + w.oz;
+  w.speed = segmentSpeed(w);
+  w.wait = between(0, ENTER_STAGGER_S);
+}
+
+/**
+ * A new walker: spread over the paths when the scene first fills up (they were in the zoo already), otherwise at the
+ * entrance (`entering`).
+ */
+function newWalker(index: number, tiles: readonly TileXY[], keys: ReadonlySet<string>, entering: boolean): Walker {
   const [ox, oz] = spreadOffset(index, LATERAL_OFFSET);
   const w: Walker = {
     from: { x: 0, y: 0 },
@@ -138,7 +159,8 @@ function newWalker(index: number, tiles: readonly TileXY[], keys: ReadonlySet<st
     walkWeight: 0,
     heading: Math.random() * 2 * Math.PI,
   };
-  seat(w, tiles, keys);
+  if (entering) enter(w, tiles, keys);
+  else seat(w, tiles, keys);
   return w;
 }
 
@@ -235,6 +257,8 @@ export const Visitors = memo(function Visitors({ tiles }: { tiles: readonly Tile
   const count = tiles.length === 0 ? 0 : target;
   // Refs, not state: the frame loop mutates both in place, and neither change needs a re-render.
   const walkersRef = useRef<Walker[]>([]);
+  // Whether the first walkers have been placed (spread over the paths); from then on new ones walk in.
+  const filled = useRef(false);
   /** Each figure kind once loaded and mounted, by its index in VISITOR_PROPS; null before and after. */
   const figuresRef = useRef<(Figure | null)[]>(VISITOR_PROPS.map(() => null));
   const onFigure = useMemo(
@@ -246,20 +270,23 @@ export const Visitors = memo(function Visitors({ tiles }: { tiles: readonly Tile
   );
   const keys = useMemo(() => new Set(tiles.map((t) => tileKey(t.x, t.y))), [tiles]);
 
-  // The path set changed: walkers whose tile is gone (or who were heading onto one) start over elsewhere.
+  // The path set changed: walkers whose tile is gone (or who were heading onto one) walk in again from the entrance.
   useEffect(() => {
     // No walkable tiles: count is 0, so no walker is drawn. They keep their stale tiles until paths return
     // and this effect re-seats them.
     if (tiles.length === 0) return;
     for (const w of walkersRef.current) {
-      if (!keys.has(tileKey(w.from.x, w.from.y)) || !keys.has(tileKey(w.to.x, w.to.y))) seat(w, tiles, keys);
+      if (!keys.has(tileKey(w.from.x, w.from.y)) || !keys.has(tileKey(w.to.x, w.to.y))) enter(w, tiles, keys);
     }
   }, [keys, tiles]);
 
   useFrame((_, dt) => {
     const walkers = walkersRef.current;
     const figures = figuresRef.current;
-    while (walkers.length < count) walkers.push(newWalker(walkers.length, tiles, keys));
+    // The first fill-up spreads the walkers over the paths; later arrivals come in through the entrance.
+    const entering = filled.current;
+    while (walkers.length < count) walkers.push(newWalker(walkers.length, tiles, keys, entering));
+    if (count > 0) filled.current = true;
     for (let i = 0; i < count; i++) {
       const w = walkers[i];
       if (!w) continue;

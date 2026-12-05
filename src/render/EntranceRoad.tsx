@@ -1,9 +1,15 @@
 import { useMemo } from 'react';
 import type { Color, Object3D } from 'three';
 import { carPaintGeometry, carTrimGeometry, concreteGeometry, curbGeometry, stallLineGeometry } from './entranceGeometry';
-import { ROAD_TOP, parkedCars, type CarPiece } from './entranceLayout';
+import { visitorsPerHour } from '../game';
+import { now, useGameStore } from '../store/gameStore';
+import { ROAD_TOP, carsFor, parkedCars, parkingStalls, type CarPiece } from './entranceLayout';
+import { visitorFigureCount } from './wander';
 import { InstancedPieces } from './InstancedPieces';
 import { PALETTE } from './palette';
+
+/** Every stall can hold a car, so the instanced cars never need more room than this. */
+const STALLS = parkingStalls().length;
 
 function placeCar(c: CarPiece, target: Object3D) {
   target.position.set(c.x, ROAD_TOP, c.z);
@@ -23,7 +29,8 @@ export function EntranceRoad() {
   const concrete = useMemo(() => concreteGeometry(), []);
   const curbs = useMemo(() => curbGeometry(), []);
   const lines = useMemo(() => stallLineGeometry(), []);
-  const cars = useMemo(() => parkedCars(), []);
+  const figures = useGameStore((s) => visitorFigureCount(visitorsPerHour(s.state, now())));
+  const cars = useMemo(() => parkedCars(carsFor(figures, STALLS)), [figures]);
   const paint = useMemo(() => carPaintGeometry(), []);
   const trim = useMemo(() => carTrimGeometry(), []);
   return (
@@ -37,7 +44,7 @@ export function EntranceRoad() {
       <mesh geometry={lines}>
         <meshLambertMaterial color={PALETTE.parkingLine} />
       </mesh>
-      <InstancedPieces capacity={cars.length} pieces={cars} place={placeCar} color={paintCar} onPieceClick={undefined}>
+      <InstancedPieces capacity={STALLS} pieces={cars} place={placeCar} color={paintCar} onPieceClick={undefined}>
         <primitive object={paint} attach="geometry" />
         <meshLambertMaterial />
       </InstancedPieces>

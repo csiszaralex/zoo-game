@@ -15,6 +15,7 @@ import {
   STALL_WIDTH,
   STALLS_PER_ROW,
   clearingDistance,
+  carsFor,
   parkedCars,
   parkingStalls,
 } from './entranceLayout';
@@ -84,16 +85,23 @@ describe('the parking lot', () => {
 });
 
 describe('parkedCars', () => {
-  const cars = parkedCars();
+  const stalls = parkingStalls();
+  const cars = parkedCars(stalls.length);
 
-  it('is the same on every call', () => {
-    expect(parkedCars()).toEqual(cars);
+  it('is the same on every call, and more visitors add cars without moving the ones already parked', () => {
+    expect(parkedCars(stalls.length)).toEqual(cars);
+    expect(parkedCars(3)).toEqual(cars.slice(0, 3));
+    expect(parkedCars(0)).toEqual([]);
   });
 
-  it('parks a few cars of several colors, each in its own stall, and leaves some stalls empty', () => {
-    const stalls = parkingStalls();
-    expect(cars.length).toBeGreaterThan(4);
-    expect(cars.length).toBeLessThan(stalls.length);
+  it('one car per two visitor figures, never more than the stalls', () => {
+    expect(carsFor(0, 20)).toBe(0);
+    expect(carsFor(3, 20)).toBe(2);
+    expect(carsFor(100, 20)).toBe(20);
+  });
+
+  it('fills every stall with a car of one of several colors when full', () => {
+    expect(cars.length).toBe(stalls.length);
     expect(new Set(cars.map((c) => c.color)).size).toBeGreaterThan(2);
     for (const c of cars) {
       const stall = stalls.find((s) => Math.abs(s.x - c.x) < STALL_WIDTH / 2 && Math.abs(s.z - c.z) < 1e-9);
@@ -193,7 +201,7 @@ describe('the clearing and the forest', () => {
       for (const p of pieces) expect(clearingDistance(p.pos[0], p.pos[2]) - sp.rawReach * p.scale, kind).toBeGreaterThan(0);
     }
     // The cars stand inside the lot, so nothing that keeps off the lot touches them.
-    for (const c of parkedCars()) {
+    for (const c of parkedCars(parkingStalls().length)) {
       expect(c.x - CAR.width / 2).toBeGreaterThan(PARKING.minX);
       expect(c.x + CAR.width / 2).toBeLessThan(PARKING.maxX);
       expect(c.z - CAR.length / 2).toBeGreaterThan(PARKING.minZ);
