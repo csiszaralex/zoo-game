@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { MAX_NAME_LENGTH, getSpecies } from '../data';
-import type { HabitatObj } from '../game';
+import { MAX_NAME_LENGTH, getSpecies, liveGenesOf } from '../data';
+import { animalResale, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
 import { setHighlight } from '../render/highlight';
 import { now, useGameStore } from '../store/gameStore';
@@ -117,7 +117,7 @@ export function AnimalPanel({ habitatId, animalId, onBack, onClose }: AnimalPane
       <Button variant="danger" onClick={() => runCommand({ type: 'sellAnimal', habitatId: h.id, animalId: animal.id })}>
         <span className="flex items-center gap-1.5">
           {t('animalPanel.sell')}
-          <Price coins={species.resale} gain />
+          <Price coins={animalResale(animal, liveGenesOf(animal.speciesId))} gain />
         </span>
       </Button>
     </Panel>

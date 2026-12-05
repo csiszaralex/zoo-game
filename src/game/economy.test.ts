@@ -40,21 +40,21 @@ const station = (lastCollectedAt: number, x = 8, y = 13): ShopObj => ({
 describe('attractiveness', () => {
   it('unconnected habitat adds no attractiveness; connecting it with a path adds it', () => {
     const unconnected = zoo([meadowWithZebras(7, 11)]);
-    expect(attractiveness(unconnected)).toBe(0);
-    expect(visitorsPerHour(unconnected)).toBe(0);
+    expect(attractiveness(unconnected, T0)).toBe(0);
+    expect(visitorsPerHour(unconnected, T0)).toBe(0);
     const connected = zoo([meadowWithZebras(7, 11), entrancePath]);
-    expect(attractiveness(connected)).toBe(10 + 5 + 5);
-    expect(visitorsPerHour(connected)).toBe(20 * VISITORS_PER_ATTRACTIVENESS);
+    expect(attractiveness(connected, T0)).toBe(10 + 5 + 5);
+    expect(visitorsPerHour(connected, T0)).toBe(20 * VISITORS_PER_ATTRACTIVENESS);
   });
 
   it('connected decorations count, shops and paths add nothing', () => {
     const s = zoo([entrancePath, station(T0), { id: 30, kind: 'decor', x: 6, y: 13, defId: 'bush' }]);
-    expect(attractiveness(s)).toBe(2);
+    expect(attractiveness(s, T0)).toBe(2);
   });
 
   it('starter zoo earns roughly one feeding station per hour', () => {
     const s = zoo([meadowWithZebras(7, 11), entrancePath]);
-    expect(visitorsPerHour(s) * TICKET_PRICE).toBe(100);
+    expect(visitorsPerHour(s, T0) * TICKET_PRICE).toBe(100);
   });
 });
 
@@ -95,7 +95,7 @@ describe('pendingMainBuilding', () => {
     const cap = mainBuildingCapMs(3);
     expect(cap).toBeLessThanOrEqual(SHOP_ACCRUAL_CAP_MS);
     expect(mainBuildingCapMs(100)).toBe(SHOP_ACCRUAL_CAP_MS);
-    expect(pendingMainBuilding(s, T0 + 30 * DAY)).toBe(Math.floor((visitorsPerHour(s) * TICKET_PRICE * cap) / HOUR));
+    expect(pendingMainBuilding(s, T0 + 30 * DAY)).toBe(Math.floor((visitorsPerHour(s, T0) * TICKET_PRICE * cap) / HOUR));
     expect(mainBuildingCapMs(4)).toBeGreaterThan(mainBuildingCapMs(3));
   });
 

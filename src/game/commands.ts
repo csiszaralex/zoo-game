@@ -19,7 +19,7 @@ import { pendingMainBuilding, pendingShop, shopCollectedAt, stockCost } from './
 import { canPlace, connectedObjectIds, footprint, type GridError } from './grid';
 import { arrivalMeters, careStockNeed, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
-import { drawBoughtGenes } from './genetics';
+import { animalResale, drawBoughtGenes } from './genetics';
 import { pickRandom } from './random';
 import { assertType } from './typeAssert';
 import type { Animal, GameState, HabitatObj, PlacedObject } from './types';
@@ -285,7 +285,7 @@ function sellAnimal(state: GameState, cmd: Extract<Command, { type: 'sellAnimal'
   if (!h || !animal) return fail('notFound');
   return success({
     ...withHabitat(state, { ...h, animals: h.animals.filter((a) => a.id !== animal.id) }),
-    coins: state.coins + getSpecies(animal.speciesId).resale,
+    coins: state.coins + animalResale(animal, liveGenesOf(animal.speciesId)),
     studbook: [...state.studbook, animal],
   });
 }
