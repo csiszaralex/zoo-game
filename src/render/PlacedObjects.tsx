@@ -20,6 +20,7 @@ import type { CareCounts } from './reactions';
 import { PATH_HEIGHT, tileCenter, tilesCenter } from './tiles';
 import { Visitors } from './Visitors';
 import { walkableTiles } from './wander';
+import { CoinMarkers } from './CoinMarkers';
 
 export type { ObjectClickTarget } from './objectProps';
 
@@ -90,6 +91,7 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
         <ObjectView key={o.id} obj={o} connected={connected.has(o.id)} clickProps={clickProps(o.id)} careCounts={careCounts} away={away} />
       ))}
       <PropGroups groups={models} onPieceClick={onModelClick} />
+      <CoinMarkers />
       <Visitors tiles={walkable} />
     </group>
   );
