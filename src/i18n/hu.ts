@@ -187,4 +187,6 @@ export const hu = {
   'levelUp.ok': 'Szuper',
   'toast.collected': '+{coins} érme begyűjtve.',
   'toast.xpGained': '+{amount} XP',
+  'toast.born': 'Új kölyök született: {name} ({species})',
+  'toast.pairingFailed': 'A párosítás most nem sikerült.',
 } satisfies Record<string, string>;

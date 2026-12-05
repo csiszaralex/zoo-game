@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { GameEvent } from '../game';
-import { t } from '../i18n/t';
+import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 
 /** How long a toast stays on screen. */
@@ -45,10 +45,11 @@ export function pushToast(text: string, tone: Tone = 'info'): void {
 function eventText(e: GameEvent): string | null {
   switch (e.type) {
     case 'levelUp':
-    // Births have no toast until the store advances time (the births plan, Task 7).
-    case 'born':
-    case 'pairingFailed':
       return null;
+    case 'born':
+      return t('toast.born', { name: e.name, species: defName('species', e.speciesId) });
+    case 'pairingFailed':
+      return t('toast.pairingFailed');
     case 'collected':
       return t('toast.collected', { coins: e.coins });
     case 'xpGained':
@@ -58,7 +59,7 @@ function eventText(e: GameEvent): string | null {
 
 /**
  * Toast stack at the top of the area under the HUD (below the level details box while it is open, see
- * setToastClearance): command errors (via pushToast) and the game events collected and xpGained.
+ * setToastClearance): command errors (via pushToast) and the game events collected, xpGained, born and pairingFailed.
  */
 export function Toasts() {
   const toasts = useToastStore((s) => s.toasts);
