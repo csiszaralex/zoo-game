@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, PATH_COST, SPECIES_WITH_MODEL } from '../data';
+import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, BREEDING_CENTRE, PATH_COST, SPECIES_WITH_MODEL } from '../data';
 import { defName, t, type HuKey } from '../i18n/t';
 import type { Placement } from '../render/Scene';
 import { useGameStore } from '../store/gameStore';
@@ -51,6 +51,16 @@ function itemsOf(kind: Placement['kind']): Item[] {
         cost: d.cost,
         unlockLevel: d.unlockLevel,
       }));
+    case 'centre':
+      return [
+        {
+          key: BREEDING_CENTRE.id,
+          placement: { kind, defId: BREEDING_CENTRE.id, size: BREEDING_CENTRE.size },
+          name: defName(kind, BREEDING_CENTRE.id),
+          cost: BREEDING_CENTRE.cost,
+          unlockLevel: BREEDING_CENTRE.unlockLevel,
+        },
+      ];
     case 'path':
       // Paths have no unlock level in the game logic (always available).
       return [{ key: 'path', placement: { kind, size: 1 }, name: t('build.path'), cost: PATH_COST, unlockLevel: 1 }];

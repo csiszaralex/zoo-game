@@ -29,6 +29,7 @@ function richState(): GameState {
       { id: 3, kind: 'shop', x: 8, y: 13, defId: 'feedingStation', lastCollectedAt: T0 },
       { id: 4, kind: 'decor', x: 6, y: 13, defId: 'bench' },
       { id: 5, kind: 'path', x: 7, y: 13 },
+      { id: 7, kind: 'centre', x: 0, y: 0, defId: 'breedingCentre', slots: [{ kind: 'nursery', job: null }] },
     ],
     nextId: 10,
     studbook: [{ ...testAnimal(9, 'zebra', 'm'), genes: { goldenZebra: 1 } }],
@@ -79,6 +80,12 @@ describe('migrate', () => {
     }
     const tripled = { ...testAnimal(2, 'zebra', 'f'), genes: { goldenZebra: 3 } };
     expect(() => migrate({ ...s, objects: [{ ...habitat, animals: [tripled] }, ...rest] })).toThrow();
+  });
+
+  it('rejects a centre place of an unknown kind', () => {
+    const s = richState();
+    const objects = s.objects.map((o) => (o.kind === 'centre' ? { ...o, slots: [{ kind: 'sauna', job: null }] } : o));
+    expect(() => migrate({ ...s, objects })).toThrow();
   });
 
   it('rejects ids missing from the data catalog and habitats that mix species', () => {

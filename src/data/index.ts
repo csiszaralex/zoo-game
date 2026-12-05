@@ -3,7 +3,8 @@ import { ALL_HABITATS } from './habitats';
 import { ALL_SHOPS } from './shops';
 import { ALL_SPECIES } from './species';
 import { ALL_STOCK } from './stock';
-import type { DecorationDef, HabitatDef, ShopDef, SpeciesDef, StockDef, StockItem } from './types';
+import { BREEDING_CENTRE } from './centre';
+import type { CentreDef, DecorationDef, HabitatDef, ShopDef, SpeciesDef, StockDef, StockItem } from './types';
 
 export * from './balance';
 export { PENDING_MODELS, SPECIES_WITH_MODEL, hasModel } from './models';
@@ -35,3 +36,4 @@ export const getHabitat = (id: string): HabitatDef => habitat(id);
 export const getShop = (id: string): ShopDef => shop(id);
 export const getDecoration = (id: string): DecorationDef => decoration(id);
 export const getStock = (id: StockItem): StockDef => stock(id);
+export const getCentre = lookup<CentreDef>([BREEDING_CENTRE], 'centre');

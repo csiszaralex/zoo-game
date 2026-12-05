@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BREEDING, CARE_TYPES, MAX_NAME_LENGTH, getSpecies, PATH_COST, PATH_RESALE, START_COINS, START_PREMIUM, namesFor } from '../data';
+import { BREEDING, BREEDING_CENTRE, CARE_TYPES, CENTRE_SLOTS, MAX_NAME_LENGTH, getSpecies, PATH_COST, PATH_RESALE, START_COINS, START_PREMIUM, namesFor } from '../data';
 import { applyCommand, type Command } from './commands';
 import { createNewGame } from './newGame';
 import { drawBoughtGenes } from './genetics';
 import { fullMeters, habitatNeeds } from './meters';
 import { testAnimal, testHabitat } from './testAnimal';
 import type { CareType, GeneDef } from '../data';
-import type { GameState, HabitatObj } from './types';
+import type { CentreObj, GameState, HabitatObj } from './types';
 
 const NOW = 1_000_000_000;
 const DAY = 24 * 60 * 60 * 1000;
@@ -383,5 +383,57 @@ describe('pairing close kin', () => {
       studbook: [born(1, 'm', 0, null, null), born(2, 'f', 0, null, null), born(3, 'm', 10, 2, 1), born(4, 'f', 10, 2, 1), born(5, 'm', 20, 4, 3), born(6, 'f', 20, 4, 3)],
     };
     expect(applyCommand(s, { type: 'startPairing', habitatId: 1, maleId: 7, femaleId: 8 }, NOW)).toEqual({ ok: false, error: 'tooRelated' });
+  });
+});
+
+describe('breeding centre', () => {
+  const at = (level: number, coins = 1_000_000): GameState => ({ ...fresh(), level, coins });
+  const build = (s: GameState, x = 0) => applyCommand(s, { type: 'place', kind: 'centre', defId: 'breedingCentre', x, y: 0 }, NOW);
+  const built = (level = 30) => {
+    const r = build(at(level));
+    if (!r.ok) throw new Error(r.error);
+    return r.state;
+  };
+  const centre = (s: GameState) => s.objects.find((o) => o.kind === 'centre') as CentreObj;
+
+  it('opens at level 13 with one free nursery place and costs the centre price', () => {
+    expect(build(at(12))).toEqual({ ok: false, error: 'locked' });
+    const s = built(13);
+    expect(centre(s).slots).toEqual([{ kind: 'nursery', job: null }]);
+    expect(s.coins).toBe(1_000_000 - BREEDING_CENTRE.cost);
+  });
+
+  it('a zoo has one centre', () => {
+    expect(build(built(), 5)).toEqual({ ok: false, error: 'alreadyBuilt' });
+  });
+
+  it('buys the next place in order, from its level, until all are bought', () => {
+    let s = built(14);
+    const buy = () => applyCommand(s, { type: 'buyCentreSlot', centreId: centre(s).id }, NOW);
+    const r = buy();
+    if (!r.ok) throw new Error(r.error);
+    expect(centre(r.state).slots.map((x) => x.kind)).toEqual(['nursery', 'geneTest']);
+    expect(r.state.coins).toBe(s.coins - CENTRE_SLOTS[1]!.cost);
+    s = r.state;
+    expect(buy()).toEqual({ ok: false, error: 'locked' });
+    s = { ...s, level: 30 };
+    for (let i = 2; i < CENTRE_SLOTS.length; i++) s = ok(s, { type: 'buyCentreSlot', centreId: centre(s).id });
+    expect(buy()).toEqual({ ok: false, error: 'notNeeded' });
+    expect(applyCommand({ ...s, coins: 0 }, { type: 'buyCentreSlot', centreId: 999 }, NOW)).toEqual({ ok: false, error: 'notFound' });
+  });
+
+  it('sells for its resale unless a place is busy', () => {
+    const s = built();
+    const id = centre(s).id;
+    expect(applyCommand(s, { type: 'sell', id }, NOW)).toMatchObject({ ok: true, state: { coins: s.coins + BREEDING_CENTRE.resale } });
+    const busy = { ...s, objects: s.objects.map((o) => (o.kind === 'centre' ? { ...o, slots: [{ kind: 'nursery' as const, job: { habitatId: 1, animalId: 2, endsAt: NOW + 1 } }] } : o)) };
+    expect(applyCommand(busy, { type: 'sell', id }, NOW)).toEqual({ ok: false, error: 'busy' });
+  });
+
+  it('moves like any other building', () => {
+    const s = built();
+    const r = applyCommand(s, { type: 'move', id: centre(s).id, x: 4, y: 4 }, NOW);
+    if (!r.ok) throw new Error(r.error);
+    expect(centre(r.state)).toMatchObject({ x: 4, y: 4 });
   });
 });

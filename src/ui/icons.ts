@@ -82,6 +82,8 @@ export const KIND_ICON = {
   shop: 'feeding-station',
   decor: 'tree',
   path: 'path',
+  // Its own icon comes with the centre's panel (breeding plan 3, Task 4).
+  centre: 'paw',
 } as const satisfies Record<Placement['kind'] | 'animal', IconName>;
 
 /** Icon of a catalog definition: a shop or decoration its own (DEF_ICONS), a habitat its tab's. */

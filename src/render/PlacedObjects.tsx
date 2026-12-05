@@ -110,6 +110,8 @@ function ObjectView({ obj, connected, clickProps, careCounts }: ObjectViewProps)
       return connected ? null : <ShopMarker obj={obj} clickProps={clickProps} />;
     case 'decor':
     case 'path':
+    // The breeding centre gets its model in breeding plan 3, Task 4.
+    case 'centre':
       // Decorations are drawn by PropGroups, paths by PathTiles.
       return null;
   }

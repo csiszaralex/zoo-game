@@ -100,6 +100,7 @@ export function giveBirth(
     fatherId: father.id,
     genes: inherited.genes,
     restUntil: 0,
+    geneTested: false,
   };
   const withCub = { ...withHabitat(inherited.state, { ...h, animals: [...h.animals, cub] }), nextId: cub.id + 1 };
   const gained = addXp(withCub, species.xp.feed * BREEDING.birthXpRate);

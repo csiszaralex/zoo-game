@@ -86,6 +86,7 @@ export const hu = {
   'error.notAdult': 'Kölyök még nem párosítható.',
   'error.busy': 'Az állat épp párosításban van vagy pihen.',
   'error.tooRelated': 'Túl közeli rokonok, nem születhet kölykük.',
+  'error.alreadyBuilt': 'Tenyészközpont már van az állatkertben.',
 
   'care.feed': 'Etetés',
   'care.water': 'Itatás',
