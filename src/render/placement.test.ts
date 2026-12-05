@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PATH_COST, getHabitat } from '../data';
-import { createNewGame, type GameState } from '../game';
-import { placeCommand, placementAllowed, type Placement } from './placement';
+import { applyCommand, createNewGame, type GameState } from '../game';
+import { movePlacement, placeCommand, placementAllowed, type Placement } from './placement';
 
 const T0 = 1_000_000;
 const meadow: Placement = { kind: 'habitat', defId: 'meadow', size: 2 };
@@ -37,5 +37,37 @@ describe('placementAllowed', () => {
   it('is false on an occupied tile', () => {
     const state: GameState = { ...zoo(1000), objects: [{ id: 1, kind: 'path', x: 2, y: 2 }], nextId: 2 };
     expect(placementAllowed(state, path, { x: 2, y: 2 }, T0)).toBe(false);
+  });
+});
+
+describe('move placement', () => {
+  it('a placement with moveId sends the move command', () => {
+    expect(placeCommand({ ...meadow, moveId: 7 }, 3, 4)).toEqual({ type: 'move', id: 7, x: 3, y: 4 });
+  });
+
+  it('is built from a placed object; a path cannot move', () => {
+    expect(movePlacement({ id: 3, kind: 'path', x: 1, y: 1 })).toBeNull();
+    const placed = applyCommand(zoo(1000), { type: 'place', kind: 'habitat', defId: 'meadow', x: 2, y: 2 }, T0);
+    if (!placed.ok) throw new Error(placed.error);
+    const habitat = placed.state.objects[0]!;
+    expect(movePlacement(habitat)).toEqual({ kind: 'habitat', defId: 'meadow', size: 2, moveId: habitat.id });
+  });
+
+  it('allows a one-tile shift that overlaps the old footprint, refuses a bench off the path', () => {
+    let s = zoo(10_000);
+    s = { ...s, level: 3 };
+    const steps = [
+      { type: 'place', kind: 'habitat', defId: 'meadow', x: 2, y: 2 },
+      { type: 'place', kind: 'path', x: 8, y: 8 },
+      { type: 'place', kind: 'decor', defId: 'bench', x: 8, y: 8 },
+    ] as const;
+    for (const cmd of steps) {
+      const r = applyCommand(s, cmd, T0);
+      if (!r.ok) throw new Error(r.error);
+      s = r.state;
+    }
+    const [habitat, , bench] = s.objects;
+    expect(placementAllowed(s, movePlacement(habitat!)!, { x: 3, y: 2 }, T0)).toBe(true);
+    expect(placementAllowed(s, movePlacement(bench!)!, { x: 9, y: 8 }, T0)).toBe(false);
   });
 });

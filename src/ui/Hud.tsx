@@ -190,15 +190,18 @@ interface ActionDockProps {
   /** Toggles demolish mode; `demolishing` highlights the button while it is on. */
   onDemolish: () => void;
   demolishing: boolean;
+  /** Toggles move mode; `moving` highlights the button while it is on. */
+  onMove: () => void;
+  moving: boolean;
   onStock: () => void;
   onSettings: () => void;
 }
 
 /**
- * Column of the main actions at the left edge, under the stock box: build, demolish, stock, settings. The column is as
+ * Column of the main actions at the left edge, under the stock box: build, demolish, move, stock, settings. The column is as
  * wide as its widest button and the others stretch to it.
  */
-export function ActionDock({ onBuild, onDemolish, demolishing, onStock, onSettings }: ActionDockProps) {
+export function ActionDock({ onBuild, onDemolish, demolishing, onMove, moving, onStock, onSettings }: ActionDockProps) {
   return (
     <nav className="pointer-events-auto absolute left-2 top-0 flex flex-col items-stretch gap-2">
       <DockButton icon="build" label={t('hud.build')} onClick={onBuild} />
@@ -208,6 +211,13 @@ export function ActionDock({ onBuild, onDemolish, demolishing, onStock, onSettin
         onClick={onDemolish}
         variant={demolishing ? 'danger' : 'plain'}
         pressed={demolishing}
+      />
+      <DockButton
+        icon="move"
+        label={t('hud.move')}
+        onClick={onMove}
+        variant={moving ? 'primary' : 'plain'}
+        pressed={moving}
       />
       <DockButton icon="stock" label={t('hud.stock')} onClick={onStock} />
       <DockButton icon="settings" label={t('hud.settings')} onClick={onSettings} />
@@ -225,13 +235,13 @@ function DockButton({
   icon: IconName;
   label: string;
   onClick: () => void;
-  variant?: 'plain' | 'danger';
-  /** Set only on a toggle (demolish). */
+  variant?: 'plain' | 'primary' | 'danger';
+  /** Set only on a toggle (demolish, move). */
   pressed?: boolean;
 }): ReactNode {
   return (
     <Button onClick={onClick} variant={variant} pressed={pressed} shape="dock">
-      <span className={`grid size-8 place-items-center rounded-full ${variant === 'danger' ? 'bg-white' : 'bg-mint'}`}>
+      <span className={`grid size-8 place-items-center rounded-full ${variant === 'plain' ? 'bg-mint' : 'bg-white'}`}>
         <Icon name={icon} className="size-6" />
       </span>
       <span className="text-xs">{label}</span>

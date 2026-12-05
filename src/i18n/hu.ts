@@ -105,6 +105,7 @@ export const hu = {
   'hud.xp': '{xp} / {next} XP',
   'hud.build': 'Építés',
   'hud.demolish': 'Bontás',
+  'hud.move': 'Áthelyezés',
   'hud.stock': 'Készlet',
   'hud.settings': 'Beállítások',
   'hud.stockItem': '{item}: {amount}, vásárlás',
@@ -127,6 +128,9 @@ export const hu = {
   'card.feed': 'Eledel',
 
   'demolish.title': 'Bontás',
+  'move.title': 'Áthelyezés',
+  'move.pickHint': 'Koppints egy kifutóra, boltra vagy díszre az áthelyezéséhez.',
+  'move.placeHint': 'Koppints az új helyére. {name}',
   'demolish.hint': 'Koppints egy kifutóra, boltra, díszre vagy ösvényre az eladásához.',
 
   'habitatPanel.animals': 'Állatok: {count} / {max}',

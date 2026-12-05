@@ -3,7 +3,8 @@ import { PATH_RESALE } from '../data';
 import { createNewGame, type GameState } from '../game';
 import { initGameStore, useGameStore } from '../store/gameStore';
 import { runCommand } from './command';
-import { NO_MODE, demolishCommand, placementOf, toggleDemolish, type Mode } from './mode';
+import { placeCommand } from '../render/placement';
+import { NO_MODE, demolishCommand, moveTarget, placementOf, toggleDemolish, toggleMove, type Mode } from './mode';
 
 const T0 = 1_000_000;
 
@@ -53,5 +54,43 @@ describe('mode', () => {
     const after = useGameStore.getState().state;
     expect(after.objects).toEqual([]);
     expect(after.coins).toBe(start.coins + PATH_RESALE);
+  });
+
+  it('the move button enters move mode with nothing picked and leaves it when pressed again', () => {
+    const on = toggleMove(NO_MODE);
+    expect(on).toEqual({ kind: 'move', placement: null });
+    expect(toggleMove(on)).toEqual(NO_MODE);
+    expect(toggleMove(placing)).toEqual(on);
+    expect(toggleDemolish(on)).toEqual({ kind: 'demolish' });
+    expect(toggleMove({ kind: 'demolish' })).toEqual(on);
+  });
+
+  it('placementOf gives the picked object of move mode', () => {
+    const picked: Mode = { kind: 'move', placement: { kind: 'shop', defId: 'toyBooth', size: 1, moveId: 4 } };
+    expect(placementOf(picked)).toEqual({ kind: 'shop', defId: 'toyBooth', size: 1, moveId: 4 });
+    expect(placementOf({ kind: 'move', placement: null })).toBeNull();
+  });
+
+  it('moving a habitat takes its animals and meters along; the main building and paths cannot be picked', () => {
+    let start: GameState = { ...createNewGame(T0, 'p1', 1), coins: 10_000 };
+    initGameStore(start, stubSaver());
+    vi.spyOn(Date, 'now').mockReturnValue(T0);
+    expect(runCommand({ type: 'place', kind: 'habitat', defId: 'savanna', x: 2, y: 2 })).toBe(true);
+    const id = useGameStore.getState().state.objects.at(-1)!.id;
+    expect(runCommand({ type: 'buyAnimal', habitatId: id, speciesId: 'zebra', sex: 'f' })).toBe(true);
+    expect(runCommand({ type: 'place', kind: 'path', x: 9, y: 9 })).toBe(true);
+    start = useGameStore.getState().state;
+    const pathId = start.objects.at(-1)!.id;
+
+    expect(moveTarget('main', start)).toBeNull();
+    expect(moveTarget(pathId, start)).toBeNull();
+    const picked = moveTarget(id, start);
+    expect(picked).toEqual({ kind: 'habitat', defId: 'savanna', size: 2, moveId: id });
+    expect(runCommand(placeCommand(picked!, 5, 2))).toBe(true);
+
+    const before = start.objects.find((o) => o.id === id)!;
+    const after = useGameStore.getState().state.objects.find((o) => o.id === id)!;
+    expect(after).toEqual({ ...before, x: 5, y: 2 });
+    expect(useGameStore.getState().state.coins).toBe(start.coins);
   });
 });

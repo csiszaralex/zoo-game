@@ -22,6 +22,7 @@ export const ICON_NAMES = [
   'care-cuddle',
   'build',
   'demolish',
+  'move',
   'stock',
   'settings',
   'close',
