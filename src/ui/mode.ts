@@ -60,3 +60,18 @@ export function isOnPicked(placement: MovePlacement, state: GameState, x: number
   const obj = state.objects.find((o) => o.id === placement.moveId);
   return obj !== undefined && footprint(obj).some((t) => t.x === x && t.y === y);
 }
+
+/**
+ * What a click on an object does outside the map modes: a shop or the main building collects, a habitat or the
+ * breeding centre opens its panel, and a path or a decoration closes the open panel, like a click on the bare ground.
+ */
+export function objectClickAction(
+  target: ObjectClickTarget,
+  state: GameState,
+): { type: 'collect' } | { type: 'open'; panel: { kind: 'habitat' | 'centre'; id: number } } | { type: 'close' } {
+  if (target === 'main') return { type: 'collect' };
+  const obj = state.objects.find((o) => o.id === target);
+  if (obj?.kind === 'shop') return { type: 'collect' };
+  if (obj?.kind === 'habitat' || obj?.kind === 'centre') return { type: 'open', panel: { kind: obj.kind, id: obj.id } };
+  return { type: 'close' };
+}

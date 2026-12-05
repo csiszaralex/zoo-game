@@ -15,7 +15,18 @@ import { HabitatPanel } from './ui/HabitatPanel';
 import { followState, type OpenPanel } from './ui/panels';
 import { LevelUpDialog } from './ui/LevelUpDialog';
 import { ActionDock, Hud } from './ui/Hud';
-import { NO_MODE, demolishCommand, isOnPicked, moveTarget, placementOf, placesOnce, toggleDemolish, toggleMove, type Mode } from './ui/mode';
+import {
+  NO_MODE,
+  demolishCommand,
+  isOnPicked,
+  moveTarget,
+  objectClickAction,
+  placementOf,
+  placesOnce,
+  toggleDemolish,
+  toggleMove,
+  type Mode,
+} from './ui/mode';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { StockPanel } from './ui/StockPanel';
 import { Toasts } from './ui/Toasts';
@@ -121,8 +132,8 @@ export function App() {
   );
   const onPathDrag = useCallback(() => setMode((m) => (m.kind === 'place' && m.anchor ? { ...m, anchor: null } : m)), []);
   // Demolish mode sells the clicked object (not the main building); move mode picks it (not the main building or a
-  // path). Otherwise a shop or the main building collects, a habitat or the breeding centre opens its panel, decor and
-  // paths do nothing.
+  // path). Otherwise objectClickAction decides: collect, open a panel, or close it (a path or a decoration, like the
+  // bare ground).
   const onObjectClick = useCallback(
     (target: ObjectClickTarget) => {
       if (mode.kind === 'demolish') {
@@ -135,10 +146,10 @@ export function App() {
         if (picked) setMode({ kind: 'move', placement: picked });
         return;
       }
-      const obj = target === 'main' ? null : useGameStore.getState().state.objects.find((o) => o.id === target);
-      if (target === 'main' || obj?.kind === 'shop') runCommand({ type: 'collect', target });
-      else if (obj?.kind === 'habitat') setPanel({ kind: 'habitat', id: obj.id });
-      else if (obj?.kind === 'centre') setPanel({ kind: 'centre', id: obj.id });
+      const action = objectClickAction(target, useGameStore.getState().state);
+      if (action.type === 'collect') runCommand({ type: 'collect', target });
+      else if (action.type === 'open') setPanel(action.panel);
+      else setPanel(null);
     },
     [mode],
   );

@@ -2,9 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PATH_RESALE } from '../data';
 import { applyCommand, createNewGame, type GameState } from '../game';
 import { initGameStore, useGameStore } from '../store/gameStore';
+import { testHabitat } from '../game/testAnimal';
 import { runCommand } from './command';
 import { placeCommand } from '../render/placement';
-import { NO_MODE, demolishCommand, isOnPicked, moveTarget, placementOf, placesOnce, toggleDemolish, toggleMove, type Mode } from './mode';
+import { NO_MODE, demolishCommand, isOnPicked, moveTarget, objectClickAction, placementOf, placesOnce, toggleDemolish, toggleMove, type Mode } from './mode';
 
 const T0 = 1_000_000;
 
@@ -113,5 +114,26 @@ describe('placesOnce', () => {
     expect(placesOnce({ kind: 'centre', defId: 'breedingCentre', size: 2 })).toBe(true);
     expect(placesOnce({ kind: 'decor', defId: 'bench', size: 1 })).toBe(false);
     expect(placesOnce({ kind: 'path', size: 1 })).toBe(false);
+  });
+});
+
+describe('objectClickAction', () => {
+  it('collects at a shop and the main building, opens a habitat or the centre, and closes the panel on a path or a decoration', () => {
+    const state = {
+      ...createNewGame(0, 'p1', 1),
+      objects: [
+        testHabitat(1, []),
+        { id: 2, kind: 'shop' as const, x: 3, y: 3, defId: 'toyBooth', lastCollectedAt: 0 },
+        { id: 3, kind: 'path' as const, x: 4, y: 4 },
+        { id: 4, kind: 'decor' as const, x: 5, y: 5, defId: 'rock' },
+        { id: 5, kind: 'centre' as const, x: 8, y: 8, defId: 'breedingCentre', slots: [] },
+      ],
+    };
+    expect(objectClickAction('main', state)).toEqual({ type: 'collect' });
+    expect(objectClickAction(2, state)).toEqual({ type: 'collect' });
+    expect(objectClickAction(1, state)).toEqual({ type: 'open', panel: { kind: 'habitat', id: 1 } });
+    expect(objectClickAction(5, state)).toEqual({ type: 'open', panel: { kind: 'centre', id: 5 } });
+    expect(objectClickAction(3, state)).toEqual({ type: 'close' });
+    expect(objectClickAction(4, state)).toEqual({ type: 'close' });
   });
 });
