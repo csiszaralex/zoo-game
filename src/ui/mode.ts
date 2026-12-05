@@ -1,4 +1,4 @@
-import type { Command, GameState } from '../game';
+import { footprint, type Command, type GameState } from '../game';
 import { movePlacement } from '../render/placement';
 import type { ObjectClickTarget, Placement } from '../render/Scene';
 
@@ -40,4 +40,14 @@ export function moveTarget(target: ObjectClickTarget, state: GameState): Placeme
 /** The command a click on an object sends in demolish mode: sell it. The main building cannot be sold (null). */
 export function demolishCommand(target: ObjectClickTarget): Command | null {
   return target === 'main' ? null : { type: 'sell', id: target };
+}
+
+/**
+ * Whether tile (x, y) lies under the picked object's current footprint. Once an object is picked, objects stop taking
+ * clicks (Scene), so a second tap on it reaches the ground: App treats it as dropping the pick instead of a move.
+ */
+export function isOnPicked(placement: Placement, state: GameState, x: number, y: number): boolean {
+  if (placement.kind === 'path' || placement.moveId === undefined) return false;
+  const obj = state.objects.find((o) => o.id === placement.moveId);
+  return obj !== undefined && footprint(obj).some((t) => t.x === x && t.y === y);
 }

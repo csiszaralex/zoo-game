@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PATH_RESALE } from '../data';
-import { createNewGame, type GameState } from '../game';
+import { applyCommand, createNewGame, type GameState } from '../game';
 import { initGameStore, useGameStore } from '../store/gameStore';
 import { runCommand } from './command';
 import { placeCommand } from '../render/placement';
-import { NO_MODE, demolishCommand, moveTarget, placementOf, toggleDemolish, toggleMove, type Mode } from './mode';
+import { NO_MODE, demolishCommand, isOnPicked, moveTarget, placementOf, toggleDemolish, toggleMove, type Mode } from './mode';
 
 const T0 = 1_000_000;
 
@@ -92,5 +92,17 @@ describe('mode', () => {
     const after = useGameStore.getState().state.objects.find((o) => o.id === id)!;
     expect(after).toEqual({ ...before, x: 5, y: 2 });
     expect(useGameStore.getState().state.coins).toBe(start.coins);
+  });
+
+  it('a click on the picked object itself is told apart from a click on a new spot', () => {
+    let s: GameState = { ...createNewGame(T0, 'p1', 1), coins: 10_000 };
+    const r = applyCommand(s, { type: 'place', kind: 'habitat', defId: 'savanna', x: 2, y: 2 }, T0);
+    if (!r.ok) throw new Error(r.error);
+    s = r.state;
+    const picked = moveTarget(s.objects.at(-1)!.id, s)!;
+    expect(isOnPicked(picked, s, 2, 2)).toBe(true);
+    expect(isOnPicked(picked, s, 3, 3)).toBe(true); // the far tile of the 2x2 footprint
+    expect(isOnPicked(picked, s, 4, 3)).toBe(false);
+    expect(isOnPicked({ kind: 'path', size: 1 }, s, 2, 2)).toBe(false);
   });
 });

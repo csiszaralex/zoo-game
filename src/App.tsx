@@ -11,7 +11,7 @@ import { runCommand } from './ui/command';
 import { HabitatPanel } from './ui/HabitatPanel';
 import { LevelUpDialog } from './ui/LevelUpDialog';
 import { ActionDock, Hud } from './ui/Hud';
-import { NO_MODE, demolishCommand, moveTarget, placementOf, toggleDemolish, toggleMove, type Mode } from './ui/mode';
+import { NO_MODE, demolishCommand, isOnPicked, moveTarget, placementOf, toggleDemolish, toggleMove, type Mode } from './ui/mode';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { StockPanel } from './ui/StockPanel';
 import { Toasts } from './ui/Toasts';
@@ -84,12 +84,14 @@ export function App() {
   }, [mode]);
 
   // Placement stays on after a place, so several can be placed in a row; a successful move drops the picked object
-  // and move mode waits for the next one. Scene never calls this while placing a path: paths are painted through
-  // onTilePaint.
+  // and move mode waits for the next one, as does a tap on the picked object itself. Scene never calls this while
+  // placing a path: paths are painted through onTilePaint.
   const onTileClick = useCallback(
     (x: number, y: number) => {
       if (!placement) setPanel(null);
-      else if (runCommand(placeCommand(placement, x, y)) && mode.kind === 'move') {
+      else if (mode.kind === 'move' && isOnPicked(placement, useGameStore.getState().state, x, y)) {
+        setMode({ kind: 'move', placement: null });
+      } else if (runCommand(placeCommand(placement, x, y)) && mode.kind === 'move') {
         setMode({ kind: 'move', placement: null });
       }
     },
