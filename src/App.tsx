@@ -172,6 +172,7 @@ export function App() {
               key={panel.animalId}
               habitatId={panel.habitatId}
               animalId={panel.animalId}
+              onOpenAnimal={(habitatId, animalId) => setPanel({ kind: 'animal', habitatId, animalId })}
               onBack={() => setPanel({ kind: 'habitat', id: panel.habitatId })}
               onClose={closePanel}
             />

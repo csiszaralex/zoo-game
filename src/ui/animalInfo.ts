@@ -1,15 +1,48 @@
-import { applyCommand, type GameState, type HabitatObj } from '../game';
+import { HOUR_MS, MINUTE_MS } from '../data';
+import { applyCommand, isAdult, pairChance, relation, type Animal, type GameState, type HabitatObj, type Relation } from '../game';
 import { t } from '../i18n/t';
 
-const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
-/** An animal's age as display text: "ma érkezett" under an hour, then whole hours, from a day on whole days. */
-export function ageText(bornAt: number, at: number): string {
-  const age = at - bornAt;
-  if (age < HOUR_MS) return t('animalPanel.ageNew');
-  if (age < DAY_MS) return t('animalPanel.ageHours', { hours: Math.floor(age / HOUR_MS) });
-  return t('animalPanel.ageDays', { days: Math.floor(age / DAY_MS) });
+/** An animal's age as display text: "ma érkezett" under an hour, then whole hours, from a day on whole days; a cub is called one. */
+export function ageText(a: Animal, at: number): string {
+  const age = at - a.bornAt;
+  let text: string;
+  if (age < HOUR_MS) text = t('animalPanel.ageNew');
+  else if (age < DAY_MS) text = t('animalPanel.ageHours', { hours: Math.floor(age / HOUR_MS) });
+  else text = t('animalPanel.ageDays', { days: Math.floor(age / DAY_MS) });
+  return isAdult(a, at) ? text : t('animalPanel.cubAge', { age: text });
+}
+
+/** A time span left, in whole minutes rounded up: "59 p", "1 ó 1 p". */
+export function durationText(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / MINUTE_MS));
+  if (minutes < 60) return t('duration.minutes', { minutes });
+  return t('duration.hoursMinutes', { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
+}
+
+/**
+ * The partners `animalId` could start a pairing with now: the habitat's animals of the other sex for which a
+ * startPairing dry run succeeds (the rules stay in the command), with the chance of a cub and the family tie.
+ */
+export function pairCandidates(
+  state: GameState,
+  habitatId: number,
+  animalId: number,
+  at: number,
+): { animal: Animal; chance: number; relation: Relation | null }[] {
+  const h = state.objects.find((o): o is HabitatObj => o.id === habitatId && o.kind === 'habitat');
+  const self = h?.animals.find((a) => a.id === animalId);
+  if (!h || !self) return [];
+  return h.animals
+    .filter((other) => other.sex !== self.sex)
+    .map((other) => (self.sex === 'm' ? { maleId: self.id, femaleId: other.id, other } : { maleId: other.id, femaleId: self.id, other }))
+    .filter(({ maleId, femaleId }) => applyCommand(state, { type: 'startPairing', habitatId, maleId, femaleId }, at).ok)
+    .map(({ maleId, femaleId, other }) => ({
+      animal: other,
+      chance: pairChance(state, maleId, femaleId),
+      relation: relation(state, self.id, other.id),
+    }));
 }
 
 /** Whether the habitat has a male and a female now but would not without this animal. */

@@ -1,28 +1,17 @@
-import { useEffect, useState } from 'react';
 import { CARE_TYPES, SPECIES_WITH_MODEL, getHabitat, getSpecies, hasModel, type CareType, type Sex, type SpeciesDef } from '../data';
-import { careStockNeed, habitatNeeds, type HabitatObj } from '../game';
+import { careStockNeed, habitatNeeds, isAdult, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
-import { now, useGameStore } from '../store/gameStore';
+import { useGameStore } from '../store/gameStore';
+import { durationText } from './animalInfo';
 import { Button } from './Button';
 import { Portrait, Price, SpeciesCard } from './Cards';
 import { blockedReason, runCommand } from './command';
 import { Icon } from './Icon';
 import { careIcon, KIND_ICON, sexIcon, stockIcon } from './icons';
 import { Panel, PanelSection } from './Panel';
+import { useNow } from './useNow';
 
-/** Meter bars and care buttons depend on time; the panel re-reads the clock this often. */
-const TICK_MS = 1000;
 const SEXES: readonly Sex[] = ['m', 'f'];
-
-/** now(), refreshed every TICK_MS while the component is mounted. */
-function useNow(): number {
-  const [time, setTime] = useState(now);
-  useEffect(() => {
-    const timer = setInterval(() => setTime(now()), TICK_MS);
-    return () => clearInterval(timer);
-  }, []);
-  return time;
-}
 
 /** Bar colour of each care meter; the same hues as the care icons (--color-care-*, src/index.css). */
 const METER_FILL: Record<CareType, string> = {
@@ -105,7 +94,16 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
                     <Icon name={sexIcon(a.sex)} className="size-4" />
                     <span className="sr-only">{t(`sex.${a.sex}`)}</span>
                   </span>
-                  <span className="truncate text-xs font-semibold text-ink-soft">{defName('species', a.speciesId)}</span>
+                  <span className="flex items-center gap-1 truncate text-xs font-semibold text-ink-soft">
+                    {defName('species', a.speciesId)}
+                    {!isAdult(a, at) && <span className="rounded-full bg-sun-soft px-1.5 text-ink">{t('habitatPanel.cub')}</span>}
+                    {h.pairing && (h.pairing.maleId === a.id || h.pairing.femaleId === a.id) && (
+                      <span className="flex items-center gap-0.5 text-ink">
+                        <Icon name={careIcon('cuddle')} className="size-4" />
+                        {durationText(h.pairing.endsAt - at)}
+                      </span>
+                    )}
+                  </span>
                 </span>
               </span>
             </Button>

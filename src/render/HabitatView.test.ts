@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Animal } from '../game';
 import { testAnimal } from '../game/testAnimal';
-import { modelBoundaryKey, renderableAnimals } from './HabitatView';
+import { CUB_SCALE, animalScale, modelBoundaryKey, renderableAnimals } from './HabitatView';
 
 let nextId = 1;
 const animal = (speciesId: string): Animal => testAnimal(nextId++, speciesId, 'f');
@@ -17,5 +17,13 @@ describe('modelBoundaryKey', () => {
     expect(modelBoundaryKey([animal('zebra'), animal('zebra')])).toBe('zebra');
     expect(modelBoundaryKey([animal('donkey')])).toBe('donkey');
     expect(modelBoundaryKey([])).toBe('');
+  });
+});
+
+describe('animalScale', () => {
+  it('draws a cub smaller until it grows up', () => {
+    const cub = { ...animal('zebra'), adultAt: 100 };
+    expect(animalScale(cub, 50)).toBe(CUB_SCALE);
+    expect(animalScale(cub, 100)).toBe(1);
   });
 });

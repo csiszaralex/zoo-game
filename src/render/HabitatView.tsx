@@ -1,8 +1,9 @@
 import { Suspense, useState } from 'react';
 import { DataTexture, LinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
 import { getHabitat, hasModel } from '../data';
-import { footprint } from '../game';
+import { footprint, isAdult } from '../game';
 import type { Animal, HabitatObj } from '../game';
+import { now } from '../store/gameStore';
 import { AnimalModel } from './AnimalModel';
 import { CareEffects, type AnimalAnchors } from './CareEffects';
 import { fenceHalfSize } from './fence';
@@ -86,6 +87,14 @@ function groundMaterial(defId: string): MeshStandardMaterial {
  * The animals that can be drawn: a species without a model (PENDING_MODELS in src/data/models.ts, for example in an imported save)
  * is left out of the scene but stays in the game.
  */
+/** How much smaller a cub is drawn than an adult (spec "Kölyök": the adult model scaled down). */
+export const CUB_SCALE = 0.55;
+
+/** The animal's size on the map at `at`: CUB_SCALE until it grows up. */
+export function animalScale(a: Animal, at: number): number {
+  return isAdult(a, at) ? 1 : CUB_SCALE;
+}
+
 export function renderableAnimals(animals: readonly Animal[]): Animal[] {
   return animals.filter((a) => hasModel(a.speciesId));
 }
@@ -128,6 +137,7 @@ export function HabitatView({ obj, connected, clickProps, careCounts }: HabitatV
               fenceHalfD={hd}
               careCounts={careCounts}
               anchors={anchors}
+              sizeScale={animalScale(a, now())}
             />
           ))}
         </Suspense>
