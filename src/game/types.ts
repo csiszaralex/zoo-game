@@ -14,7 +14,7 @@ export interface Animal {
   /** The parents' animal ids; null for a bought animal. */
   motherId: number | null;
   fatherId: number | null;
-  /** When the animal counts as grown up (isAdult); equals bornAt for a bought animal. */
+  /** When the animal counts as grown up (isAdult): the purchase time for a bought animal (0 in a save from before the field). */
   adultAt: number;
   /** Copies (0, 1 or 2) of each of its species' live colour genes, by GeneDef id. */
   genes: Record<string, 0 | 1 | 2>;

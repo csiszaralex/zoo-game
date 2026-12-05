@@ -226,7 +226,8 @@ export const AnimalModel = memo(function AnimalModel({
       mixer.stopAllAction();
       m.action = null;
       // Each clone has its own Skeleton, whose bone DataTexture r3f never disposes for a <primitive>.
-      // Geometry and material are shared with the cached gltf scene, so they are left alone.
+      // Geometry and material are shared with the cached gltf scene, so they are left alone (a colour variant's own
+      // material copy is disposed by its effect).
       model.traverse((o) => {
         if (o instanceof SkinnedMesh) o.skeleton.dispose();
       });

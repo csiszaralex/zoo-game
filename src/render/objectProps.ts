@@ -73,9 +73,9 @@ export function objectProp(obj: PlacedObject): string | undefined {
 }
 
 /**
- * The models of the shops, the decorations and the main building, grouped by prop kind for PropGroups. A model
- * stands on its footprint's center; a decoration that goes on a path (DecorationDef.pathOnly, the bench) stands on
- * the path tile.
+ * The models of the shops, the decorations, the breeding centre and the main building, grouped by prop kind for
+ * PropGroups. A model stands on its footprint's center; a decoration that goes on a path (DecorationDef.pathOnly, the
+ * bench) stands on the path tile.
  */
 export function objectPropPieces(objects: readonly PlacedObject[]): Map<string, ObjectPropPiece[]> {
   const groups = new Map<string, ObjectPropPiece[]>();

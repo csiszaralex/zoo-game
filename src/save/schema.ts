@@ -23,8 +23,9 @@ const animalSchema = z.strictObject({
   bornAt: z.number(),
   motherId: z.number().nullable(),
   fatherId: z.number().nullable(),
-  // Fields added after the first saves went live default when missing, so an older save loads instead of being
-  // backed up as corrupt (a bought animal is adult from the start: adultAt 0).
+  // The breeding fields (births, genes, the centre's gene test) default when missing, so a save from before them
+  // (back to the animal identity fields: name, bornAt, parents, rng) loads instead of being backed up as corrupt. A
+  // bought animal is adult from the start: adultAt 0. An even older save still needs a real migration step.
   adultAt: z.number().default(0),
   genes: z.record(z.string(), z.union([z.literal(0), z.literal(1), z.literal(2)])).default({}),
   restUntil: z.number().default(0),

@@ -8,7 +8,8 @@ import type { Animal, CentreObj, GameState, HabitatObj } from './types';
 import { findHabitat, pickName, withHabitat } from './zoo';
 
 // The passing of time (spec "Hogyan telnek az események"): event times are drawn from the saved random state and
-// stored in the habitats, and advanceTime processes the due ones in time order. A closed game catches up the same way
+// stored in the habitats (births, pairings) and the breeding centre (nursery and gene test jobs), and advanceTime
+// processes the due ones in time order. A closed game catches up the same way
 // as an open one, and the result does not depend on how often it is called.
 
 const SEXES: readonly Sex[] = ['m', 'f'];
@@ -171,7 +172,7 @@ function jobEnd(state: GameState, centre: CentreObj, slot: number): { state: Gam
   return { state: next, events: [{ type, habitatId: job.habitatId, animalId: job.animalId }] };
 }
 
-/** The earliest event due by `now`: a spontaneous birth or the end of a pairing. */
+/** The earliest event due by `now`: a spontaneous birth, the end of a pairing or the end of a centre job. */
 function nextDue(state: GameState, now: number): Due | null {
   let due: Due | null = null;
   const consider = (kind: 'birth' | 'pairing', h: HabitatObj, at: number | undefined | null) => {
