@@ -79,7 +79,7 @@ export const BREEDING = {
   growMs: [12 * HOUR_MS, 24 * HOUR_MS, 36 * HOUR_MS, 48 * HOUR_MS],
   /** A pair's chance is multiplied by max(0, 1 - kinshipPenalty * kinship): siblings (0.25) breed at half the chance. */
   kinshipPenalty: 2,
-  /** Generations searched for common ancestors. */
+  /** Generations back on each side within which a common ancestor counts for kinship (src/game/family.ts kinship). */
   kinshipGenerations: 5,
   /** Share of bought animals carrying one copy of a colour gene (GeneDef.carrierChance). */
   carrierChance: 0.1,

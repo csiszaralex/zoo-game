@@ -41,8 +41,9 @@ export function siblingsOf(state: GameState, id: number): { animal: Animal; full
  * Coefficient of kinship (the chance that a gene drawn from each is the same copy by descent), from the recursion
  * phi(x, y) = (phi(x, father of y) + phi(x, mother of y)) / 2 on the later born of the two, and
  * phi(x, x) = (1 + phi(father, mother)) / 2. Unlike summing over common ancestors this stays exact when grandparents
- * are known too. An unknown parent counts as unrelated; the search stops after BREEDING.kinshipGenerations
- * generations on each side.
+ * are known too. An unknown parent counts as unrelated. The two sides share one budget of parent links, one more than
+ * twice BREEDING.kinshipGenerations (the last step meets the common ancestor), so an ancestor up to that many
+ * generations back on both sides still counts.
  */
 export function kinship(state: GameState, aId: number, bId: number): number {
   const byId = new Map(everyone(state).map((a) => [a.id, a]));
@@ -65,7 +66,7 @@ export function kinship(state: GameState, aId: number, bId: number): number {
     memo.set(key, value);
     return value;
   };
-  return phi(aId, bId, 2 * BREEDING.kinshipGenerations);
+  return phi(aId, bId, 2 * BREEDING.kinshipGenerations + 1);
 }
 
 export type Relation = 'parentChild' | 'siblings' | 'halfSiblings' | 'related';

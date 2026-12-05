@@ -69,3 +69,20 @@ describe('family', () => {
     expect(siblingsOf(state, 15)).toEqual([]);
   });
 });
+
+describe('kinship depth', () => {
+  it('counts a common ancestor pair five generations back on both sides (2 * 0.5^11)', () => {
+    // 1 and 2 are the ancestors; 10 and 20 their children (full siblings); each line then has four more
+    // generations with bought partners (ids 100+), ending in 14 and 24, five generations below 1 and 2.
+    const animals: Animal[] = [born(1, 'm', 0, null, null), born(2, 'f', 0, null, null)];
+    for (const start of [10, 20]) {
+      animals.push(born(start, 'm', 10, 2, 1));
+      for (let g = 1; g <= 4; g++) {
+        const partner = born(100 + start + g, 'f', 0, null, null);
+        animals.push(partner, born(start + g, 'm', 10 + 10 * g, partner.id, start + g - 1));
+      }
+    }
+    const deep: GameState = { ...createNewGame(0, 'p1', 1), objects: [], studbook: animals };
+    expect(kinship(deep, 14, 24)).toBeCloseTo(2 * 0.5 ** 11, 8);
+  });
+});
