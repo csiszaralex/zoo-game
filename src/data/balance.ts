@@ -56,3 +56,37 @@ export const MAIN_BUILDING_CAP_PER_LEVEL_MS = 0.11 * HOUR_MS;
 export function mainBuildingCapMs(level: number): number {
   return Math.min(SHOP_ACCRUAL_CAP_MS, MAIN_BUILDING_BASE_CAP_MS + level * MAIN_BUILDING_CAP_PER_LEVEL_MS);
 }
+
+/** How hard a species is to breed, 1 (easiest) to 4 (rarest); every per-rarity table in BREEDING is indexed by rarity - 1. */
+export type Rarity = 1 | 2 | 3 | 4;
+
+/**
+ * Breeding numbers (spec "Születés", "Kölyök", "Rokonság"). First estimates; the breeding plan 3 tunes them with the
+ * simulator. Per-rarity tables are indexed by rarity - 1.
+ */
+export const BREEDING = {
+  /** Mean time between spontaneous births of an eligible pair; the rarest species never breed on their own. */
+  spontaneousMeanMs: [24 * HOUR_MS, 48 * HOUR_MS, 96 * HOUR_MS, Infinity],
+  /** How long a paid pairing takes. */
+  pairMs: [1 * HOUR_MS, 2 * HOUR_MS, 3 * HOUR_MS, 4 * HOUR_MS],
+  /** Success chance of a paid pairing between unrelated animals. */
+  pairChance: [0.9, 0.8, 0.65, 0.5],
+  /** Pairing fee as a share of the species' price. */
+  pairFeeRate: 0.5,
+  /** Rest after a failed pairing before the two animals can pair again. */
+  restMs: 2 * HOUR_MS,
+  /** Time from birth to adulthood. */
+  growMs: [12 * HOUR_MS, 24 * HOUR_MS, 36 * HOUR_MS, 48 * HOUR_MS],
+  /** A pair's chance is multiplied by max(0, 1 - kinshipPenalty * kinship): siblings (0.25) breed at half the chance. */
+  kinshipPenalty: 2,
+  /** Generations searched for common ancestors. */
+  kinshipGenerations: 5,
+  /** Share of bought animals carrying one copy of a colour gene (GeneDef.carrierChance). */
+  carrierChance: 0.1,
+  /** XP for a birth: the species' feed XP times this. */
+  birthXpRate: 3,
+  /** Attractiveness multiplier of a cub, of an animal showing a colour variant, and the resale multiplier of the latter. */
+  cubAttractivenessRate: 1.5,
+  variantAttractivenessRate: 2,
+  variantResaleRate: 3,
+} as const;

@@ -5,6 +5,7 @@ import {
   ALL_SHOPS,
   ALL_SPECIES,
   ALL_STOCK,
+  BREEDING,
   CARE_TYPES,
   getDecoration,
   getHabitat,
@@ -101,5 +102,18 @@ describe('definition data', () => {
     for (const s of ALL_SPECIES) {
       for (const c of CARE_TYPES) expect(s.xp[c]).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('breeding numbers', () => {
+  it('every rarity from 1 to 4 is used, and it is not tied to the unlock level', () => {
+    expect(new Set(ALL_SPECIES.map((s) => s.rarity))).toEqual(new Set([1, 2, 3, 4]));
+    expect(getSpecies('cheetah').rarity).toBe(4);
+    expect(getSpecies('lion').rarity).toBe(2);
+  });
+
+  it('every per-rarity table has four entries and the rarest species never breed on their own', () => {
+    for (const table of [BREEDING.spontaneousMeanMs, BREEDING.pairMs, BREEDING.pairChance, BREEDING.growMs]) expect(table).toHaveLength(4);
+    expect(BREEDING.spontaneousMeanMs[3]).toBe(Infinity);
   });
 });

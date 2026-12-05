@@ -20,7 +20,7 @@ export const NAMES: Readonly<Record<string, Readonly<Record<Sex, readonly string
     f: ['Zuri', 'Imani', 'Nia', 'Asali', 'Malaika', 'Ayana', 'Neema', 'Kesi', 'Penda', 'Sauda', 'Tisa', 'Zawadi'],
   },
   rocky: {
-    m: ['Inti', 'Kusi', 'Mayu', 'Tupac', 'Alpo', 'Gämsli', 'Sepp', 'Rocco', 'Urs', 'Wanka', 'Huaman', 'Toni'],
+    m: ['Inti', 'Kusi', 'Mayu', 'Tupac', 'Alpo', 'Gämsli', 'Sepp', 'Rocco', 'Urs', 'Wayra', 'Huaman', 'Toni'],
     f: ['Killa', 'Nina', 'Sisa', 'Wayra', 'Heidi', 'Alba', 'Coya', 'Paqari', 'Rosi', 'Vroni', 'Quilla', 'Sumaq'],
   },
   forest: {
