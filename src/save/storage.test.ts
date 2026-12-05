@@ -3,6 +3,7 @@ import { clear, get, set } from 'idb-keyval';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '../game';
 import type { GameState } from '../game';
+import { testAnimal } from '../game/testAnimal';
 import { SAVE_KEY, acquireSingleTabLock, createDebouncedSaver, loadGame, saveGame } from './storage';
 
 const T0 = 1_000_000;
@@ -62,7 +63,7 @@ describe('loadGame / saveGame', () => {
     const meters = { feed: { lastFilledAt: T0 }, water: { lastFilledAt: T0 }, groom: { lastFilledAt: T0 }, cuddle: { lastFilledAt: T0 } };
     const bad = JSON.stringify({
       ...createNewGame(T0, 'p1', 1),
-      objects: [{ id: 1, kind: 'habitat', x: 7, y: 11, defId: 'meadow', animals: [{ id: 2, speciesId: 'unicorn', sex: 'f' }], meters }],
+      objects: [{ id: 1, kind: 'habitat', x: 7, y: 11, defId: 'meadow', animals: [testAnimal(2, 'unicorn', 'f')], meters }],
       nextId: 3,
     });
     await set(SAVE_KEY, bad);
