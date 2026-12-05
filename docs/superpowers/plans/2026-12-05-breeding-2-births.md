@@ -41,7 +41,7 @@
 
 **Interfaces:**
 - Produces:
-  - `type Rarity = 1 | 2 | 3 | 4`; `SpeciesDef.rarity: Rarity`, a `resale` mintájára a táblából számolva: `rarityOf(unlockLevel)` = 1 a 8. szintig, 2 a 9–17., 3 a 18–26., 4 a 27. szinttől (`BREEDING.rarityLevels = [9, 18, 27]`).
+  - `type Rarity = 1 | 2 | 3 | 4`; `SpeciesDef.rarity: Rarity`, a fajtáblázatban fajonként kézzel megadva, a valós állatkerti szaporodás nehézsége szerint, a nyitó szinttől függetlenül (Alex döntése, 2026-12-05). 1: zebra, szamár, alpaka, mosómedve, szarvas, kecske, róka, vaddisznó, vízidisznó, szurikáta, rénszarvas, bölény; 2: farkas, hiéna, krokodil, egypúpú és kétpúpú teve, barnamedve, víziló, zsiráf, oroszlán, tigris; 3: vörös panda, óriásteknős, okapi, hópárduc, leopárd; 4: gepárd, indiai orrszarvú, orrszarvú, jegesmedve, ázsiai elefánt, elefánt, óriáspanda. Minden új fajt ugyanígy kell besorolni.
   - `BREEDING` a `balance.ts`-ben, ritkasági fokonként (index = fok − 1):
     - `spontaneousMeanMs: [24 * HOUR_MS, 48 * HOUR_MS, 96 * HOUR_MS, Infinity]` (4. fokon nincs spontán születés)
     - `pairMs: [1, 2, 3, 4].map(h => h * HOUR_MS)`
@@ -57,7 +57,7 @@
   - A génlista a spec táblájának színváltozat-oszlopa (aranyzebra, fehér szamár, fekete/barna/fehér alpaka, fehér szarvas, ezüstróka, keresztróka, fekete farkas `dominant: true`, albínó mosómedve, albínó krokodil, fehér teve, fehér rénszarvas, királygepárd, fehér bölény, fekete párduc, fehér tigris, aranytigris, fehér zsiráf, barna panda, fehér oroszlán). Mind `carrierChance: 0.1`, `textureReady: false`; csak olyan faj, amelyik az `ALL_SPECIES`-ben van. `priority`: fajon belül a felsorolás sorrendje (0 nyer).
   - Névcsere: a sziklás hím listában `Wanka` → `Wayra`.
 
-- [ ] **Step 1: Tesztek** (`genes.test.ts`, `data.test.ts`): minden gén `speciesId`-je létező faj, az id egyedi, a `priority` fajon belül egyedi; `liveGenesOf('tiger')` üres (nincs kész textúra); `rarityOf(8) === 1`, `rarityOf(9) === 2`, `rarityOf(26) === 3`, `rarityOf(27) === 4`; minden faj `rarity` mezője `rarityOf(unlockLevel)`; a `BREEDING` tömbjei 4 eleműek; a legritkább fok spontán ideje `Infinity`.
+- [ ] **Step 1: Tesztek** (`genes.test.ts`, `data.test.ts`): minden gén `speciesId`-je létező faj, az id egyedi, a `priority` fajon belül egyedi; `liveGenesOf('tiger')` üres (nincs kész textúra); mind a négy ritkasági fok előfordul; a gepárd 4-es, az oroszlán 2-es; a `BREEDING` tömbjei 4 eleműek; a legritkább fok spontán ideje `Infinity`.
 - [ ] **Step 2:** futtatás, bukjon.
 - [ ] **Step 3:** megvalósítás.
 - [ ] **Step 4:** zöld; teljes csomag.
