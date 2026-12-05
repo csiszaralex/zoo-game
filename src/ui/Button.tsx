@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 /**
  * plain: white; mint: the plain look on the mint tint (the HUD stock pills); primary: leaf green (also a pressed plain
@@ -69,6 +69,8 @@ interface ButtonProps {
    * alignment and the min-w-* / min-h-* touch minimum come from `shape` (see SHAPE_CLASS).
    */
   className?: string;
+  /** The rendered button, for moving the focus to it (the level-up dialog's "Szuper"). */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 /**
@@ -76,11 +78,12 @@ interface ButtonProps {
  * shown.
  * It stands on a 3 px edge (shadow-press*, src/index.css) and sinks onto it while pressed.
  */
-export function Button({ onClick, children, reason, disabled, pressed, expanded, variant = 'plain', shape = 'text', label, className = '' }: ButtonProps) {
+export function Button({ onClick, children, reason, disabled, pressed, expanded, variant = 'plain', shape = 'text', label, className = '', ref }: ButtonProps) {
   const off = disabled === true || (reason !== undefined && reason !== null);
   const look = pressed === true && variant === 'plain' ? 'primary' : variant;
   return (
     <button
+      ref={ref}
       type="button"
       onClick={onClick}
       disabled={off}

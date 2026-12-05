@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Unlock } from '../data';
 import { defName, formatNumber, t } from '../i18n/t';
+import { ARROW_KEYS_UI_ATTR } from '../render/view';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { Portrait } from './Cards';
@@ -26,6 +27,7 @@ function UnlockPicture({ unlock }: { unlock: Unlock }) {
  */
 export function LevelUpDialog() {
   const summary = useLevelUpStore((s) => s.summary);
+  const ok = useRef<HTMLButtonElement>(null);
   useEffect(() => useGameStore.getState().subscribeEvents(recordLevelUp), []);
 
   useEffect(() => {
@@ -36,13 +38,22 @@ export function LevelUpDialog() {
       dismissLevelUp();
     };
     document.addEventListener('keydown', onKey);
+    // The focus moves into the dialog, so Space presses "Szuper" and Tab does not start behind the backdrop.
+    ok.current?.focus();
     return () => document.removeEventListener('keydown', onKey);
   }, [summary]);
 
   if (!summary) return null;
   const unlocks = summaryUnlocks(summary);
   return (
-    <div className="pointer-events-auto absolute inset-0 z-20 grid place-items-center bg-ink/40 p-4" role="dialog" aria-modal aria-labelledby="level-up-title">
+    // ARROW_KEYS_UI_ATTR: while the focus is in the dialog the arrow keys do not pan the map behind it.
+    <div
+      className="pointer-events-auto absolute inset-0 z-20 grid place-items-center bg-ink/40 p-4"
+      role="dialog"
+      aria-modal
+      aria-labelledby="level-up-title"
+      {...{ [ARROW_KEYS_UI_ATTR]: '' }}
+    >
       <div className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-board border-4 border-leaf bg-board text-ink shadow-board">
         <div className="flex flex-col items-center gap-1 bg-leaf px-4 py-3 text-white">
           <h2 id="level-up-title" className="text-2xl font-extrabold">
@@ -77,11 +88,12 @@ export function LevelUpDialog() {
               </ul>
             </section>
           )}
-          <div className="flex justify-center">
-            <Button onClick={dismissLevelUp} variant="primary" shape="wide">
-              {t('levelUp.ok')}
-            </Button>
-          </div>
+        </div>
+        {/* Outside the scrolling list, so the button stays on screen however many unlocks there are. */}
+        <div className="flex shrink-0 justify-center border-t-2 border-edge p-3">
+          <Button ref={ok} onClick={dismissLevelUp} variant="primary" shape="wide">
+            {t('levelUp.ok')}
+          </Button>
         </div>
       </div>
     </div>
