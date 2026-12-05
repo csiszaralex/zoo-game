@@ -122,6 +122,7 @@ export const hu = {
   'build.cat.habitat': 'Kifutók',
   'build.cat.animal': 'Állatok',
   'build.cat.shop': 'Boltok',
+  'build.cat.centre': 'Tenyésztés',
   'build.cat.decor': 'Díszek',
   'build.cat.path': 'Ösvény',
   'build.path': 'Ösvény',
@@ -136,13 +137,19 @@ export const hu = {
   'card.feed': 'Eledel',
 
   'demolish.title': 'Bontás',
-  'demolish.hint': 'Koppints egy kifutóra, boltra, díszre vagy ösvényre az eladásához.',
+  'demolish.hint': 'Koppints egy kifutóra, boltra, díszre, ösvényre vagy a Tenyészközpontra az eladásához.',
 
   'move.title': 'Áthelyezés',
-  'move.pickHint': 'Koppints egy kifutóra, boltra vagy díszre az áthelyezéséhez.',
+  'move.pickHint': 'Koppints egy kifutóra, boltra, díszre vagy a Tenyészközpontra az áthelyezéséhez.',
   'move.placeHint': 'Koppints az új helyére. {name}',
 
   'centre.breedingCentre': 'Tenyészközpont',
+  'centre.title': 'Tenyészközpont',
+  'centre.nursery': 'Bölcsőde',
+  'centre.geneTest': 'Génteszt',
+  'centre.free': 'Szabad',
+  'centre.buySlot': 'Új hely: {kind}',
+  'centre.sell': 'Tenyészközpont eladása',
   'centreSlot.nursery': 'Bölcsődehely',
   'centreSlot.geneTest': 'Génteszt-hely',
 

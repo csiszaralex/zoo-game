@@ -17,6 +17,7 @@ const CATEGORIES: ReadonlyArray<{ kind: Category; label: HuKey }> = [
   { kind: 'habitat', label: 'build.cat.habitat' },
   { kind: 'animal', label: 'build.cat.animal' },
   { kind: 'shop', label: 'build.cat.shop' },
+  { kind: 'centre', label: 'build.cat.centre' },
   { kind: 'decor', label: 'build.cat.decor' },
   { kind: 'path', label: 'build.cat.path' },
 ];
@@ -83,11 +84,13 @@ interface BuildMenuProps {
  */
 export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
   const level = useGameStore((s) => s.state.level);
+  // A zoo has one breeding centre (place refuses a second with alreadyBuilt); its card says so up front.
+  const hasCentre = useGameStore((s) => s.state.objects.some((o) => o.kind === 'centre'));
   const [category, setCategory] = useState<Category>('habitat');
 
   return (
     <Panel title={t('build.title')} icon="build" onClose={onClose}>
-      <div className="grid grid-cols-5 gap-1.5">
+      <div className="grid grid-cols-3 gap-1.5">
         {CATEGORIES.map((c) => (
           <Button
             key={c.kind}
@@ -111,11 +114,12 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
         <div className="grid grid-cols-2 gap-2.5 pb-1">
           {itemsOf(category).map((item) => {
             const locked = item.unlockLevel > level;
+            const built = item.placement.kind === 'centre' && hasCentre;
             return (
               <Button
                 key={item.key}
                 onClick={() => onPick(item.placement)}
-                reason={locked ? t('build.unlockAt', { level: item.unlockLevel }) : null}
+                reason={locked ? t('build.unlockAt', { level: item.unlockLevel }) : built ? t('error.alreadyBuilt') : null}
                 shape="card"
               >
                 <span

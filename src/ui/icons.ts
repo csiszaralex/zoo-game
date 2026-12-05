@@ -7,6 +7,7 @@ import type { Placement } from '../render/Scene';
  * and careIcon / stockIcon stop type-checking when a care type or stock item has no icon.
  */
 export const ICON_NAMES = [
+  'centre',
   'coin',
   'premium',
   'xp',
@@ -82,15 +83,13 @@ export const KIND_ICON = {
   shop: 'feeding-station',
   decor: 'tree',
   path: 'path',
-  // Its own icon comes with the centre's panel (breeding plan 3, Task 4).
-  centre: 'paw',
+  centre: 'centre',
 } as const satisfies Record<Placement['kind'] | 'animal', IconName>;
 
 /** Icon of a catalog definition: a shop or decoration its own (DEF_ICONS), a habitat its tab's. */
 export function defIcon(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'centreSlot', defId: string): IconName {
   if (kind === 'habitat') return KIND_ICON.habitat;
-  // The breeding centre and its places share the animal icon until the centre gets its own (breeding plan 3, Task 4).
-  if (kind === 'centre' || kind === 'centreSlot') return 'paw';
+  if (kind === 'centre' || kind === 'centreSlot') return KIND_ICON.centre;
   return DEF_ICONS[kind][defId] ?? 'build';
 }
 

@@ -19,6 +19,8 @@ interface HabitatViewProps {
   connected: boolean;
   clickProps: ClickProps;
   careCounts: CareCounts;
+  /** Animals away in the breeding centre's nursery: not drawn here. */
+  away: ReadonlySet<number>;
 }
 
 /** Edge of the ground pattern texture in texels, and how often it repeats across a habitat's ground. */
@@ -83,10 +85,6 @@ function groundMaterial(defId: string): MeshStandardMaterial {
   return m;
 }
 
-/**
- * The animals that can be drawn: a species without a model (PENDING_MODELS in src/data/models.ts, for example in an imported save)
- * is left out of the scene but stays in the game.
- */
 /** How much smaller a cub is drawn than an adult (spec "Kölyök": the adult model scaled down). */
 export const CUB_SCALE = 0.55;
 
@@ -95,8 +93,12 @@ export function animalScale(a: Animal, at: number): number {
   return isAdult(a, at) ? 1 : CUB_SCALE;
 }
 
-export function renderableAnimals(animals: readonly Animal[]): Animal[] {
-  return animals.filter((a) => hasModel(a.speciesId));
+/**
+ * The animals that can be drawn: a species without a model (PENDING_MODELS in src/data/models.ts, for example in an
+ * imported save) and a cub in the breeding centre's nursery (`away`) are left out of the scene but stay in the game.
+ */
+export function renderableAnimals(animals: readonly Animal[], away: ReadonlySet<number>): Animal[] {
+  return animals.filter((a) => hasModel(a.speciesId) && !away.has(a.id));
 }
 
 /**
@@ -111,7 +113,7 @@ export function modelBoundaryKey(animals: readonly Animal[]): string {
  * A habitat: ground patch in its type's color and pattern, and its animated animals. The fences, props and water
  * of all habitats are drawn together by FenceInstances and HabitatPropInstances.
  */
-export function HabitatView({ obj, connected, clickProps, careCounts }: HabitatViewProps) {
+export function HabitatView({ obj, connected, clickProps, careCounts, away }: HabitatViewProps) {
   const [anchors] = useState<AnimalAnchors>(() => new Map());
   const tiles = footprint(obj);
   const center = tilesCenter(tiles);
@@ -127,7 +129,7 @@ export function HabitatView({ obj, connected, clickProps, careCounts }: HabitatV
           renders nothing either, and the other habitats keep their animals. */}
       <ModelErrorBoundary key={modelBoundaryKey(obj.animals)}>
         <Suspense fallback={null}>
-          {renderableAnimals(obj.animals).map((a) => (
+          {renderableAnimals(obj.animals, away).map((a) => (
             <AnimalModel
               key={a.id}
               animalId={a.id}

@@ -78,6 +78,7 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
   const paths = useMemo(() => objects.filter((o): o is PathObj => o.kind === 'path'), [objects]);
   const habitats = useMemo(() => objects.filter((o): o is HabitatObj => o.kind === 'habitat'), [objects]);
   const models = useMemo(() => objectPropPieces(objects), [objects]);
+  const away = useMemo(() => nurseryAnimals(objects), [objects]);
   const onModelClick = useMemo(() => (interactive ? (p: ObjectPropPiece) => onObjectClick(p.target) : undefined), [interactive, onObjectClick]);
 
   return (
@@ -86,7 +87,7 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
       <FenceInstances habitats={habitats} onHabitatClick={interactive ? onObjectClick : undefined} />
       <HabitatPropInstances habitats={habitats} onHabitatClick={interactive ? onObjectClick : undefined} />
       {objects.map((o) => (
-        <ObjectView key={o.id} obj={o} connected={connected.has(o.id)} clickProps={clickProps(o.id)} careCounts={careCounts} />
+        <ObjectView key={o.id} obj={o} connected={connected.has(o.id)} clickProps={clickProps(o.id)} careCounts={careCounts} away={away} />
       ))}
       <PropGroups groups={models} onPieceClick={onModelClick} />
       <Visitors tiles={walkable} />
@@ -99,20 +100,30 @@ interface ObjectViewProps {
   connected: boolean;
   clickProps: ClickProps;
   careCounts: CareCounts;
+  away: ReadonlySet<number>;
 }
 
-function ObjectView({ obj, connected, clickProps, careCounts }: ObjectViewProps) {
+/** Ids of the cubs in the breeding centre's nursery (drawn in no habitat meanwhile). */
+function nurseryAnimals(objects: readonly PlacedObject[]): ReadonlySet<number> {
+  const ids = new Set<number>();
+  for (const o of objects) {
+    if (o.kind !== 'centre') continue;
+    for (const s of o.slots) if (s.kind === 'nursery' && s.job) ids.add(s.job.animalId);
+  }
+  return ids;
+}
+
+function ObjectView({ obj, connected, clickProps, careCounts, away }: ObjectViewProps) {
   switch (obj.kind) {
     case 'habitat':
-      return <HabitatView obj={obj} connected={connected} clickProps={clickProps} careCounts={careCounts} />;
+      return <HabitatView obj={obj} connected={connected} clickProps={clickProps} careCounts={careCounts} away={away} />;
     case 'shop':
       // The shop's model is drawn with the others of its kind (PropGroups); here only its marker.
       return connected ? null : <ShopMarker obj={obj} clickProps={clickProps} />;
     case 'decor':
     case 'path':
-    // The breeding centre gets its model in breeding plan 3, Task 4.
     case 'centre':
-      // Decorations are drawn by PropGroups, paths by PathTiles.
+      // Decorations and the breeding centre are drawn by PropGroups, paths by PathTiles.
       return null;
   }
 }

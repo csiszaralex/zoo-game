@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { Box3, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
-import { ALL_DECORATIONS, ALL_SHOPS } from '../data';
-import { DECOR_PROPS, ENTRANCE_GATE_PROP, MAIN_BUILDING_PROP, SHOP_PROPS, TURNED_DECORATIONS } from './objectProps';
+import { ALL_DECORATIONS, ALL_SHOPS, BREEDING_CENTRE } from '../data';
+import { CENTRE_PROP, DECOR_PROPS, ENTRANCE_GATE_PROP, MAIN_BUILDING_PROP, SHOP_PROPS, TURNED_DECORATIONS } from './objectProps';
 import { measureProp } from './propGeometry';
 import { PROPS, VISITOR_PROPS } from './props';
 import { SCENERY_PROPS } from './sceneryLayout';
@@ -67,5 +67,7 @@ describe('PROPS', () => {
     const [hx, hz] = await halfSize(MAIN_BUILDING_PROP);
     expect(hx).toBeLessThanOrEqual(w / 2);
     expect(hz).toBeLessThanOrEqual(d / 2);
+    const [cx, cz] = await halfSize(CENTRE_PROP);
+    expect(Math.max(cx, cz), CENTRE_PROP).toBeLessThanOrEqual(BREEDING_CENTRE.size / 2);
   });
 });

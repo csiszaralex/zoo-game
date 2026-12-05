@@ -8,7 +8,12 @@ const animal = (speciesId: string): Animal => testAnimal(nextId++, speciesId, 'f
 
 describe('renderableAnimals', () => {
   it('renderableAnimals drops animals whose species has no model', () => {
-    expect(renderableAnimals([animal('zebra'), animal('tortoise')]).map((a) => a.speciesId)).toEqual(['zebra']);
+    expect(renderableAnimals([animal('zebra'), animal('tortoise')], new Set()).map((a) => a.speciesId)).toEqual(['zebra']);
+  });
+
+  it('leaves out a cub that is in the nursery', () => {
+    const [a, b] = [animal('zebra'), animal('zebra')];
+    expect(renderableAnimals([a!, b!], new Set([b!.id]))).toEqual([a]);
   });
 });
 
