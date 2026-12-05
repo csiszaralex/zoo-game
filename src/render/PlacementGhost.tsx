@@ -6,8 +6,8 @@ import { tileCenter, type TileXY } from './tiles';
 const GHOST_HEIGHT = 0.3;
 
 /**
- * Translucent box over the footprint anchored at the hovered tile: green when the place command would
- * succeed there (placementAllowed), red otherwise.
+ * Translucent box over the footprint anchored at the hovered tile: green when the click's place or move command
+ * would succeed there (placementAllowed), red otherwise.
  */
 export function PlacementGhost({ placement, tile }: { placement: Placement; tile: TileXY }) {
   const state = useGameStore((s) => s.state);

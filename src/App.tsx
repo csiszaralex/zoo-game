@@ -88,14 +88,15 @@ export function App() {
   // placing a path: paths are painted through onTilePaint.
   const onTileClick = useCallback(
     (x: number, y: number) => {
+      const picked = mode.kind === 'move' ? mode.placement : null;
       if (!placement) setPanel(null);
-      else if (mode.kind === 'move' && isOnPicked(placement, useGameStore.getState().state, x, y)) {
+      else if (picked && isOnPicked(picked, useGameStore.getState().state, x, y)) {
         setMode({ kind: 'move', placement: null });
       } else if (runCommand(placeCommand(placement, x, y)) && mode.kind === 'move') {
         setMode({ kind: 'move', placement: null });
       }
     },
-    [placement, mode.kind],
+    [placement, mode],
   );
   const onTilePaint = useCallback((x: number, y: number) => {
     if (!hasPath(x, y)) runCommand({ type: 'place', kind: 'path', x, y });

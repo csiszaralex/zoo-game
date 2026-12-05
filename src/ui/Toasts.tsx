@@ -60,10 +60,14 @@ function eventText(e: GameEvent): string | null {
 export function Toasts() {
   const toasts = useToastStore((s) => s.toasts);
   const clearance = useToastStore((s) => s.clearance);
-  useEffect(() => useGameStore.getState().subscribeEvents((e) => {
+  useEffect(
+    () =>
+      useGameStore.getState().subscribeEvents((e) => {
         const text = eventText(e);
         if (text) pushToast(text);
-      }), []);
+      }),
+    [],
+  );
 
   return (
     <div

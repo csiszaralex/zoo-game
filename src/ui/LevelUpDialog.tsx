@@ -6,16 +6,15 @@ import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { Portrait } from './Cards';
 import { Icon } from './Icon';
-import { DEF_ICONS, KIND_ICON } from './icons';
+import { defIcon } from './icons';
 import { dismissLevelUp, recordLevelUp, summaryUnlocks, useLevelUpStore } from './levelUp';
 
-/** The picture of an unlock: a species its portrait, a habitat its tab's icon, a shop or decoration its own. */
+/** The picture of an unlock: a species its portrait, anything else its definition's icon (defIcon). */
 function UnlockPicture({ unlock }: { unlock: Unlock }) {
   if (unlock.kind === 'species') return <Portrait speciesId={unlock.id} className="size-14" />;
-  const icon = unlock.kind === 'habitat' ? KIND_ICON.habitat : (DEF_ICONS[unlock.kind][unlock.id] ?? 'build');
   return (
     <span className="grid size-14 place-items-center rounded-card bg-mint ring-2 ring-edge">
-      <Icon name={icon} className="size-9" />
+      <Icon name={defIcon(unlock.kind, unlock.id)} className="size-9" />
     </span>
   );
 }

@@ -103,6 +103,5 @@ describe('mode', () => {
     expect(isOnPicked(picked, s, 2, 2)).toBe(true);
     expect(isOnPicked(picked, s, 3, 3)).toBe(true); // the far tile of the 2x2 footprint
     expect(isOnPicked(picked, s, 4, 3)).toBe(false);
-    expect(isOnPicked({ kind: 'path', size: 1 }, s, 2, 2)).toBe(false);
   });
 });

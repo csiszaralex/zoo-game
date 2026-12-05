@@ -1,5 +1,5 @@
 import { footprint, type Command, type GameState } from '../game';
-import { movePlacement } from '../render/placement';
+import { movePlacement, type MovePlacement } from '../render/placement';
 import type { ObjectClickTarget, Placement } from '../render/Scene';
 
 /**
@@ -11,11 +11,11 @@ export type Mode =
   | { kind: 'none' }
   | { kind: 'place'; placement: Placement }
   | { kind: 'demolish' }
-  | { kind: 'move'; placement: Placement | null };
+  | { kind: 'move'; placement: MovePlacement | null };
 
 export const NO_MODE: Mode = { kind: 'none' };
 
-/** The demolish button: enters demolish mode (leaving placement mode), or leaves it when it is on. */
+/** The demolish button: enters demolish mode (leaving any other mode), or leaves it when it is on. */
 export function toggleDemolish(mode: Mode): Mode {
   return mode.kind === 'demolish' ? NO_MODE : { kind: 'demolish' };
 }
@@ -31,7 +31,7 @@ export function placementOf(mode: Mode): Placement | null {
 }
 
 /** What a click on an object picks in move mode: its move placement, or null for the main building and paths. */
-export function moveTarget(target: ObjectClickTarget, state: GameState): Placement | null {
+export function moveTarget(target: ObjectClickTarget, state: GameState): MovePlacement | null {
   if (target === 'main') return null;
   const obj = state.objects.find((o) => o.id === target);
   return obj ? movePlacement(obj) : null;
@@ -46,8 +46,7 @@ export function demolishCommand(target: ObjectClickTarget): Command | null {
  * Whether tile (x, y) lies under the picked object's current footprint. Once an object is picked, objects stop taking
  * clicks (Scene), so a second tap on it reaches the ground: App treats it as dropping the pick instead of a move.
  */
-export function isOnPicked(placement: Placement, state: GameState, x: number, y: number): boolean {
-  if (placement.kind === 'path' || placement.moveId === undefined) return false;
+export function isOnPicked(placement: MovePlacement, state: GameState, x: number, y: number): boolean {
   const obj = state.objects.find((o) => o.id === placement.moveId);
   return obj !== undefined && footprint(obj).some((t) => t.x === x && t.y === y);
 }

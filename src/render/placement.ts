@@ -16,15 +16,19 @@ export function placeCommand(placement: Placement, x: number, y: number): Comman
   return { type: 'place', kind: placement.kind, defId: placement.defId, x, y };
 }
 
+/** A placement that moves a placed object (moveId required), as move mode holds it. */
+export type MovePlacement = Extract<Placement, { defId: string }> & { moveId: number };
+
 /** The placement that moves `obj` to another tile, or null for a path (the move command refuses paths). */
-export function movePlacement(obj: PlacedObject): Placement | null {
+export function movePlacement(obj: PlacedObject): MovePlacement | null {
   if (obj.kind === 'path') return null;
   return { kind: obj.kind, defId: obj.defId, size: objectSize(obj), moveId: obj.id };
 }
 
 /**
- * Whether placing (or moving) at `tile` would succeed at time `at`: a dry run of the place command itself, so every
- * rule (grid, unlock level, coins) counts, exactly as on the click.
+ * Whether placing (or moving) at `tile` would succeed at time `at`: a dry run of the command the click sends
+ * (placeCommand), so every rule it checks counts, exactly as on the click: grid, unlock level and coins for a place,
+ * the grid alone for a move.
  */
 export function placementAllowed(state: GameState, placement: Placement, tile: TileXY, at: number): boolean {
   return applyCommand(state, placeCommand(placement, tile.x, tile.y), at).ok;

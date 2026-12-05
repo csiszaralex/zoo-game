@@ -128,10 +128,11 @@ export const hu = {
   'card.feed': 'Eledel',
 
   'demolish.title': 'Bontás',
+  'demolish.hint': 'Koppints egy kifutóra, boltra, díszre vagy ösvényre az eladásához.',
+
   'move.title': 'Áthelyezés',
   'move.pickHint': 'Koppints egy kifutóra, boltra vagy díszre az áthelyezéséhez.',
   'move.placeHint': 'Koppints az új helyére. {name}',
-  'demolish.hint': 'Koppints egy kifutóra, boltra, díszre vagy ösvényre az eladásához.',
 
   'habitatPanel.animals': 'Állatok: {count} / {max}',
   'habitatPanel.empty': 'Még nincs állat a kifutóban.',

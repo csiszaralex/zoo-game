@@ -69,5 +69,6 @@ describe('move placement', () => {
     const [habitat, , bench] = s.objects;
     expect(placementAllowed(s, movePlacement(habitat!)!, { x: 3, y: 2 }, T0)).toBe(true);
     expect(placementAllowed(s, movePlacement(bench!)!, { x: 9, y: 8 }, T0)).toBe(false);
+    expect(applyCommand(s, placeCommand(movePlacement(bench!)!, 9, 8), T0)).toEqual({ ok: false, error: 'needsPath' });
   });
 });
