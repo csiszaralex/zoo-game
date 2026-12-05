@@ -45,7 +45,15 @@ const placedObjectSchema = z.discriminatedUnion('kind', [
     meters: z.record(z.enum(CARE_TYPES), meterSchema),
     birthAt: z.number().nullable(),
     pairing: z.strictObject({ maleId: z.number(), femaleId: z.number(), endsAt: z.number() }).nullable(),
-  }),
+  })
+    // A pairing names a male and a female of this habitat (advanceTime reads both when it ends).
+    .refine(
+      (h) =>
+        h.pairing === null ||
+        (h.animals.some((a) => a.id === h.pairing!.maleId && a.sex === 'm') &&
+          h.animals.some((a) => a.id === h.pairing!.femaleId && a.sex === 'f')),
+      { message: 'pairing names animals not in the habitat' },
+    ),
   z.strictObject({ ...base, kind: z.literal('shop'), defId: catalogId(ALL_SHOPS, 'shop'), lastCollectedAt: z.number() }),
   z.strictObject({ ...base, kind: z.literal('decor'), defId: catalogId(ALL_DECORATIONS, 'decoration') }),
   z.strictObject({ ...base, kind: z.literal('path') }),

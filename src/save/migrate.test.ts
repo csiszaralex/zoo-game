@@ -66,12 +66,17 @@ describe('migrate', () => {
     expect(() => migrate({ ...s, objects: [{ id: 5, kind: 'path', x: 7, y: 13, defId: 'x' }] })).toThrow();
   });
 
-  it('accepts a running pairing and rejects a gene with three copies', () => {
+  it('accepts a running pairing of a male and a female of the habitat, rejects any other, and a gene with three copies', () => {
     const s = richState();
     const [habitat, ...rest] = s.objects;
     if (habitat?.kind !== 'habitat') throw new Error('fixture');
-    const pairing = { maleId: 2, femaleId: 2, endsAt: T0 + 1 };
-    expect(migrate({ ...s, objects: [{ ...habitat, pairing }, ...rest] }).objects[0]).toMatchObject({ pairing });
+    const pair = [testAnimal(2, 'zebra', 'f'), testAnimal(6, 'zebra', 'm')];
+    const pairing = { maleId: 6, femaleId: 2, endsAt: T0 + 1 };
+    expect(migrate({ ...s, objects: [{ ...habitat, animals: pair, pairing }, ...rest] }).objects[0]).toMatchObject({ pairing });
+    // A pairing must name a male and a female of the habitat: anything else would break every later tick.
+    for (const bad of [{ ...pairing, maleId: 99 }, { ...pairing, maleId: 2 }]) {
+      expect(() => migrate({ ...s, objects: [{ ...habitat, animals: pair, pairing: bad }, ...rest] })).toThrow();
+    }
     const tripled = { ...testAnimal(2, 'zebra', 'f'), genes: { goldenZebra: 3 } };
     expect(() => migrate({ ...s, objects: [{ ...habitat, animals: [tripled] }, ...rest] })).toThrow();
   });
