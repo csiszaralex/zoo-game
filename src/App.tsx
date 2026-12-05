@@ -3,11 +3,14 @@ import { Scene, type ObjectClickTarget, type Placement } from './render/Scene';
 import { placeCommand } from './render/placement';
 import { boot, type BootResult } from './boot';
 import type { StockItem } from './data';
+import type { GameState } from './game';
 import { t } from './i18n/t';
 import { useGameStore } from './store/gameStore';
 import { Button } from './ui/Button';
 import { BuildMenu, DemolishBar, MoveBar, PlacementBar } from './ui/BuildMenu';
 import { runCommand } from './ui/command';
+import { AnimalPanel } from './ui/AnimalPanel';
+import { animalHome } from './ui/animalInfo';
 import { HabitatPanel } from './ui/HabitatPanel';
 import { LevelUpDialog } from './ui/LevelUpDialog';
 import { ActionDock, Hud } from './ui/Hud';
@@ -24,7 +27,28 @@ declare global {
 }
 
 /** The side panel on screen; at most one at a time. The stock panel's `focus` is the item it scrolls to and rings. */
-type OpenPanel = { kind: 'build' } | { kind: 'stock'; focus?: StockItem } | { kind: 'settings' } | { kind: 'habitat'; id: number } | null;
+type OpenPanel =
+  | { kind: 'build' }
+  | { kind: 'stock'; focus?: StockItem }
+  | { kind: 'settings' }
+  | { kind: 'habitat'; id: number }
+  | { kind: 'animal'; habitatId: number; animalId: number }
+  | null;
+
+const hasHabitat = (state: GameState, id: number) => state.objects.some((o) => o.id === id && o.kind === 'habitat');
+
+/**
+ * The panel after the game state changed: a habitat panel closes once its habitat is gone. An animal sheet follows
+ * its animal into another habitat (moved); once the animal is gone (sold) the habitat panel comes back, and once
+ * the habitat is gone too, everything closes.
+ */
+function followState(p: OpenPanel, state: GameState): OpenPanel {
+  if (p?.kind === 'habitat') return hasHabitat(state, p.id) ? p : null;
+  if (p?.kind !== 'animal') return p;
+  const home = animalHome(state, p.animalId);
+  if (home) return home.id === p.habitatId ? p : { ...p, habitatId: home.id };
+  return hasHabitat(state, p.habitatId) ? { kind: 'habitat', id: p.habitatId } : null;
+}
 
 /** Path painting skips tiles that already hold a path: dragging along an existing path is not an error. */
 function hasPath(x: number, y: number): boolean {
@@ -60,16 +84,7 @@ export function App() {
     };
   }, []);
 
-  // A habitat panel closes when its habitat leaves the game state (sold, or a different state loaded).
-  useEffect(
-    () =>
-      useGameStore.subscribe(({ state }) =>
-        setPanel((p) =>
-          p?.kind === 'habitat' && !state.objects.some((o) => o.id === p.id && o.kind === 'habitat') ? null : p,
-        ),
-      ),
-    [],
-  );
+  useEffect(() => useGameStore.subscribe(({ state }) => setPanel((p) => followState(p, state))), []);
 
   // Escape leaves placement, demolish or move mode, otherwise closes the open panel. An Escape already taken (the HUD level
   // details box closing, LevelBadge) does neither.
@@ -158,7 +173,23 @@ export function App() {
           {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}
           {panel?.kind === 'stock' && <StockPanel focus={panel.focus} onClose={closePanel} />}
           {panel?.kind === 'settings' && <SettingsPanel onClose={closePanel} />}
-          {panel?.kind === 'habitat' && <HabitatPanel key={panel.id} habitatId={panel.id} onClose={closePanel} />}
+          {panel?.kind === 'habitat' && (
+            <HabitatPanel
+              key={panel.id}
+              habitatId={panel.id}
+              onOpenAnimal={(animalId) => setPanel({ kind: 'animal', habitatId: panel.id, animalId })}
+              onClose={closePanel}
+            />
+          )}
+          {panel?.kind === 'animal' && (
+            <AnimalPanel
+              key={panel.animalId}
+              habitatId={panel.habitatId}
+              animalId={panel.animalId}
+              onBack={() => setPanel({ kind: 'habitat', id: panel.habitatId })}
+              onClose={closePanel}
+            />
+          )}
           {mode.kind === 'place' && <PlacementBar placement={mode.placement} onExit={exitMode} />}
           {mode.kind === 'move' && <MoveBar picked={mode.placement} onExit={exitMode} />}
           {mode.kind === 'demolish' && <DemolishBar onExit={exitMode} />}

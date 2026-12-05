@@ -35,8 +35,15 @@ const METER_FILL: Record<CareType, string> = {
 /** Below this fullness a meter is drawn as urgent (red track and percentage). */
 const LOW_FULLNESS = 0.3;
 
-/** Panel of one habitat: four meters, care buttons, the animals with portraits and sell buttons, buying animals, selling the habitat. */
-export function HabitatPanel({ habitatId, onClose }: { habitatId: number; onClose: () => void }) {
+interface HabitatPanelProps {
+  habitatId: number;
+  /** Opens the sheet of one of the habitat's animals. */
+  onOpenAnimal: (animalId: number) => void;
+  onClose: () => void;
+}
+
+/** Panel of one habitat: four meters, care buttons, the animals (each opens its sheet), buying animals, selling the habitat. */
+export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelProps) {
   const state = useGameStore((s) => s.state);
   const at = useNow();
   const h = state.objects.find((o): o is HabitatObj => o.id === habitatId && o.kind === 'habitat');
@@ -89,20 +96,19 @@ export function HabitatPanel({ habitatId, onClose }: { habitatId: number; onClos
       {species && (
         <PanelSection title={t('habitatPanel.animals', { count: h.animals.length, max: species.maxAdults })}>
           {h.animals.map((a) => (
-            <div key={a.id} className="flex items-center gap-2">
-              <Portrait speciesId={a.speciesId} className="size-11" />
-              <span className="flex min-w-0 flex-1 items-center gap-1 font-bold">
-                <span className="truncate">{defName('species', a.speciesId)}</span>
-                <Icon name={sexIcon(a.sex)} className="size-4" />
-                <span className="sr-only">{t(`sex.${a.sex}`)}</span>
-              </span>
-              <Button onClick={() => runCommand({ type: 'sellAnimal', habitatId: h.id, animalId: a.id })}>
-                <span className="flex items-center gap-1.5">
-                  {t('habitatPanel.sellAnimal')}
-                  <Price coins={getSpecies(a.speciesId).resale} gain />
+            <Button key={a.id} onClick={() => onOpenAnimal(a.id)}>
+              <span className="flex w-full items-center gap-2 text-left">
+                <Portrait speciesId={a.speciesId} className="size-11" />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="flex items-center gap-1 font-bold">
+                    <span className="truncate">{a.name}</span>
+                    <Icon name={sexIcon(a.sex)} className="size-4" />
+                    <span className="sr-only">{t(`sex.${a.sex}`)}</span>
+                  </span>
+                  <span className="truncate text-xs font-semibold text-ink-soft">{defName('species', a.speciesId)}</span>
                 </span>
-              </Button>
-            </div>
+              </span>
+            </Button>
           ))}
         </PanelSection>
       )}
