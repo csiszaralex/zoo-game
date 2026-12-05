@@ -47,6 +47,7 @@ export const gameStateSchema = z.strictObject({
   playerId: z.string(),
   createdAt: z.number(),
   seed: z.number(),
+  rng: z.number(),
   coins: z.number(),
   premium: z.number(),
   xp: z.number(),

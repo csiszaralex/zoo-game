@@ -8,6 +8,7 @@ export function createNewGame(now: number, playerId: string, seed: number): Game
     playerId,
     createdAt: now,
     seed,
+    rng: seed >>> 0,
     coins: START_COINS,
     premium: START_PREMIUM,
     xp: 0,
