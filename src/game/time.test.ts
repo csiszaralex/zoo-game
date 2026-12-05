@@ -89,3 +89,35 @@ describe('kinship and births', () => {
     expect(births / 200).toBeLessThan(0.65);
   });
 });
+
+describe('pairing end', () => {
+  /** rng states whose first draw is 0.956 (above every pairChance) and 0.012 (below every one), from mulberry32. */
+  const FAIL_RNG = 36;
+  const SUCCESS_RNG = 7;
+  const paired = (rng: number): GameState => ({
+    ...zoo(testHabitat(1, [adult(1, 'm'), adult(2, 'f')], { pairing: { maleId: 1, femaleId: 2, endsAt: T0 + HOUR } })),
+    rng,
+  });
+
+  it('a successful pairing gives a cub of the two chosen parents at its end', () => {
+    const r = run(paired(SUCCESS_RNG), T0 + HOUR);
+    const h = habitatOf(r.state);
+    expect(h.pairing).toBeNull();
+    expect(h.animals[2]).toMatchObject({ bornAt: T0 + HOUR, motherId: 2, fatherId: 1 });
+    expect(r.events[0]).toMatchObject({ type: 'born', habitatId: 1 });
+  });
+
+  it('a failed pairing gives no cub, rests both animals and reports it', () => {
+    const r = run(paired(FAIL_RNG), T0 + HOUR);
+    const h = habitatOf(r.state);
+    expect(h.pairing).toBeNull();
+    expect(h.animals).toHaveLength(2);
+    for (const a of h.animals) expect(a.restUntil).toBe(T0 + HOUR + BREEDING.restMs);
+    expect(r.events).toContainEqual({ type: 'pairingFailed', habitatId: 1 });
+  });
+
+  it('nothing happens before the pairing ends', () => {
+    const s = paired(SUCCESS_RNG);
+    expect(run(s, T0 + HOUR - 1).state).toBe(s);
+  });
+});

@@ -82,6 +82,9 @@ export const hu = {
   'error.notEnoughStock': 'Kevés a készlet.',
   'error.nothingToCollect': 'Még nincs mit begyűjteni.',
   'error.invalidName': 'A név legalább 1, legfeljebb 20 karakter lehet.',
+  'error.wrongSex': 'Egy hím és egy nőstény kell.',
+  'error.notAdult': 'Kölyök még nem párosítható.',
+  'error.busy': 'Az állat épp párosításban van vagy pihen.',
 
   'care.feed': 'Etetés',
   'care.water': 'Itatás',

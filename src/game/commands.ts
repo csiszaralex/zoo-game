@@ -1,4 +1,5 @@
 import {
+  BREEDING,
   CARE_MIN_EMPTINESS,
   MAX_NAME_LENGTH,
   PATH_COST,
@@ -19,9 +20,11 @@ import { canPlace, connectedObjectIds, footprint, type GridError } from './grid'
 import { arrivalMeters, careStockNeed, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
 import { animalResale, drawBoughtGenes } from './genetics';
+import { isAdult } from './family';
+import { freeSlots, pairFee } from './time';
 import { findHabitat, pickName, withHabitat } from './zoo';
 import { assertType } from './typeAssert';
-import type { Animal, GameState, PlacedObject } from './types';
+import type { Animal, GameState, HabitatObj, PlacedObject } from './types';
 
 export type Command =
   | { type: 'place'; kind: 'habitat' | 'shop' | 'decor' | 'path'; defId?: string; x: number; y: number }
@@ -32,6 +35,7 @@ export type Command =
   | { type: 'sellAnimal'; habitatId: number; animalId: number }
   | { type: 'renameAnimal'; habitatId: number; animalId: number; name: string }
   | { type: 'moveAnimal'; fromHabitatId: number; animalId: number; toHabitatId: number }
+  | { type: 'startPairing'; habitatId: number; maleId: number; femaleId: number }
   | { type: 'care'; habitatId: number; care: CareType }
   | { type: 'collect'; target: 'main' | number };
 
@@ -51,6 +55,9 @@ export const COMMAND_ERRORS = [
   'notEnoughStock',
   'nothingToCollect',
   'invalidName',
+  'wrongSex',
+  'notAdult',
+  'busy',
 ] as const;
 export type CommandError = (typeof COMMAND_ERRORS)[number];
 
@@ -61,7 +68,8 @@ export type GameEvent =
   | { type: 'levelUp'; level: number; coins: number; premium: number }
   | { type: 'xpGained'; amount: number; habitatId: number; care: CareType }
   | { type: 'collected'; target: 'main' | number; coins: number }
-  | { type: 'born'; habitatId: number; animalId: number; speciesId: string; name: string };
+  | { type: 'born'; habitatId: number; animalId: number; speciesId: string; name: string }
+  | { type: 'pairingFailed'; habitatId: number };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: GameEvent[] }
@@ -207,7 +215,7 @@ function buyAnimal(state: GameState, cmd: Extract<Command, { type: 'buyAnimal' }
   if (species.unlockLevel > state.level) return fail('locked');
   const first = h.animals[0];
   if (first && first.speciesId !== species.id) return fail('wrongSpecies');
-  if (h.animals.length >= species.maxAdults) return fail('habitatFull');
+  if (freeSlots(h, species) <= 0) return fail('habitatFull');
   if (state.coins < species.cost) return fail('notEnoughCoins');
   const named = pickName(state, species.id, cmd.sex);
   const drawn = drawBoughtGenes(named.state, liveGenesOf(species.id));
@@ -251,19 +259,41 @@ function moveAnimal(state: GameState, cmd: Extract<Command, { type: 'moveAnimal'
   const to = findHabitat(state, cmd.toHabitatId);
   const animal = from?.animals.find((a) => a.id === cmd.animalId);
   if (!from || !to || !animal) return fail('notFound');
+  if (inPairing(from, animal.id)) return fail('busy');
   if (from.id === to.id) return fail('notNeeded');
   const first = to.animals[0];
   if (first && first.speciesId !== animal.speciesId) return fail('wrongSpecies');
-  if (to.animals.length >= getSpecies(animal.speciesId).maxAdults) return fail('habitatFull');
+  if (freeSlots(to, getSpecies(animal.speciesId)) <= 0) return fail('habitatFull');
   const left = { ...from, animals: from.animals.filter((a) => a.id !== animal.id) };
   const arrived = { ...to, animals: [...to.animals, animal], meters: first ? arrivalMeters(to, from, now) : from.meters };
   return success(withHabitat(withHabitat(state, left), arrived));
+}
+
+function inPairing(h: HabitatObj, animalId: number): boolean {
+  return h.pairing?.maleId === animalId || h.pairing?.femaleId === animalId;
+}
+
+function startPairing(state: GameState, cmd: Extract<Command, { type: 'startPairing' }>, now: number): CommandResult {
+  const h = findHabitat(state, cmd.habitatId);
+  const male = h?.animals.find((a) => a.id === cmd.maleId);
+  const female = h?.animals.find((a) => a.id === cmd.femaleId);
+  if (!h || !male || !female) return fail('notFound');
+  if (male.sex !== 'm' || female.sex !== 'f') return fail('wrongSex');
+  if (!isAdult(male, now) || !isAdult(female, now)) return fail('notAdult');
+  if (h.pairing || male.restUntil > now || female.restUntil > now) return fail('busy');
+  const species = getSpecies(male.speciesId);
+  if (freeSlots(h, species) <= 0) return fail('habitatFull');
+  const fee = pairFee(species);
+  if (state.coins < fee) return fail('notEnoughCoins');
+  const pairing = { maleId: male.id, femaleId: female.id, endsAt: now + BREEDING.pairMs[species.rarity - 1]! };
+  return success({ ...withHabitat(state, { ...h, pairing }), coins: state.coins - fee });
 }
 
 function sellAnimal(state: GameState, cmd: Extract<Command, { type: 'sellAnimal' }>): CommandResult {
   const h = findHabitat(state, cmd.habitatId);
   const animal = h?.animals.find((a) => a.id === cmd.animalId);
   if (!h || !animal) return fail('notFound');
+  if (inPairing(h, animal.id)) return fail('busy');
   return success({
     ...withHabitat(state, { ...h, animals: h.animals.filter((a) => a.id !== animal.id) }),
     coins: state.coins + animalResale(animal, liveGenesOf(animal.speciesId)),
@@ -337,6 +367,8 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return renameAnimal(state, cmd);
     case 'moveAnimal':
       return moveAnimal(state, cmd, now);
+    case 'startPairing':
+      return startPairing(state, cmd, now);
     case 'care':
       return care(state, cmd, now);
     case 'collect':

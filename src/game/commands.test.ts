@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARE_TYPES, MAX_NAME_LENGTH, PATH_COST, PATH_RESALE, START_COINS, START_PREMIUM, namesFor } from '../data';
+import { BREEDING, CARE_TYPES, MAX_NAME_LENGTH, getSpecies, PATH_COST, PATH_RESALE, START_COINS, START_PREMIUM, namesFor } from '../data';
 import { applyCommand, type Command } from './commands';
 import { createNewGame } from './newGame';
 import { drawBoughtGenes } from './genetics';
@@ -324,5 +324,44 @@ describe('drawBoughtGenes', () => {
     const r = drawBoughtGenes(s, [gene('a', 1), gene('b', 0)]);
     expect(r.genes).toEqual({ a: 1, b: 0 });
     expect(r.state.rng).not.toBe(s.rng);
+  });
+});
+
+describe('startPairing', () => {
+  const adult = (id: number, sex: 'm' | 'f') => testAnimal(id, 'zebra', sex);
+  const zoo = (animals: HabitatObj['animals'], coins = 10_000): GameState => ({ ...fresh(), coins, objects: [testHabitat(1, animals)], nextId: 100 });
+  const pair = (s: GameState, maleId = 1, femaleId = 2) => applyCommand(s, { type: 'startPairing', habitatId: 1, maleId, femaleId }, NOW);
+  const fee = Math.round(getSpecies('zebra').cost * BREEDING.pairFeeRate);
+
+  it('takes the fee and starts a pairing that ends after the rarity pairing time', () => {
+    const s = zoo([adult(1, 'm'), adult(2, 'f')]);
+    const r = pair(s);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.coins).toBe(s.coins - fee);
+    expect((r.state.objects[0] as HabitatObj).pairing).toEqual({ maleId: 1, femaleId: 2, endsAt: NOW + BREEDING.pairMs[0] });
+  });
+
+  it('refuses unknown ids, wrong sexes, cubs, busy or resting animals, a full habitat and too few coins', () => {
+    const cub = { ...adult(2, 'f'), adultAt: NOW + 1 };
+    const resting = { ...adult(2, 'f'), restUntil: NOW + 1 };
+    expect(pair(zoo([adult(1, 'm'), adult(2, 'f')]), 1, 9)).toEqual({ ok: false, error: 'notFound' });
+    expect(pair(zoo([adult(1, 'm'), adult(2, 'f')]), 2, 1)).toEqual({ ok: false, error: 'wrongSex' });
+    expect(pair(zoo([adult(1, 'm'), cub]))).toEqual({ ok: false, error: 'notAdult' });
+    expect(pair(zoo([adult(1, 'm'), resting]))).toEqual({ ok: false, error: 'busy' });
+    const six = [adult(1, 'm'), adult(2, 'f'), adult(3, 'f'), adult(4, 'f'), adult(5, 'f'), adult(6, 'f')];
+    expect(pair(zoo(six))).toEqual({ ok: false, error: 'habitatFull' });
+    expect(pair(zoo([adult(1, 'm'), adult(2, 'f')], fee - 1))).toEqual({ ok: false, error: 'notEnoughCoins' });
+    const running = ok(zoo([adult(1, 'm'), adult(2, 'f'), adult(3, 'm'), adult(4, 'f')]), { type: 'startPairing', habitatId: 1, maleId: 1, femaleId: 2 });
+    expect(pair(running, 3, 4)).toEqual({ ok: false, error: 'busy' });
+  });
+
+  it('a paired animal cannot be sold or moved, and the pairing holds a place against buying', () => {
+    const five = [adult(1, 'm'), adult(2, 'f'), adult(3, 'f'), adult(4, 'f'), adult(5, 'f')];
+    const s = { ...zoo(five), objects: [testHabitat(1, five), testHabitat(2, [])] };
+    const r = ok(s, { type: 'startPairing', habitatId: 1, maleId: 1, femaleId: 2 });
+    expect(applyCommand(r, { type: 'sellAnimal', habitatId: 1, animalId: 1 }, NOW)).toEqual({ ok: false, error: 'busy' });
+    expect(applyCommand(r, { type: 'moveAnimal', fromHabitatId: 1, animalId: 2, toHabitatId: 2 }, NOW)).toEqual({ ok: false, error: 'busy' });
+    expect(applyCommand(r, { type: 'buyAnimal', habitatId: 1, speciesId: 'zebra', sex: 'f' }, NOW)).toEqual({ ok: false, error: 'habitatFull' });
+    expect(applyCommand(r, { type: 'moveAnimal', fromHabitatId: 1, animalId: 3, toHabitatId: 2 }, NOW).ok).toBe(true);
   });
 });

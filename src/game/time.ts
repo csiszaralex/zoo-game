@@ -39,6 +39,18 @@ export function kinshipFactor(state: GameState, maleId: number, femaleId: number
   return Math.max(0, 1 - BREEDING.kinshipPenalty * kinship(state, maleId, femaleId));
 }
 
+/** Coins a paid pairing of `species` costs. */
+export function pairFee(species: SpeciesDef): number {
+  return Math.round(species.cost * BREEDING.pairFeeRate);
+}
+
+/** Chance that a paid pairing gives a cub: the rarity's chance lowered by the pair's kinship. */
+export function pairChance(state: GameState, maleId: number, femaleId: number): number {
+  const male = state.objects.flatMap((o) => (o.kind === 'habitat' ? o.animals : [])).find((a) => a.id === maleId);
+  if (!male) return 0;
+  return BREEDING.pairChance[getSpecies(male.speciesId).rarity - 1]! * kinshipFactor(state, maleId, femaleId);
+}
+
 /**
  * Gives every habitat whose pair may breed on its own (and that has room) a birth time if it has none, drawn from an
  * exponential wait after `from` or after the pair grows up, whichever is later; clears it where none may come. Returns
@@ -111,12 +123,37 @@ function spontaneousBirth(state: GameState, h: HabitatObj, at: number): { state:
   return giveBirth(next, cleared, mother.item, father.item, at);
 }
 
-/** The earliest event due by `now`: a habitat and the time its birth is due. */
-function nextDue(state: GameState, now: number): { h: HabitatObj; at: number } | null {
-  let due: { h: HabitatObj; at: number } | null = null;
+/** The end of the pairing running in `h` at `at`: a cub with pairChance, otherwise both animals rest. */
+function pairingEnd(state: GameState, h: HabitatObj, at: number): { state: GameState; events: GameEvent[] } {
+  const pairing = h.pairing!;
+  const cleared = { ...h, pairing: null };
+  const draw = drawRandom(state);
+  const chance = pairChance(state, pairing.maleId, pairing.femaleId);
+  const next = withHabitat(draw.state, cleared);
+  const male = h.animals.find((a) => a.id === pairing.maleId)!;
+  const female = h.animals.find((a) => a.id === pairing.femaleId)!;
+  if (draw.value < chance) return giveBirth(next, cleared, female, male, at);
+  const restUntil = at + BREEDING.restMs;
+  const rested = {
+    ...cleared,
+    animals: cleared.animals.map((a) => (a.id === male.id || a.id === female.id ? { ...a, restUntil } : a)),
+  };
+  return { state: withHabitat(next, rested), events: [{ type: 'pairingFailed', habitatId: h.id }] };
+}
+
+type Due = { kind: 'birth' | 'pairing'; h: HabitatObj; at: number };
+
+/** The earliest event due by `now`: a spontaneous birth or the end of a pairing. */
+function nextDue(state: GameState, now: number): Due | null {
+  let due: Due | null = null;
+  const consider = (kind: Due['kind'], h: HabitatObj, at: number | undefined | null) => {
+    if (at === null || at === undefined || at > now) return;
+    if (!due || at < due.at) due = { kind, h, at };
+  };
   for (const o of state.objects) {
-    if (o.kind !== 'habitat' || o.birthAt === null || o.birthAt > now) continue;
-    if (!due || o.birthAt < due.at) due = { h: o, at: o.birthAt };
+    if (o.kind !== 'habitat') continue;
+    consider('pairing', o, o.pairing?.endsAt);
+    consider('birth', o, o.birthAt);
   }
   return due;
 }
@@ -129,7 +166,7 @@ export function advanceTime(state: GameState, now: number): { state: GameState; 
   let next = schedule(state, now);
   const events: GameEvent[] = [];
   for (let due = nextDue(next, now); due; due = nextDue(next, now)) {
-    const r = spontaneousBirth(next, due.h, due.at);
+    const r = due.kind === 'birth' ? spontaneousBirth(next, due.h, due.at) : pairingEnd(next, due.h, due.at);
     events.push(...r.events);
     next = schedule(r.state, due.at);
   }
