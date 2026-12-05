@@ -1,5 +1,6 @@
 import { now, useGameStore } from '../store/gameStore';
 import { PALETTE } from './palette';
+import { pathLinePlan } from './pathLine';
 import { placementAllowed, type Placement } from './placement';
 import { tileCenter, type TileXY } from './tiles';
 
@@ -26,5 +27,32 @@ export function PlacementGhost({ placement, tile }: { placement: Placement; tile
         depthWrite={false}
       />
     </mesh>
+  );
+}
+
+/** Height of a path line preview box: flatter than a building's ghost, it lies on the ground like the path. */
+const LINE_GHOST_HEIGHT = 0.08;
+
+/**
+ * The path a second click would lay from `anchor` to `tile` (pathLinePlan): the tiles it places in green, the tiles
+ * it cannot place in red; tiles that are path already are not drawn.
+ */
+export function PathLineGhost({ anchor, tile }: { anchor: TileXY; tile: TileXY }) {
+  const state = useGameStore((s) => s.state);
+  const plan = pathLinePlan(state, anchor, tile);
+  const box = (t: TileXY, ok: boolean) => {
+    const [x, , z] = tileCenter(t.x, t.y);
+    return (
+      <mesh key={`${t.x},${t.y}`} position={[x, LINE_GHOST_HEIGHT / 2, z]} raycast={() => null}>
+        <boxGeometry args={[0.96, LINE_GHOST_HEIGHT, 0.96]} />
+        <meshStandardMaterial color={ok ? PALETTE.ghostOk : PALETTE.ghostBad} transparent opacity={0.45} depthWrite={false} />
+      </mesh>
+    );
+  };
+  return (
+    <>
+      {plan.tiles.map((t) => box(t, true))}
+      {plan.blocked.map((t) => box(t, false))}
+    </>
   );
 }

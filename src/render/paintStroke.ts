@@ -2,8 +2,8 @@ import { tileStepsBetween, type TileXY } from './tiles';
 
 /**
  * A path-painting drag in progress. `last` is the tile the pointer was last on (null after it left the grid:
- * re-entry starts a fresh segment). `pending` is a touch stroke's first tile, not painted yet: a second
- * finger may still turn the gesture into a pinch or two-finger pan.
+ * re-entry starts a fresh segment). `pending` is the pressed tile, not painted yet: the press may still become a drag
+ * (it is then painted first), a click (released on it), or with a second finger a pinch or two-finger pan.
  */
 export interface Stroke {
   pointerId: number;
@@ -21,19 +21,22 @@ export type PaintInput =
 const same = (a: TileXY, b: TileXY) => a.x === b.x && a.y === b.y;
 
 /**
- * Next stroke state and the tiles to paint now. A mouse paints its first tile on pointerdown; a touch
- * holds it pending until it moves into another tile or lifts, and a second pointer going down discards
+ * Next stroke state, the tiles to paint now, and a click. A press (mouse or touch) holds its tile pending: moving into
+ * another tile turns it into a drag that paints from the pending tile on; released on its own tile it is a click
+ * (`click`, nothing painted), which lays a path between two clicks (pathLinePlan). A second pointer going down discards
  * the stroke, pending tile included.
  */
-export function strokeStep(stroke: Stroke | null, input: PaintInput): { stroke: Stroke | null; paint: TileXY[] } {
+export function strokeStep(
+  stroke: Stroke | null,
+  input: PaintInput,
+): { stroke: Stroke | null; paint: TileXY[]; click?: TileXY } {
   switch (input.type) {
     case 'down': {
       // The same pointerdown is reported by the ground and again by the window listener.
       if (stroke) return stroke.pointerId === input.pointerId ? { stroke, paint: [] } : { stroke: null, paint: [] };
       if (!input.tile || input.button !== 0) return { stroke: null, paint: [] };
       const tile = input.tile;
-      if (input.pointerType === 'touch') return { stroke: { pointerId: input.pointerId, last: tile, pending: tile }, paint: [] };
-      return { stroke: { pointerId: input.pointerId, last: tile, pending: null }, paint: [tile] };
+      return { stroke: { pointerId: input.pointerId, last: tile, pending: tile }, paint: [] };
     }
     case 'move': {
       if (!stroke || stroke.pointerId !== input.pointerId) return { stroke, paint: [] };
@@ -49,7 +52,7 @@ export function strokeStep(stroke: Stroke | null, input: PaintInput): { stroke: 
     }
     case 'up':
       if (!stroke || stroke.pointerId !== input.pointerId) return { stroke, paint: [] };
-      return { stroke: null, paint: stroke.pending ? [stroke.pending] : [] };
+      return stroke.pending ? { stroke: null, paint: [], click: stroke.pending } : { stroke: null, paint: [] };
     case 'cancel':
       if (!stroke || stroke.pointerId !== input.pointerId) return { stroke, paint: [] };
       return { stroke: null, paint: [] };

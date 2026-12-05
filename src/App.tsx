@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Scene, type ObjectClickTarget, type Placement } from './render/Scene';
+import { pathLinePlan } from './render/pathLine';
 import { placeCommand } from './render/placement';
+import type { TileXY } from './render/tiles';
 import { boot, type BootResult } from './boot';
 import { t } from './i18n/t';
 import { useGameStore } from './store/gameStore';
@@ -39,6 +41,8 @@ export function App() {
   const [mode, setMode] = useState<Mode>(NO_MODE);
   const placement = placementOf(mode);
   const [panel, setPanel] = useState<OpenPanel>(null);
+  // What the second click of a path line would lay (Scene); shown in the placement bar.
+  const [pathPreview, setPathPreview] = useState<{ cost: number; blocked: number } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -105,6 +109,17 @@ export function App() {
   const onTilePaint = useCallback((x: number, y: number) => {
     if (!hasPath(x, y)) runCommand({ type: 'place', kind: 'path', x, y });
   }, []);
+  // A click in path placement: the first one marks where the line starts, every next one lays the line from there
+  // (pathLinePlan: free over existing path, around what blocks it) and starts the next line at its own tile.
+  const onPathClick = useCallback(
+    (tile: TileXY) => {
+      if (mode.kind !== 'place') return;
+      if (mode.anchor) for (const t of pathLinePlan(useGameStore.getState().state, mode.anchor, tile).tiles) onTilePaint(t.x, t.y);
+      setMode({ ...mode, anchor: tile });
+    },
+    [mode, onTilePaint],
+  );
+  const onPathDrag = useCallback(() => setMode((m) => (m.kind === 'place' && m.anchor ? { ...m, anchor: null } : m)), []);
   // Demolish mode sells the clicked object (not the main building); move mode picks it (not the main building or a
   // path). Otherwise a shop or the main building collects, a habitat or the breeding centre opens its panel, decor and
   // paths do nothing.
@@ -147,7 +162,17 @@ export function App() {
   if (!booted) return <div className="h-screen w-screen" />;
   return (
     <div className="relative h-screen w-screen overflow-hidden select-none">
-      <Scene onTileClick={onTileClick} onTilePaint={onTilePaint} onObjectClick={onObjectClick} placement={placement} onCancel={exitMode} />
+      <Scene
+        onTileClick={onTileClick}
+        onTilePaint={onTilePaint}
+        onObjectClick={onObjectClick}
+        placement={placement}
+        onCancel={exitMode}
+        onPathPreview={setPathPreview}
+        pathAnchor={mode.kind === 'place' ? (mode.anchor ?? null) : null}
+        onPathClick={onPathClick}
+        onPathDrag={onPathDrag}
+      />
       {/* The HUD sits in the flow, so when it wraps on a narrow screen the area under it (panels, dock, toasts) shrinks with it. */}
       <div className="pointer-events-none absolute inset-0 flex flex-col">
         <Hud onStockItem={(item) => setPanel({ kind: 'stock', focus: item })} />
@@ -183,7 +208,7 @@ export function App() {
               onClose={closePanel}
             />
           )}
-          {mode.kind === 'place' && <PlacementBar placement={mode.placement} onExit={exitMode} />}
+          {mode.kind === 'place' && <PlacementBar placement={mode.placement} preview={pathPreview} onExit={exitMode} />}
           {mode.kind === 'move' && <MoveBar picked={mode.placement} onExit={exitMode} />}
           {mode.kind === 'demolish' && <DemolishBar onExit={exitMode} />}
           <Toasts />

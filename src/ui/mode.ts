@@ -1,6 +1,7 @@
 import { footprint, type Command, type GameState } from '../game';
 import { movePlacement, type MovePlacement } from '../render/placement';
 import type { ObjectClickTarget, Placement } from '../render/Scene';
+import type { TileXY } from '../render/tiles';
 
 /**
  * What a click on the map does besides the defaults: place the picked item, sell the clicked object, or move one
@@ -9,7 +10,8 @@ import type { ObjectClickTarget, Placement } from '../render/Scene';
  */
 export type Mode =
   | { kind: 'none' }
-  | { kind: 'place'; placement: Placement }
+  /** `anchor`: in path placement, the first end of the line the next click lays (Scene, pathLinePlan). */
+  | { kind: 'place'; placement: Placement; anchor?: TileXY | null }
   | { kind: 'demolish' }
   | { kind: 'move'; placement: MovePlacement | null };
 

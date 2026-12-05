@@ -165,15 +165,22 @@ function ModeBar({ icon, title, hint, onExit }: { icon: IconName; title: string;
 }
 
 /** Bar shown in placement mode: what is being placed and how. */
-export function PlacementBar({ placement, onExit }: { placement: Placement; onExit: () => void }) {
-  return (
-    <ModeBar
-      icon={placementIcon(placement)}
-      title={t('build.placing', { name: placementName(placement) })}
-      hint={placement.kind === 'path' ? t('build.pathHint') : t('build.placeHint')}
-      onExit={onExit}
-    />
-  );
+export function PlacementBar({
+  placement,
+  preview,
+  onExit,
+}: {
+  placement: Placement;
+  /** A path line's price before its second click, and how many of its tiles cannot be laid. */
+  preview: { cost: number; blocked: number } | null;
+  onExit: () => void;
+}) {
+  let hint = placement.kind === 'path' ? t('build.pathHint') : t('build.placeHint');
+  if (placement.kind === 'path' && preview) {
+    hint = t('build.pathLine', { coins: preview.cost });
+    if (preview.blocked > 0) hint += ` ${t('build.pathBlocked', { count: preview.blocked })}`;
+  }
+  return <ModeBar icon={placementIcon(placement)} title={t('build.placing', { name: placementName(placement) })} hint={hint} onExit={onExit} />;
 }
 
 /** Bar shown in move mode: first asks for the object to move, then for its new tile, naming the picked object. */

@@ -131,7 +131,9 @@ export const hu = {
   'build.unlockAt': '{level}. szinttől',
   'build.placing': '{name} lerakása',
   'build.placeHint': 'Koppints egy mezőre a lerakáshoz.',
-  'build.pathHint': 'Húzással több mezőre rakhatsz ösvényt.',
+  'build.pathHint': 'Kattints a kezdőpontra, majd a végpontra; húzással is rakhatsz ösvényt.',
+  'build.pathLine': 'Ez a szakasz {coins} érme.',
+  'build.pathBlocked': '{count} mező foglalt, oda nem kerül ösvény.',
   'build.done': 'Kész',
   'build.animalHint': 'Állatot a kifutójában vehetsz: koppints egy kifutóra a pályán.',
 
