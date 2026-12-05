@@ -7,6 +7,7 @@ import {
   BREEDING_CENTRE,
   CENTRE_SLOTS,
   LAST_CONTENT_LEVEL,
+  liveGenesOf,
   SPECIES_WITH_MODEL,
   unlocksAt,
   type Unlock,
@@ -48,9 +49,9 @@ describe('unlocksAt', () => {
     expect(all).toEqual(expect.arrayContaining(expected));
   });
 
-  it('opens the breeding centre with its first nursery place at 13 and a gene test place at 14', () => {
+  it('opens the breeding centre with its first nursery place at 13 and a second nursery place at 14', () => {
     expect(unlocksAt(13)).toContainEqual({ kind: 'centre', id: 'breedingCentre' });
-    expect(unlocksAt(14)).toContainEqual({ kind: 'centreSlot', id: 'geneTest' });
+    expect(unlocksAt(14)).toContainEqual({ kind: 'centreSlot', id: 'nursery' });
   });
 
   it('every level from 2 to the last species level unlocks something (spec: no empty level)', () => {
@@ -60,6 +61,13 @@ describe('unlocksAt', () => {
 });
 
 describe('breeding centre data', () => {
+  it('a gene test place opens only once a species with a gene in play can be bought (the tiger today)', () => {
+    const firstGeneSpecies = Math.min(...SPECIES_WITH_MODEL.filter((s) => liveGenesOf(s.id).length > 0).map((s) => s.unlockLevel));
+    expect(firstGeneSpecies).toBe(29);
+    for (const slot of CENTRE_SLOTS.filter((s) => s.kind === 'geneTest')) expect(slot.unlockLevel).toBeGreaterThanOrEqual(firstGeneSpecies);
+    expect(CENTRE_SLOTS.some((s) => s.kind === 'geneTest')).toBe(true);
+  });
+
   it('the first place comes with the centre, later places open no earlier, and the rarest nursery stays within 4 hours', () => {
     expect(CENTRE_SLOTS[0]).toEqual({ kind: 'nursery', unlockLevel: BREEDING_CENTRE.unlockLevel, cost: 0 });
     for (let i = 1; i < CENTRE_SLOTS.length; i++) expect(CENTRE_SLOTS[i]!.unlockLevel).toBeGreaterThanOrEqual(CENTRE_SLOTS[i - 1]!.unlockLevel);

@@ -412,7 +412,7 @@ describe('breeding centre', () => {
     const buy = () => applyCommand(s, { type: 'buyCentreSlot', centreId: centre(s).id }, NOW);
     const r = buy();
     if (!r.ok) throw new Error(r.error);
-    expect(centre(r.state).slots.map((x) => x.kind)).toEqual(['nursery', 'geneTest']);
+    expect(centre(r.state).slots.map((x) => x.kind)).toEqual(['nursery', CENTRE_SLOTS[1]!.kind]);
     expect(r.state.coins).toBe(s.coins - CENTRE_SLOTS[1]!.cost);
     s = r.state;
     expect(buy()).toEqual({ ok: false, error: 'locked' });
