@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, BREEDING_CENTRE, PATH_COST, SPECIES_WITH_MODEL } from '../data';
+import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, BREEDING_CENTRE, PATH_COST, SPECIES_WITH_MODEL, getShop } from '../data';
 import { defName, t, type HuKey } from '../i18n/t';
 import type { Placement } from '../render/Scene';
 import { useGameStore } from '../store/gameStore';
+import { durationText } from './animalInfo';
 import { Button } from './Button';
 import { Price, SpeciesCard } from './Cards';
 import { Icon } from './Icon';
@@ -30,6 +31,16 @@ interface Item {
   unlockLevel: number;
   /** Background of the picture tile: the habitat's ground colour, otherwise none (the mint tile). */
   tileColor?: string;
+  /** The hover bubble's text: what the item is, and for a shop what it earns. */
+  info: string;
+}
+
+/** The bubble text of a buildable item: its description (`desc.<kind>.<id>`), and a shop's earnings per period. */
+function infoOf(kind: 'habitat' | 'shop' | 'decor' | 'centre', id: string): string {
+  const desc = t(`desc.${kind}.${id}` as HuKey);
+  if (kind !== 'shop') return desc;
+  const shop = getShop(id);
+  return `${desc} ${t('build.earns', { coins: shop.earn, period: durationText(shop.periodMs) })}`;
 }
 
 function itemsOf(kind: Placement['kind']): Item[] {
@@ -42,6 +53,7 @@ function itemsOf(kind: Placement['kind']): Item[] {
         cost: d.cost,
         unlockLevel: d.unlockLevel,
         tileColor: d.groundColor,
+        info: infoOf(kind, d.id),
       }));
     case 'shop':
     case 'decor':
@@ -51,6 +63,7 @@ function itemsOf(kind: Placement['kind']): Item[] {
         name: defName(kind, d.id),
         cost: d.cost,
         unlockLevel: d.unlockLevel,
+        info: infoOf(kind, d.id),
       }));
     case 'centre':
       return [
@@ -60,11 +73,12 @@ function itemsOf(kind: Placement['kind']): Item[] {
           name: defName(kind, BREEDING_CENTRE.id),
           cost: BREEDING_CENTRE.cost,
           unlockLevel: BREEDING_CENTRE.unlockLevel,
+          info: infoOf(kind, BREEDING_CENTRE.id),
         },
       ];
     case 'path':
       // Paths have no unlock level in the game logic (always available).
-      return [{ key: 'path', placement: { kind, size: 1 }, name: t('build.path'), cost: PATH_COST, unlockLevel: 1 }];
+      return [{ key: 'path', placement: { kind, size: 1 }, name: t('build.path'), cost: PATH_COST, unlockLevel: 1, info: t('build.pathHint') }];
   }
 }
 
@@ -116,28 +130,39 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
             const locked = item.unlockLevel > level;
             const built = item.placement.kind === 'centre' && hasCentre;
             return (
-              <Button
-                key={item.key}
-                onClick={() => onPick(item.placement)}
-                reason={locked ? t('build.unlockAt', { level: item.unlockLevel }) : built ? t('error.alreadyBuilt') : null}
-                shape="card"
-              >
-                <span
-                  className="relative grid h-20 place-items-center rounded-card bg-mint"
-                  style={item.tileColor ? { backgroundColor: item.tileColor } : undefined}
+              // The bubble shows on hover and on keyboard focus, above the card, without moving the grid.
+              <div key={item.key} className="group relative flex flex-col">
+                <Button
+                  onClick={() => onPick(item.placement)}
+                  reason={locked ? t('build.unlockAt', { level: item.unlockLevel }) : built ? t('error.alreadyBuilt') : null}
+                  shape="card"
                 >
-                  <span className="grid size-14 place-items-center rounded-full bg-white/90">
-                    <Icon name={placementIcon(item.placement)} className="size-10" />
-                  </span>
-                  {locked && (
-                    <span className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-white">
-                      <Icon name="lock" className="size-5" />
+                  <span
+                    className="relative grid h-20 place-items-center rounded-card bg-mint"
+                    style={item.tileColor ? { backgroundColor: item.tileColor } : undefined}
+                  >
+                    <span className="grid size-14 place-items-center rounded-full bg-white/90">
+                      <Icon name={placementIcon(item.placement)} className="size-10" />
                     </span>
-                  )}
-                </span>
-                <span className="truncate text-center text-sm font-extrabold">{item.name}</span>
-                <Price coins={item.cost} className="justify-center text-sm" />
-              </Button>
+                    <span className="absolute left-1 top-1 rounded-full bg-white/90 px-1.5 text-xs font-bold text-ink-soft">
+                      {t('build.size', { size: item.placement.size })}
+                    </span>
+                    {locked && (
+                      <span className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-white">
+                        <Icon name="lock" className="size-5" />
+                      </span>
+                    )}
+                  </span>
+                  <span className="truncate text-center text-sm font-extrabold">{item.name}</span>
+                  <Price coins={item.cost} className="justify-center text-sm" />
+                </Button>
+                <span
+                  role="tooltip"
+                  className="pointer-events-none absolute inset-x-1 bottom-full z-10 mb-1 hidden rounded-card bg-ink px-2.5 py-1.5 text-xs font-semibold text-white shadow-board group-focus-within:block group-hover:block"
+                >
+                  {item.info}
+              </span>
+              </div>
             );
           })}
         </div>
