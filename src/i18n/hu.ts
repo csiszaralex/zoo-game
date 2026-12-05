@@ -209,4 +209,5 @@ export const hu = {
   'toast.xpGained': '+{amount} XP',
   'toast.born': 'Új kölyök született: {name} ({species})',
   'toast.pairingFailed': 'A párosítás most nem sikerült.',
+  'toast.bornMany': '{count} új kölyök született.',
 } satisfies Record<string, string>;
