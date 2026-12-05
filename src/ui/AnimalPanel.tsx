@@ -237,10 +237,14 @@ function Pairing({ state, h, animal, pairing, at }: PairingProps) {
   const duration = durationText(BREEDING.pairMs[species.rarity - 1]!);
   return (
     <>
-      {candidates.map(({ animal: partner, chance, relation }) => {
+      {candidates.map(({ animal: partner, chance, relation, error }) => {
         const [maleId, femaleId] = animal.sex === 'm' ? [animal.id, partner.id] : [partner.id, animal.id];
         return (
-          <Button key={partner.id} onClick={() => runCommand({ type: 'startPairing', habitatId: h.id, maleId, femaleId })}>
+          <Button
+            key={partner.id}
+            onClick={() => runCommand({ type: 'startPairing', habitatId: h.id, maleId, femaleId })}
+            reason={error && t(`error.${error}`)}
+          >
             <span className="flex w-full flex-col gap-0.5 text-left">
               <span className="flex items-center gap-1.5">
                 <Icon name={sexIcon(partner.sex)} className="size-4" />

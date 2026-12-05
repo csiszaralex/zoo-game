@@ -1,5 +1,15 @@
 import { HOUR_MS, MINUTE_MS } from '../data';
-import { applyCommand, isAdult, pairChance, relation, type Animal, type GameState, type HabitatObj, type Relation } from '../game';
+import {
+  applyCommand,
+  isAdult,
+  pairChance,
+  relation,
+  type Animal,
+  type CommandError,
+  type GameState,
+  type HabitatObj,
+  type Relation,
+} from '../game';
 import { t } from '../i18n/t';
 
 const DAY_MS = 24 * HOUR_MS;
@@ -22,27 +32,33 @@ export function durationText(ms: number): string {
 }
 
 /**
- * The partners `animalId` could start a pairing with now: the habitat's animals of the other sex for which a
- * startPairing dry run succeeds (the rules stay in the command), with the chance of a cub and the family tie.
+ * The partners `animalId` could pair with: the habitat's adults of the other sex that are free (not resting, not in a
+ * pairing). Each comes with the chance of a cub, the family tie, and the error a startPairing dry run gives now (the
+ * rules stay in the command), e.g. notEnoughCoins, so the sheet can show the partner with the reason instead of
+ * hiding it.
  */
 export function pairCandidates(
   state: GameState,
   habitatId: number,
   animalId: number,
   at: number,
-): { animal: Animal; chance: number; relation: Relation | null }[] {
+): { animal: Animal; chance: number; relation: Relation | null; error: CommandError | null }[] {
   const h = state.objects.find((o): o is HabitatObj => o.id === habitatId && o.kind === 'habitat');
   const self = h?.animals.find((a) => a.id === animalId);
   if (!h || !self) return [];
   return h.animals
-    .filter((other) => other.sex !== self.sex)
-    .map((other) => (self.sex === 'm' ? { maleId: self.id, femaleId: other.id, other } : { maleId: other.id, femaleId: self.id, other }))
-    .filter(({ maleId, femaleId }) => applyCommand(state, { type: 'startPairing', habitatId, maleId, femaleId }, at).ok)
-    .map(({ maleId, femaleId, other }) => ({
-      animal: other,
-      chance: pairChance(state, maleId, femaleId),
-      relation: relation(state, self.id, other.id),
-    }));
+    .filter((other) => other.sex !== self.sex && isAdult(other, at) && other.restUntil <= at)
+    .filter((other) => other.id !== h.pairing?.maleId && other.id !== h.pairing?.femaleId)
+    .map((other) => {
+      const [maleId, femaleId] = self.sex === 'm' ? [self.id, other.id] : [other.id, self.id];
+      const result = applyCommand(state, { type: 'startPairing', habitatId, maleId, femaleId }, at);
+      return {
+        animal: other,
+        chance: pairChance(state, maleId, femaleId),
+        relation: relation(state, self.id, other.id),
+        error: result.ok ? null : result.error,
+      };
+    });
 }
 
 /** Whether the habitat has a male and a female now but would not without this animal. */

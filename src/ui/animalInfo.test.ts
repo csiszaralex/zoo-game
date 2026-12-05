@@ -58,6 +58,15 @@ describe('pairCandidates', () => {
     ]);
     expect(candidates[1]!.chance).toBeCloseTo(BREEDING.pairChance[0]);
     expect(candidates[0]!.chance).toBeCloseTo(BREEDING.pairChance[0] / 2);
+    expect(candidates.map((c) => c.error)).toEqual([null, null]);
+  });
+
+  it('keeps partners listed with the reason when only the fee or a full habitat stands in the way', () => {
+    const poor = pairCandidates({ ...state, coins: 10 }, 1, 2, HOUR);
+    expect(poor.map((c) => [c.animal.id, c.error])).toEqual([
+      [1, 'notEnoughCoins'],
+      [3, 'notEnoughCoins'],
+    ]);
   });
 });
 
