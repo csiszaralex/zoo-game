@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '../game';
 import type { GameState } from '../game';
 import { migrate } from './migrate';
+import { testAnimal } from '../game/testAnimal';
 
 const T0 = 1_000_000;
 
@@ -15,7 +16,7 @@ function richState(): GameState {
         x: 7,
         y: 11,
         defId: 'meadow',
-        animals: [{ id: 2, speciesId: 'zebra', sex: 'f' }],
+        animals: [testAnimal(2, 'zebra', 'f')],
         meters: {
           feed: { lastFilledAt: T0 },
           water: { lastFilledAt: T0 },

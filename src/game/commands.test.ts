@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { PATH_COST, PATH_RESALE, START_COINS, START_PREMIUM } from '../data';
+import { MAX_NAME_LENGTH, PATH_COST, PATH_RESALE, START_COINS, START_PREMIUM, namesFor } from '../data';
 import { applyCommand, type Command } from './commands';
 import { createNewGame } from './newGame';
-import type { GameState } from './types';
+import { testAnimal } from './testAnimal';
+import type { GameState, HabitatObj } from './types';
 
 const NOW = 1_000_000;
 const fresh = (): GameState => createNewGame(NOW, 'p1', 42);
@@ -140,7 +141,7 @@ describe('sell', () => {
     const occupied: GameState = structuredClone(placed);
     const h = occupied.objects[0];
     if (h?.kind !== 'habitat') throw new Error('test setup');
-    h.animals.push({ id: 5, speciesId: 'x', sex: 'm' });
+    h.animals.push(testAnimal(5, 'x', 'm'));
     expect(applyCommand(occupied, { type: 'sell', id: 1 }, NOW)).toEqual({ ok: false, error: 'habitatNotEmpty' });
     expect(applyCommand(occupied, { type: 'sell', id: 77 }, NOW)).toEqual({ ok: false, error: 'notFound' });
   });
@@ -194,5 +195,36 @@ describe('applyCommand', () => {
       applyCommand(s, c, NOW);
       expect(s).toEqual(before);
     }
+  });
+});
+
+describe('animal identity', () => {
+  const withHabitat = (): GameState => ok({ ...fresh(), coins: 10_000 }, { type: 'place', kind: 'habitat', defId: 'savanna', x: 0, y: 0 });
+  const buy = (s: GameState, sex: 'm' | 'f' = 'f') => ok(s, { type: 'buyAnimal', habitatId: 1, speciesId: 'zebra', sex });
+  const animals = (s: GameState) => (s.objects[0] as HabitatObj).animals;
+
+  it('a bought animal gets a name from its habitat list, the purchase time as birth and no parents', () => {
+    const [a] = animals(buy(withHabitat()));
+    expect(namesFor('zebra', 'f')).toContain(a!.name);
+    expect(a).toMatchObject({ bornAt: NOW, motherId: null, fatherId: null });
+  });
+
+  it('names are drawn from the saved random state: the same state gives the same name', () => {
+    expect(animals(buy(withHabitat()))[0]!.name).toBe(animals(buy(withHabitat()))[0]!.name);
+  });
+
+  it('a second animal of the same sex gets a name not yet used', () => {
+    const [a, b] = animals(buy(buy(withHabitat())));
+    expect(a!.name).not.toBe(b!.name);
+  });
+
+  it('renameAnimal trims the name; an empty or too long name is refused', () => {
+    const s = buy(withHabitat());
+    const id = animals(s)[0]!.id;
+    expect(animals(ok(s, { type: 'renameAnimal', habitatId: 1, animalId: id, name: '  Csíkos  ' }))[0]!.name).toBe('Csíkos');
+    for (const name of ['   ', 'x'.repeat(MAX_NAME_LENGTH + 1)]) {
+      expect(applyCommand(s, { type: 'renameAnimal', habitatId: 1, animalId: id, name }, NOW)).toEqual({ ok: false, error: 'invalidName' });
+    }
+    expect(applyCommand(s, { type: 'renameAnimal', habitatId: 1, animalId: 999, name: 'Csíkos' }, NOW)).toEqual({ ok: false, error: 'notFound' });
   });
 });

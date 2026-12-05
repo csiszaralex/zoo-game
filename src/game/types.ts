@@ -7,6 +7,13 @@ export interface Animal {
   id: number;
   speciesId: string;
   sex: Sex;
+  /** Shown name; drawn from the species' name list (namesFor) when the animal arrives, the player can rename it. */
+  name: string;
+  /** When the animal was born; a bought animal counts as born when bought. */
+  bornAt: number;
+  /** The parents' animal ids; null for a bought animal. */
+  motherId: number | null;
+  fatherId: number | null;
 }
 interface Base {
   id: number;

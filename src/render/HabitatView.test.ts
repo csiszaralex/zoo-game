@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Animal } from '../game';
+import { testAnimal } from '../game/testAnimal';
 import { modelBoundaryKey, renderableAnimals } from './HabitatView';
 
 let nextId = 1;
-const animal = (speciesId: string): Animal => ({ id: nextId++, speciesId, sex: 'f' });
+const animal = (speciesId: string): Animal => testAnimal(nextId++, speciesId, 'f');
 
 describe('renderableAnimals', () => {
   it('renderableAnimals drops animals whose species has no model', () => {

@@ -81,6 +81,7 @@ export const hu = {
   'error.notNeeded': 'Most nincs rá szükség.',
   'error.notEnoughStock': 'Kevés a készlet.',
   'error.nothingToCollect': 'Még nincs mit begyűjteni.',
+  'error.invalidName': 'A név legalább 1, legfeljebb 20 karakter lehet.',
 
   'care.feed': 'Etetés',
   'care.water': 'Itatás',

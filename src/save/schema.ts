@@ -19,6 +19,10 @@ const animalSchema = z.strictObject({
   id: z.number(),
   speciesId: catalogId(ALL_SPECIES, 'species'),
   sex: z.enum(['m', 'f']),
+  name: z.string(),
+  bornAt: z.number(),
+  motherId: z.number().nullable(),
+  fatherId: z.number().nullable(),
 });
 
 const base = { id: z.number(), x: z.number(), y: z.number() };
