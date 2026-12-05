@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDebouncedSaver } from '../save/storage';
 import { createNewGame } from '../game';
-import type { GameEvent, GameState } from '../game';
+import type { GameEvent, GameState, HabitatObj } from '../game';
+import { testAnimal, testHabitat } from '../game/testAnimal';
 import { SAVE_DEBOUNCE_MS, flushSave, initGameStore, useGameStore } from './gameStore';
 
 const T0 = 1_000_000;
@@ -108,5 +109,51 @@ describe('gameStore', () => {
     expect(writes).toEqual([imported]);
     await vi.advanceTimersByTimeAsync(10 * SAVE_DEBOUNCE_MS);
     expect(writes).toEqual([imported]);
+  });
+});
+
+describe('gameStore time', () => {
+  // A zebra pair whose spontaneous birth is due at T0 + 1; the cub will get id 100.
+  function dueBirth(): GameState {
+    return {
+      ...createNewGame(T0, 'p1', 1),
+      objects: [testHabitat(1, [testAnimal(1, 'zebra', 'm'), testAnimal(2, 'zebra', 'f')], { birthAt: T0 + 1 })],
+      nextId: 100,
+    };
+  }
+  const animalIds = () => (useGameStore.getState().state.objects[0] as HabitatObj).animals.map((a) => a.id);
+
+  it('dispatch lets due births happen before the command runs', () => {
+    initGameStore(dueBirth(), stubSaver());
+    vi.spyOn(Date, 'now').mockReturnValue(T0 + HOUR);
+    const r = useGameStore.getState().dispatch({ type: 'renameAnimal', habitatId: 1, animalId: 100, name: 'Kicsi' });
+    expect(r.ok).toBe(true);
+    expect(animalIds()).toEqual([1, 2, 100]);
+  });
+
+  it('a refused command still keeps the time that passed, and saves it', () => {
+    const saver = stubSaver();
+    initGameStore(dueBirth(), saver);
+    saver.schedule.mockClear();
+    vi.spyOn(Date, 'now').mockReturnValue(T0 + HOUR);
+    const r = useGameStore.getState().dispatch({ type: 'renameAnimal', habitatId: 1, animalId: 999, name: 'Kicsi' });
+    expect(r.ok).toBe(false);
+    expect(animalIds()).toEqual([1, 2, 100]);
+    expect(saver.schedule).toHaveBeenCalledTimes(1);
+  });
+
+  it('tick reports a birth to subscribers and saves; a tick with nothing due saves nothing', () => {
+    const saver = stubSaver();
+    initGameStore(dueBirth(), saver);
+    saver.schedule.mockClear();
+    const events: GameEvent[] = [];
+    const unsubscribe = useGameStore.getState().subscribeEvents((e) => events.push(e));
+    vi.spyOn(Date, 'now').mockReturnValue(T0 + HOUR);
+    useGameStore.getState().tick();
+    expect(events[0]).toMatchObject({ type: 'born', animalId: 100 });
+    expect(saver.schedule).toHaveBeenCalledTimes(1);
+    useGameStore.getState().tick();
+    expect(saver.schedule).toHaveBeenCalledTimes(1);
+    unsubscribe();
   });
 });

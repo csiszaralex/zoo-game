@@ -1,17 +1,18 @@
-import { HOUR_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, getDecoration, getHabitat, getShop, getSpecies, getStock, mainBuildingCapMs, type StockItem } from '../data';
+import { HOUR_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, getDecoration, getHabitat, getShop, getStock, liveGenesOf, mainBuildingCapMs, type StockItem } from '../data';
+import { animalAttractiveness } from './genetics';
 import { connectedObjectIds } from './grid';
 import type { GameState, ShopObj } from './types';
 
 
-/** Sum of connected habitats (own + animals) and connected decorations; shops and paths add nothing. */
-export function attractiveness(state: GameState): number {
+/** Sum of connected habitats (own + animals, a cub or a variant counting more at `at`) and connected decorations; shops and paths add nothing. */
+export function attractiveness(state: GameState, at: number): number {
   const connected = connectedObjectIds(state);
   let total = 0;
   for (const o of state.objects) {
     if (!connected.has(o.id)) continue;
     if (o.kind === 'habitat') {
       total += getHabitat(o.defId).attractiveness;
-      for (const a of o.animals) total += getSpecies(a.speciesId).attractiveness;
+      for (const a of o.animals) total += animalAttractiveness(a, at, liveGenesOf(a.speciesId));
     } else if (o.kind === 'decor') {
       total += getDecoration(o.defId).attractiveness;
     }
@@ -19,15 +20,15 @@ export function attractiveness(state: GameState): number {
   return total;
 }
 
-export function visitorsPerHour(state: GameState): number {
-  return attractiveness(state) * VISITORS_PER_ATTRACTIVENESS;
+export function visitorsPerHour(state: GameState, at: number): number {
+  return attractiveness(state, at) * VISITORS_PER_ATTRACTIVENESS;
 }
 
 /** Admission coins waiting in the main building (integer; a backwards clock counts as 0 elapsed). */
 export function pendingMainBuilding(state: GameState, now: number): number {
   const elapsed = Math.max(0, now - state.mainBuilding.lastCollectedAt);
   const accrued = Math.min(elapsed, mainBuildingCapMs(state.level));
-  return Math.floor((visitorsPerHour(state) * TICKET_PRICE * accrued) / HOUR_MS);
+  return Math.floor((visitorsPerHour(state, now) * TICKET_PRICE * accrued) / HOUR_MS);
 }
 
 function shopCycles(shop: ShopObj, now: number): { cycles: number; capped: boolean } {

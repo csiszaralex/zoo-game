@@ -24,6 +24,9 @@ declare global {
   }
 }
 
+/** How often the game time advances while the page is open (births and pairings fall due). */
+const TICK_MS = 5000;
+
 /** Path painting skips tiles that already hold a path: dragging along an existing path is not an error. */
 function hasPath(x: number, y: number): boolean {
   return useGameStore.getState().state.objects.some((o) => o.kind === 'path' && o.x === x && o.y === y);
@@ -49,6 +52,15 @@ export function App() {
       active = false;
     };
   }, []);
+
+  // Time passes on start (births while the game was closed get their toasts, as the subscribers are listening by
+  // now) and every TICK_MS; every command lets it pass too (gameStore dispatch).
+  useEffect(() => {
+    if (booted?.kind !== 'ready') return;
+    useGameStore.getState().tick();
+    const timer = setInterval(() => useGameStore.getState().tick(), TICK_MS);
+    return () => clearInterval(timer);
+  }, [booted]);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -160,6 +172,7 @@ export function App() {
               key={panel.animalId}
               habitatId={panel.habitatId}
               animalId={panel.animalId}
+              onOpenAnimal={(habitatId, animalId) => setPanel({ kind: 'animal', habitatId, animalId })}
               onBack={() => setPanel({ kind: 'habitat', id: panel.habitatId })}
               onClose={closePanel}
             />

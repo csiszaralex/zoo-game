@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { applyCommand, createNewGame } from '../game';
+import { advanceTime, applyCommand, createNewGame } from '../game';
 import type { Command, CommandResult, GameEvent, GameState } from '../game';
 import { createDebouncedSaver, type DebouncedSaver } from '../save/storage';
 
@@ -8,7 +8,10 @@ export const SAVE_DEBOUNCE_MS = 1000;
 
 interface GameStore {
   state: GameState;
+  /** Lets the time up to now pass (advanceTime), runs the command, then lets newly possible events be scheduled. */
   dispatch(cmd: Command): CommandResult;
+  /** Lets the time up to now pass; App calls it on start and every few seconds. */
+  tick(): void;
   subscribeEvents(fn: (e: GameEvent) => void): () => void;
 }
 
@@ -29,18 +32,33 @@ let detachFlushListeners: (() => void) | null = null;
 
 export const useGameStore = create<GameStore>()((set, get) => {
   const listeners = new Set<(e: GameEvent) => void>();
+  /** Sets and saves `next` when it differs from `before`, then tells the subscribers about `events`. */
+  const commit = (before: GameState, next: GameState, events: readonly GameEvent[]) => {
+    if (next !== before) {
+      set({ state: next });
+      saver?.schedule(next);
+    }
+    for (const e of events) for (const fn of listeners) fn(e);
+  };
   return {
     // Placeholder until initGameStore runs; dispatch refuses to work before that.
     state: createNewGame(0, '', 0),
     dispatch(cmd) {
       if (!saver) throw new Error('initGameStore must be called before dispatch');
-      const result = applyCommand(get().state, cmd, now());
-      if (result.ok) {
-        set({ state: result.state });
-        saver.schedule(result.state);
-        for (const e of result.events) for (const fn of listeners) fn(e);
-      }
-      return result;
+      const t = now();
+      const before = get().state;
+      const passed = advanceTime(before, t);
+      const result = applyCommand(passed.state, cmd, t);
+      const after = result.ok ? advanceTime(result.state, t) : { state: passed.state, events: [] };
+      const events = [...passed.events, ...(result.ok ? result.events : []), ...after.events];
+      commit(before, after.state, events);
+      return result.ok ? { ok: true, state: after.state, events } : result;
+    },
+    tick() {
+      if (!saver) return;
+      const before = get().state;
+      const passed = advanceTime(before, now());
+      commit(before, passed.state, passed.events);
     },
     subscribeEvents(fn) {
       listeners.add(fn);

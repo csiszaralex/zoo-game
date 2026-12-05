@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { GameEvent } from '../game';
-import { t } from '../i18n/t';
+import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 
 /** How long a toast stays on screen. */
@@ -41,11 +41,25 @@ export function pushToast(text: string, tone: Tone = 'info'): void {
   }, TOAST_MS);
 }
 
+/** More births than this at once (a long closed period) are summed up in one toast instead of one toast each. */
+const MAX_BIRTH_TOASTS = 3;
+
+/** Toast texts for births that came together: one per birth, or a single count when there are many. */
+export function birthToasts(births: readonly Extract<GameEvent, { type: 'born' }>[]): string[] {
+  if (births.length > MAX_BIRTH_TOASTS) return [t('toast.bornMany', { count: births.length })];
+  return births.map((e) => t('toast.born', { name: e.name, species: defName('species', e.speciesId) }));
+}
+
 /** A toast's text for a game event, or null for an event with no toast (levelUp has LevelUpDialog). */
 function eventText(e: GameEvent): string | null {
   switch (e.type) {
     case 'levelUp':
       return null;
+    // Births are gathered and shown by birthToasts.
+    case 'born':
+      return null;
+    case 'pairingFailed':
+      return t('toast.pairingFailed');
     case 'collected':
       return t('toast.collected', { coins: e.coins });
     case 'xpGained':
@@ -55,19 +69,30 @@ function eventText(e: GameEvent): string | null {
 
 /**
  * Toast stack at the top of the area under the HUD (below the level details box while it is open, see
- * setToastClearance): command errors (via pushToast) and the game events collected and xpGained.
+ * setToastClearance): command errors (via pushToast) and the game events collected, xpGained, born and pairingFailed.
  */
 export function Toasts() {
   const toasts = useToastStore((s) => s.toasts);
   const clearance = useToastStore((s) => s.clearance);
-  useEffect(
-    () =>
-      useGameStore.getState().subscribeEvents((e) => {
-        const text = eventText(e);
-        if (text) pushToast(text);
-      }),
-    [],
-  );
+  useEffect(() => {
+    // The store hands over one batch of events synchronously, so births gathered until the next microtask came
+    // together (e.g. a closed game catching up).
+    let births: Extract<GameEvent, { type: 'born' }>[] = [];
+    return useGameStore.getState().subscribeEvents((e) => {
+      if (e.type === 'born') {
+        if (births.length === 0) {
+          queueMicrotask(() => {
+            for (const text of birthToasts(births)) pushToast(text);
+            births = [];
+          });
+        }
+        births.push(e);
+        return;
+      }
+      const text = eventText(e);
+      if (text) pushToast(text);
+    });
+  }, []);
 
   return (
     <div

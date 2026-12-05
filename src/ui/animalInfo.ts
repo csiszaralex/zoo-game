@@ -1,15 +1,64 @@
-import { applyCommand, type GameState, type HabitatObj } from '../game';
+import { HOUR_MS, MINUTE_MS } from '../data';
+import {
+  applyCommand,
+  isAdult,
+  pairChance,
+  relation,
+  type Animal,
+  type CommandError,
+  type GameState,
+  type HabitatObj,
+  type Relation,
+} from '../game';
 import { t } from '../i18n/t';
 
-const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
-/** An animal's age as display text: "ma érkezett" under an hour, then whole hours, from a day on whole days. */
-export function ageText(bornAt: number, at: number): string {
-  const age = at - bornAt;
-  if (age < HOUR_MS) return t('animalPanel.ageNew');
-  if (age < DAY_MS) return t('animalPanel.ageHours', { hours: Math.floor(age / HOUR_MS) });
-  return t('animalPanel.ageDays', { days: Math.floor(age / DAY_MS) });
+/** An animal's age as display text: "ma érkezett" under an hour, then whole hours, from a day on whole days; a cub is called one. */
+export function ageText(a: Animal, at: number): string {
+  const age = at - a.bornAt;
+  let text: string;
+  if (age < HOUR_MS) text = t('animalPanel.ageNew');
+  else if (age < DAY_MS) text = t('animalPanel.ageHours', { hours: Math.floor(age / HOUR_MS) });
+  else text = t('animalPanel.ageDays', { days: Math.floor(age / DAY_MS) });
+  return isAdult(a, at) ? text : t('animalPanel.cubAge', { age: text });
+}
+
+/** A time span left, in whole minutes rounded up: "59 p", "1 ó 1 p". */
+export function durationText(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / MINUTE_MS));
+  if (minutes < 60) return t('duration.minutes', { minutes });
+  return t('duration.hoursMinutes', { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
+}
+
+/**
+ * The partners `animalId` could pair with: the habitat's adults of the other sex that are free (not resting, not in a
+ * pairing). Each comes with the chance of a cub, the family tie, and the error a startPairing dry run gives now (the
+ * rules stay in the command), e.g. notEnoughCoins, so the sheet can show the partner with the reason instead of
+ * hiding it.
+ */
+export function pairCandidates(
+  state: GameState,
+  habitatId: number,
+  animalId: number,
+  at: number,
+): { animal: Animal; chance: number; relation: Relation | null; error: CommandError | null }[] {
+  const h = state.objects.find((o): o is HabitatObj => o.id === habitatId && o.kind === 'habitat');
+  const self = h?.animals.find((a) => a.id === animalId);
+  if (!h || !self) return [];
+  return h.animals
+    .filter((other) => other.sex !== self.sex && isAdult(other, at) && other.restUntil <= at)
+    .filter((other) => other.id !== h.pairing?.maleId && other.id !== h.pairing?.femaleId)
+    .map((other) => {
+      const [maleId, femaleId] = self.sex === 'm' ? [self.id, other.id] : [other.id, self.id];
+      const result = applyCommand(state, { type: 'startPairing', habitatId, maleId, femaleId }, at);
+      return {
+        animal: other,
+        chance: pairChance(state, maleId, femaleId),
+        relation: relation(state, self.id, other.id),
+        error: result.ok ? null : result.error,
+      };
+    });
 }
 
 /** Whether the habitat has a male and a female now but would not without this animal. */

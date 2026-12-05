@@ -23,12 +23,15 @@ function richState(): GameState {
           groom: { lastFilledAt: T0 },
           cuddle: { lastFilledAt: T0 },
         },
+        birthAt: T0 + 5,
+        pairing: null,
       },
       { id: 3, kind: 'shop', x: 8, y: 13, defId: 'feedingStation', lastCollectedAt: T0 },
       { id: 4, kind: 'decor', x: 6, y: 13, defId: 'bench' },
       { id: 5, kind: 'path', x: 7, y: 13 },
     ],
-    nextId: 6,
+    nextId: 10,
+    studbook: [{ ...testAnimal(9, 'zebra', 'm'), genes: { goldenZebra: 1 } }],
   };
 }
 
@@ -61,6 +64,21 @@ describe('migrate', () => {
     const { cuddle: _c, ...threeMeters } = habitat.meters;
     expect(() => migrate({ ...s, objects: [{ ...habitat, meters: threeMeters }] })).toThrow();
     expect(() => migrate({ ...s, objects: [{ id: 5, kind: 'path', x: 7, y: 13, defId: 'x' }] })).toThrow();
+  });
+
+  it('accepts a running pairing of a male and a female of the habitat, rejects any other, and a gene with three copies', () => {
+    const s = richState();
+    const [habitat, ...rest] = s.objects;
+    if (habitat?.kind !== 'habitat') throw new Error('fixture');
+    const pair = [testAnimal(2, 'zebra', 'f'), testAnimal(6, 'zebra', 'm')];
+    const pairing = { maleId: 6, femaleId: 2, endsAt: T0 + 1 };
+    expect(migrate({ ...s, objects: [{ ...habitat, animals: pair, pairing }, ...rest] }).objects[0]).toMatchObject({ pairing });
+    // A pairing must name a male and a female of the habitat: anything else would break every later tick.
+    for (const bad of [{ ...pairing, maleId: 99 }, { ...pairing, maleId: 2 }]) {
+      expect(() => migrate({ ...s, objects: [{ ...habitat, animals: pair, pairing: bad }, ...rest] })).toThrow();
+    }
+    const tripled = { ...testAnimal(2, 'zebra', 'f'), genes: { goldenZebra: 3 } };
+    expect(() => migrate({ ...s, objects: [{ ...habitat, animals: [tripled] }, ...rest] })).toThrow();
   });
 
   it('rejects ids missing from the data catalog and habitats that mix species', () => {

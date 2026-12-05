@@ -11,7 +11,7 @@ import {
   type MeshStandardMaterial,
 } from 'three';
 import { tileKey, visitorsPerHour } from '../game';
-import { useGameStore } from '../store/gameStore';
+import { now, useGameStore } from '../store/gameStore';
 import { ModelErrorBoundary } from './ModelErrorBoundary';
 import { PATH_CURB_WIDTH } from './pathCurbs';
 import { mergedProp } from './propGeometry';
@@ -231,7 +231,7 @@ function FigureKind({ kind, onFigure }: { kind: string; onFigure: (figure: Figur
  */
 export const Visitors = memo(function Visitors({ tiles }: { tiles: readonly TileXY[] }) {
   // A number: the component re-renders only when the figure count changes.
-  const target = useGameStore((s) => visitorFigureCount(visitorsPerHour(s.state)));
+  const target = useGameStore((s) => visitorFigureCount(visitorsPerHour(s.state, now())));
   const count = tiles.length === 0 ? 0 : target;
   // Refs, not state: the frame loop mutates both in place, and neither change needs a re-render.
   const walkersRef = useRef<Walker[]>([]);

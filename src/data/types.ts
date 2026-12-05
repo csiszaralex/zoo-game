@@ -1,3 +1,5 @@
+import type { Rarity } from './balance';
+
 export type FeedType = 'grass' | 'meat' | 'grain' | 'fish' | 'fruit';
 export type StockItem = FeedType | 'water';
 export const CARE_TYPES = ['feed', 'water', 'groom', 'cuddle'] as const;
@@ -6,6 +8,8 @@ export type Sex = 'm' | 'f';
 
 export interface SpeciesDef {
   id: string;
+  /** How hard it breeds in real zoos, independent of the unlock level; drives the BREEDING per-rarity tables. */
+  rarity: Rarity;
   unlockLevel: number;
   cost: number;
   resale: number;
@@ -54,6 +58,20 @@ export interface DecorationDef {
   attractiveness: number;
   size: 1;
   pathOnly: boolean;
+}
+
+/** A colour variant gene of a species (spec "Gének és színváltozatok"); an animal carries 0, 1 or 2 copies. */
+export interface GeneDef {
+  id: string;
+  speciesId: string;
+  /** A dominant variant shows with one copy (no hidden carriers); a recessive one only with two. */
+  dominant: boolean;
+  /** Chance that a bought animal carries one copy. */
+  carrierChance: number;
+  /** When an animal shows several variants of its species, the lowest priority's texture is drawn. */
+  priority: number;
+  /** A gene is in play only once its variant texture exists (liveGenesOf). */
+  textureReady: boolean;
 }
 
 export interface StockDef {

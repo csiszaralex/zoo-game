@@ -96,6 +96,8 @@ interface AnimalModelProps {
   careCounts: CareCounts;
   /** Filled by this animal with its position each frame, for the habitat's CareEffects. */
   anchors: AnimalAnchors;
+  /** Size relative to an adult (animalScale in HabitatView): below 1 for a cub. */
+  sizeScale: number;
 }
 
 /**
@@ -103,7 +105,7 @@ interface AnimalModelProps {
  * 4 s after the habitat is fed or watered, and hops after a cuddle (hearts and sparkles are CareEffects). Motion state is render-only (never stored or saved) and lives in this
  * component, which is keyed by the animal id. Coordinates are local to the habitat group.
  */
-export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habitatId, fenceHalfW, fenceHalfD, careCounts, anchors }: AnimalModelProps) {
+export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habitatId, fenceHalfW, fenceHalfD, careCounts, anchors, sizeScale }: AnimalModelProps) {
   const def: ModelDef | undefined = MODELS[getSpecies(speciesId).model];
   if (!def) throw new Error(`No model for species ${speciesId}`);
   const gltf = useModelFile(def.url);
@@ -271,7 +273,7 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
   });
 
   return (
-    <group ref={group} scale={def.scale}>
+    <group ref={group} scale={def.scale * sizeScale}>
       <primitive object={model} position-y={-def.rawFloorY} />
     </group>
   );

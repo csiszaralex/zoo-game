@@ -1,30 +1,45 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { MAX_NAME_LENGTH, getSpecies } from '../data';
-import type { HabitatObj } from '../game';
+import { BREEDING, MAX_NAME_LENGTH, getSpecies, liveGenesOf } from '../data';
+import {
+  animalResale,
+  childrenOf,
+  findAnimal,
+  isAdult,
+  pairFee,
+  siblingsOf,
+  type Animal,
+  type GameState,
+  type HabitatObj,
+} from '../game';
 import { defName, t } from '../i18n/t';
 import { setHighlight } from '../render/highlight';
-import { now, useGameStore } from '../store/gameStore';
-import { ageText, leavesNoPair, moveTargets } from './animalInfo';
+import { useGameStore } from '../store/gameStore';
+import { ageText, durationText, leavesNoPair, moveTargets, pairCandidates } from './animalInfo';
 import { Button } from './Button';
 import { Portrait, Price } from './Cards';
-import { runCommand } from './command';
+import { blockedReason, runCommand } from './command';
 import { Icon } from './Icon';
 import { KIND_ICON, sexIcon } from './icons';
 import { Panel, PanelSection } from './Panel';
+import { useNow } from './useNow';
 
 interface AnimalPanelProps {
   habitatId: number;
   animalId: number;
+  /** Opens the sheet of another animal of the zoo (a parent, sibling or cub). */
+  onOpenAnimal: (habitatId: number, animalId: number) => void;
   onBack: () => void;
   onClose: () => void;
 }
 
 /**
- * Sheet of one animal: portrait, editable name, sex, age and origin, moving it to another habitat, selling it.
- * App keeps `habitatId` current when the animal moves and returns to the habitat panel when it is sold.
+ * Sheet of one animal: portrait, editable name, sex, age and origin, its family, pairing, moving it to another
+ * habitat, selling it. App keeps `habitatId` current when the animal moves and returns to the habitat panel when it
+ * is sold.
  */
-export function AnimalPanel({ habitatId, animalId, onBack, onClose }: AnimalPanelProps) {
+export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onBack, onClose }: AnimalPanelProps) {
   const state = useGameStore((s) => s.state);
+  const at = useNow();
   const h = state.objects.find((o): o is HabitatObj => o.id === habitatId && o.kind === 'habitat');
   const animal = h?.animals.find((a) => a.id === animalId);
   const [draft, setDraft] = useState(animal?.name ?? '');
@@ -35,6 +50,8 @@ export function AnimalPanel({ habitatId, animalId, onBack, onClose }: AnimalPane
 
   const species = getSpecies(animal.speciesId);
   const targets = moveTargets(state, h.id, animal.id);
+  const pairing = h.pairing && (h.pairing.maleId === animal.id || h.pairing.femaleId === animal.id) ? h.pairing : null;
+  const sellCmd = { type: 'sellAnimal', habitatId: h.id, animalId: animal.id } as const;
 
   // A refused name (empty or too long) shows its error as a toast and the old name comes back.
   const rename = () => {
@@ -76,13 +93,19 @@ export function AnimalPanel({ habitatId, animalId, onBack, onClose }: AnimalPane
           <Icon name={sexIcon(animal.sex)} className="size-4" />
           {t(`sex.${animal.sex}`)}
         </Fact>
-        <Fact label={t('animalPanel.age')}>{ageText(animal.bornAt, now())}</Fact>
-        <Fact label={t('animalPanel.origin')}>{t('animalPanel.bought')}</Fact>
+        <Fact label={t('animalPanel.age')}>{ageText(animal, at)}</Fact>
+        <Fact label={t('animalPanel.origin')}>{t(animal.motherId === null ? 'animalPanel.bought' : 'animalPanel.bornHere')}</Fact>
       </dl>
+
+      <Family state={state} animal={animal} onOpenAnimal={onOpenAnimal} />
+
+      <PanelSection title={t('animalPanel.pairing')}>
+        <Pairing state={state} h={h} animal={animal} pairing={pairing} at={at} />
+      </PanelSection>
 
       <PanelSection title={t('animalPanel.move')}>
         {targets.length === 0 ? (
-          <p className="text-sm font-semibold text-ink-soft">{t('animalPanel.noTarget')}</p>
+          <p className="text-sm font-semibold text-ink-soft">{pairing ? t('error.busy') : t('animalPanel.noTarget')}</p>
         ) : (
           targets.map((target) => (
             <div
@@ -114,10 +137,10 @@ export function AnimalPanel({ habitatId, animalId, onBack, onClose }: AnimalPane
       </PanelSection>
 
       {leavesNoPair(h, animal.id) && <p className="rounded-card bg-sun-soft p-2.5 text-sm font-semibold">{t('animalPanel.noPairWarning')}</p>}
-      <Button variant="danger" onClick={() => runCommand({ type: 'sellAnimal', habitatId: h.id, animalId: animal.id })}>
+      <Button variant="danger" onClick={() => runCommand(sellCmd)} reason={blockedReason(state, sellCmd, at)}>
         <span className="flex items-center gap-1.5">
           {t('animalPanel.sell')}
-          <Price coins={species.resale} gain />
+          <Price coins={animalResale(animal, liveGenesOf(animal.speciesId))} gain />
         </span>
       </Button>
     </Panel>
@@ -129,6 +152,113 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
     <>
       <dt className="font-bold text-ink-soft">{label}</dt>
       <dd className="flex items-center gap-1 font-semibold">{children}</dd>
+    </>
+  );
+}
+
+interface FamilyProps {
+  state: GameState;
+  animal: Animal;
+  onOpenAnimal: AnimalPanelProps['onOpenAnimal'];
+}
+
+/** Links to an animal's parents, siblings and cubs; a sold one is greyed out and cannot be opened. */
+function Family({ state, animal, onOpenAnimal }: FamilyProps) {
+  const parents = [animal.motherId, animal.fatherId].flatMap((id) => {
+    const found = id === null ? undefined : findAnimal(state, id)?.animal;
+    return found ? [found] : [];
+  });
+  const groups = [
+    { title: t('animalPanel.parents'), entries: parents.map((a) => ({ a, note: null })) },
+    {
+      title: t('animalPanel.siblings'),
+      entries: siblingsOf(state, animal.id).map((s) => ({ a: s.animal, note: s.full ? null : t('animalPanel.halfSibling') })),
+    },
+    { title: t('animalPanel.children'), entries: childrenOf(state, animal.id).map((a) => ({ a, note: null })) },
+  ].filter((g) => g.entries.length > 0);
+
+  return (
+    <>
+      {groups.map((g) => (
+        <PanelSection key={g.title} title={g.title}>
+          <div className="flex flex-wrap gap-2">
+            {g.entries.map(({ a, note }) => {
+              const home = findAnimal(state, a.id)?.habitatId ?? null;
+              const label = (
+                <span className="flex items-center gap-1">
+                  <Icon name={sexIcon(a.sex)} className="size-4" />
+                  {a.name}
+                  {note && <span className="text-xs font-semibold text-ink-soft">({note})</span>}
+                </span>
+              );
+              return home === null ? (
+                <span
+                  key={a.id}
+                  className="flex items-center gap-1 rounded-card bg-white/60 px-3 py-2 text-sm font-semibold text-ink-soft ring-1 ring-edge"
+                >
+                  {label}
+                  <span className="text-xs">{t('animalPanel.gone')}</span>
+                </span>
+              ) : (
+                <Button key={a.id} onClick={() => onOpenAnimal(home, a.id)}>
+                  {label}
+                </Button>
+              );
+            })}
+          </div>
+        </PanelSection>
+      ))}
+    </>
+  );
+}
+
+interface PairingProps {
+  state: GameState;
+  h: HabitatObj;
+  animal: Animal;
+  /** The habitat's running pairing when this animal is in it. */
+  pairing: HabitatObj['pairing'];
+  at: number;
+}
+
+/** The pairing part of the sheet: growing up, a running pairing, resting, or the partners to pair with. */
+function Pairing({ state, h, animal, pairing, at }: PairingProps) {
+  const note = (text: string) => <p className="text-sm font-semibold text-ink-soft">{text}</p>;
+  if (!isAdult(animal, at)) return note(t('animalPanel.growsUp', { time: durationText(animal.adultAt - at) }));
+  if (pairing) {
+    const partnerId = pairing.maleId === animal.id ? pairing.femaleId : pairing.maleId;
+    const partner = h.animals.find((a) => a.id === partnerId)?.name ?? '';
+    return note(t('animalPanel.pairingRunning', { partner, time: durationText(pairing.endsAt - at) }));
+  }
+  if (animal.restUntil > at) return note(t('animalPanel.resting', { time: durationText(animal.restUntil - at) }));
+  const candidates = pairCandidates(state, h.id, animal.id, at);
+  if (candidates.length === 0) return note(t('animalPanel.noPartner'));
+  const species = getSpecies(animal.speciesId);
+  const duration = durationText(BREEDING.pairMs[species.rarity - 1]!);
+  return (
+    <>
+      {candidates.map(({ animal: partner, chance, relation, error }) => {
+        const [maleId, femaleId] = animal.sex === 'm' ? [animal.id, partner.id] : [partner.id, animal.id];
+        return (
+          <Button
+            key={partner.id}
+            onClick={() => runCommand({ type: 'startPairing', habitatId: h.id, maleId, femaleId })}
+            reason={error && t(`error.${error}`)}
+          >
+            <span className="flex w-full flex-col gap-0.5 text-left">
+              <span className="flex items-center gap-1.5">
+                <Icon name={sexIcon(partner.sex)} className="size-4" />
+                <span className="flex-1 font-bold">{partner.name}</span>
+                <Price coins={pairFee(species)} className="text-sm" />
+              </span>
+              <span className="text-xs font-semibold text-ink-soft">
+                {t('animalPanel.chance', { percent: Math.round(chance * 100) })} · {duration}
+              </span>
+              {relation && <span className="text-xs font-bold text-berry">{t(`relation.${relation}`)}</span>}
+            </span>
+          </Button>
+        );
+      })}
     </>
   );
 }

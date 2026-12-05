@@ -14,6 +14,12 @@ export interface Animal {
   /** The parents' animal ids; null for a bought animal. */
   motherId: number | null;
   fatherId: number | null;
+  /** When the animal counts as grown up (isAdult); equals bornAt for a bought animal. */
+  adultAt: number;
+  /** Copies (0, 1 or 2) of each of its species' live colour genes, by GeneDef id. */
+  genes: Record<string, 0 | 1 | 2>;
+  /** Until when it rests after a failed pairing; 0 when it never did. */
+  restUntil: number;
 }
 interface Base {
   id: number;
@@ -25,6 +31,10 @@ export interface HabitatObj extends Base {
   defId: string;
   animals: Animal[];
   meters: Record<CareType, MeterState>;
+  /** When the next spontaneous birth is due; null while none is scheduled (src/game/time.ts). */
+  birthAt: number | null;
+  /** The paid pairing running in this habitat, if any. */
+  pairing: { maleId: number; femaleId: number; endsAt: number } | null;
 }
 export interface ShopObj extends Base {
   kind: 'shop';
@@ -56,4 +66,6 @@ export interface GameState {
   mainBuilding: { lastCollectedAt: number };
   objects: PlacedObject[];
   nextId: number;
+  /** Animals that left the zoo (sold), as they were when they left; keeps the family tree whole (src/game/family.ts). */
+  studbook: Animal[];
 }

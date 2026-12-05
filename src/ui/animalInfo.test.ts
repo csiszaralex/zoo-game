@@ -1,32 +1,76 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame, type GameState, type HabitatObj } from '../game';
-import { fullMeters } from '../game/meters';
-import { testAnimal } from '../game/testAnimal';
-import { ageText, animalHome, leavesNoPair, moveTargets } from './animalInfo';
+import { testAnimal, testHabitat } from '../game/testAnimal';
+import { BREEDING } from '../data';
+import { ageText, animalHome, durationText, leavesNoPair, moveTargets, pairCandidates } from './animalInfo';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 
 describe('ageText', () => {
+  const grown = testAnimal(1, 'zebra', 'f');
+
   it('says "ma érkezett" under an hour, hours under a day, whole days after', () => {
-    expect(ageText(0, 59 * MIN)).toBe('ma érkezett');
-    expect(ageText(0, HOUR)).toBe('1 órás');
-    expect(ageText(0, DAY - MIN)).toBe('23 órás');
-    expect(ageText(0, DAY)).toBe('1 napos');
-    expect(ageText(0, 3.5 * DAY)).toBe('3 napos');
+    expect(ageText(grown, 59 * MIN)).toBe('ma érkezett');
+    expect(ageText(grown, HOUR)).toBe('1 órás');
+    expect(ageText(grown, DAY - MIN)).toBe('23 órás');
+    expect(ageText(grown, DAY)).toBe('1 napos');
+    expect(ageText(grown, 3.5 * DAY)).toBe('3 napos');
+  });
+
+  it('calls a cub a cub', () => {
+    expect(ageText({ ...grown, adultAt: DAY }, 5 * HOUR)).toBe('Kölyök · 5 órás');
   });
 });
 
-const habitat = (id: number, animals: HabitatObj['animals']): HabitatObj => ({
-  id,
-  kind: 'habitat',
-  x: id * 10,
-  y: 0,
-  defId: 'savanna',
-  animals,
-  meters: fullMeters(0),
+describe('durationText', () => {
+  it('gives minutes under an hour and hours with minutes above, rounding up', () => {
+    expect(durationText(59 * MIN)).toBe('59 p');
+    expect(durationText(61 * MIN)).toBe('1 ó 1 p');
+    expect(durationText(30_000)).toBe('1 p');
+  });
 });
+
+describe('pairCandidates', () => {
+  // Sold parents 50 and 51; 1 (m) and 2 (f) are their children, 3 (m) a stranger, 4 (m) a cub, 5 (m) resting.
+  const child = (id: number, sex: 'm' | 'f') => ({ ...testAnimal(id, 'zebra', sex), bornAt: 10, motherId: 51, fatherId: 50 });
+  const state: GameState = {
+    ...createNewGame(0, 'p1', 1),
+    coins: 100_000,
+    objects: [
+      testHabitat(1, [
+        child(1, 'm'),
+        child(2, 'f'),
+        testAnimal(3, 'zebra', 'm'),
+        { ...testAnimal(4, 'zebra', 'm'), adultAt: DAY },
+        { ...testAnimal(5, 'zebra', 'm'), restUntil: DAY },
+      ]),
+    ],
+    studbook: [testAnimal(50, 'zebra', 'm'), testAnimal(51, 'zebra', 'f')],
+  };
+
+  it('lists the adult partners of the other sex a pairing could start with, with chance and family tie', () => {
+    const candidates = pairCandidates(state, 1, 2, HOUR);
+    expect(candidates.map((c) => [c.animal.id, c.relation])).toEqual([
+      [1, 'siblings'],
+      [3, null],
+    ]);
+    expect(candidates[1]!.chance).toBeCloseTo(BREEDING.pairChance[0]);
+    expect(candidates[0]!.chance).toBeCloseTo(BREEDING.pairChance[0] / 2);
+    expect(candidates.map((c) => c.error)).toEqual([null, null]);
+  });
+
+  it('keeps partners listed with the reason when only the fee or a full habitat stands in the way', () => {
+    const poor = pairCandidates({ ...state, coins: 10 }, 1, 2, HOUR);
+    expect(poor.map((c) => [c.animal.id, c.error])).toEqual([
+      [1, 'notEnoughCoins'],
+      [3, 'notEnoughCoins'],
+    ]);
+  });
+});
+
+const habitat = (id: number, animals: HabitatObj['animals']): HabitatObj => testHabitat(id, animals);
 
 describe('leavesNoPair', () => {
   it('is true only when the animal is the last of its sex in a pair', () => {
