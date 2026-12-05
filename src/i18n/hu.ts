@@ -85,6 +85,7 @@ export const hu = {
   'error.wrongSex': 'Egy hím és egy nőstény kell.',
   'error.notAdult': 'Kölyök még nem párosítható.',
   'error.busy': 'Az állat épp párosításban van vagy pihen.',
+  'error.tooRelated': 'Túl közeli rokonok, nem születhet kölykük.',
 
   'care.feed': 'Etetés',
   'care.water': 'Itatás',

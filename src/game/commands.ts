@@ -21,7 +21,7 @@ import { arrivalMeters, careStockNeed, fullMeters, habitatNeeds } from './meters
 import { addXp } from './progression';
 import { animalResale, drawBoughtGenes } from './genetics';
 import { isAdult } from './family';
-import { freeSlots, pairFee } from './time';
+import { freeSlots, pairChance, pairFee } from './time';
 import { findHabitat, pickName, withHabitat } from './zoo';
 import { assertType } from './typeAssert';
 import type { Animal, GameState, HabitatObj, PlacedObject } from './types';
@@ -58,6 +58,7 @@ export const COMMAND_ERRORS = [
   'wrongSex',
   'notAdult',
   'busy',
+  'tooRelated',
 ] as const;
 export type CommandError = (typeof COMMAND_ERRORS)[number];
 
@@ -281,6 +282,7 @@ function startPairing(state: GameState, cmd: Extract<Command, { type: 'startPair
   if (male.sex !== 'm' || female.sex !== 'f') return fail('wrongSex');
   if (!isAdult(male, now) || !isAdult(female, now)) return fail('notAdult');
   if (h.pairing || male.restUntil > now || female.restUntil > now) return fail('busy');
+  if (pairChance(state, male.id, female.id) <= 0) return fail('tooRelated');
   const species = getSpecies(male.speciesId);
   if (freeSlots(h, species) <= 0) return fail('habitatFull');
   const fee = pairFee(species);

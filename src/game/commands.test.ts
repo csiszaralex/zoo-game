@@ -365,3 +365,23 @@ describe('startPairing', () => {
     expect(applyCommand(r, { type: 'moveAnimal', fromHabitatId: 1, animalId: 3, toHabitatId: 2 }, NOW).ok).toBe(true);
   });
 });
+
+describe('pairing close kin', () => {
+  it('refuses a pair whose kinship leaves no chance of a cub, so no fee is taken for nothing', () => {
+    // Three generations of full-sibling mating: 7 and 8 have kinship 0.5, so the chance factor is 0.
+    const born = (id: number, sex: 'm' | 'f', bornAt: number, motherId: number | null, fatherId: number | null) => ({
+      ...testAnimal(id, 'zebra', sex),
+      bornAt,
+      adultAt: bornAt,
+      motherId,
+      fatherId,
+    });
+    const s: GameState = {
+      ...fresh(),
+      coins: 10_000,
+      objects: [testHabitat(1, [born(7, 'm', 30, 6, 5), born(8, 'f', 30, 6, 5)])],
+      studbook: [born(1, 'm', 0, null, null), born(2, 'f', 0, null, null), born(3, 'm', 10, 2, 1), born(4, 'f', 10, 2, 1), born(5, 'm', 20, 4, 3), born(6, 'f', 20, 4, 3)],
+    };
+    expect(applyCommand(s, { type: 'startPairing', habitatId: 1, maleId: 7, femaleId: 8 }, NOW)).toEqual({ ok: false, error: 'tooRelated' });
+  });
+});
