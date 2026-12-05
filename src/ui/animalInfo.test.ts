@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame, type GameState, type HabitatObj } from '../game';
-import { fullMeters } from '../game/meters';
-import { testAnimal } from '../game/testAnimal';
+import { testAnimal, testHabitat } from '../game/testAnimal';
 import { ageText, animalHome, leavesNoPair, moveTargets } from './animalInfo';
 
 const MIN = 60_000;
@@ -18,15 +17,7 @@ describe('ageText', () => {
   });
 });
 
-const habitat = (id: number, animals: HabitatObj['animals']): HabitatObj => ({
-  id,
-  kind: 'habitat',
-  x: id * 10,
-  y: 0,
-  defId: 'savanna',
-  animals,
-  meters: fullMeters(0),
-});
+const habitat = (id: number, animals: HabitatObj['animals']): HabitatObj => testHabitat(id, animals);
 
 describe('leavesNoPair', () => {
   it('is true only when the animal is the last of its sex in a pair', () => {

@@ -1,7 +1,13 @@
 import type { Sex } from '../data';
-import type { Animal } from './types';
+import { fullMeters } from './meters';
+import type { Animal, HabitatObj } from './types';
 
-/** A bought animal for tests: the identity fields filled with fixed values (name "Teszt", born at 0, no parents). */
+/** A bought animal for tests: name "Teszt", born and adult at 0, no parents, no genes, never rested. */
 export function testAnimal(id: number, speciesId: string, sex: Sex): Animal {
-  return { id, speciesId, sex, name: 'Teszt', bornAt: 0, motherId: null, fatherId: null };
+  return { id, speciesId, sex, name: 'Teszt', bornAt: 0, motherId: null, fatherId: null, adultAt: 0, genes: {}, restUntil: 0 };
+}
+
+/** A habitat for tests: a savanna at (id * 10, 0) with full meters at time 0, no birth scheduled, no pairing. */
+export function testHabitat(id: number, animals: Animal[] = [], over: Partial<HabitatObj> = {}): HabitatObj {
+  return { id, kind: 'habitat', x: id * 10, y: 0, defId: 'savanna', animals, meters: fullMeters(0), birthAt: null, pairing: null, ...over };
 }

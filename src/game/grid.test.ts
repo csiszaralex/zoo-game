@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENTRANCE } from '../data';
 import { canPlace, connectedObjectIds, footprint } from './grid';
+import { testHabitat } from './testAnimal';
 import type { GameState, PlacedObject } from './types';
 
 function makeState(objects: PlacedObject[] = []): GameState {
@@ -18,23 +19,11 @@ function makeState(objects: PlacedObject[] = []): GameState {
     mainBuilding: { lastCollectedAt: 0 },
     objects,
     nextId: 100,
+    studbook: [],
   };
 }
 
-const habitat = (id: number, x: number, y: number): PlacedObject => ({
-  id,
-  kind: 'habitat',
-  x,
-  y,
-  defId: 'meadow',
-  animals: [],
-  meters: {
-    feed: { lastFilledAt: 0 },
-    water: { lastFilledAt: 0 },
-    groom: { lastFilledAt: 0 },
-    cuddle: { lastFilledAt: 0 },
-  },
-});
+const habitat = (id: number, x: number, y: number): PlacedObject => testHabitat(id, [], { x, y, defId: 'meadow' });
 const path = (id: number, x: number, y: number): PlacedObject => ({ id, kind: 'path', x, y });
 const decor = (id: number, x: number, y: number, defId: string): PlacedObject => ({
   id,

@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { CARE_TYPES, MAX_NAME_LENGTH, PATH_COST, PATH_RESALE, START_COINS, START_PREMIUM, namesFor } from '../data';
 import { applyCommand, type Command } from './commands';
 import { createNewGame } from './newGame';
+import { drawBoughtGenes } from './genetics';
 import { fullMeters, habitatNeeds } from './meters';
-import { testAnimal } from './testAnimal';
-import type { CareType } from '../data';
+import { testAnimal, testHabitat } from './testAnimal';
+import type { CareType, GeneDef } from '../data';
 import type { GameState, HabitatObj } from './types';
 
 const NOW = 1_000_000_000;
@@ -233,15 +234,8 @@ describe('animal identity', () => {
 });
 
 describe('moveAnimal', () => {
-  const habitat = (id: number, animals: HabitatObj['animals'], filledAt: number): HabitatObj => ({
-    id,
-    kind: 'habitat',
-    x: id * 10,
-    y: 0,
-    defId: 'savanna',
-    animals,
-    meters: fullMeters(filledAt),
-  });
+  const habitat = (id: number, animals: HabitatObj['animals'], filledAt: number): HabitatObj =>
+    testHabitat(id, animals, { meters: fullMeters(filledAt) });
   const zebras = (from: number, count: number) => Array.from({ length: count }, (_, i) => testAnimal(from + i, 'zebra', 'f'));
   const zoo = (...objects: HabitatObj[]): GameState => ({ ...fresh(), objects, nextId: 100 });
   const move = (s: GameState, fromHabitatId: number, animalId: number, toHabitatId: number) =>
@@ -296,5 +290,39 @@ describe('moveAnimal', () => {
     expect(move(s, 1, 999, 2)).toEqual({ ok: false, error: 'notFound' });
     expect(move(s, 1, 11, 999)).toEqual({ ok: false, error: 'notFound' });
     expect(move(s, 999, 11, 2)).toEqual({ ok: false, error: 'notFound' });
+  });
+});
+
+describe('breeding fields', () => {
+  const withHabitat = (): GameState => ok({ ...fresh(), coins: 10_000 }, { type: 'place', kind: 'habitat', defId: 'savanna', x: 0, y: 0 });
+  const buy = (s: GameState) => ok(s, { type: 'buyAnimal', habitatId: 1, speciesId: 'zebra', sex: 'f' });
+  const habitatOf = (s: GameState) => s.objects[0] as HabitatObj;
+
+  it('a new habitat has no birth scheduled and no pairing; a new game has an empty studbook', () => {
+    expect(habitatOf(withHabitat())).toMatchObject({ birthAt: null, pairing: null });
+    expect(fresh().studbook).toEqual([]);
+  });
+
+  it('a bought animal is adult on arrival, rests nowhere and carries no gene whose texture is missing', () => {
+    expect(habitatOf(buy(withHabitat())).animals[0]).toMatchObject({ adultAt: NOW, restUntil: 0, genes: {} });
+  });
+
+  it('a sold animal goes to the studbook unchanged', () => {
+    const s = buy(withHabitat());
+    const animal = habitatOf(s).animals[0]!;
+    const sold = ok(s, { type: 'sellAnimal', habitatId: 1, animalId: animal.id });
+    expect(sold.studbook).toEqual([animal]);
+    expect(habitatOf(sold).animals).toEqual([]);
+  });
+});
+
+describe('drawBoughtGenes', () => {
+  const gene = (id: string, carrierChance: number): GeneDef => ({ id, speciesId: 'zebra', dominant: false, carrierChance, priority: 0, textureReady: true });
+
+  it('gives one copy with the carrier chance and advances the random state', () => {
+    const s = fresh();
+    const r = drawBoughtGenes(s, [gene('a', 1), gene('b', 0)]);
+    expect(r.genes).toEqual({ a: 1, b: 0 });
+    expect(r.state.rng).not.toBe(s.rng);
   });
 });

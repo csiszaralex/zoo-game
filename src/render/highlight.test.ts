@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createNewGame, type GameState } from '../game';
-import { fullMeters } from '../game/meters';
+import { testHabitat } from '../game/testAnimal';
 import { highlightedFootprint, setHighlight, useHighlightStore } from './highlight';
 
 const state: GameState = {
   ...createNewGame(0, 'p1', 1),
-  objects: [{ id: 7, kind: 'habitat', x: 4, y: 2, defId: 'savanna', animals: [], meters: fullMeters(0) }],
+  objects: [testHabitat(7, [], { x: 4, y: 2 })],
 };
 
 afterEach(() => setHighlight(null));

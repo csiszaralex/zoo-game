@@ -11,6 +11,7 @@ import {
   namesFor,
   type CareType,
   type Sex,
+  liveGenesOf,
   type SpeciesDef,
   type StockItem,
 } from '../data';
@@ -18,6 +19,7 @@ import { pendingMainBuilding, pendingShop, shopCollectedAt, stockCost } from './
 import { canPlace, connectedObjectIds, footprint, type GridError } from './grid';
 import { arrivalMeters, careStockNeed, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
+import { drawBoughtGenes } from './genetics';
 import { pickRandom } from './random';
 import { assertType } from './typeAssert';
 import type { Animal, GameState, HabitatObj, PlacedObject } from './types';
@@ -94,7 +96,7 @@ function newObject(cmd: PlaceCmd, id: number, now: number): PlacedObject | null 
   const { kind, x, y, defId } = cmd;
   if (kind === 'path') return { id, kind, x, y };
   if (defId === undefined) return null;
-  if (kind === 'habitat') return { id, kind, x, y, defId, animals: [], meters: fullMeters(now) };
+  if (kind === 'habitat') return { id, kind, x, y, defId, animals: [], meters: fullMeters(now), birthAt: null, pairing: null };
   if (kind === 'shop') return { id, kind, x, y, defId, lastCollectedAt: now };
   return { id, kind, x, y, defId };
 }
@@ -215,6 +217,7 @@ function buyAnimal(state: GameState, cmd: Extract<Command, { type: 'buyAnimal' }
   if (h.animals.length >= species.maxAdults) return fail('habitatFull');
   if (state.coins < species.cost) return fail('notEnoughCoins');
   const named = pickName(state, species.id, cmd.sex);
+  const drawn = drawBoughtGenes(named.state, liveGenesOf(species.id));
   const animal: Animal = {
     id: state.nextId,
     speciesId: species.id,
@@ -223,10 +226,13 @@ function buyAnimal(state: GameState, cmd: Extract<Command, { type: 'buyAnimal' }
     bornAt: now,
     motherId: null,
     fatherId: null,
+    adultAt: now,
+    genes: drawn.genes,
+    restUntil: 0,
   };
   const meters = first ? h.meters : fullMeters(now);
   return success({
-    ...withHabitat(named.state, { ...h, animals: [...h.animals, animal], meters }),
+    ...withHabitat(drawn.state, { ...h, animals: [...h.animals, animal], meters }),
     coins: state.coins - species.cost,
     nextId: state.nextId + 1,
   });
@@ -280,6 +286,7 @@ function sellAnimal(state: GameState, cmd: Extract<Command, { type: 'sellAnimal'
   return success({
     ...withHabitat(state, { ...h, animals: h.animals.filter((a) => a.id !== animal.id) }),
     coins: state.coins + getSpecies(animal.speciesId).resale,
+    studbook: [...state.studbook, animal],
   });
 }
 

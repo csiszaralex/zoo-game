@@ -7,4 +7,6 @@ export type { GridError } from './grid';
 export { xpToNext, addXp } from './progression';
 export { drawRandom, mulberry32, pickRandom } from './random';
 export { careStockNeed, fullness, habitatNeeds } from './meters';
+export { drawBoughtGenes } from './genetics';
+export { isAdult } from './family';
 export { attractiveness, visitorsPerHour, pendingMainBuilding, pendingShop, stockCost } from './economy';

@@ -17,5 +17,6 @@ export function createNewGame(now: number, playerId: string, seed: number): Game
     mainBuilding: { lastCollectedAt: now },
     objects: [],
     nextId: 1,
+    studbook: [],
   };
 }

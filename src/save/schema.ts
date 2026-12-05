@@ -23,6 +23,9 @@ const animalSchema = z.strictObject({
   bornAt: z.number(),
   motherId: z.number().nullable(),
   fatherId: z.number().nullable(),
+  adultAt: z.number(),
+  genes: z.record(z.string(), z.union([z.literal(0), z.literal(1), z.literal(2)])),
+  restUntil: z.number(),
 });
 
 const base = { id: z.number(), x: z.number(), y: z.number() };
@@ -40,6 +43,8 @@ const placedObjectSchema = z.discriminatedUnion('kind', [
       }),
     // z.record with an enum key is exhaustive in zod 4: every care type is required, unknown keys are rejected.
     meters: z.record(z.enum(CARE_TYPES), meterSchema),
+    birthAt: z.number().nullable(),
+    pairing: z.strictObject({ maleId: z.number(), femaleId: z.number(), endsAt: z.number() }).nullable(),
   }),
   z.strictObject({ ...base, kind: z.literal('shop'), defId: catalogId(ALL_SHOPS, 'shop'), lastCollectedAt: z.number() }),
   z.strictObject({ ...base, kind: z.literal('decor'), defId: catalogId(ALL_DECORATIONS, 'decoration') }),
@@ -60,6 +65,7 @@ export const gameStateSchema = z.strictObject({
   mainBuilding: z.strictObject({ lastCollectedAt: z.number() }),
   objects: z.array(placedObjectSchema),
   nextId: z.number(),
+  studbook: z.array(animalSchema),
 });
 
 // Strict type identity (not just mutual assignability, which would let an extra optional field slip through).
