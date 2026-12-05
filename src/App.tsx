@@ -9,6 +9,7 @@ import { Button } from './ui/Button';
 import { BuildMenu, DemolishBar, PlacementBar } from './ui/BuildMenu';
 import { runCommand } from './ui/command';
 import { HabitatPanel } from './ui/HabitatPanel';
+import { LevelUpDialog } from './ui/LevelUpDialog';
 import { ActionDock, Hud } from './ui/Hud';
 import { NO_MODE, demolishCommand, placementOf, toggleDemolish, type Mode } from './ui/mode';
 import { SettingsPanel } from './ui/SettingsPanel';
@@ -147,6 +148,7 @@ export function App() {
           {corruptKey && <CorruptSaveNotice backupKey={corruptKey} onDismiss={() => setCorruptKey(null)} />}
         </div>
       </div>
+      <LevelUpDialog />
     </div>
   );
 }

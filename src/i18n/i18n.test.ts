@@ -31,8 +31,6 @@ describe('hu', () => {
   });
 
   it('t replaces {vars}', () => {
-    expect(t('toast.levelUp', { level: 4, coins: 125, premium: 3 })).toBe(
-      'Szintlépés! 4. szint, jutalom: 125 érme és 3 prémium.',
-    );
+    expect(t('hud.xp', { xp: 40, next: 125 })).toBe('40 / 125 XP');
   });
 });

@@ -41,10 +41,11 @@ export function pushToast(text: string, tone: Tone = 'info'): void {
   }, TOAST_MS);
 }
 
-function eventText(e: GameEvent): string {
+/** A toast's text for a game event, or null for an event with no toast (levelUp has LevelUpDialog). */
+function eventText(e: GameEvent): string | null {
   switch (e.type) {
     case 'levelUp':
-      return t('toast.levelUp', { level: e.level, coins: e.coins, premium: e.premium });
+      return null;
     case 'collected':
       return t('toast.collected', { coins: e.coins });
     case 'xpGained':
@@ -54,12 +55,15 @@ function eventText(e: GameEvent): string {
 
 /**
  * Toast stack at the top of the area under the HUD (below the level details box while it is open, see
- * setToastClearance): command errors (via pushToast) and the game events levelUp, collected, xpGained.
+ * setToastClearance): command errors (via pushToast) and the game events collected and xpGained.
  */
 export function Toasts() {
   const toasts = useToastStore((s) => s.toasts);
   const clearance = useToastStore((s) => s.clearance);
-  useEffect(() => useGameStore.getState().subscribeEvents((e) => pushToast(eventText(e))), []);
+  useEffect(() => useGameStore.getState().subscribeEvents((e) => {
+        const text = eventText(e);
+        if (text) pushToast(text);
+      }), []);
 
   return (
     <div

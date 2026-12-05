@@ -158,7 +158,10 @@ export const hu = {
   'boot.corrupt': 'A mentett játék sérült volt, ezért új játék indult. A régi mentés megmaradt ezen a kulcson: {key}',
   'boot.dismiss': 'Rendben',
 
-  'toast.levelUp': 'Szintlépés! {level}. szint, jutalom: {coins} érme és {premium} prémium.',
+  'levelUp.title': 'Szintlépés!',
+  'levelUp.reward': 'Jutalom',
+  'levelUp.unlocked': 'Megnyílt',
+  'levelUp.ok': 'Szuper',
   'toast.collected': '+{coins} érme begyűjtve.',
   'toast.xpGained': '+{amount} XP',
 } satisfies Record<string, string>;
