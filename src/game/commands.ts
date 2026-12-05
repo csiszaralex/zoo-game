@@ -8,7 +8,6 @@ import {
   getShop,
   getSpecies,
   getStock,
-  namesFor,
   type CareType,
   type Sex,
   liveGenesOf,
@@ -20,9 +19,9 @@ import { canPlace, connectedObjectIds, footprint, type GridError } from './grid'
 import { arrivalMeters, careStockNeed, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
 import { animalResale, drawBoughtGenes } from './genetics';
-import { pickRandom } from './random';
+import { findHabitat, pickName, withHabitat } from './zoo';
 import { assertType } from './typeAssert';
-import type { Animal, GameState, HabitatObj, PlacedObject } from './types';
+import type { Animal, GameState, PlacedObject } from './types';
 
 export type Command =
   | { type: 'place'; kind: 'habitat' | 'shop' | 'decor' | 'path'; defId?: string; x: number; y: number }
@@ -61,7 +60,8 @@ assertType<GridError extends CommandError ? true : false>();
 export type GameEvent =
   | { type: 'levelUp'; level: number; coins: number; premium: number }
   | { type: 'xpGained'; amount: number; habitatId: number; care: CareType }
-  | { type: 'collected'; target: 'main' | number; coins: number };
+  | { type: 'collected'; target: 'main' | number; coins: number }
+  | { type: 'born'; habitatId: number; animalId: number; speciesId: string; name: string };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: GameEvent[] }
@@ -193,14 +193,7 @@ function buyStock(state: GameState, cmd: Extract<Command, { type: 'buyStock' }>)
   });
 }
 
-function findHabitat(state: GameState, id: number): HabitatObj | undefined {
-  const o = state.objects.find((x) => x.id === id);
-  return o?.kind === 'habitat' ? o : undefined;
-}
 
-function withHabitat(state: GameState, h: HabitatObj): GameState {
-  return { ...state, objects: state.objects.map((o) => (o.id === h.id ? h : o)) };
-}
 
 function buyAnimal(state: GameState, cmd: Extract<Command, { type: 'buyAnimal' }>, now: number): CommandResult {
   const h = findHabitat(state, cmd.habitatId);
@@ -238,19 +231,7 @@ function buyAnimal(state: GameState, cmd: Extract<Command, { type: 'buyAnimal' }
   });
 }
 
-/** All animals in the zoo, in every habitat. */
-function allAnimals(state: GameState): Animal[] {
-  return state.objects.flatMap((o) => (o.kind === 'habitat' ? o.animals : []));
-}
 
-/** A name for a new animal from its species' list, preferring one no animal in the zoo has; draws from state.rng. */
-function pickName(state: GameState, speciesId: string, sex: Sex): { name: string; state: GameState } {
-  const list = namesFor(speciesId, sex);
-  const taken = new Set(allAnimals(state).map((a) => a.name));
-  const free = list.filter((n) => !taken.has(n));
-  const { item, state: next } = pickRandom(state, free.length > 0 ? free : list);
-  return { name: item, state: next };
-}
 
 function renameAnimal(state: GameState, cmd: Extract<Command, { type: 'renameAnimal' }>): CommandResult {
   const h = findHabitat(state, cmd.habitatId);

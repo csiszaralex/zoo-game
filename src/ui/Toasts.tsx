@@ -45,6 +45,8 @@ export function pushToast(text: string, tone: Tone = 'info'): void {
 function eventText(e: GameEvent): string | null {
   switch (e.type) {
     case 'levelUp':
+    // Births have no toast until the store advances time (the births plan, Task 7).
+    case 'born':
       return null;
     case 'collected':
       return t('toast.collected', { coins: e.coins });

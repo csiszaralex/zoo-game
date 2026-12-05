@@ -1,0 +1,137 @@
+import { BREEDING, getSpecies, liveGenesOf, type Sex, type SpeciesDef } from '../data';
+import type { GameEvent } from './commands';
+import { isAdult, kinship } from './family';
+import { inheritGenes } from './genetics';
+import { addXp } from './progression';
+import { drawRandom, pickRandom } from './random';
+import type { Animal, GameState, HabitatObj } from './types';
+import { pickName, withHabitat } from './zoo';
+
+// The passing of time (spec "Hogyan telnek az események"): event times are drawn from the saved random state and
+// stored in the habitats, and advanceTime processes the due ones in time order. A closed game catches up the same way
+// as an open one, and the result does not depend on how often it is called.
+
+const SEXES: readonly Sex[] = ['m', 'f'];
+
+/** Places left in the habitat for `species`: a running pairing holds one for its cub. */
+export function freeSlots(h: HabitatObj, species: SpeciesDef): number {
+  return species.maxAdults - h.animals.length - (h.pairing ? 1 : 0);
+}
+
+/** Animals that may breed on their own: not in the running pairing. */
+function freeAnimals(h: HabitatObj): Animal[] {
+  return h.animals.filter((a) => a.id !== h.pairing?.maleId && a.id !== h.pairing?.femaleId);
+}
+
+/** The earliest time the habitat holds an adult male and an adult female (out of any pairing); null without both. */
+export function pairSince(h: HabitatObj): number | null {
+  const earliest = (sex: Sex) => {
+    const times = freeAnimals(h).filter((a) => a.sex === sex).map((a) => a.adultAt);
+    return times.length > 0 ? Math.min(...times) : null;
+  };
+  const male = earliest('m');
+  const female = earliest('f');
+  return male === null || female === null ? null : Math.max(male, female);
+}
+
+/** How much kinship lowers a pair's chance of a cub: 1 for strangers, 0.5 for siblings. */
+export function kinshipFactor(state: GameState, maleId: number, femaleId: number): number {
+  return Math.max(0, 1 - BREEDING.kinshipPenalty * kinship(state, maleId, femaleId));
+}
+
+/**
+ * Gives every habitat whose pair may breed on its own (and that has room) a birth time if it has none, drawn from an
+ * exponential wait after `from` or after the pair grows up, whichever is later; clears it where none may come. Returns
+ * the same state object when nothing changed.
+ */
+function schedule(state: GameState, from: number): GameState {
+  let next = state;
+  for (const o of state.objects) {
+    if (o.kind !== 'habitat') continue;
+    const since = pairSince(o);
+    const first = o.animals[0];
+    const species = first && getSpecies(first.speciesId);
+    const meanMs = species ? BREEDING.spontaneousMeanMs[species.rarity - 1]! : Infinity;
+    const eligible = since !== null && species !== undefined && freeSlots(o, species) > 0 && Number.isFinite(meanMs);
+    if (!eligible) {
+      if (o.birthAt !== null) next = withHabitat(next, { ...o, birthAt: null });
+      continue;
+    }
+    if (o.birthAt !== null) continue;
+    const draw = drawRandom(next);
+    const delay = -Math.log(1 - draw.value) * meanMs;
+    next = withHabitat(draw.state, { ...o, birthAt: Math.max(from, since) + delay });
+  }
+  return next;
+}
+
+/** A cub of `mother` and `father` born in habitat `h` at `at`, with its XP; shared by spontaneous births and pairings. */
+export function giveBirth(
+  state: GameState,
+  h: HabitatObj,
+  mother: Animal,
+  father: Animal,
+  at: number,
+): { state: GameState; events: GameEvent[] } {
+  const species = getSpecies(mother.speciesId);
+  const sexDraw = pickRandom(state, SEXES);
+  const named = pickName(sexDraw.state, species.id, sexDraw.item);
+  const inherited = inheritGenes(named.state, mother, father, liveGenesOf(species.id));
+  const cub: Animal = {
+    id: inherited.state.nextId,
+    speciesId: species.id,
+    sex: sexDraw.item,
+    name: named.name,
+    bornAt: at,
+    adultAt: at + BREEDING.growMs[species.rarity - 1]!,
+    motherId: mother.id,
+    fatherId: father.id,
+    genes: inherited.genes,
+    restUntil: 0,
+  };
+  const withCub = { ...withHabitat(inherited.state, { ...h, animals: [...h.animals, cub] }), nextId: cub.id + 1 };
+  const gained = addXp(withCub, species.xp.feed * BREEDING.birthXpRate);
+  const born: GameEvent = { type: 'born', habitatId: h.id, animalId: cub.id, speciesId: species.id, name: cub.name };
+  return { state: gained.state, events: [born, ...gained.events] };
+}
+
+/** A due spontaneous birth in `h` at `at`: a random adult pair, a cub with the kinship-lowered chance, then no birth time. */
+function spontaneousBirth(state: GameState, h: HabitatObj, at: number): { state: GameState; events: GameEvent[] } {
+  const cleared = { ...h, birthAt: null };
+  let next = withHabitat(state, cleared);
+  const adults = freeAnimals(h).filter((a) => isAdult(a, at));
+  const males = adults.filter((a) => a.sex === 'm');
+  const females = adults.filter((a) => a.sex === 'f');
+  if (freeSlots(h, getSpecies(h.animals[0]!.speciesId)) === 0 || males.length === 0 || females.length === 0) return { state: next, events: [] };
+  const father = pickRandom(next, males);
+  const mother = pickRandom(father.state, females);
+  const chance = drawRandom(mother.state);
+  next = chance.state;
+  if (chance.value >= kinshipFactor(next, father.item.id, mother.item.id)) return { state: next, events: [] };
+  return giveBirth(next, cleared, mother.item, father.item, at);
+}
+
+/** The earliest event due by `now`: a habitat and the time its birth is due. */
+function nextDue(state: GameState, now: number): { h: HabitatObj; at: number } | null {
+  let due: { h: HabitatObj; at: number } | null = null;
+  for (const o of state.objects) {
+    if (o.kind !== 'habitat' || o.birthAt === null || o.birthAt > now) continue;
+    if (!due || o.birthAt < due.at) due = { h: o, at: o.birthAt };
+  }
+  return due;
+}
+
+/**
+ * Processes every event due by `now` in time order (rescheduling after each one at its own time) and schedules what
+ * has become possible. Calling it again with the same `now` returns the same state object.
+ */
+export function advanceTime(state: GameState, now: number): { state: GameState; events: GameEvent[] } {
+  let next = schedule(state, now);
+  const events: GameEvent[] = [];
+  for (let due = nextDue(next, now); due; due = nextDue(next, now)) {
+    const r = spontaneousBirth(next, due.h, due.at);
+    events.push(...r.events);
+    next = schedule(r.state, due.at);
+  }
+  return { state: next, events };
+}
