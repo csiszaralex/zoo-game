@@ -23,10 +23,12 @@ const animalSchema = z.strictObject({
   bornAt: z.number(),
   motherId: z.number().nullable(),
   fatherId: z.number().nullable(),
-  adultAt: z.number(),
-  genes: z.record(z.string(), z.union([z.literal(0), z.literal(1), z.literal(2)])),
-  restUntil: z.number(),
-  geneTested: z.boolean(),
+  // Fields added after the first saves went live default when missing, so an older save loads instead of being
+  // backed up as corrupt (a bought animal is adult from the start: adultAt 0).
+  adultAt: z.number().default(0),
+  genes: z.record(z.string(), z.union([z.literal(0), z.literal(1), z.literal(2)])).default({}),
+  restUntil: z.number().default(0),
+  geneTested: z.boolean().default(false),
 });
 
 const base = { id: z.number(), x: z.number(), y: z.number() };
@@ -44,8 +46,8 @@ const placedObjectSchema = z.discriminatedUnion('kind', [
       }),
     // z.record with an enum key is exhaustive in zod 4: every care type is required, unknown keys are rejected.
     meters: z.record(z.enum(CARE_TYPES), meterSchema),
-    birthAt: z.number().nullable(),
-    pairing: z.strictObject({ maleId: z.number(), femaleId: z.number(), endsAt: z.number() }).nullable(),
+    birthAt: z.number().nullable().default(null),
+    pairing: z.strictObject({ maleId: z.number(), femaleId: z.number(), endsAt: z.number() }).nullable().default(null),
   })
     // A pairing names a male and a female of this habitat (advanceTime reads both when it ends).
     .refine(
@@ -85,7 +87,7 @@ export const gameStateSchema = z.strictObject({
   mainBuilding: z.strictObject({ lastCollectedAt: z.number() }),
   objects: z.array(placedObjectSchema),
   nextId: z.number(),
-  studbook: z.array(animalSchema),
+  studbook: z.array(animalSchema).default([]),
 });
 
 // Strict type identity (not just mutual assignability, which would let an extra optional field slip through).
