@@ -7,6 +7,13 @@ export interface Animal {
   id: number;
   speciesId: string;
   sex: Sex;
+  /** Shown name; drawn from the species' name list (namesFor) when the animal arrives, the player can rename it. */
+  name: string;
+  /** When the animal was born; a bought animal counts as born when bought. */
+  bornAt: number;
+  /** The parents' animal ids; null for a bought animal. */
+  motherId: number | null;
+  fatherId: number | null;
 }
 interface Base {
   id: number;
@@ -38,6 +45,8 @@ export interface GameState {
   playerId: string;
   createdAt: number;
   seed: number;
+  /** The game's random state (mulberry32, src/game/random.ts); starts from `seed`, every draw advances it. */
+  rng: number;
   coins: number;
   premium: number;
   /** XP accumulated within the current level (remainder after level-ups), not lifetime XP. */

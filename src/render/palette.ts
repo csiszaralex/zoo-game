@@ -58,6 +58,8 @@ export const PALETTE = {
   notConnected: '#e0483e',
   ghostOk: '#4caf50',
   ghostBad: '#e53935',
+  /** The pulsing box over an object the UI points at (ObjectHighlight). */
+  highlight: '#ffb300',
   /** The care effects over an animal (CareEffects): its hearts and its sparkles. */
   heart: '#ff5a8a',
   sparkle: '#ffb300',

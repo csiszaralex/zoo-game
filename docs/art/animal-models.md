@@ -29,6 +29,46 @@ Költség: az oroszlán képe, modellje és 10K-s remeshe a webes felületen, in
 
 Az API-n a remesh az Image to 3D része (`target_polycount`), külön lépés nem kell. 40 faj így 1400 kredit, újrapróbákkal kb. 1700.
 
+## Melyik modellt válaszd (2. fázis)
+
+A promptok: `docs/art/meshy-prompts-phase2.md`. A modellválasztás ugyanaz, mint a meglévő 27 fajnál,
+hogy a stílus egységes maradjon.
+
+| Lépés | Modell | Kredit (docs.meshy.ai/en/api/pricing, 2026-12-05) |
+| --- | --- | --- |
+| Kép (Text to Image) | GPT Image (`gpt-image-2`), fehér háttérrel, háttéreltávolítás nélkül | 9 |
+| Modell (Image to 3D) | Meshy 6 Lite (`meshy-6-lite`), 2K textúra, 3000 háromszög, PBR nélkül | 15 |
+| Rig, animáció | mint fent (Quadruped vagy Humanoid) | 5 + 3 animációnként |
+| Átszínezés (Retexture) | Meshy 6 (`meshy-6`), 2K | 10 |
+
+Az átszínezés ára nem függ a modelltől, ezért ott az erősebb Meshy 6 a kiindulás. Ha a fehér tigris
+próbáján a stílusa elüt a többitől, a Meshy 6 Lite a tartalék.
+
+## Átszínezés (Retexture): színváltozat és alfaj
+
+A színváltozat és a legtöbb alfaj ugyanaz a háló új textúrával. A játék a kész, animált modellen csak a
+textúrát cseréli, ezért rig és animáció nem kell hozzá.
+
+**Miért működik:** a rig előtti modell (`model-trial/<id>/model.glb`) és a rigelt modell (`rigged.glb`)
+UV-térképe azonos. A kész, animált modellben a csúcsok kicsit szét vannak bontva, de a UV-pontok
+ugyanazok (a tigrisen mérve 2026-12-05: 3632 és 3638 csúcs, mindkettőben 2855 különböző UV-pont).
+
+1. **Mit színezz át:** a **rig előtti** modellt, vagyis az Image to 3D eredményét. A webes felületen ez
+   a faj első, rig nélküli modellje; az API-n az Image to 3D feladat azonosítója (`input_task_id`) vagy a
+   `model-trial/<id>/model.glb`.
+2. **Retexture:** a promptos fájl `<alap> → <új id>` sorához tartozó prompt a stílusleírás
+   (`text_style_prompt`). **Az eredeti UV megtartása kötelezően bekapcsolva** (webes felületen „Keep
+   original UV”, API-n `enable_original_uv: true`): enélkül új UV-térkép készül, és a textúra nem illik a
+   játékban lévő modellre. PBR kikapcsolva, 2K.
+3. **Letöltés:** csak az alapszín-textúra kell (`base_color`, PNG), fájlnév `<új id>.png`, helye
+   `model-trial/<alap id>/`. A modellfájl nem kell.
+4. **Ellenőrzés:** a Meshy előnézetén a minta a helyén van (csíkok a testen, nem elcsúszva), és a
+   stílus a többi állatéhoz illik.
+5. **Feljegyzés:** a felhasznált kredit és a választott modell (Meshy 6 vagy 6 Lite).
+
+A textúra bekötése a játékba (importálás, kisebbítés 1024-re, a gén vagy alfaj adata) a tenyésztés
+projektjének feladata.
+
 ## Szkriptből
 
 `pnpm meshy run <id>` ugyanezt a sort futtatja az API-n, a kulcsot a gitignore-olt `tools/meshy/.env` fájlból olvassa (`MESHY_API_KEY=...`). Az állatokat, a sablont és a tartást ebből a dokumentumból veszi, ezért itt kell átírni őket. Részletek: `tools/meshy/meshy.ts` fejléce.

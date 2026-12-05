@@ -1,5 +1,6 @@
 import {
   CARE_MIN_EMPTINESS,
+  MAX_NAME_LENGTH,
   PATH_COST,
   PATH_RESALE,
   getDecoration,
@@ -7,6 +8,7 @@ import {
   getShop,
   getSpecies,
   getStock,
+  namesFor,
   type CareType,
   type Sex,
   type SpeciesDef,
@@ -14,8 +16,9 @@ import {
 } from '../data';
 import { pendingMainBuilding, pendingShop, shopCollectedAt, stockCost } from './economy';
 import { canPlace, connectedObjectIds, footprint, type GridError } from './grid';
-import { careStockNeed, fullMeters, habitatNeeds } from './meters';
+import { arrivalMeters, careStockNeed, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
+import { pickRandom } from './random';
 import { assertType } from './typeAssert';
 import type { Animal, GameState, HabitatObj, PlacedObject } from './types';
 
@@ -26,6 +29,8 @@ export type Command =
   | { type: 'buyStock'; item: StockItem; amount: number }
   | { type: 'buyAnimal'; habitatId: number; speciesId: string; sex: Sex }
   | { type: 'sellAnimal'; habitatId: number; animalId: number }
+  | { type: 'renameAnimal'; habitatId: number; animalId: number; name: string }
+  | { type: 'moveAnimal'; fromHabitatId: number; animalId: number; toHabitatId: number }
   | { type: 'care'; habitatId: number; care: CareType }
   | { type: 'collect'; target: 'main' | number };
 
@@ -44,6 +49,7 @@ export const COMMAND_ERRORS = [
   'notNeeded',
   'notEnoughStock',
   'nothingToCollect',
+  'invalidName',
 ] as const;
 export type CommandError = (typeof COMMAND_ERRORS)[number];
 
@@ -208,13 +214,63 @@ function buyAnimal(state: GameState, cmd: Extract<Command, { type: 'buyAnimal' }
   if (first && first.speciesId !== species.id) return fail('wrongSpecies');
   if (h.animals.length >= species.maxAdults) return fail('habitatFull');
   if (state.coins < species.cost) return fail('notEnoughCoins');
-  const animal: Animal = { id: state.nextId, speciesId: species.id, sex: cmd.sex };
+  const named = pickName(state, species.id, cmd.sex);
+  const animal: Animal = {
+    id: state.nextId,
+    speciesId: species.id,
+    sex: cmd.sex,
+    name: named.name,
+    bornAt: now,
+    motherId: null,
+    fatherId: null,
+  };
   const meters = first ? h.meters : fullMeters(now);
   return success({
-    ...withHabitat(state, { ...h, animals: [...h.animals, animal], meters }),
+    ...withHabitat(named.state, { ...h, animals: [...h.animals, animal], meters }),
     coins: state.coins - species.cost,
     nextId: state.nextId + 1,
   });
+}
+
+/** All animals in the zoo, in every habitat. */
+function allAnimals(state: GameState): Animal[] {
+  return state.objects.flatMap((o) => (o.kind === 'habitat' ? o.animals : []));
+}
+
+/** A name for a new animal from its species' list, preferring one no animal in the zoo has; draws from state.rng. */
+function pickName(state: GameState, speciesId: string, sex: Sex): { name: string; state: GameState } {
+  const list = namesFor(speciesId, sex);
+  const taken = new Set(allAnimals(state).map((a) => a.name));
+  const free = list.filter((n) => !taken.has(n));
+  const { item, state: next } = pickRandom(state, free.length > 0 ? free : list);
+  return { name: item, state: next };
+}
+
+function renameAnimal(state: GameState, cmd: Extract<Command, { type: 'renameAnimal' }>): CommandResult {
+  const h = findHabitat(state, cmd.habitatId);
+  const animal = h?.animals.find((a) => a.id === cmd.animalId);
+  if (!h || !animal) return fail('notFound');
+  const name = cmd.name.trim();
+  if (name.length === 0 || name.length > MAX_NAME_LENGTH) return fail('invalidName');
+  return success(withHabitat(state, { ...h, animals: h.animals.map((a) => (a.id === animal.id ? { ...a, name } : a)) }));
+}
+
+/**
+ * Moves an animal, unchanged and for free, into another habitat. An empty target takes the source's meters; a non-empty
+ * one averages them with the arriving animal's (arrivalMeters).
+ */
+function moveAnimal(state: GameState, cmd: Extract<Command, { type: 'moveAnimal' }>, now: number): CommandResult {
+  const from = findHabitat(state, cmd.fromHabitatId);
+  const to = findHabitat(state, cmd.toHabitatId);
+  const animal = from?.animals.find((a) => a.id === cmd.animalId);
+  if (!from || !to || !animal) return fail('notFound');
+  if (from.id === to.id) return fail('notNeeded');
+  const first = to.animals[0];
+  if (first && first.speciesId !== animal.speciesId) return fail('wrongSpecies');
+  if (to.animals.length >= getSpecies(animal.speciesId).maxAdults) return fail('habitatFull');
+  const left = { ...from, animals: from.animals.filter((a) => a.id !== animal.id) };
+  const arrived = { ...to, animals: [...to.animals, animal], meters: first ? arrivalMeters(to, from, now) : from.meters };
+  return success(withHabitat(withHabitat(state, left), arrived));
 }
 
 function sellAnimal(state: GameState, cmd: Extract<Command, { type: 'sellAnimal' }>): CommandResult {
@@ -289,6 +345,10 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return buyAnimal(state, cmd, now);
     case 'sellAnimal':
       return sellAnimal(state, cmd);
+    case 'renameAnimal':
+      return renameAnimal(state, cmd);
+    case 'moveAnimal':
+      return moveAnimal(state, cmd, now);
     case 'care':
       return care(state, cmd, now);
     case 'collect':

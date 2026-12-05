@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { Scene, type ObjectClickTarget, type Placement } from './render/Scene';
 import { placeCommand } from './render/placement';
 import { boot, type BootResult } from './boot';
-import type { StockItem } from './data';
 import { t } from './i18n/t';
 import { useGameStore } from './store/gameStore';
 import { Button } from './ui/Button';
 import { BuildMenu, DemolishBar, MoveBar, PlacementBar } from './ui/BuildMenu';
 import { runCommand } from './ui/command';
+import { AnimalPanel } from './ui/AnimalPanel';
 import { HabitatPanel } from './ui/HabitatPanel';
+import { followState, type OpenPanel } from './ui/panels';
 import { LevelUpDialog } from './ui/LevelUpDialog';
 import { ActionDock, Hud } from './ui/Hud';
 import { NO_MODE, demolishCommand, isOnPicked, moveTarget, placementOf, toggleDemolish, toggleMove, type Mode } from './ui/mode';
@@ -22,9 +23,6 @@ declare global {
     __zoo?: typeof useGameStore;
   }
 }
-
-/** The side panel on screen; at most one at a time. The stock panel's `focus` is the item it scrolls to and rings. */
-type OpenPanel = { kind: 'build' } | { kind: 'stock'; focus?: StockItem } | { kind: 'settings' } | { kind: 'habitat'; id: number } | null;
 
 /** Path painting skips tiles that already hold a path: dragging along an existing path is not an error. */
 function hasPath(x: number, y: number): boolean {
@@ -60,16 +58,7 @@ export function App() {
     };
   }, []);
 
-  // A habitat panel closes when its habitat leaves the game state (sold, or a different state loaded).
-  useEffect(
-    () =>
-      useGameStore.subscribe(({ state }) =>
-        setPanel((p) =>
-          p?.kind === 'habitat' && !state.objects.some((o) => o.id === p.id && o.kind === 'habitat') ? null : p,
-        ),
-      ),
-    [],
-  );
+  useEffect(() => useGameStore.subscribe(({ state }) => setPanel((p) => followState(p, state))), []);
 
   // Escape leaves placement, demolish or move mode, otherwise closes the open panel. An Escape already taken (the HUD level
   // details box closing, LevelBadge) does neither.
@@ -158,7 +147,23 @@ export function App() {
           {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}
           {panel?.kind === 'stock' && <StockPanel focus={panel.focus} onClose={closePanel} />}
           {panel?.kind === 'settings' && <SettingsPanel onClose={closePanel} />}
-          {panel?.kind === 'habitat' && <HabitatPanel key={panel.id} habitatId={panel.id} onClose={closePanel} />}
+          {panel?.kind === 'habitat' && (
+            <HabitatPanel
+              key={panel.id}
+              habitatId={panel.id}
+              onOpenAnimal={(animalId) => setPanel({ kind: 'animal', habitatId: panel.id, animalId })}
+              onClose={closePanel}
+            />
+          )}
+          {panel?.kind === 'animal' && (
+            <AnimalPanel
+              key={panel.animalId}
+              habitatId={panel.habitatId}
+              animalId={panel.animalId}
+              onBack={() => setPanel({ kind: 'habitat', id: panel.habitatId })}
+              onClose={closePanel}
+            />
+          )}
           {mode.kind === 'place' && <PlacementBar placement={mode.placement} onExit={exitMode} />}
           {mode.kind === 'move' && <MoveBar picked={mode.placement} onExit={exitMode} />}
           {mode.kind === 'demolish' && <DemolishBar onExit={exitMode} />}

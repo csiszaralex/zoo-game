@@ -3,6 +3,7 @@ import { SHOP_ACCRUAL_CAP_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, getShop
 import { applyCommand } from './commands';
 import { attractiveness, pendingMainBuilding, pendingShop, stockCost, visitorsPerHour } from './economy';
 import { createNewGame } from './newGame';
+import { testAnimal } from './testAnimal';
 import type { GameState, PlacedObject, ShopObj } from './types';
 
 const T0 = 1_000_000;
@@ -29,8 +30,8 @@ const meadowWithZebras = (x: number, y: number): PlacedObject => ({
   y,
   defId: 'meadow',
   animals: [
-    { id: 2, speciesId: 'zebra', sex: 'f' },
-    { id: 3, speciesId: 'zebra', sex: 'm' },
+    testAnimal(2, 'zebra', 'f'),
+    testAnimal(3, 'zebra', 'm'),
   ],
   meters,
 });

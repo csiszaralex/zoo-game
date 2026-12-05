@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FOG_FAR, FOG_NEAR, installSquareFog } from './fog';
 import { Ground } from './Ground';
 import { IsoCamera } from './IsoCamera';
+import { ObjectHighlight } from './ObjectHighlight';
 import { PALETTE } from './palette';
 import { PlacedObjects, type ObjectClickTarget } from './PlacedObjects';
 import type { Placement } from './placement';
@@ -55,7 +56,7 @@ const STATS_CLASS = 'top-auto! bottom-2! left-2!';
 
 /**
  * Full-size canvas with the isometric zoo: ground grid, placed objects, main building, the scenery and forest around
- * them under a light fog, and the placement ghost.
+ * them under a light fog, the placement ghost and the highlight of the object the UI points at.
  */
 export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: SceneProps) {
   const [hover, setHover] = useState<TileXY | null>(null);
@@ -134,6 +135,7 @@ export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: Sc
       <Scenery />
       <PlacedObjects onObjectClick={onObjectClick} interactive={placement === null} />
       {placement && hover && <PlacementGhost placement={placement} tile={hover} />}
+      <ObjectHighlight />
       {DEBUG && <Stats className={STATS_CLASS} />}
     </Canvas>
   );

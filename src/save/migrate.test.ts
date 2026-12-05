@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '../game';
 import type { GameState } from '../game';
 import { migrate } from './migrate';
+import { testAnimal } from '../game/testAnimal';
 
 const T0 = 1_000_000;
 
@@ -15,7 +16,7 @@ function richState(): GameState {
         x: 7,
         y: 11,
         defId: 'meadow',
-        animals: [{ id: 2, speciesId: 'zebra', sex: 'f' }],
+        animals: [testAnimal(2, 'zebra', 'f')],
         meters: {
           feed: { lastFilledAt: T0 },
           water: { lastFilledAt: T0 },
@@ -68,12 +69,12 @@ describe('migrate', () => {
     if (habitat?.kind !== 'habitat') throw new Error('fixture');
     const withObjects = (...objects: unknown[]) => ({ ...s, objects });
     expect(() =>
-      migrate(withObjects({ ...habitat, animals: [{ id: 2, speciesId: 'unicorn', sex: 'f' }] }, shop, decor, path)),
+      migrate(withObjects({ ...habitat, animals: [testAnimal(2, 'unicorn', 'f')] }, shop, decor, path)),
     ).toThrow();
     expect(() => migrate(withObjects({ ...habitat, defId: 'moon' }, shop, decor, path))).toThrow();
     expect(() => migrate(withObjects(habitat, { ...shop, defId: 'casino' }, decor, path))).toThrow();
     expect(() => migrate(withObjects(habitat, shop, { ...decor, defId: 'statue' }, path))).toThrow();
-    const mixed = { ...habitat, animals: [...habitat.animals, { id: 9, speciesId: 'donkey', sex: 'm' }] };
+    const mixed = { ...habitat, animals: [...habitat.animals, testAnimal(9, 'donkey', 'm')] };
     expect(() => migrate(withObjects(mixed, shop, decor, path))).toThrow();
   });
 });
