@@ -17,6 +17,22 @@ export function fullness(meter: MeterState, drainMs: number, now: number): numbe
   return Math.min(1, Math.max(0, 1 - (now - meter.lastFilledAt) / drainMs));
 }
 
+/**
+ * The target's meters after one animal from `from` moves into the non-empty habitat `to`: each meter's fullness becomes
+ * the headcount-weighted mean of the target's and the arriving animal's, so the zoo's total headcount times emptiness
+ * stays the same and moving earns no free feeding or care XP.
+ */
+export function arrivalMeters(to: HabitatObj, from: HabitatObj, now: number): Record<CareType, MeterState> {
+  const first = to.animals[0];
+  if (!first) throw new Error('arrivalMeters needs a non-empty target; an empty one takes the source meters');
+  const { drainMs } = getSpecies(first.speciesId);
+  const n = to.animals.length;
+  return perCare((c) => {
+    const merged = (n * fullness(to.meters[c], drainMs[c], now) + fullness(from.meters[c], drainMs[c], now)) / (n + 1);
+    return { lastFilledAt: now - (1 - merged) * drainMs[c] };
+  });
+}
+
 /** Stock a care uses for a habitat of `count` animals: feed and water draw from stock, groom and cuddle need none. */
 export function careStockNeed(species: SpeciesDef, count: number, care: CareType): { item: StockItem; units: number } | null {
   if (care === 'feed') return { item: species.feed, units: species.feedUnits * count };

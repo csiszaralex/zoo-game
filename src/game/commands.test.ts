@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_NAME_LENGTH, PATH_COST, PATH_RESALE, START_COINS, START_PREMIUM, namesFor } from '../data';
+import { CARE_TYPES, MAX_NAME_LENGTH, PATH_COST, PATH_RESALE, START_COINS, START_PREMIUM, namesFor } from '../data';
 import { applyCommand, type Command } from './commands';
 import { createNewGame } from './newGame';
-import { fullMeters } from './meters';
+import { fullMeters, habitatNeeds } from './meters';
 import { testAnimal } from './testAnimal';
+import type { CareType } from '../data';
 import type { GameState, HabitatObj } from './types';
 
-const NOW = 1_000_000;
+const NOW = 1_000_000_000;
+const DAY = 24 * 60 * 60 * 1000;
 const fresh = (): GameState => createNewGame(NOW, 'p1', 42);
 
 function ok(state: GameState, cmd: Command, now = NOW): GameState {
@@ -253,8 +255,25 @@ describe('moveAnimal', () => {
     if (!r.ok) throw new Error(r.error);
     expect(find(r.state, 1).animals.map((a) => a.id)).toEqual([12]);
     expect(find(r.state, 2).animals).toEqual([testAnimal(21, 'zebra', 'f'), named]);
-    expect(find(r.state, 2).meters).toEqual(fullMeters(200));
     expect(r.state.coins).toBe(s.coins);
+  });
+
+  it('a non-empty target averages its meters with the arriving animal, weighted by headcount', () => {
+    const hungry = { ...habitat(1, zebras(11, 1), 0), meters: fullMeters(NOW - 10 * DAY) };
+    const s = zoo(hungry, habitat(2, zebras(21, 1), NOW));
+    const r = move(s, 1, 11, 2);
+    if (!r.ok) throw new Error(r.error);
+    for (const c of CARE_TYPES) expect(habitatNeeds(find(r.state, 2), NOW)[c]).toBeCloseTo(0.5);
+  });
+
+  it('moving conserves headcount times emptiness, so moving back and forth earns no care XP', () => {
+    const part = { ...habitat(1, zebras(11, 2), 0), meters: fullMeters(NOW - 10 * DAY) };
+    const s = zoo(part, habitat(2, zebras(21, 3), NOW - 60 * 60 * 1000));
+    const total = (st: GameState, c: CareType) =>
+      [1, 2].reduce((sum, id) => sum + find(st, id).animals.length * habitatNeeds(find(st, id), NOW)[c], 0);
+    const r = move(s, 1, 11, 2);
+    if (!r.ok) throw new Error(r.error);
+    for (const c of CARE_TYPES) expect(total(r.state, c)).toBeCloseTo(total(s, c));
   });
 
   it('an empty target takes the source meters, not full ones', () => {

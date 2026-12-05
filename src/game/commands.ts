@@ -16,7 +16,7 @@ import {
 } from '../data';
 import { pendingMainBuilding, pendingShop, shopCollectedAt, stockCost } from './economy';
 import { canPlace, connectedObjectIds, footprint, type GridError } from './grid';
-import { careStockNeed, fullMeters, habitatNeeds } from './meters';
+import { arrivalMeters, careStockNeed, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
 import { pickRandom } from './random';
 import { assertType } from './typeAssert';
@@ -255,8 +255,11 @@ function renameAnimal(state: GameState, cmd: Extract<Command, { type: 'renameAni
   return success(withHabitat(state, { ...h, animals: h.animals.map((a) => (a.id === animal.id ? { ...a, name } : a)) }));
 }
 
-/** Moves an animal, unchanged and for free, into another habitat; an empty target takes the source's meters. */
-function moveAnimal(state: GameState, cmd: Extract<Command, { type: 'moveAnimal' }>): CommandResult {
+/**
+ * Moves an animal, unchanged and for free, into another habitat. An empty target takes the source's meters; a non-empty
+ * one averages them with the arriving animal's (arrivalMeters).
+ */
+function moveAnimal(state: GameState, cmd: Extract<Command, { type: 'moveAnimal' }>, now: number): CommandResult {
   const from = findHabitat(state, cmd.fromHabitatId);
   const to = findHabitat(state, cmd.toHabitatId);
   const animal = from?.animals.find((a) => a.id === cmd.animalId);
@@ -266,7 +269,7 @@ function moveAnimal(state: GameState, cmd: Extract<Command, { type: 'moveAnimal'
   if (first && first.speciesId !== animal.speciesId) return fail('wrongSpecies');
   if (to.animals.length >= getSpecies(animal.speciesId).maxAdults) return fail('habitatFull');
   const left = { ...from, animals: from.animals.filter((a) => a.id !== animal.id) };
-  const arrived = { ...to, animals: [...to.animals, animal], meters: first ? to.meters : from.meters };
+  const arrived = { ...to, animals: [...to.animals, animal], meters: first ? arrivalMeters(to, from, now) : from.meters };
   return success(withHabitat(withHabitat(state, left), arrived));
 }
 
@@ -345,7 +348,7 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
     case 'renameAnimal':
       return renameAnimal(state, cmd);
     case 'moveAnimal':
-      return moveAnimal(state, cmd);
+      return moveAnimal(state, cmd, now);
     case 'care':
       return care(state, cmd, now);
     case 'collect':
