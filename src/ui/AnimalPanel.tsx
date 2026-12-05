@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { MAX_NAME_LENGTH, getSpecies } from '../data';
 import type { HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
+import { setHighlight } from '../render/highlight';
 import { now, useGameStore } from '../store/gameStore';
 import { ageText, leavesNoPair, moveTargets } from './animalInfo';
 import { Button } from './Button';
@@ -27,6 +28,8 @@ export function AnimalPanel({ habitatId, animalId, onBack, onClose }: AnimalPane
   const h = state.objects.find((o): o is HabitatObj => o.id === habitatId && o.kind === 'habitat');
   const animal = h?.animals.find((a) => a.id === animalId);
   const [draft, setDraft] = useState(animal?.name ?? '');
+  // A move target under the pointer (or keyboard focus) is lit up on the map; nothing stays lit once the sheet closes.
+  useEffect(() => () => setHighlight(null), []);
   // App switches away once the animal is gone; until then render nothing.
   if (!h || !animal) return null;
 
@@ -82,15 +85,30 @@ export function AnimalPanel({ habitatId, animalId, onBack, onClose }: AnimalPane
           <p className="text-sm font-semibold text-ink-soft">{t('animalPanel.noTarget')}</p>
         ) : (
           targets.map((target) => (
-            <Button key={target.id} onClick={() => runCommand({ type: 'moveAnimal', fromHabitatId: h.id, animalId: animal.id, toHabitatId: target.id })}>
-              <span className="flex w-full items-center gap-1.5">
-                <Icon name={KIND_ICON.habitat} className="size-5" />
-                <span className="flex-1 text-left">{defName('habitat', target.defId)}</span>
-                <span className="text-xs font-semibold text-ink-soft tabular-nums">
-                  {t('animalPanel.targetCount', { count: target.animals.length, max: species.maxAdults })}
+            <div
+              key={target.id}
+              className="flex flex-col"
+              onPointerEnter={() => setHighlight(target.id)}
+              onPointerLeave={() => setHighlight(null)}
+              onFocus={() => setHighlight(target.id)}
+              onBlur={() => setHighlight(null)}
+            >
+              <Button
+                onClick={() => {
+                  // The target leaves the list after the move, so no pointerleave would clear it.
+                  setHighlight(null);
+                  runCommand({ type: 'moveAnimal', fromHabitatId: h.id, animalId: animal.id, toHabitatId: target.id });
+                }}
+              >
+                <span className="flex w-full items-center gap-1.5">
+                  <Icon name={KIND_ICON.habitat} className="size-5" />
+                  <span className="flex-1 text-left">{defName('habitat', target.defId)}</span>
+                  <span className="text-xs font-semibold text-ink-soft tabular-nums">
+                    {t('animalPanel.targetCount', { count: target.animals.length, max: species.maxAdults })}
+                  </span>
                 </span>
-              </span>
-            </Button>
+              </Button>
+            </div>
           ))
         )}
       </PanelSection>
