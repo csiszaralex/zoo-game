@@ -60,6 +60,10 @@ function eventText(e: GameEvent): string | null {
       return null;
     case 'pairingFailed':
       return t('toast.pairingFailed');
+    // Their toasts come with the animal sheet's centre buttons (breeding plan 3, Task 5).
+    case 'grownUp':
+    case 'geneTested':
+      return null;
     case 'collected':
       return t('toast.collected', { coins: e.coins });
     case 'xpGained':

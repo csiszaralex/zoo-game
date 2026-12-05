@@ -87,6 +87,8 @@ export const hu = {
   'error.busy': 'Az állat épp párosításban van vagy pihen.',
   'error.tooRelated': 'Túl közeli rokonok, nem születhet kölykük.',
   'error.alreadyBuilt': 'Tenyészközpont már van az állatkertben.',
+  'error.noCentre': 'Ehhez Tenyészközpont kell.',
+  'error.centreFull': 'Nincs szabad hely a Tenyészközpontban.',
 
   'care.feed': 'Etetés',
   'care.water': 'Itatás',

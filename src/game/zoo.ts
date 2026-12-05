@@ -1,6 +1,7 @@
 import { namesFor, type Sex } from '../data';
 import { pickRandom } from './random';
-import type { Animal, GameState, HabitatObj } from './types';
+import type { CentreSlotKind } from '../data';
+import type { Animal, CentreObj, GameState, HabitatObj } from './types';
 
 // Helpers shared by the commands (src/game/commands.ts) and the passing of time (src/game/time.ts).
 
@@ -25,4 +26,14 @@ export function pickName(state: GameState, speciesId: string, sex: Sex): { name:
   const free = list.filter((n) => !taken.has(n));
   const { item, state: next } = pickRandom(state, free.length > 0 ? free : list);
   return { name: item, state: next };
+}
+
+/** The zoo's breeding centre, if it has one. */
+export function centreOf(state: GameState): CentreObj | undefined {
+  return state.objects.find((o): o is CentreObj => o.kind === 'centre');
+}
+
+/** The kind of centre place the animal is in now (nursery or gene test), or null. */
+export function inCentre(state: GameState, animalId: number): CentreSlotKind | null {
+  return centreOf(state)?.slots.find((s) => s.job?.animalId === animalId)?.kind ?? null;
 }

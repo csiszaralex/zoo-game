@@ -3,7 +3,7 @@ import { BREEDING, getSpecies, namesFor } from '../data';
 import { createNewGame } from './newGame';
 import { testAnimal, testHabitat } from './testAnimal';
 import { advanceTime, freeSlots, kinshipFactor, pairSince } from './time';
-import type { Animal, GameState, HabitatObj } from './types';
+import type { Animal, CentreObj, GameState, HabitatObj } from './types';
 
 const T0 = 1_000_000_000;
 const HOUR = 60 * 60 * 1000;
@@ -119,5 +119,35 @@ describe('pairing end', () => {
   it('nothing happens before the pairing ends', () => {
     const s = paired(SUCCESS_RNG);
     expect(run(s, T0 + HOUR - 1).state).toBe(s);
+  });
+});
+
+describe('centre jobs', () => {
+  const centre = (jobs: CentreObj['slots']): CentreObj => ({ id: 50, kind: 'centre', x: 10, y: 10, defId: 'breedingCentre', slots: jobs });
+
+  it('a closed game runs a birth, a pairing end, a nursery end and a gene test end once each, in time order', () => {
+    const cub = { ...adult(5, 'f'), adultAt: T0 + 3 * HOUR };
+    const s: GameState = {
+      ...zoo(testHabitat(1, [adult(1, 'm'), adult(2, 'f')], { birthAt: T0 + 2 * HOUR }), 1),
+      objects: [
+        testHabitat(1, [adult(1, 'm'), adult(2, 'f')], { birthAt: T0 + 2 * HOUR }),
+        testHabitat(2, [adult(3, 'm'), adult(4, 'f'), cub], { pairing: { maleId: 3, femaleId: 4, endsAt: T0 + 4 * HOUR } }),
+        centre([
+          { kind: 'nursery', job: { habitatId: 2, animalId: 5, endsAt: T0 + 3 * HOUR } },
+          { kind: 'geneTest', job: { habitatId: 1, animalId: 1, endsAt: T0 + HOUR } },
+        ]),
+      ],
+      rng: 7,
+    };
+    const r = run(s, T0 + 10 * HOUR);
+    const kinds = r.events.filter((e) => e.type !== 'levelUp').map((e) => e.type);
+    // 1 h gene test, 2 h spontaneous birth, 3 h nursery end, 4 h pairing end (a cub or a failure, by the draw).
+    expect(kinds.slice(0, 3)).toEqual(['geneTested', 'born', 'grownUp']);
+    expect(['born', 'pairingFailed']).toContain(kinds[3]);
+    const after = r.state.objects.find((o) => o.kind === 'centre') as CentreObj;
+    expect(after.slots.map((x) => x.job)).toEqual([null, null]);
+    const tested = (r.state.objects[0] as HabitatObj).animals.find((a) => a.id === 1)!;
+    expect(tested.geneTested).toBe(true);
+    expect(run(r.state, T0 + 10 * HOUR).state).toBe(r.state);
   });
 });

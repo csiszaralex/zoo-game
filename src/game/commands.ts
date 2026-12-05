@@ -12,6 +12,7 @@ import {
   getSpecies,
   getStock,
   type CareType,
+  type CentreSlotKind,
   type Sex,
   liveGenesOf,
   type SpeciesDef,
@@ -23,8 +24,8 @@ import { arrivalMeters, careStockNeed, fullMeters, habitatNeeds } from './meters
 import { addXp } from './progression';
 import { animalResale, drawBoughtGenes } from './genetics';
 import { isAdult } from './family';
-import { freeSlots, pairChance, pairFee } from './time';
-import { findHabitat, pickName, withHabitat } from './zoo';
+import { freeSlots, geneTestFee, nurseryFee, pairChance, pairFee } from './time';
+import { centreOf, findHabitat, inCentre, pickName, withHabitat } from './zoo';
 import { assertType } from './typeAssert';
 import type { Animal, CentreObj, GameState, HabitatObj, PlacedObject } from './types';
 
@@ -39,6 +40,8 @@ export type Command =
   | { type: 'moveAnimal'; fromHabitatId: number; animalId: number; toHabitatId: number }
   | { type: 'startPairing'; habitatId: number; maleId: number; femaleId: number }
   | { type: 'buyCentreSlot'; centreId: number }
+  | { type: 'startNursery'; habitatId: number; animalId: number }
+  | { type: 'startGeneTest'; habitatId: number; animalId: number }
   | { type: 'care'; habitatId: number; care: CareType }
   | { type: 'collect'; target: 'main' | number };
 
@@ -63,6 +66,8 @@ export const COMMAND_ERRORS = [
   'busy',
   'tooRelated',
   'alreadyBuilt',
+  'noCentre',
+  'centreFull',
 ] as const;
 export type CommandError = (typeof COMMAND_ERRORS)[number];
 
@@ -74,7 +79,9 @@ export type GameEvent =
   | { type: 'xpGained'; amount: number; habitatId: number; care: CareType }
   | { type: 'collected'; target: 'main' | number; coins: number }
   | { type: 'born'; habitatId: number; animalId: number; speciesId: string; name: string }
-  | { type: 'pairingFailed'; habitatId: number };
+  | { type: 'pairingFailed'; habitatId: number }
+  | { type: 'grownUp'; habitatId: number; animalId: number }
+  | { type: 'geneTested'; habitatId: number; animalId: number };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: GameEvent[] }
@@ -271,7 +278,7 @@ function moveAnimal(state: GameState, cmd: Extract<Command, { type: 'moveAnimal'
   const to = findHabitat(state, cmd.toHabitatId);
   const animal = from?.animals.find((a) => a.id === cmd.animalId);
   if (!from || !to || !animal) return fail('notFound');
-  if (inPairing(from, animal.id)) return fail('busy');
+  if (inPairing(from, animal.id) || inCentre(state, animal.id)) return fail('busy');
   if (from.id === to.id) return fail('notNeeded');
   const first = to.animals[0];
   if (first && first.speciesId !== animal.speciesId) return fail('wrongSpecies');
@@ -314,11 +321,64 @@ function buyCentreSlot(state: GameState, cmd: Extract<Command, { type: 'buyCentr
   return success({ ...state, coins: state.coins - next.cost, objects: state.objects.map((o) => (o.id === centre.id ? bought : o)) });
 }
 
+/**
+ * Puts an animal of a habitat into a free centre place of `kind` until `endsAt`, for `fee`; `check` refuses an
+ * animal the place is not for. The animal stays in its habitat (and in its headcount) meanwhile.
+ */
+function startCentreJob(
+  state: GameState,
+  cmd: { habitatId: number; animalId: number },
+  kind: CentreSlotKind,
+  check: (a: Animal) => CommandError | null,
+  job: (a: Animal, species: SpeciesDef) => { endsAt: number; fee: number; animal: Animal },
+): CommandResult {
+  const h = findHabitat(state, cmd.habitatId);
+  const animal = h?.animals.find((a) => a.id === cmd.animalId);
+  if (!h || !animal) return fail('notFound');
+  const centre = centreOf(state);
+  if (!centre) return fail('noCentre');
+  const refused = check(animal);
+  if (refused) return fail(refused);
+  if (inCentre(state, animal.id)) return fail('busy');
+  const slot = centre.slots.findIndex((s) => s.kind === kind && s.job === null);
+  if (slot < 0) return fail('centreFull');
+  const { endsAt, fee, animal: changed } = job(animal, getSpecies(animal.speciesId));
+  if (state.coins < fee) return fail('notEnoughCoins');
+  const slots = centre.slots.map((s, i) => (i === slot ? { ...s, job: { habitatId: h.id, animalId: animal.id, endsAt } } : s));
+  const withJob = { ...state, coins: state.coins - fee, objects: state.objects.map((o) => (o.id === centre.id ? { ...centre, slots } : o)) };
+  return success(withHabitat(withJob, { ...h, animals: h.animals.map((a) => (a.id === animal.id ? changed : a)) }));
+}
+
+/** A cub grows up in the nursery within the rarity's nursery time. */
+function startNursery(state: GameState, cmd: Extract<Command, { type: 'startNursery' }>, now: number): CommandResult {
+  return startCentreJob(
+    state,
+    cmd,
+    'nursery',
+    (a) => (isAdult(a, now) ? 'notNeeded' : null),
+    (a, species) => {
+      const adultAt = Math.min(a.adultAt, now + BREEDING.nurseryMs[species.rarity - 1]!);
+      return { endsAt: adultAt, fee: nurseryFee(species), animal: { ...a, adultAt } };
+    },
+  );
+}
+
+/** A gene test shows the animal's genes after BREEDING.geneTestMs. */
+function startGeneTest(state: GameState, cmd: Extract<Command, { type: 'startGeneTest' }>, now: number): CommandResult {
+  return startCentreJob(
+    state,
+    cmd,
+    'geneTest',
+    (a) => (a.geneTested ? 'notNeeded' : null),
+    (a, species) => ({ endsAt: now + BREEDING.geneTestMs, fee: geneTestFee(species), animal: a }),
+  );
+}
+
 function sellAnimal(state: GameState, cmd: Extract<Command, { type: 'sellAnimal' }>): CommandResult {
   const h = findHabitat(state, cmd.habitatId);
   const animal = h?.animals.find((a) => a.id === cmd.animalId);
   if (!h || !animal) return fail('notFound');
-  if (inPairing(h, animal.id)) return fail('busy');
+  if (inPairing(h, animal.id) || inCentre(state, animal.id)) return fail('busy');
   return success({
     ...withHabitat(state, { ...h, animals: h.animals.filter((a) => a.id !== animal.id) }),
     coins: state.coins + animalResale(animal, liveGenesOf(animal.speciesId)),
@@ -396,6 +456,10 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return startPairing(state, cmd, now);
     case 'buyCentreSlot':
       return buyCentreSlot(state, cmd);
+    case 'startNursery':
+      return startNursery(state, cmd, now);
+    case 'startGeneTest':
+      return startGeneTest(state, cmd, now);
     case 'care':
       return care(state, cmd, now);
     case 'collect':
