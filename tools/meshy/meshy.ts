@@ -5,6 +5,9 @@
 //   pnpm meshy images quadruped   the BATCH_VARIANT image for every quadruped that has no image or model yet
 //   pnpm meshy pick <id> <variant>   use that image variant as the image step of `run`
 //   pnpm meshy run <id> [--model-only]  image -> 3D model -> rig -> animations, files into model-trial/<id>/
+//   pnpm meshy retexture <new id>    retexture the base animal's unrigged model with the prompt of the `<base> → <new id>`
+//                                    row of docs/art/meshy-prompts-phase2.md (original UV kept, so the texture fits the
+//                                    game's rigged model); saves only model-trial/<base>/<new id>.png
 //
 // The API key is read from tools/meshy/.env (MESHY_API_KEY=...), which is gitignored. It is never printed.
 // Every finished step is saved in model-trial/<id>/state.json, so `run` resumes after a failure instead of
@@ -12,7 +15,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { loadAnimals, type Animal } from './animals';
+import { loadAnimals, loadRetextures, type Animal } from './animals';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const ENV_FILE = join(ROOT, 'tools/meshy/.env');
@@ -295,6 +298,35 @@ async function library(search: string | undefined): Promise<void> {
   console.log(`${items.length} presets`);
 }
 
+/** Retexture settings (docs/art/animal-models.md "Átszínezés"): Meshy 6, 2K, no PBR, the original UV kept. */
+const RETEXTURE = { ai_model: 'meshy-6', texture_resolution: '2k', enable_pbr: false, enable_original_uv: true } as const;
+
+/**
+ * Retextures the base animal's Image to 3D model (its `model` step in state.json) and saves the base colour texture as
+ * model-trial/<base>/<id>.png. The finished task is kept in model-trial/<base>/retexture.json, so a second run does
+ * not pay again.
+ */
+async function retexture(id: string | undefined): Promise<void> {
+  const row = loadRetextures().find((r) => r.id === id);
+  if (!row) throw new Error(`No "<base> → ${id}" prompt in docs/art/meshy-prompts-phase2.md`);
+  const dir = join(OUT_DIR, row.base);
+  const model = readJson<RunState>(join(dir, 'state.json'), {}).model;
+  if (!model) throw new Error(`model-trial/${row.base}/state.json has no model step to retexture`);
+  const doneFile = join(dir, 'retexture.json');
+  const done = readJson<Candidates>(doneFile, {});
+  if (done[row.id]) {
+    console.log(`${row.id}: already done (task ${done[row.id]?.taskId})`);
+    return;
+  }
+  console.log(`${row.id}: retexture of ${row.base} (model task ${model.taskId})`);
+  const taskId = await createTask('/retexture', { input_task_id: model.taskId, text_style_prompt: row.prompt, ...RETEXTURE });
+  const task = await waitTask('/retexture', taskId, 'retexture');
+  const textures = task.texture_urls as { base_color?: string }[] | undefined;
+  await download(textures?.[0]?.base_color ?? '', join(dir, `${row.id}.png`));
+  done[row.id] = { taskId, credits: task.consumed_credits ?? 0 };
+  writeFileSync(doneFile, JSON.stringify(done, null, 2));
+}
+
 const [command, arg, arg2] = process.argv.slice(2);
 switch (command) {
   case 'library':
@@ -317,8 +349,11 @@ switch (command) {
   case 'run':
     await runAnimal(findAnimal(arg), arg2 === '--model-only');
     break;
+  case 'retexture':
+    await retexture(arg);
+    break;
   case undefined:
   default:
-    console.log('Usage: pnpm meshy library [search] | plan <id> | image <id> <variant> | images <rig> | pick <id> <variant> | run <id> [--model-only]');
+    console.log('Usage: pnpm meshy library [search] | plan <id> | image <id> <variant> | images <rig> | pick <id> <variant> | run <id> [--model-only] | retexture <new id>');
     process.exitCode = 1;
 }

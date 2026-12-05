@@ -5,6 +5,7 @@ import { footprint, isAdult } from '../game';
 import type { Animal, HabitatObj } from '../game';
 import { now } from '../store/gameStore';
 import { AnimalModel } from './AnimalModel';
+import { variantTextureUrl } from './variants';
 import { CareEffects, type AnimalAnchors } from './CareEffects';
 import { fenceHalfSize } from './fence';
 import { ModelErrorBoundary } from './ModelErrorBoundary';
@@ -140,6 +141,7 @@ export function HabitatView({ obj, connected, clickProps, careCounts, away }: Ha
               careCounts={careCounts}
               anchors={anchors}
               sizeScale={animalScale(a, now())}
+              variantTexture={variantTextureUrl(a)}
             />
           ))}
         </Suspense>
