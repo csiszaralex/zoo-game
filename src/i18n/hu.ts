@@ -139,6 +139,10 @@ export const hu = {
   'move.pickHint': 'Koppints egy kifutóra, boltra vagy díszre az áthelyezéséhez.',
   'move.placeHint': 'Koppints az új helyére. {name}',
 
+  'centre.breedingCentre': 'Tenyészközpont',
+  'centreSlot.nursery': 'Bölcsődehely',
+  'centreSlot.geneTest': 'Génteszt-hely',
+
   'habitatPanel.animals': 'Állatok: {count} / {max}',
   'habitatPanel.empty': 'Még nincs állat a kifutóban.',
   'habitatPanel.buy': 'Állat vásárlása',

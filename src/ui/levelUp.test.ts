@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { unlocksAt } from '../data';
+import { LAST_CONTENT_LEVEL, unlocksAt } from '../data';
+import { defName } from '../i18n/t';
 import { addLevelUp, dismissLevelUp, recordLevelUp, summaryUnlocks, useLevelUpStore } from './levelUp';
 
 describe('level-up summary', () => {
@@ -25,5 +26,13 @@ describe('level-up store', () => {
     expect(useLevelUpStore.getState().summary).toEqual({ fromLevel: 3, toLevel: 4, coins: 225, premium: 2 });
     dismissLevelUp();
     expect(useLevelUpStore.getState().summary).toBeNull();
+  });
+});
+
+describe('unlock names', () => {
+  it('every unlock of every level has a Hungarian name, not its raw id', () => {
+    for (let level = 2; level <= LAST_CONTENT_LEVEL; level++) {
+      for (const u of unlocksAt(level)) expect(defName(u.kind, u.id), `${u.kind}:${u.id}`).not.toBe(u.id);
+    }
   });
 });

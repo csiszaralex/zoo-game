@@ -85,8 +85,11 @@ export const KIND_ICON = {
 } as const satisfies Record<Placement['kind'] | 'animal', IconName>;
 
 /** Icon of a catalog definition: a shop or decoration its own (DEF_ICONS), a habitat its tab's. */
-export function defIcon(kind: 'habitat' | 'shop' | 'decor', defId: string): IconName {
-  return kind === 'habitat' ? KIND_ICON.habitat : (DEF_ICONS[kind][defId] ?? 'build');
+export function defIcon(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'centreSlot', defId: string): IconName {
+  if (kind === 'habitat') return KIND_ICON.habitat;
+  // The breeding centre and its places share the animal icon until the centre gets its own (breeding plan 3, Task 4).
+  if (kind === 'centre' || kind === 'centreSlot') return 'paw';
+  return DEF_ICONS[kind][defId] ?? 'build';
 }
 
 /** Icon of what is being placed: a path its tab's, anything else its definition's (defIcon). */

@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, SPECIES_WITH_MODEL, unlocksAt, type Unlock } from '.';
+import {
+  ALL_DECORATIONS,
+  ALL_HABITATS,
+  ALL_SHOPS,
+  BREEDING,
+  BREEDING_CENTRE,
+  CENTRE_SLOTS,
+  LAST_CONTENT_LEVEL,
+  SPECIES_WITH_MODEL,
+  unlocksAt,
+  type Unlock,
+} from '.';
 
 describe('unlocksAt', () => {
   it('lists everything a level unlocks, species first', () => {
@@ -30,8 +41,28 @@ describe('unlocksAt', () => {
       ...ALL_HABITATS.map((d) => ({ kind: 'habitat' as const, id: d.id })),
       ...ALL_SHOPS.map((d) => ({ kind: 'shop' as const, id: d.id })),
       ...ALL_DECORATIONS.map((d) => ({ kind: 'decor' as const, id: d.id })),
+      { kind: 'centre' as const, id: BREEDING_CENTRE.id },
+      ...CENTRE_SLOTS.filter((s) => s.cost > 0).map((s) => ({ kind: 'centreSlot' as const, id: s.kind })),
     ];
     expect(all).toHaveLength(expected.length);
     expect(all).toEqual(expect.arrayContaining(expected));
+  });
+
+  it('opens the breeding centre with its first nursery place at 13 and a gene test place at 14', () => {
+    expect(unlocksAt(13)).toContainEqual({ kind: 'centre', id: 'breedingCentre' });
+    expect(unlocksAt(14)).toContainEqual({ kind: 'centreSlot', id: 'geneTest' });
+  });
+
+  it('every level from 2 to the last species level unlocks something (spec: no empty level)', () => {
+    expect(LAST_CONTENT_LEVEL).toBe(Math.max(...SPECIES_WITH_MODEL.map((s) => s.unlockLevel)));
+    for (let level = 2; level <= LAST_CONTENT_LEVEL; level++) expect(unlocksAt(level).length, `level ${level}`).toBeGreaterThan(0);
+  });
+});
+
+describe('breeding centre data', () => {
+  it('the first place comes with the centre, later places open no earlier, and the rarest nursery stays within 4 hours', () => {
+    expect(CENTRE_SLOTS[0]).toEqual({ kind: 'nursery', unlockLevel: BREEDING_CENTRE.unlockLevel, cost: 0 });
+    for (let i = 1; i < CENTRE_SLOTS.length; i++) expect(CENTRE_SLOTS[i]!.unlockLevel).toBeGreaterThanOrEqual(CENTRE_SLOTS[i - 1]!.unlockLevel);
+    expect(BREEDING.nurseryMs[3]).toBeLessThanOrEqual(4 * 60 * 60 * 1000);
   });
 });
