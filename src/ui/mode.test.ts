@@ -4,7 +4,7 @@ import { applyCommand, createNewGame, type GameState } from '../game';
 import { initGameStore, useGameStore } from '../store/gameStore';
 import { runCommand } from './command';
 import { placeCommand } from '../render/placement';
-import { NO_MODE, demolishCommand, isOnPicked, moveTarget, placementOf, toggleDemolish, toggleMove, type Mode } from './mode';
+import { NO_MODE, demolishCommand, isOnPicked, moveTarget, placementOf, placesOnce, toggleDemolish, toggleMove, type Mode } from './mode';
 
 const T0 = 1_000_000;
 
@@ -103,5 +103,15 @@ describe('mode', () => {
     expect(isOnPicked(picked, s, 2, 2)).toBe(true);
     expect(isOnPicked(picked, s, 3, 3)).toBe(true); // the far tile of the 2x2 footprint
     expect(isOnPicked(picked, s, 4, 3)).toBe(false);
+  });
+});
+
+describe('placesOnce', () => {
+  it('a habitat, a shop and the breeding centre are placed once; decorations and paths repeat', () => {
+    expect(placesOnce({ kind: 'habitat', defId: 'meadow', size: 2 })).toBe(true);
+    expect(placesOnce({ kind: 'shop', defId: 'toyBooth', size: 1 })).toBe(true);
+    expect(placesOnce({ kind: 'centre', defId: 'breedingCentre', size: 2 })).toBe(true);
+    expect(placesOnce({ kind: 'decor', defId: 'bench', size: 1 })).toBe(false);
+    expect(placesOnce({ kind: 'path', size: 1 })).toBe(false);
   });
 });

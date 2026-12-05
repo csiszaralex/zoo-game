@@ -8,5 +8,13 @@ export function isDragClick(e: ThreeEvent<MouseEvent>): boolean {
   return e.delta > CLICK_DRAG_TOLERANCE_PX;
 }
 
+/**
+ * A right click that leaves a map mode: the right button, not dragged further than a click may move (the right button
+ * also turns or pans the camera, and a drag must not cancel anything).
+ */
+export function isCancelClick(e: { button: number; movedPx: number }): boolean {
+  return e.button === 2 && e.movedPx <= CLICK_DRAG_TOLERANCE_PX;
+}
+
 /** Click handler props spread onto a clickable object's group; empty when the object is not interactive. */
 export type ClickProps = { onClick?: (e: ThreeEvent<MouseEvent>) => void };

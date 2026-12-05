@@ -13,7 +13,7 @@ import { HabitatPanel } from './ui/HabitatPanel';
 import { followState, type OpenPanel } from './ui/panels';
 import { LevelUpDialog } from './ui/LevelUpDialog';
 import { ActionDock, Hud } from './ui/Hud';
-import { NO_MODE, demolishCommand, isOnPicked, moveTarget, placementOf, toggleDemolish, toggleMove, type Mode } from './ui/mode';
+import { NO_MODE, demolishCommand, isOnPicked, moveTarget, placementOf, placesOnce, toggleDemolish, toggleMove, type Mode } from './ui/mode';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { StockPanel } from './ui/StockPanel';
 import { Toasts } from './ui/Toasts';
@@ -85,8 +85,9 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [mode]);
 
-  // Placement stays on after a place, so several can be placed in a row; a successful move drops the picked object
-  // and move mode waits for the next one, as does a tap on the picked object itself. Scene never calls this while
+  // A habitat, shop or breeding centre placement ends after one success (placesOnce); decorations stay on, so several
+  // can be placed in a row. A successful move drops the picked object and move mode waits for the next one, as does a
+  // tap on the picked object itself. Scene never calls this while
   // placing a path: paths are painted through onTilePaint.
   const onTileClick = useCallback(
     (x: number, y: number) => {
@@ -94,8 +95,9 @@ export function App() {
       if (!placement) setPanel(null);
       else if (picked && isOnPicked(picked, useGameStore.getState().state, x, y)) {
         setMode({ kind: 'move', placement: null });
-      } else if (runCommand(placeCommand(placement, x, y)) && mode.kind === 'move') {
-        setMode({ kind: 'move', placement: null });
+      } else if (runCommand(placeCommand(placement, x, y))) {
+        if (mode.kind === 'move') setMode({ kind: 'move', placement: null });
+        else if (placesOnce(placement)) setMode(NO_MODE);
       }
     },
     [placement, mode],
@@ -145,7 +147,7 @@ export function App() {
   if (!booted) return <div className="h-screen w-screen" />;
   return (
     <div className="relative h-screen w-screen overflow-hidden select-none">
-      <Scene onTileClick={onTileClick} onTilePaint={onTilePaint} onObjectClick={onObjectClick} placement={placement} />
+      <Scene onTileClick={onTileClick} onTilePaint={onTilePaint} onObjectClick={onObjectClick} placement={placement} onCancel={exitMode} />
       {/* The HUD sits in the flow, so when it wraps on a narrow screen the area under it (panels, dock, toasts) shrinks with it. */}
       <div className="pointer-events-none absolute inset-0 flex flex-col">
         <Hud onStockItem={(item) => setPanel({ kind: 'stock', focus: item })} />

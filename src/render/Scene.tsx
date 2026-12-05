@@ -10,6 +10,7 @@ import { PlacedObjects, type ObjectClickTarget } from './PlacedObjects';
 import type { Placement } from './placement';
 import { PlacementGhost } from './PlacementGhost';
 import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
+import { isCancelClick } from './pointer';
 import { Scenery } from './Scenery';
 import { GRID_HALF, type TileXY } from './tiles';
 
@@ -25,6 +26,8 @@ interface SceneProps {
   onObjectClick: (target: ObjectClickTarget) => void;
   /** Non-null puts the scene in placement mode: a ghost follows the hovered tile and objects ignore clicks. */
   placement: Placement | null;
+  /** A right click on the map that did not drag the camera (isCancelClick): leaves a map mode. */
+  onCancel: () => void;
 }
 
 /** Half-size of the directional light's shadow camera: covers the grid plus the apron row. */
@@ -58,7 +61,9 @@ const STATS_CLASS = 'top-auto! bottom-2! left-2!';
  * Full-size canvas with the isometric zoo: ground grid, placed objects, main building, the scenery and forest around
  * them under a light fog, the placement ghost and the highlight of the object the UI points at.
  */
-export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: SceneProps) {
+export function Scene({ onTileClick, onTilePaint, onObjectClick, placement, onCancel }: SceneProps) {
+  // Where the right button went down, to tell a right click from a camera drag (isCancelClick).
+  const rightDown = useRef<{ x: number; y: number } | null>(null);
   const [hover, setHover] = useState<TileXY | null>(null);
   // Bail out of re-rendering when the hovered tile did not change (pointermove fires every pixel).
   const onTileHover = useCallback((t: TileXY | null) => {
@@ -104,6 +109,20 @@ export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: Sc
   };
 
   return (
+    // The map has no browser context menu: the right button turns or pans the camera, and a right click leaves a mode.
+    <div
+      className="h-full w-full"
+      onContextMenu={(e) => e.preventDefault()}
+      onPointerDown={(e) => {
+        if (e.button === 2) rightDown.current = { x: e.clientX, y: e.clientY };
+      }}
+      onPointerUp={(e) => {
+        const down = rightDown.current;
+        if (e.button !== 2 || !down) return;
+        rightDown.current = null;
+        if (isCancelClick({ button: e.button, movedPx: Math.hypot(e.clientX - down.x, e.clientY - down.y) })) onCancel();
+      }}
+    >
     <Canvas shadows="percentage" dpr={[1, 2]} style={{ background: BACKDROP }}>
       <fog attach="fog" args={[PALETTE.haze, FOG_NEAR, FOG_FAR]} />
       <IsoCamera paintMode={paintMode} />
@@ -138,5 +157,6 @@ export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: Sc
       <ObjectHighlight />
       {DEBUG && <Stats className={STATS_CLASS} />}
     </Canvas>
+    </div>
   );
 }

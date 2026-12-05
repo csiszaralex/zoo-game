@@ -25,6 +25,14 @@ export function toggleMove(mode: Mode): Mode {
   return mode.kind === 'move' ? NO_MODE : { kind: 'move', placement: null };
 }
 
+/**
+ * Whether a placement ends after one success: a habitat, a shop or the breeding centre is placed once (a second one
+ * is a second pick in the build menu); decorations and paths repeat.
+ */
+export function placesOnce(p: Placement): boolean {
+  return p.kind === 'habitat' || p.kind === 'shop' || p.kind === 'centre';
+}
+
 /** The placement being made (in move mode the picked object's), or null when there is none. */
 export function placementOf(mode: Mode): Placement | null {
   return mode.kind === 'place' || mode.kind === 'move' ? mode.placement : null;
