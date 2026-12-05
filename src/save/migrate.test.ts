@@ -29,6 +29,7 @@ function richState(): GameState {
       { id: 3, kind: 'shop', x: 8, y: 13, defId: 'feedingStation', lastCollectedAt: T0 },
       { id: 4, kind: 'decor', x: 6, y: 13, defId: 'bench' },
       { id: 5, kind: 'path', x: 7, y: 13 },
+      { id: 7, kind: 'centre', x: 0, y: 0, defId: 'breedingCentre', slots: [{ kind: 'nursery', job: null }] },
     ],
     nextId: 10,
     studbook: [{ ...testAnimal(9, 'zebra', 'm'), genes: { goldenZebra: 1 } }],
@@ -79,6 +80,27 @@ describe('migrate', () => {
     }
     const tripled = { ...testAnimal(2, 'zebra', 'f'), genes: { goldenZebra: 3 } };
     expect(() => migrate({ ...s, objects: [{ ...habitat, animals: [tripled] }, ...rest] })).toThrow();
+  });
+
+  it('an older save without the breeding fields loads with their defaults instead of starting a new game', () => {
+    const s = richState();
+    const [habitat, ...rest] = s.objects;
+    if (habitat?.kind !== 'habitat') throw new Error('fixture');
+    const { adultAt: _a, genes: _g, restUntil: _r, geneTested: _t, ...oldAnimal } = habitat.animals[0]!;
+    const { birthAt: _b, pairing: _p, ...oldHabitat } = { ...habitat, animals: [oldAnimal] };
+    const { studbook: _s, ...old } = { ...s, objects: [oldHabitat, ...rest] };
+    const loaded = migrate(JSON.parse(JSON.stringify(old)));
+    expect(loaded.studbook).toEqual([]);
+    const h = loaded.objects[0];
+    if (h?.kind !== 'habitat') throw new Error('habitat');
+    expect(h).toMatchObject({ birthAt: null, pairing: null });
+    expect(h.animals[0]).toMatchObject({ adultAt: 0, genes: {}, restUntil: 0, geneTested: false });
+  });
+
+  it('rejects a centre place of an unknown kind', () => {
+    const s = richState();
+    const objects = s.objects.map((o) => (o.kind === 'centre' ? { ...o, slots: [{ kind: 'sauna', job: null }] } : o));
+    expect(() => migrate({ ...s, objects })).toThrow();
   });
 
   it('rejects ids missing from the data catalog and habitats that mix species', () => {

@@ -30,6 +30,7 @@ function prop(url: string, rawRadius: number, rawHeight: number, scale: number):
  * three in tools/models/import-props.ts). Nothing is preloaded.
  */
 export const PROPS: Record<string, PropDef> = {
+  'breeding-centre': prop('/props/breeding-centre.glb', 1.118, 2.112, 0.9),
   cactus_short: prop('/props/cactus_short.glb', 0.182, 0.483, 0.7),
   cactus_tall: prop('/props/cactus_tall.glb', 0.212, 0.7, 0.6),
   'cart-high': prop('/props/cart-high.glb', 0.767, 0.861, 0.66),

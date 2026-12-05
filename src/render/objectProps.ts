@@ -29,6 +29,9 @@ export const DECOR_PROPS: Readonly<Record<string, string>> = {
   fountain: 'fountain-round',
 };
 
+/** Prop kind of the breeding centre: a stone house with a high roof (COMPOSITES in tools/models/import-props.ts). */
+export const CENTRE_PROP = 'breeding-centre';
+
 /** Prop kind of the main building, on MAIN_BUILDING_TILES. */
 export const MAIN_BUILDING_PROP = 'main-building';
 /** Prop kind of the entrance gate (Ground). */
@@ -61,17 +64,18 @@ function piece(kind: string, target: ObjectClickTarget, tiles: readonly TileXY[]
   };
 }
 
-/** Prop kind of a shop or decoration, or undefined for a path or habitat (or an id with no model). */
+/** Prop kind of a shop, decoration or the breeding centre, or undefined for a path or habitat (or an id with no model). */
 export function objectProp(obj: PlacedObject): string | undefined {
+  if (obj.kind === 'centre') return CENTRE_PROP;
   if (obj.kind === 'shop') return SHOP_PROPS[obj.defId];
   if (obj.kind === 'decor') return DECOR_PROPS[obj.defId];
   return undefined;
 }
 
 /**
- * The models of the shops, the decorations and the main building, grouped by prop kind for PropGroups. A model
- * stands on its footprint's center; a decoration that goes on a path (DecorationDef.pathOnly, the bench) stands on
- * the path tile.
+ * The models of the shops, the decorations, the breeding centre and the main building, grouped by prop kind for
+ * PropGroups. A model stands on its footprint's center; a decoration that goes on a path (DecorationDef.pathOnly, the
+ * bench) stands on the path tile.
  */
 export function objectPropPieces(objects: readonly PlacedObject[]): Map<string, ObjectPropPiece[]> {
   const groups = new Map<string, ObjectPropPiece[]>();

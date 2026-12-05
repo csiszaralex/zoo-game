@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createNewGame, type GameState, type HabitatObj } from '../game';
+import { createNewGame, type Animal, type GameState, type HabitatObj } from '../game';
 import { testAnimal, testHabitat } from '../game/testAnimal';
-import { BREEDING } from '../data';
-import { ageText, animalHome, durationText, leavesNoPair, moveTargets, pairCandidates } from './animalInfo';
+import { ALL_GENES, BREEDING, type GeneDef } from '../data';
+import { hu } from '../i18n/hu';
+import { ageText, animalHome, centreJobOf, durationText, geneLines, leavesNoPair, moveTargets, pairCandidates } from './animalInfo';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -107,5 +108,35 @@ describe('animalHome', () => {
     };
     expect(animalHome(state, 21)?.id).toBe(2);
     expect(animalHome(state, 99)).toBeUndefined();
+  });
+});
+
+describe('geneLines', () => {
+  const recessive: GeneDef = { id: 'gold', speciesId: 'zebra', dominant: false, carrierChance: 0, priority: 0, textureReady: true };
+  const dominant: GeneDef = { ...recessive, id: 'black', dominant: true, priority: 1 };
+  const withGenes = (genes: Animal['genes']) => ({ ...testAnimal(1, 'zebra', 'f'), genes });
+
+  it('shows a recessive variant with two copies, a carrier with one, clear with none; a dominant one with one copy', () => {
+    expect(geneLines(withGenes({ gold: 0 }), [recessive])).toEqual([{ gene: recessive, status: 'clear' }]);
+    expect(geneLines(withGenes({ gold: 1 }), [recessive])).toEqual([{ gene: recessive, status: 'carrier' }]);
+    expect(geneLines(withGenes({ gold: 2 }), [recessive])).toEqual([{ gene: recessive, status: 'shows' }]);
+    expect(geneLines(withGenes({ black: 1 }), [dominant])).toEqual([{ gene: dominant, status: 'shows' }]);
+  });
+
+  it('every colour gene has a Hungarian name', () => {
+    for (const g of ALL_GENES) expect(hu, g.id).toHaveProperty(`gene.${g.id}`);
+  });
+});
+
+describe('centreJobOf', () => {
+  it('finds the animal’s job of the asked kind only, so a nursery stay is not read as a gene test', () => {
+    const job = { habitatId: 1, animalId: 3, endsAt: 99 };
+    const state: GameState = {
+      ...createNewGame(0, 'p1', 1),
+      objects: [{ id: 50, kind: 'centre', x: 0, y: 0, defId: 'breedingCentre', slots: [{ kind: 'nursery', job }, { kind: 'geneTest', job: null }] }],
+    };
+    expect(centreJobOf(state, 3, 'nursery')).toEqual(job);
+    expect(centreJobOf(state, 3, 'geneTest')).toBeNull();
+    expect(centreJobOf(state, 4, 'nursery')).toBeNull();
   });
 });

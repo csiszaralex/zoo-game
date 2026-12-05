@@ -1,4 +1,4 @@
-import { ENTRANCE, GRID_SIZE, getDecoration, getHabitat, getShop } from '../data';
+import { ENTRANCE, GRID_SIZE, getCentre, getDecoration, getHabitat, getShop } from '../data';
 import type { GameState, PlacedObject } from './types';
 
 export type GridError = 'outOfBounds' | 'occupied' | 'entranceBlocked' | 'needsPath';
@@ -35,6 +35,8 @@ export function sizeOf(o: FootprintSource): number {
       return getShop(o.defId).size;
     case 'decor':
       return getDecoration(o.defId).size;
+    case 'centre':
+      return getCentre(o.defId).size;
   }
 }
 

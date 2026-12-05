@@ -65,13 +65,19 @@ ugyanazok (a tigrisen mérve 2026-12-05: 3632 és 3638 csúcs, mindkettőben 285
 4. **Ellenőrzés:** a Meshy előnézetén a minta a helyén van (csíkok a testen, nem elcsúszva), és a
    stílus a többi állatéhoz illik.
 5. **Feljegyzés:** a felhasznált kredit és a választott modell (Meshy 6 vagy 6 Lite).
+6. **Bekötés a játékba:** `pnpm import-texture <alap id> <új id>` 1024 px-es JPEG-et készít belőle a
+   `public/textures/` mappába (`tools/models/import-texture.ts`); a gén a `TEXTURES_READY` halmazba
+   (`src/data/genes.ts`), az útvonala a `VARIANT_TEXTURES` táblába (`src/render/variants.ts`) kerül.
 
-A textúra bekötése a játékba (importálás, kisebbítés 1024-re, a gén vagy alfaj adata) a tenyésztés
-projektjének feladata.
+Elkészült átszínezések:
+
+| Új id | Alap | Modell | Kredit | Dátum |
+| --- | --- | --- | --- | --- |
+| `tiger_white` | `tiger` | Meshy 6, 2K, eredeti UV | 10 | 2026-12-05 |
 
 ## Szkriptből
 
-`pnpm meshy run <id>` ugyanezt a sort futtatja az API-n, a kulcsot a gitignore-olt `tools/meshy/.env` fájlból olvassa (`MESHY_API_KEY=...`). Az állatokat, a sablont és a tartást ebből a dokumentumból veszi, ezért itt kell átírni őket. Részletek: `tools/meshy/meshy.ts` fejléce.
+`pnpm meshy run <id>` ugyanezt a sort futtatja az API-n, `pnpm meshy retexture <új id>` pedig az átszínezést a promptfájl `<alap> → <új id>` sorából, a kulcsot a gitignore-olt `tools/meshy/.env` fájlból olvassa (`MESHY_API_KEY=...`). Az állatokat, a sablont és a tartást ebből a dokumentumból veszi, ezért itt kell átírni őket. Részletek: `tools/meshy/meshy.ts` fejléce.
 
 ## Sorrend
 

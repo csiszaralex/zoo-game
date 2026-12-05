@@ -6,6 +6,7 @@ import {
   Frustum,
   Matrix4,
   Mesh,
+  MeshStandardMaterial,
   SkinnedMesh,
   Sphere,
   Vector3,
@@ -14,6 +15,7 @@ import {
   type Group,
 } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { loadVariantTexture } from './variants';
 import { CARE_TYPES, getSpecies } from '../data';
 import type { AnimalAnchors } from './CareEffects';
 import { OVERLAY_LIFT } from './Ground';
@@ -98,6 +100,8 @@ interface AnimalModelProps {
   anchors: AnimalAnchors;
   /** Size relative to an adult (animalScale in HabitatView): below 1 for a cub. */
   sizeScale: number;
+  /** Base colour texture of the colour variant it shows (variantTextureUrl), or null for its species' own. */
+  variantTexture: string | null;
 }
 
 /**
@@ -105,7 +109,17 @@ interface AnimalModelProps {
  * 4 s after the habitat is fed or watered, and hops after a cuddle (hearts and sparkles are CareEffects). Motion state is render-only (never stored or saved) and lives in this
  * component, which is keyed by the animal id. Coordinates are local to the habitat group.
  */
-export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habitatId, fenceHalfW, fenceHalfD, careCounts, anchors, sizeScale }: AnimalModelProps) {
+export const AnimalModel = memo(function AnimalModel({
+  animalId,
+  speciesId,
+  habitatId,
+  fenceHalfW,
+  fenceHalfD,
+  careCounts,
+  anchors,
+  sizeScale,
+  variantTexture,
+}: AnimalModelProps) {
   const def: ModelDef | undefined = MODELS[getSpecies(speciesId).model];
   if (!def) throw new Error(`No model for species ${speciesId}`);
   const gltf = useModelFile(def.url);
@@ -126,6 +140,30 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
     });
     return root;
   }, [gltf.scene]);
+
+  // A colour variant gets its own copy of the material with the variant's base colour map; the shared material of the
+  // cached glTF (and so every other animal of the species) stays as it is. Until the texture has loaded the animal keeps
+  // its species' look instead of disappearing behind a suspense fallback.
+  useEffect(() => {
+    if (!variantTexture) return;
+    const copies: MeshStandardMaterial[] = [];
+    let cancelled = false;
+    void loadVariantTexture(variantTexture).then((map) => {
+      if (cancelled) return;
+      model.traverse((o) => {
+        if (o instanceof Mesh && o.material instanceof MeshStandardMaterial) {
+          const copy = o.material.clone();
+          copy.map = map;
+          o.material = copy;
+          copies.push(copy);
+        }
+      });
+    });
+    return () => {
+      cancelled = true;
+      for (const m of copies) m.dispose();
+    };
+  }, [model, variantTexture]);
 
   // Own mixer instead of drei's useAnimations: useAnimations updates its mixer every frame in its own
   // useFrame, which leaves no way to throttle it.
@@ -188,7 +226,8 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
       mixer.stopAllAction();
       m.action = null;
       // Each clone has its own Skeleton, whose bone DataTexture r3f never disposes for a <primitive>.
-      // Geometry and material are shared with the cached gltf scene, so they are left alone.
+      // Geometry and material are shared with the cached gltf scene, so they are left alone (a colour variant's own
+      // material copy is disposed by its effect).
       model.traverse((o) => {
         if (o instanceof SkinnedMesh) o.skeleton.dispose();
       });

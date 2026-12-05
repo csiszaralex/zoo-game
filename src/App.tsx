@@ -6,6 +6,7 @@ import { t } from './i18n/t';
 import { useGameStore } from './store/gameStore';
 import { Button } from './ui/Button';
 import { BuildMenu, DemolishBar, MoveBar, PlacementBar } from './ui/BuildMenu';
+import { CentrePanel } from './ui/CentrePanel';
 import { runCommand } from './ui/command';
 import { AnimalPanel } from './ui/AnimalPanel';
 import { HabitatPanel } from './ui/HabitatPanel';
@@ -103,7 +104,8 @@ export function App() {
     if (!hasPath(x, y)) runCommand({ type: 'place', kind: 'path', x, y });
   }, []);
   // Demolish mode sells the clicked object (not the main building); move mode picks it (not the main building or a
-  // path). Otherwise a shop or the main building collects, a habitat opens its panel, decor and paths do nothing.
+  // path). Otherwise a shop or the main building collects, a habitat or the breeding centre opens its panel, decor and
+  // paths do nothing.
   const onObjectClick = useCallback(
     (target: ObjectClickTarget) => {
       if (mode.kind === 'demolish') {
@@ -119,6 +121,7 @@ export function App() {
       const obj = target === 'main' ? null : useGameStore.getState().state.objects.find((o) => o.id === target);
       if (target === 'main' || obj?.kind === 'shop') runCommand({ type: 'collect', target });
       else if (obj?.kind === 'habitat') setPanel({ kind: 'habitat', id: obj.id });
+      else if (obj?.kind === 'centre') setPanel({ kind: 'centre', id: obj.id });
     },
     [mode],
   );
@@ -167,6 +170,7 @@ export function App() {
               onClose={closePanel}
             />
           )}
+          {panel?.kind === 'centre' && <CentrePanel key={panel.id} centreId={panel.id} onClose={closePanel} />}
           {panel?.kind === 'animal' && (
             <AnimalPanel
               key={panel.animalId}

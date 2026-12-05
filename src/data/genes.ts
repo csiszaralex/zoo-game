@@ -23,7 +23,7 @@ const VARIANTS: ReadonlyArray<{ speciesId: string; ids: readonly string[]; domin
 ];
 
 /** Variant textures finished so far (docs/art/animal-models.md); a gene outside this set is not in play. */
-const TEXTURES_READY: ReadonlySet<string> = new Set();
+const TEXTURES_READY: ReadonlySet<string> = new Set(['whiteTiger']);
 
 export const ALL_GENES: readonly GeneDef[] = VARIANTS.flatMap(({ speciesId, ids, dominant = [] }) =>
   ids.map((id, priority) => ({

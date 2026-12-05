@@ -1,5 +1,5 @@
 import { CARE_TYPES, SPECIES_WITH_MODEL, getHabitat, getSpecies, hasModel, type CareType, type Sex, type SpeciesDef } from '../data';
-import { careStockNeed, habitatNeeds, isAdult, type HabitatObj } from '../game';
+import { careStockNeed, habitatNeeds, inCentre, isAdult, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { durationText } from './animalInfo';
@@ -97,6 +97,7 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
                   <span className="flex items-center gap-1 truncate text-xs font-semibold text-ink-soft">
                     {defName('species', a.speciesId)}
                     {!isAdult(a, at) && <span className="rounded-full bg-sun-soft px-1.5 text-ink">{t('habitatPanel.cub')}</span>}
+                    {inCentre(state, a.id) === 'nursery' && <span className="rounded-full bg-mint px-1.5 text-ink">{t('habitatPanel.inNursery')}</span>}
                     {h.pairing && (h.pairing.maleId === a.id || h.pairing.femaleId === a.id) && (
                       <span className="flex items-center gap-0.5 text-ink">
                         <Icon name={careIcon('cuddle')} className="size-4" />

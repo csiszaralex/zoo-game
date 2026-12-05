@@ -117,6 +117,18 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     { pack: 'town', file: 'roof-gable', at: [-0.5, 1, 0] },
     { pack: 'town', file: 'roof-gable', at: [0.5, 1, 0] },
   ],
+  // The breeding centre (2 x 2 tiles): laid out like the main building, two cells along x with the door on the +z side,
+  // but stone walls with glass windows and a high gable roof, so it is not taken for the wooden main building.
+  'breeding-centre': [
+    wall('wall-door', -0.5, -QUARTER),
+    wall('wall-window-glass', -0.5, Math.PI),
+    wall('wall-window-glass', -0.5, QUARTER),
+    wall('wall-window-glass', 0.5, -QUARTER),
+    wall('wall-window-glass', 0.5, 0),
+    wall('wall-window-glass', 0.5, QUARTER),
+    { pack: 'town', file: 'roof-high-gable', at: [-0.5, 1, 0] },
+    { pack: 'town', file: 'roof-high-gable', at: [0.5, 1, 0] },
+  ],
   // The entrance gate: the hedge gate (on the +x cell edge, x from 0.1 to 0.5) turned to run along x and moved so its
   // middle is on the origin: it stands across the entrance approach, which runs along z.
   'entrance-gate': [{ pack: 'town', file: 'hedge-large-gate', at: [0, 0, -0.3], rotY: -QUARTER }],

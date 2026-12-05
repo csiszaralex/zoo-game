@@ -4,11 +4,12 @@ import { isAdult, kinship } from './family';
 import { inheritGenes } from './genetics';
 import { addXp } from './progression';
 import { drawRandom, pickRandom } from './random';
-import type { Animal, GameState, HabitatObj } from './types';
-import { pickName, withHabitat } from './zoo';
+import type { Animal, CentreObj, GameState, HabitatObj } from './types';
+import { findHabitat, pickName, withHabitat } from './zoo';
 
 // The passing of time (spec "Hogyan telnek az események"): event times are drawn from the saved random state and
-// stored in the habitats, and advanceTime processes the due ones in time order. A closed game catches up the same way
+// stored in the habitats (births, pairings) and the breeding centre (nursery and gene test jobs), and advanceTime
+// processes the due ones in time order. A closed game catches up the same way
 // as an open one, and the result does not depend on how often it is called.
 
 const SEXES: readonly Sex[] = ['m', 'f'];
@@ -42,6 +43,14 @@ export function kinshipFactor(state: GameState, maleId: number, femaleId: number
 /** Coins a paid pairing of `species` costs. */
 export function pairFee(species: SpeciesDef): number {
   return Math.round(species.cost * BREEDING.pairFeeRate);
+}
+
+/** Coins the nursery and the gene test cost for an animal of `species`. */
+export function nurseryFee(species: SpeciesDef): number {
+  return Math.round(species.cost * BREEDING.nurseryFeeRate);
+}
+export function geneTestFee(species: SpeciesDef): number {
+  return Math.round(species.cost * BREEDING.geneTestFeeRate);
 }
 
 /** Chance that a paid pairing gives a cub: the rarity's chance lowered by the pair's kinship. */
@@ -100,6 +109,7 @@ export function giveBirth(
     fatherId: father.id,
     genes: inherited.genes,
     restUntil: 0,
+    geneTested: false,
   };
   const withCub = { ...withHabitat(inherited.state, { ...h, animals: [...h.animals, cub] }), nextId: cub.id + 1 };
   const gained = addXp(withCub, species.xp.feed * BREEDING.birthXpRate);
@@ -141,16 +151,40 @@ function pairingEnd(state: GameState, h: HabitatObj, at: number): { state: GameS
   return { state: withHabitat(next, rested), events: [{ type: 'pairingFailed', habitatId: h.id }] };
 }
 
-type Due = { kind: 'birth' | 'pairing'; h: HabitatObj; at: number };
+type Due =
+  | { kind: 'birth' | 'pairing'; h: HabitatObj; at: number }
+  | { kind: 'job'; centre: CentreObj; slot: number; at: number };
 
-/** The earliest event due by `now`: a spontaneous birth or the end of a pairing. */
+/**
+ * The end of a centre job: the place is free again; a nursery cub is grown up (its adultAt was brought
+ * forward when it came in), a tested animal's genes are known.
+ */
+function jobEnd(state: GameState, centre: CentreObj, slot: number): { state: GameState; events: GameEvent[] } {
+  const place = centre.slots[slot]!;
+  const job = place.job!;
+  const slots = centre.slots.map((s, i) => (i === slot ? { ...s, job: null } : s));
+  let next: GameState = { ...state, objects: state.objects.map((o) => (o.id === centre.id ? { ...centre, slots } : o)) };
+  const h = findHabitat(next, job.habitatId);
+  if (place.kind === 'geneTest' && h) {
+    next = withHabitat(next, { ...h, animals: h.animals.map((a) => (a.id === job.animalId ? { ...a, geneTested: true } : a)) });
+  }
+  const type = place.kind === 'nursery' ? 'grownUp' : 'geneTested';
+  return { state: next, events: [{ type, habitatId: job.habitatId, animalId: job.animalId }] };
+}
+
+/** The earliest event due by `now`: a spontaneous birth, the end of a pairing or the end of a centre job. */
 function nextDue(state: GameState, now: number): Due | null {
   let due: Due | null = null;
-  const consider = (kind: Due['kind'], h: HabitatObj, at: number | undefined | null) => {
+  const consider = (kind: 'birth' | 'pairing', h: HabitatObj, at: number | undefined | null) => {
     if (at === null || at === undefined || at > now) return;
     if (!due || at < due.at) due = { kind, h, at };
   };
   for (const o of state.objects) {
+    if (o.kind === 'centre') {
+      o.slots.forEach((s, slot) => {
+        if (s.job && s.job.endsAt <= now && (!due || s.job.endsAt < due.at)) due = { kind: 'job', centre: o, slot, at: s.job.endsAt };
+      });
+    }
     if (o.kind !== 'habitat') continue;
     consider('pairing', o, o.pairing?.endsAt);
     consider('birth', o, o.birthAt);
@@ -166,7 +200,12 @@ export function advanceTime(state: GameState, now: number): { state: GameState; 
   let next = schedule(state, now);
   const events: GameEvent[] = [];
   for (let due = nextDue(next, now); due; due = nextDue(next, now)) {
-    const r = due.kind === 'birth' ? spontaneousBirth(next, due.h, due.at) : pairingEnd(next, due.h, due.at);
+    const r =
+      due.kind === 'job'
+        ? jobEnd(next, due.centre, due.slot)
+        : due.kind === 'birth'
+          ? spontaneousBirth(next, due.h, due.at)
+          : pairingEnd(next, due.h, due.at);
     events.push(...r.events);
     next = schedule(r.state, due.at);
   }

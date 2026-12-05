@@ -74,6 +74,17 @@ export interface GeneDef {
   textureReady: boolean;
 }
 
+export interface CentreDef {
+  id: string;
+  unlockLevel: number;
+  cost: number;
+  resale: number;
+  size: 2;
+}
+
+/** A place of the breeding centre: the nursery grows a cub up faster, the gene test shows an animal's genes. */
+export type CentreSlotKind = 'nursery' | 'geneTest';
+
 export interface StockDef {
   id: StockItem;
   price: number;

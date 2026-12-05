@@ -48,3 +48,29 @@ export function parseAnimals(doc: string): Animal[] {
 export function loadAnimals(): Animal[] {
   return parseAnimals(readFileSync(DOC, 'utf8'));
 }
+
+/** A colour variant or subspecies made by retexturing an existing model (docs/art/meshy-prompts-phase2.md). */
+export interface Retexture {
+  /** The animal id whose model is retextured. */
+  base: string;
+  /** The new texture's id, also its file name (`<id>.png`). */
+  id: string;
+  /** The Retexture style prompt (text_style_prompt, at most 800 characters). */
+  prompt: string;
+}
+
+const PROMPTS_DOC = fileURLToPath(new URL('../../docs/art/meshy-prompts-phase2.md', import.meta.url));
+
+/** Every `#### <base> → <id>` heading of the prompt document with the code block under it. */
+export function parseRetextures(doc: string): Retexture[] {
+  const result: Retexture[] = [];
+  for (const m of doc.matchAll(/^#### ([a-z_]+) → ([a-z_]+)\r?\n```\r?\n(.+?)\r?\n```/gms)) {
+    const [, base, id, prompt] = m;
+    if (base && id && prompt) result.push({ base, id, prompt: prompt.trim() });
+  }
+  return result;
+}
+
+export function loadRetextures(): Retexture[] {
+  return parseRetextures(readFileSync(PROMPTS_DOC, 'utf8'));
+}

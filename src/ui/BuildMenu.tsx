@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, PATH_COST, SPECIES_WITH_MODEL } from '../data';
+import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, BREEDING_CENTRE, PATH_COST, SPECIES_WITH_MODEL } from '../data';
 import { defName, t, type HuKey } from '../i18n/t';
 import type { Placement } from '../render/Scene';
 import { useGameStore } from '../store/gameStore';
@@ -17,6 +17,7 @@ const CATEGORIES: ReadonlyArray<{ kind: Category; label: HuKey }> = [
   { kind: 'habitat', label: 'build.cat.habitat' },
   { kind: 'animal', label: 'build.cat.animal' },
   { kind: 'shop', label: 'build.cat.shop' },
+  { kind: 'centre', label: 'build.cat.centre' },
   { kind: 'decor', label: 'build.cat.decor' },
   { kind: 'path', label: 'build.cat.path' },
 ];
@@ -51,6 +52,16 @@ function itemsOf(kind: Placement['kind']): Item[] {
         cost: d.cost,
         unlockLevel: d.unlockLevel,
       }));
+    case 'centre':
+      return [
+        {
+          key: BREEDING_CENTRE.id,
+          placement: { kind, defId: BREEDING_CENTRE.id, size: BREEDING_CENTRE.size },
+          name: defName(kind, BREEDING_CENTRE.id),
+          cost: BREEDING_CENTRE.cost,
+          unlockLevel: BREEDING_CENTRE.unlockLevel,
+        },
+      ];
     case 'path':
       // Paths have no unlock level in the game logic (always available).
       return [{ key: 'path', placement: { kind, size: 1 }, name: t('build.path'), cost: PATH_COST, unlockLevel: 1 }];
@@ -73,11 +84,13 @@ interface BuildMenuProps {
  */
 export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
   const level = useGameStore((s) => s.state.level);
+  // A zoo has one breeding centre (place refuses a second with alreadyBuilt); its card says so up front.
+  const hasCentre = useGameStore((s) => s.state.objects.some((o) => o.kind === 'centre'));
   const [category, setCategory] = useState<Category>('habitat');
 
   return (
     <Panel title={t('build.title')} icon="build" onClose={onClose}>
-      <div className="grid grid-cols-5 gap-1.5">
+      <div className="grid grid-cols-3 gap-1.5">
         {CATEGORIES.map((c) => (
           <Button
             key={c.kind}
@@ -101,11 +114,12 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
         <div className="grid grid-cols-2 gap-2.5 pb-1">
           {itemsOf(category).map((item) => {
             const locked = item.unlockLevel > level;
+            const built = item.placement.kind === 'centre' && hasCentre;
             return (
               <Button
                 key={item.key}
                 onClick={() => onPick(item.placement)}
-                reason={locked ? t('build.unlockAt', { level: item.unlockLevel }) : null}
+                reason={locked ? t('build.unlockAt', { level: item.unlockLevel }) : built ? t('error.alreadyBuilt') : null}
                 shape="card"
               >
                 <span

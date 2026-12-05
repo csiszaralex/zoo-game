@@ -27,9 +27,10 @@ A „Szerep” oszlop a játékbeli felhasználás; a „Fájl” a csomag mapp�
 | `friesBooth` (sült krumpli) | `cart-high` | Fantasy Town |
 | `drinkStand` (italos) | `stall` és `lantern` együtt | Fantasy Town |
 | Főépület | `wall-wood-door`, `wall-wood-window-shutters`, `roof-gable` darabokból összerakva (két cella, cellánként egy két végén zárt `roof-gable`, ezért a `roof-gable-end` nem kellett) | Fantasy Town |
+| Tenyészközpont | `wall-door`, `wall-window-glass`, `roof-high-gable` darabokból összerakva, a főépület elrendezésével (két cella), de kőfallal és magas tetővel, hogy ne tévesszék össze vele; 2 × 2 mezőn áll | Fantasy Town |
 | Bejárat | `hedge-large-gate` | Fantasy Town |
 
-Az összerakott modellek (`drink-stand`, `main-building`, `entrance-gate`, `flower-bed`) darabjai és helyük a `COMPOSITES` táblában vannak (`tools/models/import-props.ts`), a boltok és díszek modellje a `SHOP_PROPS` és `DECOR_PROPS` táblában (`src/render/objectProps.ts`).
+Az összerakott modellek (`drink-stand`, `main-building`, `breeding-centre`, `entrance-gate`, `flower-bed`) darabjai és helyük a `COMPOSITES` táblában vannak (`tools/models/import-props.ts`), a boltok és díszek modellje a `SHOP_PROPS` és `DECOR_PROPS` táblában (`src/render/objectProps.ts`).
 
 ### Díszek (5. feladat)
 
@@ -80,4 +81,4 @@ A játékban `visitor-<név>` néven állnak (`VISITOR_PROPS`, `src/render/props
 
 - A Nature Kit izometrikus és oldalnézeti PNG-i: a játék 3D.
 - A Mini Characters fantasy és sci-fi alakjai (lovag, robot, zombi, idegen, katona, rabló): nem illenek egy állatkert látogatói közé.
-- A Fantasy Town fal-, tető- és lépcsőelemei a főépületen kívül: a játékban nincs más épület.
+- A Fantasy Town fal-, tető- és lépcsőelemei a főépületen és a Tenyészközponton kívül.

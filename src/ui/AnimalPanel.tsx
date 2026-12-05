@@ -4,17 +4,21 @@ import {
   animalResale,
   childrenOf,
   findAnimal,
+  geneTestFee,
+  inCentre,
   isAdult,
+  nurseryFee,
   pairFee,
   siblingsOf,
+  visibleVariant,
   type Animal,
   type GameState,
   type HabitatObj,
 } from '../game';
-import { defName, t } from '../i18n/t';
+import { defName, t, type HuKey } from '../i18n/t';
 import { setHighlight } from '../render/highlight';
 import { useGameStore } from '../store/gameStore';
-import { ageText, durationText, leavesNoPair, moveTargets, pairCandidates } from './animalInfo';
+import { ageText, centreJobOf, durationText, geneLines, leavesNoPair, moveTargets, pairCandidates } from './animalInfo';
 import { Button } from './Button';
 import { Portrait, Price } from './Cards';
 import { blockedReason, runCommand } from './command';
@@ -103,9 +107,11 @@ export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onBack, onClose
         <Pairing state={state} h={h} animal={animal} pairing={pairing} at={at} />
       </PanelSection>
 
+      <Genes state={state} h={h} animal={animal} at={at} />
+
       <PanelSection title={t('animalPanel.move')}>
         {targets.length === 0 ? (
-          <p className="text-sm font-semibold text-ink-soft">{pairing ? t('error.busy') : t('animalPanel.noTarget')}</p>
+          <p className="text-sm font-semibold text-ink-soft">{pairing ? t('error.busy') : inCentre(state, animal.id) ? t('error.inCentre') : t('animalPanel.noTarget')}</p>
         ) : (
           targets.map((target) => (
             <div
@@ -224,7 +230,24 @@ interface PairingProps {
 /** The pairing part of the sheet: growing up, a running pairing, resting, or the partners to pair with. */
 function Pairing({ state, h, animal, pairing, at }: PairingProps) {
   const note = (text: string) => <p className="text-sm font-semibold text-ink-soft">{text}</p>;
-  if (!isAdult(animal, at)) return note(t('animalPanel.growsUp', { time: durationText(animal.adultAt - at) }));
+  if (!isAdult(animal, at)) {
+    const job = centreJobOf(state, animal.id, 'nursery');
+    if (job) return note(t('animalPanel.inNursery', { time: durationText(job.endsAt - at) }));
+    const cmd = { type: 'startNursery', habitatId: h.id, animalId: animal.id } as const;
+    const species = getSpecies(animal.speciesId);
+    return (
+      <>
+        {note(t('animalPanel.growsUp', { time: durationText(animal.adultAt - at) }))}
+        <Button onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd, at)}>
+          <span className="flex items-center gap-1.5">
+            <Icon name={KIND_ICON.centre} className="size-5" />
+            {t('animalPanel.nursery')} · {durationText(Math.min(animal.adultAt - at, BREEDING.nurseryMs[species.rarity - 1]!))}
+            <Price coins={nurseryFee(species)} className="text-sm" />
+          </span>
+        </Button>
+      </>
+    );
+  }
   if (pairing) {
     const partnerId = pairing.maleId === animal.id ? pairing.femaleId : pairing.maleId;
     const partner = h.animals.find((a) => a.id === partnerId)?.name ?? '';
@@ -260,5 +283,45 @@ function Pairing({ state, h, animal, pairing, at }: PairingProps) {
         );
       })}
     </>
+  );
+}
+
+/**
+ * The colour genes of the animal's species that are in play: the variant it shows is visible to all; after a gene
+ * test every gene reads shows, carrier or none; before it, the gene test button (or its countdown).
+ */
+function Genes({ state, h, animal, at }: { state: GameState; h: HabitatObj; animal: Animal; at: number }) {
+  const genes = liveGenesOf(animal.speciesId);
+  if (genes.length === 0) return null;
+  const shown = visibleVariant(animal, genes);
+  const job = centreJobOf(state, animal.id, 'geneTest');
+  const cmd = { type: 'startGeneTest', habitatId: h.id, animalId: animal.id } as const;
+  const status = { shows: 'animalPanel.geneShows', carrier: 'animalPanel.geneCarrier', clear: 'animalPanel.geneClear' } as const;
+  return (
+    <PanelSection title={t('animalPanel.genes')}>
+      {shown && <p className="text-sm font-extrabold">{t(`gene.${shown.id}` as HuKey)}</p>}
+      {animal.geneTested ? (
+        <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-card bg-mint/60 p-2.5 text-sm ring-1 ring-edge">
+          {geneLines(animal, genes).map(({ gene, status: s }) => (
+            <Fact key={gene.id} label={t(`gene.${gene.id}` as HuKey)}>
+              {t(status[s])}
+            </Fact>
+          ))}
+        </dl>
+      ) : job ? (
+        <p className="text-sm font-semibold text-ink-soft">{t('animalPanel.geneTestRunning', { time: durationText(job.endsAt - at) })}</p>
+      ) : (
+        <>
+          <p className="text-sm font-semibold text-ink-soft">{t('animalPanel.geneUnknown')}</p>
+          <Button onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd, at)}>
+            <span className="flex items-center gap-1.5">
+              <Icon name={KIND_ICON.centre} className="size-5" />
+              {t('animalPanel.geneTest')} · {durationText(BREEDING.geneTestMs)}
+              <Price coins={geneTestFee(getSpecies(animal.speciesId))} className="text-sm" />
+            </span>
+          </Button>
+        </>
+      )}
+    </PanelSection>
   );
 }

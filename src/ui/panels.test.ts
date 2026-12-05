@@ -21,6 +21,13 @@ describe('followState', () => {
     expect(followState(sheet, zoo(habitat(1, [])))).toEqual({ kind: 'habitat', id: 1 });
   });
 
+  it('a centre panel closes once the centre is gone', () => {
+    const centre: OpenPanel = { kind: 'centre', id: 50 };
+    const withCentre = { ...zoo(), objects: [{ id: 50, kind: 'centre' as const, x: 0, y: 0, defId: 'breedingCentre', slots: [] }] };
+    expect(followState(centre, withCentre)).toBe(centre);
+    expect(followState(centre, zoo())).toBeNull();
+  });
+
   it('closes when the habitat is gone too, and a habitat panel closes with its habitat', () => {
     expect(followState(sheet, zoo())).toBeNull();
     expect(followState({ kind: 'habitat', id: 1 }, zoo())).toBeNull();

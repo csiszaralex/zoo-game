@@ -2,9 +2,9 @@ import type { Sex } from '../data';
 import { fullMeters } from './meters';
 import type { Animal, HabitatObj } from './types';
 
-/** A bought animal for tests: name "Teszt", born and adult at 0, no parents, no genes, never rested. */
+/** A bought animal for tests: name "Teszt", born and adult at 0, no parents, no genes, never rested or tested. */
 export function testAnimal(id: number, speciesId: string, sex: Sex): Animal {
-  return { id, speciesId, sex, name: 'Teszt', bornAt: 0, motherId: null, fatherId: null, adultAt: 0, genes: {}, restUntil: 0 };
+  return { id, speciesId, sex, name: 'Teszt', bornAt: 0, motherId: null, fatherId: null, adultAt: 0, genes: {}, restUntil: 0, geneTested: false };
 }
 
 /** A habitat for tests: a savanna at (id * 10, 0) with full meters at time 0, no birth scheduled, no pairing. */

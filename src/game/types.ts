@@ -1,4 +1,4 @@
-import type { CareType, Sex, StockItem } from '../data';
+import type { CareType, CentreSlotKind, Sex, StockItem } from '../data';
 
 export interface MeterState {
   lastFilledAt: number;
@@ -14,12 +14,14 @@ export interface Animal {
   /** The parents' animal ids; null for a bought animal. */
   motherId: number | null;
   fatherId: number | null;
-  /** When the animal counts as grown up (isAdult); equals bornAt for a bought animal. */
+  /** When the animal counts as grown up (isAdult): the purchase time for a bought animal (0 in a save from before the field). */
   adultAt: number;
   /** Copies (0, 1 or 2) of each of its species' live colour genes, by GeneDef id. */
   genes: Record<string, 0 | 1 | 2>;
   /** Until when it rests after a failed pairing; 0 when it never did. */
   restUntil: number;
+  /** Whether a gene test of the breeding centre has shown its genes. */
+  geneTested: boolean;
 }
 interface Base {
   id: number;
@@ -48,7 +50,18 @@ export interface DecorObj extends Base {
 export interface PathObj extends Base {
   kind: 'path';
 }
-export type PlacedObject = HabitatObj | ShopObj | DecorObj | PathObj;
+/** A place of the breeding centre and the work running in it (an animal of a habitat, until endsAt). */
+export interface CentreSlot {
+  kind: CentreSlotKind;
+  job: { habitatId: number; animalId: number; endsAt: number } | null;
+}
+export interface CentreObj extends Base {
+  kind: 'centre';
+  defId: string;
+  /** The places bought so far, in CENTRE_SLOTS order. */
+  slots: CentreSlot[];
+}
+export type PlacedObject = HabitatObj | ShopObj | DecorObj | PathObj | CentreObj;
 
 export interface GameState {
   version: 1;

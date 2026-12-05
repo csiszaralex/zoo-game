@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, CARE_TYPES, type StockItem } from '../data';
+import { ALL_DECORATIONS, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, CARE_TYPES, type StockItem } from '../data';
 import type { GameState } from '../game';
 import { assertType } from '../game/typeAssert';
 
@@ -23,9 +23,13 @@ const animalSchema = z.strictObject({
   bornAt: z.number(),
   motherId: z.number().nullable(),
   fatherId: z.number().nullable(),
-  adultAt: z.number(),
-  genes: z.record(z.string(), z.union([z.literal(0), z.literal(1), z.literal(2)])),
-  restUntil: z.number(),
+  // The breeding fields (births, genes, the centre's gene test) default when missing, so a save from before them
+  // (back to the animal identity fields: name, bornAt, parents, rng) loads instead of being backed up as corrupt. A
+  // bought animal is adult from the start: adultAt 0. An even older save still needs a real migration step.
+  adultAt: z.number().default(0),
+  genes: z.record(z.string(), z.union([z.literal(0), z.literal(1), z.literal(2)])).default({}),
+  restUntil: z.number().default(0),
+  geneTested: z.boolean().default(false),
 });
 
 const base = { id: z.number(), x: z.number(), y: z.number() };
@@ -43,8 +47,8 @@ const placedObjectSchema = z.discriminatedUnion('kind', [
       }),
     // z.record with an enum key is exhaustive in zod 4: every care type is required, unknown keys are rejected.
     meters: z.record(z.enum(CARE_TYPES), meterSchema),
-    birthAt: z.number().nullable(),
-    pairing: z.strictObject({ maleId: z.number(), femaleId: z.number(), endsAt: z.number() }).nullable(),
+    birthAt: z.number().nullable().default(null),
+    pairing: z.strictObject({ maleId: z.number(), femaleId: z.number(), endsAt: z.number() }).nullable().default(null),
   })
     // A pairing names a male and a female of this habitat (advanceTime reads both when it ends).
     .refine(
@@ -57,6 +61,17 @@ const placedObjectSchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...base, kind: z.literal('shop'), defId: catalogId(ALL_SHOPS, 'shop'), lastCollectedAt: z.number() }),
   z.strictObject({ ...base, kind: z.literal('decor'), defId: catalogId(ALL_DECORATIONS, 'decoration') }),
   z.strictObject({ ...base, kind: z.literal('path') }),
+  z.strictObject({
+    ...base,
+    kind: z.literal('centre'),
+    defId: catalogId([BREEDING_CENTRE], 'centre'),
+    slots: z.array(
+      z.strictObject({
+        kind: z.enum(['nursery', 'geneTest']),
+        job: z.strictObject({ habitatId: z.number(), animalId: z.number(), endsAt: z.number() }).nullable(),
+      }),
+    ),
+  }),
 ]);
 
 export const gameStateSchema = z.strictObject({
@@ -73,7 +88,7 @@ export const gameStateSchema = z.strictObject({
   mainBuilding: z.strictObject({ lastCollectedAt: z.number() }),
   objects: z.array(placedObjectSchema),
   nextId: z.number(),
-  studbook: z.array(animalSchema),
+  studbook: z.array(animalSchema).default([]),
 });
 
 // Strict type identity (not just mutual assignability, which would let an extra optional field slip through).

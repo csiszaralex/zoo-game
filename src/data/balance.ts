@@ -83,6 +83,12 @@ export const BREEDING = {
   kinshipGenerations: 5,
   /** Share of bought animals carrying one copy of a colour gene (GeneDef.carrierChance). */
   carrierChance: 0.1,
+  /** Time a cub spends in the nursery until it is grown up (spec: at most about 4 hours for the rarest). */
+  nurseryMs: [1 * HOUR_MS, 2 * HOUR_MS, 3 * HOUR_MS, 4 * HOUR_MS],
+  /** Nursery and gene test fees as a share of the species' price, and how long a gene test takes. */
+  nurseryFeeRate: 0.1,
+  geneTestFeeRate: 0.2,
+  geneTestMs: 1 * HOUR_MS,
   /** XP for a birth: the species' feed XP times this. */
   birthXpRate: 3,
   /** Attractiveness multiplier of a cub, of an animal showing a colour variant, and the resale multiplier of the latter. */

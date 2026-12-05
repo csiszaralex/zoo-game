@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import type { GameEvent } from '../game';
+import { findAnimal, type GameEvent } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 
@@ -60,6 +60,11 @@ function eventText(e: GameEvent): string | null {
       return null;
     case 'pairingFailed':
       return t('toast.pairingFailed');
+    case 'grownUp':
+    case 'geneTested': {
+      const name = findAnimal(useGameStore.getState().state, e.animalId)?.animal.name ?? '';
+      return t(e.type === 'grownUp' ? 'toast.grownUp' : 'toast.geneTested', { name });
+    }
     case 'collected':
       return t('toast.collected', { coins: e.coins });
     case 'xpGained':
@@ -69,7 +74,8 @@ function eventText(e: GameEvent): string | null {
 
 /**
  * Toast stack at the top of the area under the HUD (below the level details box while it is open, see
- * setToastClearance): command errors (via pushToast) and the game events collected, xpGained, born and pairingFailed.
+ * setToastClearance): command errors (via pushToast) and the game events collected, xpGained, born, pairingFailed,
+ * grownUp and geneTested.
  */
 export function Toasts() {
   const toasts = useToastStore((s) => s.toasts);
