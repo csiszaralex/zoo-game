@@ -12,9 +12,10 @@ const MIN_OPACITY = 0.35;
 const MAX_OPACITY = 0.7;
 const PULSE_S = 1.2;
 
-/** A pulsing translucent box over the highlighted object's footprint (src/render/highlight.ts). */
+/** A pulsing translucent box over the highlighted object's footprint (src/render/highlight.ts), red when it is about to be demolished. */
 export function ObjectHighlight() {
   const id = useHighlightStore((s) => s.id);
+  const tone = useHighlightStore((s) => s.tone);
   const state = useGameStore((s) => s.state);
   const material = useRef<MeshStandardMaterial>(null);
   useFrame(({ clock }) => {
@@ -30,7 +31,7 @@ export function ObjectHighlight() {
   return (
     <mesh position={[ax + offset, HEIGHT / 2, az + offset]} raycast={() => null}>
       <boxGeometry args={[fp.size - 0.04, HEIGHT, fp.size - 0.04]} />
-      <meshStandardMaterial ref={material} color={PALETTE.highlight} transparent opacity={MIN_OPACITY} depthWrite={false} />
+      <meshStandardMaterial ref={material} color={tone === 'demolish' ? PALETTE.demolish : PALETTE.highlight} transparent opacity={MIN_OPACITY} depthWrite={false} />
     </mesh>
   );
 }

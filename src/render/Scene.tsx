@@ -9,6 +9,7 @@ import { PALETTE } from './palette';
 import { PlacedObjects, type ObjectClickTarget } from './PlacedObjects';
 import type { Placement } from './placement';
 import { PathLineGhost, PlacementGhost } from './PlacementGhost';
+import { objectAt, setHighlight } from './highlight';
 import { pathLinePlan } from './pathLine';
 import { useGameStore } from '../store/gameStore';
 import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
@@ -38,6 +39,8 @@ interface SceneProps {
   onPathClick: (tile: TileXY) => void;
   /** Path placement: a drag painted tiles; App drops the anchor, so no stale line preview stays behind. */
   onPathDrag: () => void;
+  /** Demolish mode: the object under the pointer is highlighted red (what a click would sell). */
+  demolishing: boolean;
 }
 
 /** Half-size of the directional light's shadow camera: covers the grid plus the apron row. */
@@ -81,6 +84,7 @@ export function Scene({
   pathAnchor,
   onPathClick,
   onPathDrag,
+  demolishing,
 }: SceneProps) {
   // Where the right button went down, to tell a right click from a camera drag (isCancelClick).
   const rightDown = useRef<{ x: number; y: number } | null>(null);
@@ -105,6 +109,13 @@ export function Scene({
   );
   const state = useGameStore((s) => s.state);
   const anchor = paintMode ? pathAnchor : null;
+  // Demolish mode lights up what a click would sell; leaving the mode (or the pointer leaving it) clears the highlight.
+  useEffect(() => {
+    if (!demolishing) return;
+    const target = hover ? objectAt(state, hover) : null;
+    setHighlight(typeof target === 'number' ? target : null, 'demolish');
+    return () => setHighlight(null);
+  }, [demolishing, hover, state]);
   useEffect(() => {
     if (!anchor || !hover) onPathPreview(null);
     else {

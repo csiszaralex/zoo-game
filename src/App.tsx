@@ -172,6 +172,7 @@ export function App() {
         pathAnchor={mode.kind === 'place' ? (mode.anchor ?? null) : null}
         onPathClick={onPathClick}
         onPathDrag={onPathDrag}
+        demolishing={mode.kind === 'demolish'}
       />
       {/* The HUD sits in the flow, so when it wraps on a narrow screen the area under it (panels, dock, toasts) shrinks with it. */}
       <div className="pointer-events-none absolute inset-0 flex flex-col">

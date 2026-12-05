@@ -60,6 +60,8 @@ export const PALETTE = {
   ghostBad: '#e53935',
   /** The pulsing box over an object the UI points at (ObjectHighlight). */
   highlight: '#ffb300',
+  /** The highlight of what a demolish click would sell. */
+  demolish: '#e53935',
   /** The care effects over an animal (CareEffects): its hearts and its sparkles. */
   heart: '#ff5a8a',
   sparkle: '#ffb300',
