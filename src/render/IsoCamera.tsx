@@ -1,21 +1,17 @@
 import { MapControls, OrthographicCamera } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { MOUSE, TOUCH } from 'three';
-import { GRID_SIZE } from '../data';
-
-/** Rotation around the vertical axis and downward tilt of the isometric view. */
-const AZIMUTH = Math.PI / 4;
-const ELEVATION = (35 * Math.PI) / 180;
-/** Camera distance from its target; with an orthographic camera it only has to clear the scene. */
-const DISTANCE = 60;
-const CAMERA_POSITION: [number, number, number] = [
-  DISTANCE * Math.cos(ELEVATION) * Math.sin(AZIMUTH),
-  DISTANCE * Math.sin(ELEVATION),
-  DISTANCE * Math.cos(ELEVATION) * Math.cos(AZIMUTH),
-];
-/** The pan target may move at most this far from the grid center along x and z (world units). */
-const PAN_LIMIT = GRID_SIZE / 2;
+import {
+  ARROW_KEYS_UI_ATTR,
+  CAMERA_POSITION,
+  arrowPanOffset,
+  clampPan,
+  clampZoom,
+  fitZoom,
+  wheelZoomFactor,
+  zoomRange,
+} from './view';
 
 /**
  * Pointer mapping. Normal: MapControls' defaults (left drag / one finger pans, wheel / pinch zooms; the
@@ -29,12 +25,13 @@ const PAINT_BUTTONS = { MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN };
 const PAINT_TOUCHES = { TWO: TOUCH.DOLLY_PAN };
 
 /**
- * Zoom that fits the whole grid on screen. Seen from the iso angle the grid is a diamond
- * GRID_SIZE * sqrt(2) wide and that times sin(ELEVATION) tall; the extra units leave a margin.
+ * Whether a key event belongs to the browser rather than to arrow-key panning: typed into a form field or an editable
+ * element, or pressed while the focus is inside UI marked with ARROW_KEYS_UI_ATTR (the side panel's scrolling list).
  */
-function fitZoom(width: number, height: number): number {
-  const diag = GRID_SIZE * Math.SQRT2;
-  return Math.min(width / (diag + 3), height / (diag * Math.sin(ELEVATION) + 4));
+function keyBelongsToUi(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  return target.closest(`input, textarea, select, [${ARROW_KEYS_UI_ATTR}]`) !== null;
 }
 
 /**
@@ -43,26 +40,86 @@ function fitZoom(width: number, height: number): number {
  */
 export function IsoCamera({ paintMode }: { paintMode: boolean }) {
   const get = useThree((s) => s.get);
-  // Computed once on mount: later window resizes keep the player's zoom.
+  // The starting zoom is computed once on mount; later window resizes keep the player's zoom unless it leaves the
+  // new range below.
   const [zoom] = useState(() => {
     const { width, height } = get().size;
     return fitZoom(width, height);
   });
   const controls = useRef<ComponentRef<typeof MapControls>>(null);
 
-  // Keeps the pan target over the grid; the camera moves by the same offset so the view angle stays.
-  const clampPan = () => {
+  // The zoom limits follow the canvas size: the forest (viewReach.ts) assumes the zoom-out limit of the current canvas.
+  // Plain numbers as props are applied to the controls without reconnecting them (see keepOverGrid).
+  const width = useThree((s) => s.size.width);
+  const height = useThree((s) => s.size.height);
+  const range = zoomRange(width, height);
+  const { min: minZoom, max: maxZoom } = range;
+
+  // Keeps the pan target over the grid. Stable on purpose: drei's MapControls disconnects and reconnects the controls
+  // whenever its onChange prop changes, which drops the document listeners of a drag in progress and leaves the
+  // controls stuck in their drag state (they then ignore the wheel too). The scene re-renders on every pointer move.
+  const keepOverGrid = useCallback(() => {
+    const c = controls.current;
+    if (c) clampPan(c.target, c.object.position);
+  }, []);
+
+  // Arrow keys pan the view by KEY_PAN_PX screen pixels (arrowPanOffset), wherever the focus is except in a form field
+  // or a side panel (keyBelongsToUi): there the browser keeps the key, so a caret moves and a list scrolls. A key with a
+  // modifier, or one another handler already took (defaultPrevented), is left alone too. The target and the camera move
+  // by the same offset, so the view angle stays; clampPan keeps the step over the grid, and update() fires 'change',
+  // which runs onChange (keepOverGrid) and drei's invalidate. The handler reads the controls from the ref on every key,
+  // so it follows whichever controls object drei currently has (MapControls makes a new one for a new default camera),
+  // and it does not depend on the controls' own key handling or on when drei reconnects them.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      const c = controls.current;
+      if (!c || !c.enabled || !c.enablePan || keyBelongsToUi(e.target)) return;
+      const offset = arrowPanOffset(e.key, c.object.zoom);
+      if (!offset) return;
+      e.preventDefault();
+      c.target.x += offset.x;
+      c.target.z += offset.z;
+      c.object.position.x += offset.x;
+      c.object.position.z += offset.z;
+      clampPan(c.target, c.object.position);
+      c.update();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const camera = useThree((s) => s.camera);
+  // Wheel zoom in proportion to the scroll amount (wheelZoomFactor). OrbitControls zooms by a fixed step per wheel
+  // event whatever its deltaY, so a touchpad's many small events raced through the range. This listener runs first
+  // (capture phase on window) and stops the event before it reaches the controls' own wheel listener on their element.
+  // Pinch on a touch screen stays with the controls at their default zoomSpeed, which tracks the fingers 1:1.
+  // dollyOut(f) multiplies the camera zoom by f, clamps it to minZoom / maxZoom and runs update(), whose 'change' event
+  // calls onChange (keepOverGrid) and drei's invalidate. The zoom stays centred on the screen as before (zoomToCursor
+  // is off). Unlike the controls' own handler this also zooms during a drag, which is harmless for an ortho camera.
+  useEffect(() => {
     const c = controls.current;
     if (!c) return;
-    const t = c.target;
-    const x = Math.min(PAN_LIMIT, Math.max(-PAN_LIMIT, t.x));
-    const z = Math.min(PAN_LIMIT, Math.max(-PAN_LIMIT, t.z));
-    if (x === t.x && z === t.z) return;
-    c.object.position.x += x - t.x;
-    c.object.position.z += z - t.z;
-    t.x = x;
-    t.z = z;
-  };
+    const onWheel = (e: WheelEvent) => {
+      const el = c.domElement;
+      if (!el || !(e.target instanceof Node) || !el.contains(e.target)) return;
+      if (!c.enabled || !c.enableZoom) return;
+      e.preventDefault();
+      e.stopPropagation();
+      c.dollyOut(wheelZoomFactor(e.deltaY, e.deltaMode, e.ctrlKey));
+    };
+    window.addEventListener('wheel', onWheel, { capture: true, passive: false });
+    return () => window.removeEventListener('wheel', onWheel, { capture: true });
+  }, [camera]);
+
+  // After a resize the player's zoom stays, unless it falls outside the new range: then it is pulled onto the limit.
+  useEffect(() => {
+    const current = get().camera;
+    const clamped = clampZoom(current.zoom, { min: minZoom, max: maxZoom });
+    if (clamped === current.zoom) return;
+    current.zoom = clamped;
+    current.updateProjectionMatrix();
+  }, [get, camera, minZoom, maxZoom]);
 
   return (
     <>
@@ -71,9 +128,9 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
         ref={controls}
         makeDefault
         enableRotate={false}
-        minZoom={zoom * 0.6}
-        maxZoom={zoom * 5}
-        onChange={clampPan}
+        minZoom={minZoom}
+        maxZoom={maxZoom}
+        onChange={keepOverGrid}
         mouseButtons={paintMode ? PAINT_BUTTONS : NORMAL_BUTTONS}
         touches={paintMode ? PAINT_TOUCHES : NORMAL_TOUCHES}
       />

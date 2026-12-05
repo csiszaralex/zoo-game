@@ -1,13 +1,25 @@
-import { ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ENTRANCE, GRID_SIZE } from '../data';
+import { ALL_SHOPS, ALL_STOCK, ENTRANCE, GRID_SIZE, SPECIES_WITH_MODEL, getHabitat, getSpecies } from '../data';
 import { applyCommand, createNewGame, type Command, type GameState } from '../game';
+import { REFERENCE_PLAYER, simulateDetailed } from './referencePlayer';
 
-// Stress-test save for the fps measurement: a full zoo built through the real game logic (applyCommand),
-// so the result is valid by construction. Pure module: tools/stressSave.ts writes it to a file.
+// Stress-test saves for the fps measurement: zoos built through the real game logic (applyCommand), so the
+// result is valid by construction. Every animal in them has a model (SPECIES_WITH_MODEL), so the scene draws
+// all of them. Pure module: tools/stressSave.ts writes them to a file.
 
 export const STRESS_HABITATS = 30;
 export const STRESS_ANIMALS_PER_HABITAT = 4;
-/** High enough that every habitat, shop and species used below is unlocked. */
+/**
+ * Fixed species and habitat lists, so the fps baseline keeps the same content when unlock levels are
+ * recalibrated. All four species have a model and take STRESS_ANIMALS_PER_HABITAT adults.
+ */
+export const STRESS_SPECIES: readonly string[] = ['zebra', 'donkey', 'alpaca', 'deer'];
+const STRESS_HABITAT_TYPES: readonly string[] = ['meadow', 'forest', 'rocky'];
+/** High enough that every habitat, shop and species of the fixed baseline save is unlocked. */
 const STRESS_LEVEL = 10;
+/** The mixed save has STRESS_HABITATS habitats and exactly this many animals in them. */
+export const MIXED_ANIMALS = 120;
+/** The mixed save uses at least this many distinct species. */
+const MIXED_MIN_SPECIES = 20;
 /** Enough coins for everything; the remainder stays in the save. */
 const STRESS_COINS = 1_000_000_000;
 /** Every fifth row, starting at row 2, is a path row; the two-row habitat bands sit above and below it. */
@@ -21,6 +33,13 @@ export interface StressCounts {
   shops: number;
 }
 
+/** One habitat of a stress save: its type, the species living in it and how many of them. */
+interface HabitatPlan {
+  habitatId: string;
+  speciesId: string;
+  animals: number;
+}
+
 function tryRun(state: GameState, cmd: Command, now: number): GameState | null {
   const r = applyCommand(state, cmd, now);
   return r.ok ? r.state : null;
@@ -31,10 +50,18 @@ const isPathRow = (y: number): boolean => y % ROW_PERIOD === PATH_ROW_OFFSET;
 /**
  * Layout: a path column above the entrance, horizontal path rows crossing it, two-tile habitats touching a
  * path row above or below, and a shop at both ends of every path row. Candidates that do not fit are
- * skipped, so on a different grid it places as many as it can (counts tell how many).
+ * skipped, so on a different grid it places as many as it can (counts tell how many). `plan(i)` says what
+ * the i-th habitat holds; `level` must unlock everything the plan and the shops use.
  */
-export function buildStressSave(now: number, playerId: string, seed: number): { state: GameState; counts: StressCounts } {
-  let state: GameState = { ...createNewGame(now, playerId, seed), level: STRESS_LEVEL, coins: STRESS_COINS };
+function buildLayout(
+  now: number,
+  playerId: string,
+  seed: number,
+  level: number,
+  habitatTypes: readonly string[],
+  plan: (index: number) => HabitatPlan | undefined,
+): { state: GameState; counts: StressCounts } {
+  let state: GameState = { ...createNewGame(now, playerId, seed), level, coins: STRESS_COINS };
   const run = (cmd: Command): boolean => {
     const next = tryRun(state, cmd, now);
     if (next) state = next;
@@ -46,10 +73,8 @@ export function buildStressSave(now: number, playerId: string, seed: number): { 
     else run({ type: 'place', kind: 'path', x: ENTRANCE.x, y });
   }
 
-  const habitatDefs = ALL_HABITATS.filter((h) => h.unlockLevel <= STRESS_LEVEL);
-  const species = ALL_SPECIES.filter((s) => s.unlockLevel <= STRESS_LEVEL && s.maxAdults >= STRESS_ANIMALS_PER_HABITAT);
   // Every slot is as large as the largest habitat, so any of them fits any slot.
-  const size = Math.max(...habitatDefs.map((h) => h.size));
+  const size = Math.max(...habitatTypes.map((id) => getHabitat(id).size));
 
   // Habitat bands start right below or right after a path row; bottom-up, so the bands nearest the entrance fill first.
   const bandRows: number[] = [];
@@ -64,18 +89,17 @@ export function buildStressSave(now: number, playerId: string, seed: number): { 
   for (const y of bandRows) {
     for (const x of columns) {
       if (placed === STRESS_HABITATS) break;
-      const def = habitatDefs[placed % habitatDefs.length];
-      const sp = species[placed % species.length];
-      if (!def || !sp || !run({ type: 'place', kind: 'habitat', defId: def.id, x, y })) continue;
+      const p = plan(placed);
+      if (!p || !run({ type: 'place', kind: 'habitat', defId: p.habitatId, x, y })) continue;
       const habitatId = state.nextId - 1;
-      for (let i = 0; i < STRESS_ANIMALS_PER_HABITAT; i++) {
-        run({ type: 'buyAnimal', habitatId, speciesId: sp.id, sex: i % 2 === 0 ? 'm' : 'f' });
+      for (let i = 0; i < p.animals; i++) {
+        run({ type: 'buyAnimal', habitatId, speciesId: p.speciesId, sex: i % 2 === 0 ? 'm' : 'f' });
       }
       placed++;
     }
   }
 
-  const shopDefs = ALL_SHOPS.filter((s) => s.unlockLevel <= STRESS_LEVEL);
+  const shopDefs = ALL_SHOPS.filter((s) => s.unlockLevel <= level);
   let shops = 0;
   for (let y = 0; y < GRID_SIZE; y++) {
     if (!isPathRow(y)) continue;
@@ -95,4 +119,68 @@ export function buildStressSave(now: number, playerId: string, seed: number): { 
     shops,
   };
   return { state, counts };
+}
+
+/** The fixed fps baseline: four species in three habitat types, STRESS_ANIMALS_PER_HABITAT animals per habitat. */
+export function buildStressSave(now: number, playerId: string, seed: number): { state: GameState; counts: StressCounts } {
+  const habitatTypes = STRESS_HABITAT_TYPES.map(getHabitat);
+  const species = STRESS_SPECIES.map(getSpecies);
+  return buildLayout(now, playerId, seed, STRESS_LEVEL, STRESS_HABITAT_TYPES, (i) => {
+    const def = habitatTypes[i % habitatTypes.length];
+    const sp = species[i % species.length];
+    return def && sp ? { habitatId: def.id, speciesId: sp.id, animals: STRESS_ANIMALS_PER_HABITAT } : undefined;
+  });
+}
+
+/**
+ * Plan of the mixed save, from the species that have a model (SPECIES_WITH_MODEL):
+ * - Species: the MIXED_MIN_SPECIES species with the largest maxAdults (ties in data order) get one habitat
+ *   each; the habitats beyond them repeat that list from the largest species down, until there are
+ *   STRESS_HABITATS habitats. Large species come first so the habitats can hold MIXED_ANIMALS animals.
+ * - Habitat type: the species' own `habitat`.
+ * - Animals: every habitat starts with one animal; the rest are dealt one at a time round-robin over the
+ *   habitats not yet at their species' maxAdults, until MIXED_ANIMALS animals are placed.
+ */
+function mixedPlan(): HabitatPlan[] {
+  const ranked = [...SPECIES_WITH_MODEL].sort((a, b) => b.maxAdults - a.maxAdults);
+  const distinct = ranked.slice(0, MIXED_MIN_SPECIES);
+  const species = Array.from({ length: STRESS_HABITATS }, (_, i) => distinct[i % distinct.length]);
+  const counts = species.map(() => 1);
+  let left = MIXED_ANIMALS - counts.length;
+  while (left > 0) {
+    let dealt = false;
+    for (let i = 0; i < species.length && left > 0; i++) {
+      const sp = species[i];
+      const n = counts[i] ?? 0;
+      if (!sp || n >= sp.maxAdults) continue;
+      counts[i] = n + 1;
+      left--;
+      dealt = true;
+    }
+    if (!dealt) throw new Error('The chosen species cannot hold the animals of the mixed save');
+  }
+  return species.flatMap((sp, i) => (sp ? [{ habitatId: sp.habitat, speciesId: sp.id, animals: counts[i] ?? 0 }] : []));
+}
+
+/**
+ * A realistic late zoo for the fps measurement: STRESS_HABITATS habitats with MIXED_ANIMALS animals of at
+ * least MIXED_MIN_SPECIES model species in every habitat type (distribution rule in mixedPlan). The level is
+ * the lowest that unlocks every habitat and species used.
+ */
+export function buildMixedStressSave(now: number, playerId: string, seed: number): { state: GameState; counts: StressCounts } {
+  const plan = mixedPlan();
+  const level = Math.max(...plan.flatMap((p) => [getHabitat(p.habitatId).unlockLevel, getSpecies(p.speciesId).unlockLevel]));
+  return buildLayout(now, playerId, seed, level, plan.map((p) => p.habitatId), (i) => plan[i]);
+}
+
+/**
+ * The reference player's zoo at the first whole simulated day count whose level is at least `targetLevel`, playing
+ * with the species that have a model only (SPECIES_WITH_MODEL); undefined when REFERENCE_PLAYER.days is not enough.
+ */
+export function buildLevelStressSave(targetLevel: number): { state: GameState; days: number } | undefined {
+  for (let days = 1; days <= REFERENCE_PLAYER.days; days++) {
+    const final = simulateDetailed({ ...REFERENCE_PLAYER, days, species: SPECIES_WITH_MODEL }).final;
+    if (final.level >= targetLevel) return { state: final, days };
+  }
+  return undefined;
 }

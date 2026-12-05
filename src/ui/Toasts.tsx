@@ -17,9 +17,19 @@ interface Toast {
 
 interface ToastStore {
   toasts: Toast[];
+  /** How far the stack moves down so that a box hanging from the HUD (the level details) stays uncovered, in px. */
+  clearance: number;
 }
 
-const useToastStore = create<ToastStore>()(() => ({ toasts: [] }));
+const useToastStore = create<ToastStore>()(() => ({ toasts: [], clearance: 0 }));
+
+/**
+ * Moves the toast stack down by `px` (0 puts it back). The HUD sets it while its level details box reaches into the
+ * area under the HUD, where the stack sits.
+ */
+export function setToastClearance(px: number): void {
+  useToastStore.setState({ clearance: Math.max(0, px) });
+}
 let nextToastId = 1;
 
 /** Shows a short message. A text that is already on screen is replaced, so repeated errors do not pile up. */
@@ -42,18 +52,26 @@ function eventText(e: GameEvent): string {
   }
 }
 
-/** Toast stack under the HUD: command errors (via pushToast) and the game events levelUp, collected, xpGained. */
+/**
+ * Toast stack at the top of the area under the HUD (below the level details box while it is open, see
+ * setToastClearance): command errors (via pushToast) and the game events levelUp, collected, xpGained.
+ */
 export function Toasts() {
   const toasts = useToastStore((s) => s.toasts);
+  const clearance = useToastStore((s) => s.clearance);
   useEffect(() => useGameStore.getState().subscribeEvents((e) => pushToast(eventText(e))), []);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-20 flex flex-col items-center gap-2" aria-live="polite">
+    <div
+      className="pointer-events-none absolute inset-x-0 top-2 flex flex-col items-center gap-2 px-2"
+      style={clearance > 0 ? { marginTop: clearance } : undefined}
+      aria-live="polite"
+    >
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className={`rounded-full px-4 py-2 text-sm font-medium shadow-md ${
-            toast.tone === 'error' ? 'bg-red-600 text-white' : 'bg-stone-800/90 text-white'
+          className={`max-w-md rounded-full px-4 py-2 text-center text-sm font-bold text-white shadow-board ring-2 ring-white ${
+            toast.tone === 'error' ? 'bg-berry' : 'bg-leaf'
           }`}
         >
           {toast.text}

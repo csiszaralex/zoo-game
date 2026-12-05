@@ -1,35 +1,67 @@
-/** Placeholder colors of the dev scene (soft, warm). The real art replaces them later. */
+/** Colors of the scene drawn in code (the models bring their own; the import recolors the foliage to these greens). */
 export const PALETTE = {
-  background: '#f4ead5',
-  grassA: '#a8c97f',
-  grassB: '#9fc176',
-  /** Non-playable ground around the grid edge (apron in front of the entrance and main building). */
-  apron: '#d9c9a3',
-  path: '#e3cf9f',
+  /**
+   * The grid tiles, multiplied by the grass texture (groundTextures), whose mean is 0.842 in linear color: together
+   * they come out as the meadow's green (groundTextures.test.ts checks both).
+   */
+  grass: '#a3ce75',
+  /**
+   * The ground around the grid out to the forest (groundShade, forestGeometry): beside the road and the parking lot and
+   * up to MEADOW_DEPTH into the forest, and the apron plane (Ground) that lies over it in front of the entrance. Also
+   * the hemisphere light's bounce from below (Scene).
+   * The grid comes out the same green (grass); its grass pattern and faint tile edges set it apart.
+   */
+  meadow: '#97bf6c',
+  /**
+   * The dark ground deep under the forest canopy (groundShade, forestGeometry), seen in the gaps between the crowns, and
+   * the canvas behind the scene (Scene).
+   */
+  forestFloor: '#2c4a27',
+  /** The ground some way into the forest (groundShade): a light green just darker than the meadow, before the dark floor. */
+  forestEdge: '#7fa862',
+  /** The darkest crown green of the forest canopy (forestLayout CROWN_SHADES; the others are leafDark, leaf and bush). */
+  canopyDeep: '#3b6b36',
+  /** The fog color (Scene, fog.ts): the farthest forest fades a little toward it. */
+  haze: '#dfe9dc',
+  /** The entrance road and the parking lot (entranceGeometry): light grey concrete. */
+  concrete: '#c9c8c2',
+  /** The curbs along the road and around the parking lot. */
+  roadCurb: '#a9a8a2',
+  /** The painted stall lines of the parking lot. */
+  parkingLine: '#f4f4ef',
+  /** The paints of the parked cars (entranceLayout CAR_COLORS). */
+  carRed: '#c8463c',
+  carBlue: '#3f6fb0',
+  carYellow: '#e0b43c',
+  carWhite: '#e9e9e4',
+  carGreen: '#4f8a5a',
+  /** A car's cabin windows and its tyres. */
+  carGlass: '#3d4f5c',
+  tyre: '#2a2a2a',
+  /** Path tiles, multiplied by the cobble texture (groundTextures). */
+  path: '#e8d5a6',
+  /** The curb along a path's edge (pathCurbs). */
+  curb: '#b9a27a',
   fence: '#8b6a4a',
   wood: '#a47c55',
-  roof: '#c9604a',
   wall: '#f1e3c8',
-  mainWall: '#f6dcb0',
-  mainRoof: '#b5523f',
-  rock: '#9b958c',
   leaf: '#5e9a4b',
+  /** Darker foliage: the dark Nature Kit leaves of the habitat props (forest and swamp trees, lily pads) become it. */
+  leafDark: '#477d42',
   bush: '#6fae55',
-  trunk: '#7a5636',
-  gate: '#7b5a3c',
+  /** Water strips of the habitats (habitatWater): teal in the swamp, so it stands out on the olive ground, cold blue in the arctic habitat. */
+  swampWater: '#3f8a93',
+  arcticWater: '#7fb6d6',
+  /** Desert rocks (the recoloured `_sand` habitat props). */
+  sandstone: '#d29a5c',
+  sandstoneLight: '#ecc48c',
   notConnected: '#e0483e',
   ghostOk: '#4caf50',
   ghostBad: '#e53935',
-  visitorSkin: '#f0c9a0',
+  /** The care effects over an animal (CareEffects): its hearts and its sparkles. */
+  heart: '#ff5a8a',
+  sparkle: '#ffb300',
+  /** The lights (Scene): the hemisphere light's warm sky color from above, and the directional light's warm white. */
+  skyLight: '#fff6e5',
+  sunlight: '#fff1dc',
 } as const;
-
-/** Shirt colors of the visitor figures, assigned round-robin. */
-export const VISITOR_SHIRTS: readonly string[] = ['#e57373', '#64b5f6', '#ffd54f', '#81c784', '#ba68c8', '#ff8a65'];
-
-/** Shop wall colors by ShopDef.id, so the placeholder boxes can be told apart; unknown ids use PALETTE.wall. */
-export const SHOP_COLORS: Readonly<Record<string, string>> = {
-  feedingStation: '#e8c07a',
-  toyBooth: '#9cc3e0',
-  friesBooth: '#f2d16b',
-  drinkStand: '#b9d98a',
-};

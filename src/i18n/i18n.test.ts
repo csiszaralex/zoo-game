@@ -26,6 +26,10 @@ describe('hu', () => {
     for (const e of COMMAND_ERRORS) expect(dict[`error.${e}`], e).toBeTruthy();
   });
 
+  it('settings.credits names the lion model and its licence', () => {
+    expect(hu['settings.credits']).toBe('Oroszlán modell: Meshy, CC BY 4.0');
+  });
+
   it('t replaces {vars}', () => {
     expect(t('toast.levelUp', { level: 4, coins: 125, premium: 3 })).toBe(
       'Szintlépés! 4. szint, jutalom: 125 érme és 3 prémium.',

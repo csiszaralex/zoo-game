@@ -1,0 +1,99 @@
+# Állatmodellek gyártása (Meshy)
+
+Az első 40 faj modellje. A mostani 6 faj (zebra, szamár, alpaka, szarvas, róka, farkas) is újrakészül, mert a játékban minden állatnak egységes stílusúnak kell lennie, és a mostani CC0 modellek stílusa más.
+
+## Közös lépések minden állathoz
+
+1. **Kép (Text to Image):** az alábbi sablon, a `{ALANY}` helyére a táblázat Alany oszlopa, a `{TARTÁS}` helyére a csoport tartása. Ha a felület enged stílusreferenciát, add meg az oroszlán képét. A négy változatból a legegyszerűbbet, legkevésbé részleteset válaszd.
+
+   ```
+   cute low poly stylized {ALANY}, chunky faceted polygons, flat shading, simple solid colors, big friendly eyes, slightly chibi proportions, full body, three-quarter side view, {TARTÁS}, limbs clearly separated from the body, single animal, plain white background, no ground, game asset
+   ```
+
+2. **Modell (Image to 3D):** a kiválasztott képből.
+3. **Remesh:** 3000 háromszög, low poly.
+4. **Rig:** a csoportnál írt típus. A középvonal a test bal és jobb felét választja el: az orr hegyén, a hát közepén és a farok tövén fusson végig.
+5. **Animáció:** a játéknak háromféle kell: járás (walk), egy helyben állás (idle), evés (eat). Csak az adott csoportnak készült animációt válaszd. Ha nincs evés, a legközelebbit (például fejlehajtás), és jegyezd fel a nevét.
+6. **Letöltés:** GLB, ha állítható, 1024-es színtextúrával. Fájlnév: `<id>.glb` (a táblázat id oszlopa), helye a repó gitignore-olt `model-trial/` mappája.
+7. **Feljegyzés:** az Állapot oszlopba a felhasznált kredit és a választott animációk neve.
+
+Költség: az oroszlán képe, modellje és 10K-s remeshe a webes felületen, ingyenes csomagban 24 kredit volt (2026-12-02). Az API árlistája (docs.meshy.ai/en/api/pricing, 2026-12-02) szerint egy faj:
+
+| Lépés | API | Kredit |
+| --- | --- | --- |
+| Kép | Text to Image, `nano-banana-2` | 6 |
+| Modell színtextúrával, 3000 háromszögre remesh-elve | Image to 3D, `meshy-6-lite`, 2K | 15 |
+| Rig | Rigging | 5 |
+| Három animáció | Animation, 3 kredit animációnként | 9 |
+| **Összesen** | | **35** |
+
+Az API-n a remesh az Image to 3D része (`target_polycount`), külön lépés nem kell. 40 faj így 1400 kredit, újrapróbákkal kb. 1700.
+
+## Szkriptből
+
+`pnpm meshy run <id>` ugyanezt a sort futtatja az API-n, a kulcsot a gitignore-olt `tools/meshy/.env` fájlból olvassa (`MESHY_API_KEY=...`). Az állatokat, a sablont és a tartást ebből a dokumentumból veszi, ezért itt kell átírni őket. Részletek: `tools/meshy/meshy.ts` fejléce.
+
+## Sorrend
+
+Az 1. kör a próba: öt különböző testalkat. A 2. kör a mostani 6 faj, a 3. kör a többi. A 2. és 3. kör csak akkor indul, ha az 1. kör modelljei a játékban beváltak (stílus, animáció, fps).
+
+## A. Négylábúak (rig: Quadruped), 34 faj
+
+`{TARTÁS}` = `standing on all four legs in a neutral pose`
+
+| # | Kör | Állat | id | Alany | Élőhely (javaslat) | Eledel | Megjegyzés | Állapot |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1 | oroszlán | `lion` | lion with a big fluffy mane | szavanna | meat | átlagos négylábú | a játékban |
+| 2 | 1 | zsiráf | `giraffe` | giraffe with a long neck and brown patches | szavanna | grass | hosszú nyak, a rig próbája | a játékban |
+| 3 | 1 | elefánt | `elephant` | African elephant with big ears and short tusks | szavanna | grass | nehéz test, ormány | a játékban |
+| 4 | 1 | krokodil | `crocodile` | crocodile with a long tail | mocsár | meat | alacsony test, rövid lábak | a játékban |
+| 5 | 2 | zebra | `zebra` | zebra with black and white stripes | szavanna | grass | most is a játékban | a játékban |
+| 6 | 2 | szamár | `donkey` | grey donkey with long ears | rét | grass | most is a játékban | a játékban |
+| 7 | 2 | alpaka | `alpaca` | fluffy alpaca | sziklás | grass | most is a játékban | a játékban |
+| 8 | 2 | szarvas | `deer` | red deer stag with antlers | erdő | grass | most is a játékban | a játékban |
+| 9 | 2 | róka | `fox` | red fox with a bushy tail | erdő | meat | most is a játékban | a játékban |
+| 10 | 2 | farkas | `wolf` | grey wolf | erdő | meat | most is a játékban | a játékban |
+| 11 | 3 | orrszarvú | `rhino` | rhinoceros with two horns | szavanna | grass |  | modellre vár (`PENDING_MODELS`) |
+| 12 | 3 | víziló | `hippo` | hippopotamus | mocsár | grass |  | a játékban |
+| 13 | 3 | gepárd | `cheetah` | cheetah with black spots | szavanna | meat |  | a játékban |
+| 14 | 3 | tigris | `tiger` | orange tiger with black stripes | dzsungel | meat |  | a játékban |
+| 15 | 3 | barnamedve | `brown_bear` | brown bear | erdő | fish |  | a játékban |
+| 16 | 3 | jegesmedve | `polar_bear` | white polar bear | sarki | fish |  | a játékban |
+| 17 | 3 | óriáspanda | `panda` | giant panda | erdő | grass |  | a játékban |
+| 18 | 3 | teve | `camel` | dromedary camel with one hump | sivatag | grass |  | a játékban |
+| 19 | 3 | kecske | `goat` | mountain goat with curved horns | sziklás | grass |  | a játékban |
+| 20 | 3 | hópárduc | `snow_leopard` | snow leopard with a long thick tail | sziklás | meat |  | a játékban |
+| 21 | 3 | mosómedve | `raccoon` | raccoon with a striped tail | erdő | fruit |  | a játékban |
+| 22 | 3 | vörös panda | `red_panda` | red panda with a striped tail | erdő | fruit |  | a játékban |
+| 23 | 3 | vízidisznó | `capybara` | capybara | mocsár | grass |  | a játékban |
+| 24 | 3 | óriásteknős | `tortoise` | giant tortoise with a domed shell | rét | grass | páncél, rövid lábak | modellre vár (`PENDING_MODELS`) |
+| 25 | 3 | vaddisznó | `boar` | wild boar with small tusks | erdő | grain |  | a játékban |
+| 26 | 3 | indiai orrszarvú | `indian_rhino` | Indian rhinoceros with a single horn and armor-like skin folds | mocsár | grass | az orrszarvú párja, egy szarv | a játékban |
+| 27 | 3 | ázsiai elefánt | `asian_elephant` | Asian elephant with small ears | dzsungel | grass | az elefánt párja, kis fül | a játékban |
+| 28 | 3 | kétpúpú teve | `bactrian_camel` | Bactrian camel with two humps and shaggy fur | sivatag | grass | a teve párja, két púp | a játékban |
+| 29 | 3 | okapi | `okapi` | okapi with striped legs | dzsungel | fruit | a zsiráf rokona | a játékban |
+| 30 | 3 | leopárd | `leopard` | leopard with rosette spots | dzsungel | meat |  | modellre vár (`PENDING_MODELS`) |
+| 31 | 3 | hiéna | `hyena` | spotted hyena | szavanna | meat |  | modellre vár (`PENDING_MODELS`) |
+| 32 | 3 | rénszarvas | `reindeer` | reindeer with large antlers | sarki | grass |  | modellre vár (`PENDING_MODELS`) |
+| 33 | 3 | bölény | `bison` | American bison with a shaggy hump | rét | grass |  | modellre vár (`PENDING_MODELS`) |
+| 34 | 3 | szurikáta | `meerkat` | meerkat | sivatag | meat | kicsi test | modellre vár (`PENDING_MODELS`) |
+
+## B. Kétlábúak (rig: Humanoid, kísérlet), 6 faj
+
+`{TARTÁS}` = `standing upright on two legs in a neutral pose, arms or wings held away from the body`
+
+A Meshy humanoid rigje emberre készült. Majomnál jól illhet, madárnál és kengurunál bizonytalan: ezt a pingvin dönti el az 1. körben.
+
+| # | Kör | Állat | id | Alany | Élőhely (javaslat) | Eledel | Megjegyzés | Állapot |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 35 | 1 | pingvin | `penguin` | emperor penguin | sarki | fish | kétlábú próba | |
+| 36 | 3 | csimpánz | `chimpanzee` | chimpanzee | dzsungel | fruit | emberszerű, várhatóan jó | |
+| 37 | 3 | gorilla | `gorilla` | silverback gorilla | dzsungel | fruit | emberszerű, várhatóan jó | |
+| 38 | 3 | kenguru | `kangaroo` | kangaroo with a long tail | sivatag | grass | ugrál, bizonytalan | |
+| 39 | 3 | strucc | `ostrich` | ostrich with long legs | szavanna | grain | madár, bizonytalan | |
+| 40 | 3 | flamingó | `flamingo` | pink flamingo | mocsár | grain | madár, bizonytalan | |
+
+## Nyitott pontok
+
+- **Élőhelyek:** a játékban most rét, erdő és sziklás kifutó van. A szavanna, dzsungel, sarki, sivatag és mocsár javaslat, a phase 2 tervében dől el.
+- **Licenc:** a Pro csomagban készült modell a miénk, a Meshyt nem kell feltüntetni. Az ingyenes csomagban készült modellre CC BY 4.0 vonatkozik. Az oroszlánt ingyenes csomagban generáltuk: vagy feltüntetjük a Meshyt a `public/models/LICENSES.md` fájlban, vagy Pro alatt újragenerálunk egyet.

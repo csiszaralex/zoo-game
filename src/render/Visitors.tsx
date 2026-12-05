@@ -1,23 +1,51 @@
 import { useFrame } from '@react-three/fiber';
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Color, Object3D, type InstancedMesh } from 'three';
+import { Suspense, memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  DynamicDrawUsage,
+  InstancedBufferAttribute,
+  Object3D,
+  type AnimationClip,
+  type BufferGeometry,
+  type DataTexture,
+  type InstancedMesh,
+  type MeshStandardMaterial,
+} from 'three';
 import { tileKey, visitorsPerHour } from '../game';
 import { useGameStore } from '../store/gameStore';
-import { PALETTE, VISITOR_SHIRTS } from './palette';
-import { PATH_HEIGHT, tileCenter, type TileXY } from './tiles';
-import { MAX_VISITORS, nextTile, randomBetween, spreadOffset, visitorFigureCount } from './wander';
+import { ModelErrorBoundary } from './ModelErrorBoundary';
+import { PATH_CURB_WIDTH } from './pathCurbs';
+import { mergedProp } from './propGeometry';
+import { PROP_MATERIAL, usePropGLTF } from './PropInstances';
+import { VISITOR_PROPS, kindCount, propDef } from './props';
+import { between } from './random';
+import { PATH_HEIGHT, TILE_HALF, tileCenter, type TileXY } from './tiles';
+import {
+  IDLE_CLIP,
+  VISITOR_CLIPS,
+  LOADED_VISITOR_JOINT_ATTRIBUTE,
+  WALK_CLIP,
+  frameTimes,
+  packJointMatrices,
+  sampleClip,
+  visitorJointNames,
+  walkCycleLength,
+} from './visitorAnimation';
+import { VISITOR_ANIM, VISITOR_JOINT, jointTexture, visitorMaterial } from './visitorMaterial';
+import { MAX_VISITORS, nextTile, spreadOffset, turnToward, visitorFigureCount } from './wander';
 
-const BODY_RADIUS = 0.07;
-/** Length of the capsule's straight middle part; the whole body is this plus two radii tall. */
-const BODY_MID = 0.2;
-const BODY_HEIGHT = BODY_MID + 2 * BODY_RADIUS;
-const HEAD_RADIUS = 0.065;
-const HEAD_Y = BODY_HEIGHT + HEAD_RADIUS * 0.7;
+/** Visitor i is drawn as figure kind i % FIGURE_KINDS, in slot i / FIGURE_KINDS (rounded down) of that kind's mesh. */
+const FIGURE_KINDS = VISITOR_PROPS.length;
+const SLOTS_PER_KIND = Math.ceil(MAX_VISITORS / FIGURE_KINDS);
+/** Uniform scale of each figure kind, by its index in VISITOR_PROPS. */
+const FIGURE_SCALES = VISITOR_PROPS.map((kind) => propDef(kind).scale);
+/** Foot radius of the widest figure at its scale, its lowered arms included (measureProp, propGeometry.ts). */
+const FIGURE_RADIUS = Math.max(...VISITOR_PROPS.map((kind) => propDef(kind).rawRadius * propDef(kind).scale));
 /**
  * Each visitor walks up to this far off the tile center (per axis), at a fixed offset of its own.
- * Path tiles are PATH_INSET (PlacedObjects.tsx) wide, so LATERAL_OFFSET + BODY_RADIUS stays on the tile.
+ * A path tile is a whole tile with a curb PATH_CURB_WIDTH (pathCurbs.ts) wide along its open sides, so
+ * LATERAL_OFFSET + FIGURE_RADIUS stays on the tile and off the curb.
  */
-const LATERAL_OFFSET = 0.3;
+const LATERAL_OFFSET = TILE_HALF - PATH_CURB_WIDTH - FIGURE_RADIUS;
 const SPEED_MIN = 0.3;
 const SPEED_MAX = 0.45;
 /** Each tile-to-tile segment walks at the visitor's own speed times a factor in this range. */
@@ -28,10 +56,11 @@ const START_STAGGER_S = 3;
 const PAUSE_CHANCE = 0.25;
 const PAUSE_MIN_S = 0.5;
 const PAUSE_MAX_S = 2.5;
-const BOB_HEIGHT = 0.025;
-/** Bob cycles per world unit walked. */
-const BOB_FREQ = 4;
+/** Seconds a figure takes to blend from its idle clip to its walk clip, or back. */
+const CLIP_BLEND_S = 0.2;
 const ARRIVE_EPS = 0.02;
+/** How fast a figure turns toward where it walks (radians per second). */
+const TURN_SPEED = 8;
 
 interface Walker {
   from: TileXY;
@@ -48,7 +77,12 @@ interface Walker {
   speed: number;
   /** Seconds left standing still before walking on. */
   wait: number;
-  bob: number;
+  /** Walk and idle clip phases in cycles (0..1) and the walk clip's weight (VISITOR_ANIM, visitorMaterial.ts). */
+  walkPhase: number;
+  idlePhase: number;
+  walkWeight: number;
+  /** Turn around y; the figures face +z, so a heading of atan2(dx, dz) faces the direction (dx, dz). */
+  heading: number;
 }
 
 function pick(tiles: readonly TileXY[]): TileXY {
@@ -65,7 +99,7 @@ function headFor(w: Walker, to: TileXY): void {
   w.toZ = cz;
 }
 
-const segmentSpeed = (w: Walker): number => w.baseSpeed * randomBetween(1 - SEGMENT_SPEED_JITTER, 1 + SEGMENT_SPEED_JITTER);
+const segmentSpeed = (w: Walker): number => w.baseSpeed * between(1 - SEGMENT_SPEED_JITTER, 1 + SEGMENT_SPEED_JITTER);
 
 /**
  * Puts a walker at a random point between a random walkable tile and one of its neighbours, heading
@@ -82,7 +116,7 @@ function seat(w: Walker, tiles: readonly TileXY[], keys: ReadonlySet<string>): v
   w.x = fx + (w.toX - fx) * along + w.ox;
   w.z = fz + (w.toZ - fz) * along + w.oz;
   w.speed = segmentSpeed(w);
-  w.wait = randomBetween(0, START_STAGGER_S);
+  w.wait = between(0, START_STAGGER_S);
 }
 
 function newWalker(index: number, tiles: readonly TileXY[], keys: ReadonlySet<string>): Walker {
@@ -96,10 +130,13 @@ function newWalker(index: number, tiles: readonly TileXY[], keys: ReadonlySet<st
     z: 0,
     ox,
     oz,
-    baseSpeed: randomBetween(SPEED_MIN, SPEED_MAX),
+    baseSpeed: between(SPEED_MIN, SPEED_MAX),
     speed: 0,
     wait: 0,
-    bob: Math.random(),
+    walkPhase: Math.random(),
+    idlePhase: Math.random(),
+    walkWeight: 0,
+    heading: Math.random() * 2 * Math.PI,
   };
   seat(w, tiles, keys);
   return w;
@@ -107,89 +144,179 @@ function newWalker(index: number, tiles: readonly TileXY[], keys: ReadonlySet<st
 
 const dummy = new Object3D();
 
+/** A loaded figure kind, as the frame loop drives it. */
+interface Figure {
+  mesh: InstancedMesh;
+  /** The mesh's per-instance VISITOR_ANIM attribute. */
+  anim: InstancedBufferAttribute;
+  /** World units one walk cycle carries the figure (walkCycleLength at the kind's scale). */
+  walkCycle: number;
+  /** Seconds of one idle loop. */
+  idleDuration: number;
+}
+
+interface FigureData {
+  geometry: BufferGeometry;
+  material: MeshStandardMaterial;
+  texture: DataTexture;
+  anim: InstancedBufferAttribute;
+  walkCycle: number;
+  idleDuration: number;
+}
+
+/** The geometry, joint texture and material of one figure kind from its loaded file (visitorAnimation.ts). */
+function buildFigure(file: { scene: Object3D; animations: AnimationClip[] }, scale: number): FigureData {
+  const names = visitorJointNames(file.scene);
+  const clips = VISITOR_CLIPS.map((name) => {
+    const clip = file.animations.find((a) => a.name === name);
+    if (!clip) throw new Error(`visitor file without clip ${name}`);
+    return clip;
+  });
+  const texture = jointTexture(packJointMatrices(clips.map((clip) => sampleClip(file.scene, names, clip, frameTimes(clip.duration)))));
+  const geometry = mergedProp(file.scene, [LOADED_VISITOR_JOINT_ATTRIBUTE]);
+  geometry.setAttribute(VISITOR_JOINT, geometry.getAttribute(LOADED_VISITOR_JOINT_ATTRIBUTE));
+  geometry.deleteAttribute(LOADED_VISITOR_JOINT_ATTRIBUTE);
+  const anim = new InstancedBufferAttribute(new Float32Array(SLOTS_PER_KIND * 3), 3).setUsage(DynamicDrawUsage);
+  geometry.setAttribute(VISITOR_ANIM, anim);
+  return {
+    geometry,
+    material: visitorMaterial(PROP_MATERIAL, texture),
+    texture,
+    anim,
+    walkCycle: walkCycleLength(file.scene, names, clips[WALK_CLIP]!) * scale,
+    idleDuration: clips[IDLE_CLIP]!.duration,
+  };
+}
+
 /**
- * Visitor figures (capsule body, sphere head) on random walks over the walkable tiles: one figure per
- * VISITORS_PER_FIGURE visitors per hour, at most MAX_VISITORS. Two instanced meshes, matrices written
- * in useFrame; the walkers' state is render-only and lives in this component.
+ * One figure kind's InstancedMesh. Its model loads on first use (nothing is preloaded); while it loads, or if it fails
+ * to, the kind draws nothing and the other kinds walk on.
+ */
+function FigureKind({ kind, onFigure }: { kind: string; onFigure: (figure: Figure | null) => void }) {
+  const file = usePropGLTF(kind);
+  const data = useMemo(() => buildFigure(file, propDef(kind).scale), [file, kind]);
+  useEffect(
+    () => () => {
+      data.geometry.dispose();
+      data.material.dispose();
+      data.texture.dispose();
+    },
+    [data],
+  );
+  const ref = useRef<InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    // Nothing is drawn until useFrame has written the matrices.
+    mesh.count = 0;
+    onFigure({ mesh, anim: data.anim, walkCycle: data.walkCycle, idleDuration: data.idleDuration });
+    return () => onFigure(null);
+  }, [data, onFigure]);
+  // frustumCulled off: the instances move every frame, so a bounding sphere would go stale at once.
+  // Visitors carry no event handlers and sit under no group that has one, so r3f never raycasts them.
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, SLOTS_PER_KIND]} frustumCulled={false}>
+      <primitive object={data.geometry} attach="geometry" />
+      <primitive object={data.material} attach="material" />
+    </instancedMesh>
+  );
+}
+
+/**
+ * Visitor figures (Mini Characters people, VISITOR_PROPS) on random walks over the walkable tiles: one figure per
+ * VISITORS_PER_FIGURE visitors per hour, at most MAX_VISITORS. One instanced mesh per figure kind, matrices and
+ * animation state written in useFrame; a figure turns to face its way and plays its walk clip while it moves (at the
+ * pace of its steps), its idle clip while it stands, blending between them. The walkers' state is render-only and
+ * lives in this component.
  */
 export const Visitors = memo(function Visitors({ tiles }: { tiles: readonly TileXY[] }) {
   // A number: the component re-renders only when the figure count changes.
   const target = useGameStore((s) => visitorFigureCount(visitorsPerHour(s.state)));
   const count = tiles.length === 0 ? 0 : target;
-  const body = useRef<InstancedMesh>(null);
-  const head = useRef<InstancedMesh>(null);
-  const [walkers] = useState<Walker[]>(() => []);
+  // Refs, not state: the frame loop mutates both in place, and neither change needs a re-render.
+  const walkersRef = useRef<Walker[]>([]);
+  /** Each figure kind once loaded and mounted, by its index in VISITOR_PROPS; null before and after. */
+  const figuresRef = useRef<(Figure | null)[]>(VISITOR_PROPS.map(() => null));
+  const onFigure = useMemo(
+    () =>
+      VISITOR_PROPS.map((_, k) => (figure: Figure | null) => {
+        figuresRef.current[k] = figure;
+      }),
+    [],
+  );
   const keys = useMemo(() => new Set(tiles.map((t) => tileKey(t.x, t.y))), [tiles]);
-
-  useLayoutEffect(() => {
-    const mesh = body.current;
-    if (!mesh) return;
-    const c = new Color();
-    for (let i = 0; i < MAX_VISITORS; i++) mesh.setColorAt(i, c.set(VISITOR_SHIRTS[i % VISITOR_SHIRTS.length] ?? PALETTE.wall));
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, []);
 
   // The path set changed: walkers whose tile is gone (or who were heading onto one) start over elsewhere.
   useEffect(() => {
     // No walkable tiles: count is 0, so no walker is drawn. They keep their stale tiles until paths return
     // and this effect re-seats them.
     if (tiles.length === 0) return;
-    for (const w of walkers) {
+    for (const w of walkersRef.current) {
       if (!keys.has(tileKey(w.from.x, w.from.y)) || !keys.has(tileKey(w.to.x, w.to.y))) seat(w, tiles, keys);
     }
-  }, [keys, tiles, walkers]);
+  }, [keys, tiles]);
 
   useFrame((_, dt) => {
-    const b = body.current;
-    const h = head.current;
-    if (!b || !h) return;
+    const walkers = walkersRef.current;
+    const figures = figuresRef.current;
     while (walkers.length < count) walkers.push(newWalker(walkers.length, tiles, keys));
     for (let i = 0; i < count; i++) {
       const w = walkers[i];
       if (!w) continue;
+      const kind = i % FIGURE_KINDS;
+      const figure = figures[kind];
       const dx = w.toX + w.ox - w.x;
       const dz = w.toZ + w.oz - w.z;
       const dist = Math.hypot(dx, dz);
-      if (w.wait > 0) {
+      const walking = w.wait <= 0;
+      if (!walking) {
         w.wait -= dt;
       } else if (dist < ARRIVE_EPS) {
         const next = nextTile(w.from, w.to, keys);
         w.from = w.to;
         headFor(w, next);
         w.speed = segmentSpeed(w);
-        if (Math.random() < PAUSE_CHANCE) w.wait = randomBetween(PAUSE_MIN_S, PAUSE_MAX_S);
+        if (Math.random() < PAUSE_CHANCE) w.wait = between(PAUSE_MIN_S, PAUSE_MAX_S);
       } else {
         const step = Math.min(dist, w.speed * dt);
         w.x += (dx / dist) * step;
         w.z += (dz / dist) * step;
-        w.bob += step * BOB_FREQ;
+        w.heading = turnToward(w.heading, Math.atan2(dx, dz), TURN_SPEED * dt);
+        // The walk clip advances with the distance walked, so the steps keep pace with the ground.
+        if (figure) w.walkPhase = (w.walkPhase + step / figure.walkCycle) % 1;
       }
-      const lift = PATH_HEIGHT + Math.abs(Math.sin(w.bob * Math.PI)) * BOB_HEIGHT;
-      dummy.position.set(w.x, lift + BODY_HEIGHT / 2, w.z);
+      w.walkWeight = walking ? Math.min(1, w.walkWeight + dt / CLIP_BLEND_S) : Math.max(0, w.walkWeight - dt / CLIP_BLEND_S);
+      if (!figure) continue;
+      w.idlePhase = (w.idlePhase + dt / figure.idleDuration) % 1;
+      const slot = Math.floor(i / FIGURE_KINDS);
+      dummy.position.set(w.x, PATH_HEIGHT, w.z);
+      dummy.rotation.set(0, w.heading, 0);
+      dummy.scale.setScalar(FIGURE_SCALES[kind] ?? 1);
       dummy.updateMatrix();
-      b.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(w.x, lift + HEAD_Y, w.z);
-      dummy.updateMatrix();
-      h.setMatrixAt(i, dummy.matrix);
+      figure.mesh.setMatrixAt(slot, dummy.matrix);
+      figure.anim.setXYZ(slot, w.walkPhase, w.idlePhase, w.walkWeight);
     }
-    b.count = count;
-    h.count = count;
-    b.instanceMatrix.needsUpdate = true;
-    h.instanceMatrix.needsUpdate = true;
+    for (let kind = 0; kind < figures.length; kind++) {
+      const figure = figures[kind];
+      if (!figure) continue;
+      figure.mesh.count = kindCount(count, kind);
+      figure.mesh.instanceMatrix.needsUpdate = true;
+      figure.anim.needsUpdate = true;
+    }
   });
 
-  // frustumCulled off: the instances move every frame, so a bounding sphere would go stale at once.
-  // Visitors carry no event handlers and sit under no group that has one, so r3f never raycasts them.
+  // A kind is mounted, and its model loaded, only once a visitor is drawn as it.
   return (
     <>
-      <instancedMesh ref={body} args={[undefined, undefined, MAX_VISITORS]} frustumCulled={false}>
-        <capsuleGeometry args={[BODY_RADIUS, BODY_MID, 2, 6]} />
-        <meshStandardMaterial color="#ffffff" flatShading />
-      </instancedMesh>
-      <instancedMesh ref={head} args={[undefined, undefined, MAX_VISITORS]} frustumCulled={false}>
-        <sphereGeometry args={[HEAD_RADIUS, 8, 6]} />
-        <meshStandardMaterial color={PALETTE.visitorSkin} flatShading />
-      </instancedMesh>
+      {VISITOR_PROPS.map((kind, k) =>
+        kindCount(count, k) > 0 ? (
+          <ModelErrorBoundary key={kind}>
+            <Suspense fallback={null}>
+              <FigureKind kind={kind} onFigure={onFigure[k]!} />
+            </Suspense>
+          </ModelErrorBoundary>
+        ) : null,
+      )}
     </>
   );
 });

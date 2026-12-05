@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { footprint } from '../game';
-import { fenceHalfSize, fenceLayout, fencePieces } from './fence';
+import { Object3D } from 'three';
+import { fenceHalfSize, fenceLayout, fencePieces, placePiece, placeRail, type FencePiece } from './fence';
 import { FENCE_INSET, extent, tilesCenter } from './tiles';
 
 describe('fencePieces', () => {
@@ -55,5 +56,38 @@ describe('fenceLayout', () => {
       expect(Math.abs(z)).toBeLessThanOrEqual(hd + 1e-9);
       expect(Math.abs(Math.abs(x) - hw) < 1e-9 || Math.abs(Math.abs(z) - hd) < 1e-9).toBe(true);
     }
+  });
+});
+
+describe('placeRail and placePiece', () => {
+  const piece = (scale: [number, number, number]): FencePiece => ({ habitatId: 1, pos: [2, 0.2, -3], scale });
+
+  it('leaves a rail along x unturned, at its size', () => {
+    const o = new Object3D();
+    placeRail(piece([4, 0.05, 0.03]), o);
+    expect(o.position.toArray()).toEqual([2, 0.2, -3]);
+    expect(o.rotation.y).toBe(0);
+    expect(o.scale.toArray()).toEqual([4, 0.05, 0.03]);
+  });
+
+  it('turns a rail along z a quarter round y and swaps its length onto x, keeping height and thickness', () => {
+    const o = new Object3D();
+    placeRail(piece([0.03, 0.05, 4]), o);
+    expect(o.rotation.y).toBeCloseTo(Math.PI / 2);
+    expect(o.scale.toArray()).toEqual([4, 0.05, 0.03]);
+  });
+
+  it('clears an earlier turn when the same instance object is reused for a rail along x', () => {
+    const o = new Object3D();
+    placeRail(piece([0.03, 0.05, 4]), o);
+    placeRail(piece([4, 0.05, 0.03]), o);
+    expect(o.rotation.y).toBe(0);
+  });
+
+  it('places a post at its position and scale', () => {
+    const o = new Object3D();
+    placePiece(piece([1, 1, 1]), o);
+    expect(o.position.toArray()).toEqual([2, 0.2, -3]);
+    expect(o.scale.toArray()).toEqual([1, 1, 1]);
   });
 });

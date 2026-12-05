@@ -1,9 +1,10 @@
+import type { Object3D } from 'three';
 import { footprint } from '../game';
 import type { HabitatObj } from '../game';
 import { FENCE_INSET, extent, tilesCenter } from './tiles';
 
 export const FENCE_HEIGHT = 0.35;
-/** Width and depth of a fence post (a square box FENCE_HEIGHT tall). */
+/** Width and depth of a fence post: the thickness of its six-sided log (with the pointed cap it is FENCE_HEIGHT tall). */
 export const FENCE_POST_SIZE = 0.07;
 
 export interface FenceRail {
@@ -53,7 +54,10 @@ export function fenceLayout(w: number, d: number): FenceLayout {
 export interface FencePiece {
   habitatId: number;
   pos: [number, number, number];
-  /** Scale of the shared geometry: 1 for posts (the geometry is the post), the rail size for rails (unit box). */
+  /**
+   * Scale of the shared geometry: 1 for posts (the geometry is the post), the rail size for rails (the rod of
+   * `railGeometry` in FenceInstances.tsx is 1 long along x and is scaled to it).
+   */
   scale: [number, number, number];
 }
 
@@ -78,4 +82,26 @@ export function fencePieces(habitats: readonly Pick<HabitatObj, 'id' | 'kind' | 
     for (const r of layout.rails) rails.push({ habitatId: h.id, pos: [cx + r.pos[0], r.pos[1], cz + r.pos[2]], scale: r.size });
   }
   return { posts, rails };
+}
+
+/** Puts a post at its position and scale; it never sets a rotation (posts are round, so they need none). */
+export function placePiece(p: FencePiece, target: Object3D) {
+  target.position.set(...p.pos);
+  target.scale.set(...p.scale);
+}
+
+/**
+ * A rail from fencePieces, whose size runs along x or along z: the rod (along x) is turned a quarter round y for a rail
+ * along z, so its length always runs along the rail and its profile keeps the rail's height and thickness.
+ */
+export function placeRail(p: FencePiece, target: Object3D) {
+  const [sx, sy, sz] = p.scale;
+  target.position.set(...p.pos);
+  if (sz > sx) {
+    target.rotation.set(0, Math.PI / 2, 0);
+    target.scale.set(sz, sy, sx);
+  } else {
+    target.rotation.set(0, 0, 0);
+    target.scale.set(sx, sy, sz);
+  }
 }

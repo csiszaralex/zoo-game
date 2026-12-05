@@ -1,7 +1,7 @@
 import { Stats } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { GRID_SIZE } from '../data';
+import { FOG_FAR, FOG_NEAR, installSquareFog } from './fog';
 import { Ground } from './Ground';
 import { IsoCamera } from './IsoCamera';
 import { PALETTE } from './palette';
@@ -9,7 +9,8 @@ import { PlacedObjects, type ObjectClickTarget } from './PlacedObjects';
 import type { Placement } from './placement';
 import { PlacementGhost } from './PlacementGhost';
 import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
-import type { TileXY } from './tiles';
+import { Scenery } from './Scenery';
+import { GRID_HALF, type TileXY } from './tiles';
 
 export type { ObjectClickTarget } from './PlacedObjects';
 export type { Placement } from './placement';
@@ -26,20 +27,36 @@ interface SceneProps {
 }
 
 /** Half-size of the directional light's shadow camera: covers the grid plus the apron row. */
-const SHADOW_EXTENT = GRID_SIZE / 2 + 2;
+const SHADOW_EXTENT = GRID_HALF + 2;
 
 const ignoreTileClick = () => {};
+
+installSquareFog();
+
+/**
+ * Behind the scene: a CSS color on the Canvas wrapper, seen through the WebGL canvas, which R3F creates with an alpha
+ * channel and which clears to transparent without a scene background. The forest (Scenery) fills every view the camera
+ * allows on a canvas from 4:3 to 21:9 (viewReach.test.ts), so the camera never looks past it there and no sky is
+ * drawn; a canvas wider than 21:9 could see past the forest's edge onto this, so it is the forest floor's color. The
+ * zoom limits follow the canvas size (IsoCamera), so resizing the window keeps the guarantee. Portrait and squarer
+ * aspects below 4:3 are NOT covered yet: there the view can reach bare ground and this flat color (to be handled in the
+ * tablet round).
+ */
+const BACKDROP = PALETTE.forestFloor;
 
 /** `?debug` in the URL shows the fps meter (drei Stats); nothing debug-related renders without it. */
 const DEBUG = new URLSearchParams(window.location.search).has('debug');
 /**
  * stats.js pins its panel top-left with an inline style (position:fixed;top:0;left:0), which would cover
- * the HUD coins. Important utilities override the inline top/left: bottom-left, clear of the HUD and the
+ * the HUD stock pills. Important utilities override the inline top/left: bottom-left, clear of the HUD and the
  * right-side panels.
  */
 const STATS_CLASS = 'top-auto! bottom-2! left-2!';
 
-/** Full-size canvas with the isometric zoo: ground grid, placed objects, main building and placement ghost. */
+/**
+ * Full-size canvas with the isometric zoo: ground grid, placed objects, main building, the scenery and forest around
+ * them under a light fog, and the placement ghost.
+ */
 export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: SceneProps) {
   const [hover, setHover] = useState<TileXY | null>(null);
   // Bail out of re-rendering when the hovered tile did not change (pointermove fires every pixel).
@@ -86,14 +103,18 @@ export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: Sc
   };
 
   return (
-    <Canvas shadows="percentage" dpr={[1, 2]}>
-      <color attach="background" args={[PALETTE.background]} />
+    <Canvas shadows="percentage" dpr={[1, 2]} style={{ background: BACKDROP }}>
+      <fog attach="fog" args={[PALETTE.haze, FOG_NEAR, FOG_FAR]} />
       <IsoCamera paintMode={paintMode} />
-      <hemisphereLight args={['#fff6e5', '#b9a27a', 0.9]} />
+      {/*
+        Warm sky light from above (a bluish one turned the grid's green grey), bounce light from the green meadow
+        below (the meadow around the grid, not the darker forest floor farther out).
+      */}
+      <hemisphereLight args={[PALETTE.skyLight, PALETTE.meadow, 0.9]} />
       <directionalLight
         position={[8, 14, 5]}
         intensity={1.6}
-        color="#fff1dc"
+        color={PALETTE.sunlight}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-SHADOW_EXTENT}
@@ -110,6 +131,7 @@ export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: Sc
         onTilePointerDown={onTilePointerDown}
         onTilePointerMove={onTilePointerMove}
       />
+      <Scenery />
       <PlacedObjects onObjectClick={onObjectClick} interactive={placement === null} />
       {placement && hover && <PlacementGhost placement={placement} tile={hover} />}
       {DEBUG && <Stats className={STATS_CLASS} />}

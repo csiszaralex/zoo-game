@@ -1,15 +1,21 @@
 import { useState } from 'react';
-import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, PATH_COST } from '../data';
+import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, PATH_COST, SPECIES_WITH_MODEL } from '../data';
 import { defName, t, type HuKey } from '../i18n/t';
 import type { Placement } from '../render/Scene';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
+import { Price, SpeciesCard } from './Cards';
+import { Icon } from './Icon';
+import { KIND_ICON, placementIcon, type IconName } from './icons';
 import { Panel } from './Panel';
 
-type Category = Placement['kind'];
+/** A build-menu tab: one placement kind, or the species catalogue (animals are bought in a habitat, not placed). */
+type Category = Placement['kind'] | 'animal';
 
+/** The tabs in order; each tab's icon is KIND_ICON[kind] (src/ui/icons.ts). */
 const CATEGORIES: ReadonlyArray<{ kind: Category; label: HuKey }> = [
   { kind: 'habitat', label: 'build.cat.habitat' },
+  { kind: 'animal', label: 'build.cat.animal' },
   { kind: 'shop', label: 'build.cat.shop' },
   { kind: 'decor', label: 'build.cat.decor' },
   { kind: 'path', label: 'build.cat.path' },
@@ -21,31 +27,30 @@ interface Item {
   name: string;
   cost: number;
   unlockLevel: number;
+  /** Background of the picture tile: the habitat's ground colour, otherwise none (the mint tile). */
+  tileColor?: string;
 }
 
-type DefCategory = Exclude<Category, 'path'>;
-
-function defItems(
-  kind: DefCategory,
-  defs: ReadonlyArray<{ id: string; size: number; cost: number; unlockLevel: number }>,
-): Item[] {
-  return defs.map((d) => ({
-    key: d.id,
-    placement: { kind, defId: d.id, size: d.size },
-    name: defName(kind, d.id),
-    cost: d.cost,
-    unlockLevel: d.unlockLevel,
-  }));
-}
-
-function itemsOf(kind: Category): Item[] {
+function itemsOf(kind: Placement['kind']): Item[] {
   switch (kind) {
     case 'habitat':
-      return defItems(kind, ALL_HABITATS);
+      return ALL_HABITATS.map((d) => ({
+        key: d.id,
+        placement: { kind, defId: d.id, size: d.size },
+        name: defName(kind, d.id),
+        cost: d.cost,
+        unlockLevel: d.unlockLevel,
+        tileColor: d.groundColor,
+      }));
     case 'shop':
-      return defItems(kind, ALL_SHOPS);
     case 'decor':
-      return defItems(kind, ALL_DECORATIONS);
+      return (kind === 'shop' ? ALL_SHOPS : ALL_DECORATIONS).map((d) => ({
+        key: d.id,
+        placement: { kind, defId: d.id, size: d.size },
+        name: defName(kind, d.id),
+        cost: d.cost,
+        unlockLevel: d.unlockLevel,
+      }));
     case 'path':
       // Paths have no unlock level in the game logic (always available).
       return [{ key: 'path', placement: { kind, size: 1 }, name: t('build.path'), cost: PATH_COST, unlockLevel: 1 }];
@@ -62,45 +67,83 @@ interface BuildMenuProps {
   onClose: () => void;
 }
 
-/** Build menu by category; items above the player's level are greyed out with their unlock level. */
+/**
+ * Build menu by category, as picture cards; items above the player's level are greyed out with their unlock
+ * level. The animal tab is a catalogue of the species that can be bought (they are bought in a habitat panel).
+ */
 export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
   const level = useGameStore((s) => s.state.level);
   const [category, setCategory] = useState<Category>('habitat');
 
   return (
-    <Panel title={t('build.title')} onClose={onClose}>
-      <div className="flex flex-wrap gap-2">
+    <Panel title={t('build.title')} icon="build" onClose={onClose}>
+      <div className="grid grid-cols-5 gap-1.5">
         {CATEGORIES.map((c) => (
-          <Button key={c.kind} onClick={() => setCategory(c.kind)} active={c.kind === category}>
-            {t(c.label)}
-          </Button>
-        ))}
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        {itemsOf(category).map((item) => (
           <Button
-            key={item.key}
-            onClick={() => onPick(item.placement)}
-            reason={item.unlockLevel > level ? t('build.unlockAt', { level: item.unlockLevel }) : null}
+            key={c.kind}
+            onClick={() => setCategory(c.kind)}
+            pressed={c.kind === category}
+            shape="tab"
           >
-            <span className="block">{item.name}</span>
-            <span className="block text-xs text-stone-500">{t('common.coins', { coins: item.cost })}</span>
+            <Icon name={KIND_ICON[c.kind]} className="size-6" />
+            <span className="max-w-full text-center text-xs leading-tight break-words">{t(c.label)}</span>
           </Button>
         ))}
       </div>
+      {category === 'animal' ? (
+        <>
+          <p className="text-sm font-semibold text-ink-soft">{t('build.animalHint')}</p>
+          {SPECIES_WITH_MODEL.map((s) => (
+            <SpeciesCard key={s.id} species={s} level={level} />
+          ))}
+        </>
+      ) : (
+        <div className="grid grid-cols-2 gap-2.5 pb-1">
+          {itemsOf(category).map((item) => {
+            const locked = item.unlockLevel > level;
+            return (
+              <Button
+                key={item.key}
+                onClick={() => onPick(item.placement)}
+                reason={locked ? t('build.unlockAt', { level: item.unlockLevel }) : null}
+                shape="card"
+              >
+                <span
+                  className="relative grid h-20 place-items-center rounded-card bg-mint"
+                  style={item.tileColor ? { backgroundColor: item.tileColor } : undefined}
+                >
+                  <span className="grid size-14 place-items-center rounded-full bg-white/90">
+                    <Icon name={placementIcon(item.placement)} className="size-10" />
+                  </span>
+                  {locked && (
+                    <span className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-white">
+                      <Icon name="lock" className="size-5" />
+                    </span>
+                  )}
+                </span>
+                <span className="truncate text-center text-sm font-extrabold">{item.name}</span>
+                <Price coins={item.cost} className="justify-center text-sm" />
+              </Button>
+            );
+          })}
+        </div>
+      )}
     </Panel>
   );
 }
 
-/** Bottom bar of a map mode: its title, a hint, and the exit button (Escape also exits). */
-function ModeBar({ title, hint, onExit }: { title: string; hint: string; onExit: () => void }) {
+/** Bottom bar of a map mode: its icon and title, a hint, and the exit button (Escape also exits). */
+function ModeBar({ icon, title, hint, onExit }: { icon: IconName; title: string; hint: string; onExit: () => void }) {
   return (
-    <div className="pointer-events-auto absolute inset-x-2 bottom-2 mx-auto flex max-w-xl items-center gap-3 rounded-xl bg-white/90 p-2 shadow-md">
-      <div className="flex flex-1 flex-col px-2">
-        <span className="font-semibold">{title}</span>
-        <span className="text-xs text-stone-500">{hint}</span>
+    <div className="pointer-events-auto absolute inset-x-2 bottom-2 mx-auto flex max-w-xl items-center gap-3 rounded-board border-4 border-leaf bg-board p-2 text-ink shadow-board">
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-mint">
+        <Icon name={icon} className="size-7" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-extrabold">{title}</span>
+        <span className="text-xs font-semibold text-ink-soft">{hint}</span>
       </div>
-      <Button onClick={onExit} active>
+      <Button onClick={onExit} variant="primary" shape="wide">
         {t('build.done')}
       </Button>
     </div>
@@ -111,6 +154,7 @@ function ModeBar({ title, hint, onExit }: { title: string; hint: string; onExit:
 export function PlacementBar({ placement, onExit }: { placement: Placement; onExit: () => void }) {
   return (
     <ModeBar
+      icon={placementIcon(placement)}
       title={t('build.placing', { name: placementName(placement) })}
       hint={placement.kind === 'path' ? t('build.pathHint') : t('build.placeHint')}
       onExit={onExit}
@@ -120,6 +164,5 @@ export function PlacementBar({ placement, onExit }: { placement: Placement; onEx
 
 /** Bar shown in demolish mode, so the player sees that a click sells. */
 export function DemolishBar({ onExit }: { onExit: () => void }) {
-  return <ModeBar title={t('demolish.title')} hint={t('demolish.hint')} onExit={onExit} />;
+  return <ModeBar icon="demolish" title={t('demolish.title')} hint={t('demolish.hint')} onExit={onExit} />;
 }
-

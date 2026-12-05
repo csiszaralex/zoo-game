@@ -1,13 +1,20 @@
 import type { ThreeEvent } from '@react-three/fiber';
 import { useLayoutEffect, useRef } from 'react';
-import { Color, Object3D, type InstancedMesh } from 'three';
+import { Object3D, PlaneGeometry, type InstancedMesh } from 'three';
 import { ENTRANCE, GRID_SIZE } from '../data';
+import { cobbleTexture, grassTexture } from './groundTextures';
+import { ENTRANCE_GATE_PROP } from './objectProps';
 import { PALETTE } from './palette';
 import { isDragClick } from './pointer';
-import { tileCenter, worldToTile, type TileXY } from './tiles';
+import { PropGroups, type PropPlacement } from './PropInstances';
+import { propDef } from './props';
+import { APRON_DEPTH, GRID_HALF, tileCenter, worldToTile, type TileXY } from './tiles';
 
 const TILE_COUNT = GRID_SIZE * GRID_SIZE;
 const TILE_THICKNESS = 0.2;
+/** The apron plane's center: the row below the grid's bottom edge, a hair below the grid tiles' top (y = 0). */
+const APRON_Z = GRID_HALF + APRON_DEPTH / 2;
+const APRON_Y = -0.005;
 /** Tiny lift that keeps flat overlays (entrance approach, habitat ground) above the grass without z-fighting. */
 export const OVERLAY_LIFT = 0.01;
 
@@ -24,7 +31,23 @@ function tileOf(e: ThreeEvent<PointerEvent | MouseEvent>): TileXY | null {
   return worldToTile(e.point.x, e.point.z);
 }
 
-/** Checkerboard grass grid (one instanced mesh), the apron below the bottom edge and the entrance gate. */
+/** The entrance tile and the approach below it: two tiles long, its UVs stretched so the cobbles repeat per tile. */
+const APPROACH = new PlaneGeometry(1, 2);
+{
+  const uv = APPROACH.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 2);
+}
+
+const [GATE_X, , GATE_Z] = tileCenter(ENTRANCE.x, ENTRANCE.y);
+/** The entrance gate stands on the bottom edge of the entrance tile, across the approach (not clickable). */
+const GATE: ReadonlyMap<string, readonly PropPlacement[]> = new Map([
+  [ENTRANCE_GATE_PROP, [{ pos: [GATE_X, 0, GATE_Z + 0.5] as [number, number, number], rotY: 0, scale: propDef(ENTRANCE_GATE_PROP).scale }]],
+]);
+
+/**
+ * The grass grid (one instanced mesh, a grass texture per tile), the apron below the bottom edge, the cobbled approach
+ * and the entrance gate.
+ */
 export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePointerMove }: GroundProps) {
   const tiles = useRef<InstancedMesh>(null);
 
@@ -32,25 +55,17 @@ export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePoin
     const mesh = tiles.current;
     if (!mesh) return;
     const dummy = new Object3D();
-    const a = new Color(PALETTE.grassA);
-    const b = new Color(PALETTE.grassB);
     for (let y = 0; y < GRID_SIZE; y++) {
       for (let x = 0; x < GRID_SIZE; x++) {
-        const i = y * GRID_SIZE + x;
         const [wx, , wz] = tileCenter(x, y);
         dummy.position.set(wx, -TILE_THICKNESS / 2, wz);
         dummy.updateMatrix();
-        mesh.setMatrixAt(i, dummy.matrix);
-        mesh.setColorAt(i, (x + y) % 2 === 0 ? a : b);
+        mesh.setMatrixAt(y * GRID_SIZE + x, dummy.matrix);
       }
     }
     mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
   }, []);
-
-  const [ex, , ez] = tileCenter(ENTRANCE.x, ENTRANCE.y);
-  const [, , apronZ] = tileCenter(0, GRID_SIZE);
 
   return (
     <group>
@@ -80,40 +95,26 @@ export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePoin
         }}
       >
         <boxGeometry args={[1, TILE_THICKNESS, 1]} />
-        <meshStandardMaterial flatShading />
+        <meshStandardMaterial color={PALETTE.grass} map={grassTexture()} />
       </instancedMesh>
 
-      {/* Apron: one non-playable row beyond the bottom edge for the entrance approach and the main building. */}
-      <mesh position={[0, -TILE_THICKNESS / 2 - 0.001, apronZ]} receiveShadow>
-        <boxGeometry args={[GRID_SIZE, TILE_THICKNESS, 1]} />
-        <meshStandardMaterial color={PALETTE.apron} flatShading />
+      {/*
+        Apron: the non-playable row below the bottom edge, where the main building and the gate stand. A flat meadow
+        plane just above the ground around the grid (Scenery), with the same Lambert material and color, so it shows no
+        seam, but it receives the shadows of the main building and the gate, which that ground does not.
+      */}
+      <mesh position={[0, APRON_Y, APRON_Z]} rotation-x={-Math.PI / 2} receiveShadow>
+        <planeGeometry args={[GRID_SIZE, APRON_DEPTH]} />
+        <meshLambertMaterial color={PALETTE.meadow} />
       </mesh>
 
-      {/* The entrance tile and the approach in front of it look like path. */}
-      <mesh position={[ex, OVERLAY_LIFT, ez + 0.5]} rotation-x={-Math.PI / 2} receiveShadow>
-        <planeGeometry args={[0.9, 2]} />
-        <meshStandardMaterial color={PALETTE.path} />
+      {/* The entrance tile and the approach in front of it look like path: two cobbled tiles. */}
+      <mesh position={[GATE_X, OVERLAY_LIFT, GATE_Z + 0.5]} rotation-x={-Math.PI / 2} receiveShadow>
+        <primitive object={APPROACH} attach="geometry" />
+        <meshStandardMaterial color={PALETTE.path} map={cobbleTexture()} />
       </mesh>
 
-      <Gate position={[ex, 0, ez + 0.5]} />
-    </group>
-  );
-}
-
-/** Entrance gate standing on the bottom edge of the entrance tile. */
-function Gate({ position }: { position: [number, number, number] }) {
-  return (
-    <group position={position}>
-      {[-0.45, 0.45].map((dx) => (
-        <mesh key={dx} position={[dx, 0.5, 0]} castShadow>
-          <boxGeometry args={[0.12, 1, 0.12]} />
-          <meshStandardMaterial color={PALETTE.gate} flatShading />
-        </mesh>
-      ))}
-      <mesh position={[0, 1.02, 0]} castShadow>
-        <boxGeometry args={[1.1, 0.16, 0.16]} />
-        <meshStandardMaterial color={PALETTE.roof} flatShading />
-      </mesh>
+      <PropGroups groups={GATE} onPieceClick={undefined} />
     </group>
   );
 }

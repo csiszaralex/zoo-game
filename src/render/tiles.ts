@@ -5,15 +5,18 @@ export interface TileXY {
   y: number;
 }
 
+/** Half the grid's side (world units): the grid spans -GRID_HALF..GRID_HALF on x and z, centered on the origin. */
+export const GRID_HALF = GRID_SIZE / 2;
+
 /** World position of a tile's center on the ground plane (1 tile = 1 world unit, grid centered on the origin). */
 export function tileCenter(x: number, y: number): [number, number, number] {
-  return [x - GRID_SIZE / 2 + 0.5, 0, y - GRID_SIZE / 2 + 0.5];
+  return [x - GRID_HALF + 0.5, 0, y - GRID_HALF + 0.5];
 }
 
 /** Inverse of tileCenter on the ground plane: the tile containing world point (wx, wz), or null outside the grid. */
 export function worldToTile(wx: number, wz: number): TileXY | null {
-  const x = Math.floor(wx + GRID_SIZE / 2);
-  const y = Math.floor(wz + GRID_SIZE / 2);
+  const x = Math.floor(wx + GRID_HALF);
+  const y = Math.floor(wz + GRID_HALF);
   if (x < 0 || y < 0 || x >= GRID_SIZE || y >= GRID_SIZE) return null;
   return { x, y };
 }
@@ -38,11 +41,27 @@ export function extent(tiles: readonly TileXY[]): [number, number] {
   return [Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1];
 }
 
+/** Half a tile's side (a tile is 1 world unit): the distance from a tile's center to its edge. */
+export const TILE_HALF = 0.5;
+
 /** A habitat fence stands this far inside the footprint edge (world units). */
 export const FENCE_INSET = 0.06;
 
 /** Height of a path tile's top above the ground; things standing on a path (benches, visitors) start here. */
 export const PATH_HEIGHT = 0.04;
+
+/**
+ * Height of a curb's top above the ground: it rises this little above a path tile, and the road's curbs as much above
+ * the concrete, which is as high as a path tile (entranceLayout ROAD_TOP). The path curbs (pathCurbs) and the road's
+ * (entranceGeometry curbGeometry) both end here.
+ */
+export const CURB_TOP = PATH_HEIGHT + 0.03;
+
+/**
+ * Depth (z, world units) of the apron: the one non-playable row just beyond the grid's bottom edge (row GRID_SIZE), with
+ * the entrance approach and the main building (Ground, MAIN_BUILDING_TILES).
+ */
+export const APRON_DEPTH = 1;
 
 /**
  * Tiles of the main building: just beyond the bottom grid edge (row GRID_SIZE), right of the entrance,

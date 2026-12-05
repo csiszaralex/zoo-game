@@ -65,21 +65,21 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Panel title={t('settings.title')} onClose={onClose}>
+    <Panel title={t('settings.title')} icon="settings" onClose={onClose}>
       <section className="flex flex-col gap-1">
         <Button onClick={downloadSave}>{t('settings.export')}</Button>
-        <p className="text-xs text-stone-500">{t('settings.exportHint')}</p>
+        <p className="text-xs font-semibold text-ink-soft">{t('settings.exportHint')}</p>
       </section>
       <section className="flex flex-col gap-1">
         <Button onClick={() => fileInput.current?.click()}>{t('settings.import')}</Button>
-        <p className="text-xs text-stone-500">{t('settings.importHint')}</p>
+        <p className="text-xs font-semibold text-ink-soft">{t('settings.importHint')}</p>
         <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" onChange={onFile} />
       </section>
       {pending && (
-        <section className="flex flex-col gap-2 rounded-lg bg-amber-50 p-2">
-          <p className="text-sm">{t('settings.confirmImport', { file: pending.fileName })}</p>
+        <section className="flex flex-col gap-2 rounded-card bg-sun-soft p-2.5 ring-1 ring-sun">
+          <p className="text-sm font-semibold">{t('settings.confirmImport', { file: pending.fileName })}</p>
           <div className="flex gap-2">
-            <Button className="flex-1" active onClick={confirmImport}>
+            <Button className="flex-1" variant="primary" onClick={confirmImport}>
               {t('settings.confirm')}
             </Button>
             <Button className="flex-1" onClick={() => setPending(null)}>
@@ -88,6 +88,10 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
           </div>
         </section>
       )}
+      <section className="mt-auto flex flex-col gap-1 border-t-2 border-edge pt-3 text-sm">
+        <h3 className="font-extrabold">{t('settings.creditsTitle')}</h3>
+        <p className="font-semibold text-ink-soft">{t('settings.credits')}</p>
+      </section>
     </Panel>
   );
 }

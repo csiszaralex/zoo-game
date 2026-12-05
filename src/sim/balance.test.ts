@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { HOUR_MS } from '../data';
+import { HOUR_MS, SPECIES_WITH_MODEL, hasModel } from '../data';
 import { MEASURED_XP_PER_ACTIVE_MINUTE } from '../data/xpTable';
 import { measuredXpTable } from './calibrate';
-import { REFERENCE_PLAYER, SIM_EPOCH, simulateDetailed, type LevelRecord } from './referencePlayer';
+import { REFERENCE_PLAYER, SIM_EPOCH, simulateDetailed, type LevelRecord, type SimResult } from './referencePlayer';
 
 const DAY_H = 24;
 const result = simulateDetailed(REFERENCE_PLAYER);
 
-describe('reference player balance (spec: Előrehaladás)', () => {
-  const records: LevelRecord[] = result.levels;
+/** The per-level bounds of the spec, checked for one run of the reference player. */
+function levelBounds(run: SimResult): void {
+  const records: LevelRecord[] = run.levels;
   const endAt = SIM_EPOCH + REFERENCE_PLAYER.days * DAY_H * HOUR_MS;
 
   it('every level takes at most 2 calendar days', () => {
@@ -38,6 +39,27 @@ describe('reference player balance (spec: Előrehaladás)', () => {
     expect(REFERENCE_PLAYER.days).toBe(60);
     const reached = (records.at(-1)?.level ?? 0) + 1;
     expect(reached).toBeGreaterThanOrEqual(15);
+  });
+}
+
+describe('reference player balance (spec: Előrehaladás)', () => {
+  levelBounds(result);
+});
+
+// The run above and the xp table (pnpm simulate --calibrate) use the full design content (ALL_SPECIES). The player
+// can buy only the species that have a model, so the same per-level bounds must hold for that run too (xp table
+// freshness is not checked here: the table belongs to the full content).
+describe('reference player balance with only the species that have a model (same per-level bounds)', () => {
+  const playable = simulateDetailed({ ...REFERENCE_PLAYER, species: SPECIES_WITH_MODEL });
+
+  levelBounds(playable);
+
+  it('buys only species that have a model', () => {
+    expect(playable.milestones.firstFielded.size).toBeGreaterThan(0);
+    for (const id of playable.milestones.firstFielded.keys()) expect(hasModel(id), id).toBe(true);
+    const animals = playable.final.objects.flatMap((o) => (o.kind === 'habitat' ? o.animals : []));
+    expect(animals.length).toBeGreaterThan(0);
+    for (const a of animals) expect(hasModel(a.speciesId), a.speciesId).toBe(true);
   });
 });
 

@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { Scene, type ObjectClickTarget, type Placement } from './render/Scene';
 import { placeCommand } from './render/placement';
 import { boot, type BootResult } from './boot';
+import type { StockItem } from './data';
 import { t } from './i18n/t';
 import { useGameStore } from './store/gameStore';
 import { Button } from './ui/Button';
 import { BuildMenu, DemolishBar, PlacementBar } from './ui/BuildMenu';
 import { runCommand } from './ui/command';
 import { HabitatPanel } from './ui/HabitatPanel';
-import { Hud } from './ui/Hud';
+import { ActionDock, Hud } from './ui/Hud';
 import { NO_MODE, demolishCommand, placementOf, toggleDemolish, type Mode } from './ui/mode';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { StockPanel } from './ui/StockPanel';
@@ -21,8 +22,8 @@ declare global {
   }
 }
 
-/** The side panel on screen; at most one at a time. */
-type OpenPanel = { kind: 'build' } | { kind: 'stock' } | { kind: 'settings' } | { kind: 'habitat'; id: number } | null;
+/** The side panel on screen; at most one at a time. The stock panel's `focus` is the item it scrolls to and rings. */
+type OpenPanel = { kind: 'build' } | { kind: 'stock'; focus?: StockItem } | { kind: 'settings' } | { kind: 'habitat'; id: number } | null;
 
 /** Path painting skips tiles that already hold a path: dragging along an existing path is not an error. */
 function hasPath(x: number, y: number): boolean {
@@ -69,10 +70,11 @@ export function App() {
     [],
   );
 
-  // Escape leaves placement or demolish mode, otherwise closes the open panel.
+  // Escape leaves placement or demolish mode, otherwise closes the open panel. An Escape already taken (the HUD level
+  // details box closing, LevelBadge) does neither.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (mode.kind !== 'none') setMode(NO_MODE);
       else setPanel(null);
     };
@@ -124,22 +126,26 @@ export function App() {
   return (
     <div className="relative h-screen w-screen overflow-hidden select-none">
       <Scene onTileClick={onTileClick} onTilePaint={onTilePaint} onObjectClick={onObjectClick} placement={placement} />
-      <div className="pointer-events-none absolute inset-0">
-        <Hud
-          onBuild={() => setPanel({ kind: 'build' })}
-          onDemolish={onDemolish}
-          demolishing={mode.kind === 'demolish'}
-          onStock={() => setPanel({ kind: 'stock' })}
-          onSettings={() => setPanel({ kind: 'settings' })}
-        />
-        {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}
-        {panel?.kind === 'stock' && <StockPanel onClose={closePanel} />}
-        {panel?.kind === 'settings' && <SettingsPanel onClose={closePanel} />}
-        {panel?.kind === 'habitat' && <HabitatPanel key={panel.id} habitatId={panel.id} onClose={closePanel} />}
-        {placement && <PlacementBar placement={placement} onExit={exitMode} />}
-        {mode.kind === 'demolish' && <DemolishBar onExit={exitMode} />}
-        <Toasts />
-        {corruptKey && <CorruptSaveNotice backupKey={corruptKey} onDismiss={() => setCorruptKey(null)} />}
+      {/* The HUD sits in the flow, so when it wraps on a narrow screen the area under it (panels, dock, toasts) shrinks with it. */}
+      <div className="pointer-events-none absolute inset-0 flex flex-col">
+        <Hud onStockItem={(item) => setPanel({ kind: 'stock', focus: item })} />
+        <div className="relative min-h-0 flex-1">
+          <ActionDock
+            onBuild={() => setPanel({ kind: 'build' })}
+            onDemolish={onDemolish}
+            demolishing={mode.kind === 'demolish'}
+            onStock={() => setPanel({ kind: 'stock' })}
+            onSettings={() => setPanel({ kind: 'settings' })}
+          />
+          {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}
+          {panel?.kind === 'stock' && <StockPanel focus={panel.focus} onClose={closePanel} />}
+          {panel?.kind === 'settings' && <SettingsPanel onClose={closePanel} />}
+          {panel?.kind === 'habitat' && <HabitatPanel key={panel.id} habitatId={panel.id} onClose={closePanel} />}
+          {placement && <PlacementBar placement={placement} onExit={exitMode} />}
+          {mode.kind === 'demolish' && <DemolishBar onExit={exitMode} />}
+          <Toasts />
+          {corruptKey && <CorruptSaveNotice backupKey={corruptKey} onDismiss={() => setCorruptKey(null)} />}
+        </div>
       </div>
     </div>
   );
@@ -148,9 +154,9 @@ export function App() {
 /** Shown instead of the game when another tab holds the single-tab lock; the game is not started here. */
 function LockedScreen() {
   return (
-    <div className="flex h-screen w-screen flex-col items-center justify-center gap-2 bg-stone-100 p-6 text-center text-stone-800">
-      <p className="text-xl font-bold">{t('boot.locked')}</p>
-      <p className="text-sm text-stone-500">{t('boot.lockedHint')}</p>
+    <div className="flex h-screen w-screen flex-col items-center justify-center gap-2 bg-mint p-6 text-center text-ink">
+      <p className="text-xl font-extrabold">{t('boot.locked')}</p>
+      <p className="text-sm font-semibold text-ink-soft">{t('boot.lockedHint')}</p>
     </div>
   );
 }
@@ -158,8 +164,8 @@ function LockedScreen() {
 /** Start-up notice that the stored save was unreadable, naming the IndexedDB key it was backed up to. */
 function CorruptSaveNotice({ backupKey, onDismiss }: { backupKey: string; onDismiss: () => void }) {
   return (
-    <div className="pointer-events-auto absolute inset-x-2 bottom-2 mx-auto flex max-w-xl flex-wrap items-center gap-3 rounded-xl bg-amber-100 p-3 text-sm text-stone-800 shadow-lg">
-      <p className="flex-1">{t('boot.corrupt', { key: backupKey })}</p>
+    <div className="pointer-events-auto absolute inset-x-2 bottom-2 mx-auto flex max-w-xl flex-wrap items-center gap-3 rounded-board border-4 border-sun bg-sun-soft p-3 text-sm text-ink shadow-board">
+      <p className="flex-1 font-semibold">{t('boot.corrupt', { key: backupKey })}</p>
       <Button onClick={onDismiss}>{t('boot.dismiss')}</Button>
     </div>
   );

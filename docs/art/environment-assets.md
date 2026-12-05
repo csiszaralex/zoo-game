@@ -1,0 +1,83 @@
+# Környezeti modellek válogatása (Kenney)
+
+A kifutók díszei, a boltok, a díszek, a táj és a látogatók modelljei. Mindhárom csomag Kenney munkája, CC0 licenccel (a csomagok `License.txt` fájlja szerint). Hivatkozás nem kötelező, de a `public/models/LICENSES.md` minden bekerült fájlnál felsorolja a csomagot.
+
+| Csomag | Verzió | Letöltés | Forrásmappa a gitignore-olt `model-trial/assets/` alatt |
+| --- | --- | --- | --- |
+| Nature Kit | 2.1 | kenney.nl, `kenney_nature-kit.zip`, 10,5 MB | `nature-kit/Models/GLTF format/` (a `.glb` fájlok) |
+| Fantasy Town Kit | 2.0 | kenney.nl, `kenney_fantasy-town-kit_2.0.zip`, 3,9 MB | `fantasy-town-kit/Models/GLB format/` |
+| Mini Characters | 2.0 | kenney.nl, `kenney_mini-characters.zip`, 4,0 MB | `mini-characters/Models/GLB format/` |
+
+A Fantasy Town Kit és a Mini Characters modelljei egy közös `Textures/colormap.png` színtérképet használnak. A Fantasy Town tárgyak színtérképét a `pnpm import-props` csúcspontszínekbe süti (`bakeColormap`, `tools/models/import-props.ts`): a színtérkép egyszínű és függőleges színátmenetes mezőkből áll, és minden háromszög UV-ja egy mezőn belül marad, így a három csúcs texelének interpolációja visszaadja a textúrát (az itt használt fájlokon legfeljebb 1/255 eltérés). Így minden tárgy egy közös, textúra nélküli anyaggal rajzolódik. A Nature Kit modelljei textúra nélküliek, csak anyagszínük van.
+
+## Színek
+
+A Nature Kit lombja és a sziklák teteje türkiz, ami elüt a játék fűzöld talajától és a Meshy állatoktól. Az import ezeket az anyagszíneket a játék zöldjére cseréli (anyagnév vagy színérték szerint), a többi színt meghagyja. A pontos leképezés az import feladata; ellenőrzés: képernyőkép a játékból. A sivatagi kövek kékesszürke `stone` anyaga homokkőszínt kap (`PROP_VARIANTS` a `tools/models/import-props.ts`-ben, `_sand` végű díszfajták).
+
+## Válogatás
+
+A „Szerep” oszlop a játékbeli felhasználás; a „Fájl” a csomag mappájában lévő név, kiterjesztés nélkül.
+
+### Boltok, főépület, bejárat (5. feladat)
+
+| Szerep | Fájl | Csomag |
+| --- | --- | --- |
+| `feedingStation` (állateledel) | `stall-green` | Fantasy Town |
+| `toyBooth` (játékbolt) | `stall-red` | Fantasy Town |
+| `friesBooth` (sült krumpli) | `cart-high` | Fantasy Town |
+| `drinkStand` (italos) | `stall` és `lantern` együtt | Fantasy Town |
+| Főépület | `wall-wood-door`, `wall-wood-window-shutters`, `roof-gable` darabokból összerakva (két cella, cellánként egy két végén zárt `roof-gable`, ezért a `roof-gable-end` nem kellett) | Fantasy Town |
+| Bejárat | `hedge-large-gate` | Fantasy Town |
+
+Az összerakott modellek (`drink-stand`, `main-building`, `entrance-gate`, `flower-bed`) darabjai és helyük a `COMPOSITES` táblában vannak (`tools/models/import-props.ts`), a boltok és díszek modellje a `SHOP_PROPS` és `DECOR_PROPS` táblában (`src/render/objectProps.ts`).
+
+### Díszek (5. feladat)
+
+| Szerep | Fájl | Csomag |
+| --- | --- | --- |
+| `rock` | `rock_largeA` | Nature Kit |
+| `bush` | `plant_bushLarge` | Nature Kit |
+| `tree` | `tree_oak` | Nature Kit |
+| `bench` | `stall-bench` | Fantasy Town |
+| Új dísz: szökőkút | `fountain-round` | Fantasy Town |
+| Új dísz: lámpa | `lantern` | Fantasy Town |
+| Új dísz: virágágyás | `flower_yellowB`, `flower_redA` | Nature Kit |
+
+### Kifutótípusok díszei (4. feladat)
+
+| Kifutó | Fájlok (Nature Kit) |
+| --- | --- |
+| Rét (`meadow`) | `flower_purpleA`, `flower_yellowA`, `plant_bush`, `stump_oldTall` |
+| Szavanna (`savanna`) | `tree_plateau`, `crops_wheatStageB`, `grass`, `rock_tallF` |
+| Sziklás (`rocky`) | `rock_tallC`, `rock_tallG`, `rock_tallI`, `plant_bushSmall` |
+| Erdő (`forest`) | `tree_pineTallA`, `tree_default_dark`, `stump_oldTall`, `mushroom_redGroup`, `mushroom_redTall` |
+| Mocsár (`swamp`) | `lily_large`, `plant_flatTall`, `tree_thin_dark`, `crops_bambooStageB`; víz: saját felület |
+| Sivatag (`desert`) | `cactus_tall`, `cactus_short`, `stone_tallG`, `stone_tallF` (homokkőre színezve) |
+| Dzsungel (`jungle`) | `tree_palmDetailedTall`, `plant_bushLargeTriangle`, `crops_bambooStageB`, `flower_redA` |
+| Sarki (`arctic`) | `stone_tallC`, `stone_tallI`, `stone_tallE`; víz: saját felület |
+
+A díszek a kifutó külső sávjában állnak, ahová állat nem lép, ezért a talpuk sugara korlátos (`PROP_MAX_RADIUS`, `src/render/habitatProps.ts`). Ezért magas, keskeny modellek: egy széles, lapos szikla ekkora talppal csak kavics lenne. A sarki kifutó `stone_tall*` köveket kap, mert ezeken nincs a `rock_*` modellek zöld (`grass`) teteje.
+
+### Táj a pálya körül (5. feladat, sűrű erdő: 8b)
+
+`tree_default`, `tree_oak_dark`, `tree_pineRoundA`, `plant_bushDetailed`, `rock_largeC` (Nature Kit, `SCENERY_PROPS` a `src/render/sceneryLayout.ts`-ben). Ezek sűrű gyűrűt adnak a rács körül, a rács szélétől `SCENERY_OUTER` távolságig: ez az erdő széle.
+
+Mögöttük az erdő lombja saját geometria, nem Kenney modell: négyzetes darabokra osztott példányosított hálók, hogy a képen kívüli darabok kimaradjanak a rajzolásból (`forestLayout`, `forestChunks`, `src/render/forestLayout.ts`; geometria: `crownGeometry`, `src/render/forestGeometry.ts`). Egy korona egy alacsony poligonszámú, lapos árnyalású ikozaéder, az alsó öt lapja nélkül 15 háromszög. Színe a `PALETTE` néhány zöldje (`canopyDeep`, `leafDark`, `leaf`, `bush`), alul kissé sötétebb. A koronák között a talaj látszik, amelynek színe attól függ, milyen mélyen van az erdőben (`forestDepth`, `groundShade`): az erdő szélétől (a gyűrű felőli oldalon és az út, a parkoló melletti sáv mögött) az első `MEADOW_DEPTH` egységen a rét színe, utána világos erdőzöld (`forestEdge`), és csak legalább `FLOOR_DEPTH` egységgel beljebb lesz a sötét erdőtalaj (`forestFloor`), ahol a koronák már sűrűn takarják. Így a szélen nincs sötét csík, a mélyben megmarad a mélység érzete. A lomb belső széle ritkább és alacsonyabb, kifelé sűrűsödik és emelkedik, így nem fal. Ugyanaz a nézetszabály vonatkozik rá, mint a fákra (`hidesZoo`): a kamera felőli oldalon semmi nem takarja a pályát.
+
+Az erdő minden nézetet kitölt, amit a kamera enged (legkisebb zoom, a pásztázás minden határa, 4:3 és 21:9 közötti képarány). A szükséges kiterjedést (`VIEW_REACH`, `src/render/viewReach.ts`) a kamera állandóiból számolja a kód, a teszt (`viewReach.test.ts`) ellenőrzi. A köd csak a legtávolabbi látható erdőt halványítja kicsit (`FAR_HAZE`, `src/render/fog.ts`). A korábbi dombok kimaradtak: a sűrű erdőben kopasz foltnak hatottak volna, és helyet vettek el a fáktól.
+
+Bejárati út és parkoló (saját geometria, csak megjelenítés, a játéklogikában és a mentésben nincs nyomuk; `src/render/entranceLayout.ts`, `entranceGeometry.ts`, `EntranceRoad.tsx`). A világosszürke betonút (`PALETTE.concrete`) a bejárat előtti macskaköves szakasz végétől, a kötény alsó szélétől egyenesen kifut a látható rész széléig (`FOREST_HALF`). Valamivel szélesebb a macskaköves szakasznál, olyan magas, mint az ösvény, a két szélén vékony szegély fut (`roadCurb`). Az út bal oldalán (a főépület a jobb oldalon áll) van a parkoló: ugyanaz a beton, két sor felfestett állás (`parkingLine`) között egy sáv, 4,4 × 3 egység. Az állások egy részén egyszerű, dobozokból épített autók állnak, néhány színben, példányosítva (két rajzolás: fényezés, illetve ablakok és kerekek). Egyik sem takarja a pályát (`hidesZoo`, valódi magasságukkal).
+
+Az erdő szélét az út és a parkoló mentén is egész fák adják: a tisztás körüli sávban (`EDGE_BAND`) Kenney fák, bokrok és sziklák állnak egy sűrű sorban, réti zöld szegélyen. A lomb koronái ezen a sávon túl kezdődnek, a saját sugarukkal is, és a tisztás közelében csak a teljes lomb része állhat, magányos korona nem. A pályára vonatkozó nézetszabály a parkolóra és az út bejárat közeli szakaszára is érvényes (`hidesClearing`; az út addig, ameddig a kezdő nézet mutatja, `ROAD_KEPT_IN_VIEW`): a kamera felőli oldalukon fa helyett bokor vagy szikla áll (vagy semmi), a túlsó oldalukon fák is állhatnak, és a lomb koronái sem takarják őket: előttük alacsonyabbra lépnek le.
+
+### Látogatók (6. feladat)
+
+`character-female-a`, `character-female-c`, `character-male-b`, `character-male-e` (Mini Characters). Mindegyikben van csontváz és `idle`, `walk` klip (kb. 230 és 260 KiB között fájlonként). A csontvázas animáció belefért és megépült, a következő bekezdés írja le.
+
+A játékban `visitor-<név>` néven állnak (`VISITOR_PROPS`, `src/render/props.ts`). Az import (`bakePose`, `tools/models/import-props.ts`) az `idle` klip első kockájába pózolja őket (a `static` klip a kötési póz, vízszintesen kitartott karokkal, azaz T-póz; az `idle` első kockájában a karok 45 fokkal lejjebb vannak). A csontváz helyett minden csúcs megkapja a csuklója indexét (mind a négy fájlon minden csúcs pontosan egy csuklóhoz tartozik), a csukló node-ok és a `walk`, `idle` klip megmarad, a többi klip törlődik. A játék betöltéskor mintavételezi a két klipet csuklómátrixokká, egy kis float textúrába csomagolja, és a látogatók anyaga a csúcsárnyalóban mozgatja velük a figurát (`src/render/visitorAnimation.ts`, `src/render/visitorMaterial.ts`). A színtérkép ugyanúgy csúcspontszínekbe sül, mint a Fantasy Town tárgyaknál (a négy fájlon legfeljebb 1,3/255 eltérés, háromszögenként 15 véletlen ponton mérve). Fájlonként 62 és 81 KiB között.
+
+## Kimaradt
+
+- A Nature Kit izometrikus és oldalnézeti PNG-i: a játék 3D.
+- A Mini Characters fantasy és sci-fi alakjai (lovag, robot, zombi, idegen, katona, rabló): nem illenek egy állatkert látogatói közé.
+- A Fantasy Town fal-, tető- és lépcsőelemei a főépületen kívül: a játékban nincs más épület.

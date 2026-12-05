@@ -12,6 +12,8 @@ export interface SpeciesDef {
   attractiveness: number;
   maxAdults: number;
   feed: FeedType;
+  /** Suggested HabitatDef id; any species may live in any habitat. */
+  habitat: string;
   /** Units of stock used per animal per feeding. */
   feedUnits: number;
   /** Units of water used per animal per watering. */
@@ -20,7 +22,7 @@ export interface SpeciesDef {
   drainMs: Record<CareType, number>;
   /** XP per animal when the meter is completely empty. */
   xp: Record<CareType, number>;
-  /** Key into MODELS (src/render/models.ts, the only list of model keys); equals the species id. */
+  /** Key into MODELS (src/render/models.ts) or PENDING_MODELS (src/data/models.ts) while the model is missing; equals the species id. */
   model: string;
 }
 

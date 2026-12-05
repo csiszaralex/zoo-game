@@ -4,8 +4,11 @@ import type { DecorationDef } from './types';
 const TABLE: ReadonlyArray<Omit<DecorationDef, 'resale'>> = [
   { id: 'rock', unlockLevel: 1, cost: 20, attractiveness: 1, size: 1, pathOnly: false },
   { id: 'bush', unlockLevel: 1, cost: 40, attractiveness: 2, size: 1, pathOnly: false },
+  { id: 'flowerBed', unlockLevel: 2, cost: 60, attractiveness: 3, size: 1, pathOnly: false },
   { id: 'tree', unlockLevel: 2, cost: 80, attractiveness: 4, size: 1, pathOnly: false },
   { id: 'bench', unlockLevel: 3, cost: 150, attractiveness: 7, size: 1, pathOnly: true },
+  { id: 'lantern', unlockLevel: 4, cost: 100, attractiveness: 5, size: 1, pathOnly: false },
+  { id: 'fountain', unlockLevel: 6, cost: 400, attractiveness: 20, size: 1, pathOnly: false },
 ];
 
 export const ALL_DECORATIONS: readonly DecorationDef[] = TABLE.map((d) => ({ ...d, resale: resaleOf(d.cost) }));

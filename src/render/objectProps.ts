@@ -1,0 +1,97 @@
+import { getDecoration } from '../data';
+import { footprint, type PlacedObject } from '../game';
+import type { PropPlacement } from './PropInstances';
+import { propDef } from './props';
+import { MAIN_BUILDING_TILES, PATH_HEIGHT, extent, tilesCenter, type TileXY } from './tiles';
+
+/** What a click on a placed object opens: 'main' for the main building, otherwise the PlacedObject id. */
+export type ObjectClickTarget = 'main' | number;
+
+/**
+ * Prop kind (a key of PROPS) of each shop, by ShopDef.id; docs/art/environment-assets.md lists the choice. Every model
+ * stands inside its one-tile footprint at its PROPS scale (props.test.ts), so it is clicked where the shop is.
+ */
+export const SHOP_PROPS: Readonly<Record<string, string>> = {
+  feedingStation: 'stall-green',
+  toyBooth: 'stall-red',
+  friesBooth: 'cart-high',
+  drinkStand: 'drink-stand',
+};
+
+/** Prop kind of each decoration, by DecorationDef.id, like SHOP_PROPS. */
+export const DECOR_PROPS: Readonly<Record<string, string>> = {
+  rock: 'rock_largeA',
+  bush: 'plant_bushLarge',
+  tree: 'tree_oak',
+  bench: 'stall-bench',
+  flowerBed: 'flower-bed',
+  lantern: 'lantern',
+  fountain: 'fountain-round',
+};
+
+/** Prop kind of the main building, on MAIN_BUILDING_TILES. */
+export const MAIN_BUILDING_PROP = 'main-building';
+/** Prop kind of the entrance gate (Ground). */
+export const ENTRANCE_GATE_PROP = 'entrance-gate';
+
+/** Golden angle: successive object ids turn the natural decorations far apart, so neighbours never look alike. */
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+/** Decorations turned by their id; the built ones (bench, lantern, fountain) and the shops stay square to the grid. */
+export const TURNED_DECORATIONS: ReadonlySet<string> = new Set(['rock', 'bush', 'tree', 'flowerBed']);
+
+/**
+ * One placed model and what a click on it opens. Its clickSize covers its footprint and the model's height, so the
+ * object stays clickable on its own tiles while its model is not drawn (PropGroups).
+ */
+export interface ObjectPropPiece extends PropPlacement {
+  target: ObjectClickTarget;
+  clickSize: readonly [number, number, number];
+}
+
+function piece(kind: string, target: ObjectClickTarget, tiles: readonly TileXY[], lift: number, rotY: number): ObjectPropPiece {
+  const def = propDef(kind);
+  const center = tilesCenter(tiles);
+  const [width, depth] = extent(tiles);
+  return {
+    target,
+    pos: [center[0], center[1] + lift, center[2]],
+    rotY,
+    scale: def.scale,
+    clickSize: [width, def.rawHeight * def.scale, depth],
+  };
+}
+
+/** Prop kind of a shop or decoration, or undefined for a path or habitat (or an id with no model). */
+export function objectProp(obj: PlacedObject): string | undefined {
+  if (obj.kind === 'shop') return SHOP_PROPS[obj.defId];
+  if (obj.kind === 'decor') return DECOR_PROPS[obj.defId];
+  return undefined;
+}
+
+/**
+ * The models of the shops, the decorations and the main building, grouped by prop kind for PropGroups. A model
+ * stands on its footprint's center; a decoration that goes on a path (DecorationDef.pathOnly, the bench) stands on
+ * the path tile.
+ */
+export function objectPropPieces(objects: readonly PlacedObject[]): Map<string, ObjectPropPiece[]> {
+  const groups = new Map<string, ObjectPropPiece[]>();
+  const add = (kind: string, p: ObjectPropPiece) => {
+    const list = groups.get(kind);
+    if (list) list.push(p);
+    else groups.set(kind, [p]);
+  };
+  for (const obj of objects) {
+    const kind = objectProp(obj);
+    if (!kind) continue;
+    const tiles = footprint(obj);
+    if (obj.kind === 'decor') {
+      const lift = getDecoration(obj.defId).pathOnly ? PATH_HEIGHT : 0;
+      const rotY = TURNED_DECORATIONS.has(obj.defId) ? (obj.id * GOLDEN_ANGLE) % (2 * Math.PI) : 0;
+      add(kind, piece(kind, obj.id, tiles, lift, rotY));
+    } else {
+      add(kind, piece(kind, obj.id, tiles, 0, 0));
+    }
+  }
+  add(MAIN_BUILDING_PROP, piece(MAIN_BUILDING_PROP, 'main', MAIN_BUILDING_TILES, 0, 0));
+  return groups;
+}

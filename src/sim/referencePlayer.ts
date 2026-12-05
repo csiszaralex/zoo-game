@@ -37,6 +37,11 @@ export interface SimOptions {
   sessions: { startHour: number; minutes: number }[];
   stepSeconds: number;
   seed: number;
+  /**
+   * Species the player may buy; default ALL_SPECIES, the full design content the balance and the xp table
+   * (tools/simulate.ts --calibrate) are tuned for. The stress saves pass SPECIES_WITH_MODEL (src/sim/stressSave.ts).
+   */
+  species?: readonly SpeciesDef[];
 }
 
 /** Three 12-minute sessions a day (8:00, 13:00, 20:00), one decision step every 30 s, 60 days. */
@@ -176,11 +181,13 @@ class Player {
   lastUpgrade: { at: number; coins: number } | undefined;
   private readonly onEvents: (events: GameEvent[], now: number) => void;
   private readonly speciesScore: (s: SpeciesDef) => number;
+  private readonly species: readonly SpeciesDef[];
 
   constructor(state: GameState, opts: SimOptions, onEvents: (events: GameEvent[], now: number) => void) {
     this.state = state;
     this.onEvents = onEvents;
-    const scores = new Map(ALL_SPECIES.map((s) => [s.id, habitatXpPerActiveMinute(s, opts)]));
+    this.species = opts.species ?? ALL_SPECIES;
+    const scores = new Map(this.species.map((s) => [s.id, habitatXpPerActiveMinute(s, opts)]));
     this.speciesScore = (s) => scores.get(s.id) as number;
   }
 
@@ -243,7 +250,7 @@ class Player {
   }
 
   private bestSpecies(): SpeciesDef | undefined {
-    return bestUnlocked(ALL_SPECIES, this.state.level, this.speciesScore);
+    return bestUnlocked(this.species, this.state.level, this.speciesScore);
   }
 
   /** Buys animals of the species into the habitat, a male and a female at a time (one when a single slot is left). */
@@ -291,7 +298,7 @@ class Player {
     const paths = this.missing(habitatPath(slot));
     const pathCost = paths.length * PATH_COST;
     const pair = (s: SpeciesDef): number => Math.min(2, s.maxAdults) * s.cost;
-    const species = ALL_SPECIES.filter((s) => s.unlockLevel <= level && this.state.coins >= pathCost + cheapest + pair(s)).reduce<
+    const species = this.species.filter((s) => s.unlockLevel <= level && this.state.coins >= pathCost + cheapest + pair(s)).reduce<
       SpeciesDef | undefined
     >((a, b) => (!a || this.speciesScore(b) > this.speciesScore(a) ? b : a), undefined);
     if (!species) return;
@@ -330,7 +337,7 @@ class Player {
     const { h, score } = worst;
     const resale = h.animals.reduce((sum, a) => sum + getSpecies(a.speciesId).resale, 0);
     const budget = this.state.coins + resale;
-    const target = ALL_SPECIES.filter(
+    const target = this.species.filter(
       (s) => s.unlockLevel <= this.state.level && this.speciesScore(s) > score && budget >= Math.min(2, s.maxAdults) * s.cost,
     ).reduce<SpeciesDef | undefined>((a, b) => (!a || this.speciesScore(b) > this.speciesScore(a) ? b : a), undefined);
     if (!target) return false;

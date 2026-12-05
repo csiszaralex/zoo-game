@@ -1,1 +1,63 @@
 @import "tailwindcss";
+
+/*
+ * The UI's one visual system: colours, radii, shadows and the font live here and nowhere else.
+ * Look: a zoo signboard. Panels are white boards framed in leaf green with a green title plate; buttons
+ * are chunky and sit on a darker bottom edge that they press into. Type sizes use the Tailwind defaults
+ * text-xs / sm / base / xl (12 / 14 / 16 / 20 px); weights 600, 700 and 800.
+ */
+@theme {
+  /* System fonts only (no download): rounded faces where the OS has them, Segoe UI on Windows. */
+  --font-sans: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+
+  /* Text. */
+  --color-ink: #24402c;
+  --color-ink-soft: #5c7363;
+
+  /* Leaf green: frames, title plates, primary and selected buttons. */
+  --color-leaf: #2f8f46;
+  --color-leaf-dark: #1f6b33;
+  --color-leaf-soft: #e4f4dd;
+
+  /* Surfaces: white boards, a mint tint for tiles and chips, a pale green edge. */
+  --color-board: #ffffff;
+  --color-mint: #f0f8ec;
+  --color-edge: #cfe5c6;
+
+  /* Coins and highlights. */
+  --color-sun: #ffc531;
+  --color-sun-dark: #d99a00;
+  --color-sun-soft: #fff3c4;
+
+  /* Premium and XP. */
+  --color-gem-soft: #e6eaff;
+  --color-xp: #8e63d9;
+
+  /* Danger (selling a habitat, errors, low meters). */
+  --color-berry: #e0475b;
+  --color-berry-dark: #b02a3d;
+  --color-berry-soft: #fde4e7;
+
+  /* One colour per care meter, matching its icon (public/icons/care-*.svg). */
+  --color-care-feed: #f39a2b;
+  --color-care-water: #3ba7e0;
+  --color-care-groom: #22b5a5;
+  --color-care-cuddle: #f06a9b;
+
+  /* Panels 20 px, cards and tiles 14 px, buttons 12 px; chips and bars are fully round. */
+  --radius-board: 1.25rem;
+  --radius-card: 0.875rem;
+  --radius-control: 0.75rem;
+
+  /* Boards float over the map; buttons stand on a 3 px edge in a darker shade of their face. */
+  --shadow-board: 0 10px 28px rgb(36 64 44 / 0.22);
+  --shadow-press: 0 3px 0 var(--color-edge);
+  --shadow-press-leaf: 0 3px 0 var(--color-leaf-dark);
+  --shadow-press-berry: 0 3px 0 var(--color-berry-dark);
+}
+
+@layer base {
+  body {
+    color: var(--color-ink);
+  }
+}

@@ -1,4 +1,3 @@
-import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -13,22 +12,18 @@ import {
   type AnimationAction,
   type Camera,
   type Group,
-  type Object3D,
 } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { getSpecies } from '../data';
+import { CARE_TYPES, getSpecies } from '../data';
+import type { AnimalAnchors } from './CareEffects';
 import { OVERLAY_LIFT } from './Ground';
-import { mergeSkinnedParts } from './mergeSkinned';
+import { useModelFile } from './modelFile';
 import { MODELS, type ModelDef } from './models';
-import { animalArea, randomBetween, randomPointInArea, turnToward } from './wander';
+import { between } from './random';
+import { HOP_S, hopHeight, reactionFor, type CareCounts } from './reactions';
+import { animalArea, randomPointInArea, turnToward } from './wander';
 
-/** Feed events seen so far per habitat id; AnimalModel compares it with its own count to start eating. */
-export type FeedCounts = ReadonlyMap<number, number>;
-
-// The model files use neither Draco nor Meshopt; turning both off keeps drei from setting up decoders.
-const USE_DRACO = false;
-const USE_MESHOPT = false;
-for (const m of Object.values(MODELS)) useGLTF.preload(m.url, USE_DRACO, USE_MESHOPT);
+// Nothing is preloaded: a model file loads when the first animal of its species is drawn.
 
 const IDLE_MIN_S = 2;
 const IDLE_MAX_S = 8;
@@ -46,8 +41,12 @@ const ARRIVE_EPS = 0.03;
 const THROTTLE_EVERY = 3;
 /** Below this orthographic zoom (screen pixels per world unit) the animals count as far away. */
 const FAR_ZOOM_PX_PER_UNIT = 50;
-/** Radius of the sphere around an animal's origin tested against the camera frustum. */
-const CULL_RADIUS = 1;
+/**
+ * Radius of the sphere around an animal's origin (at its feet) tested against the camera frustum. It covers the
+ * tallest model: the giraffe's head is about 1.73 high and up to 0.91 forward of the origin while walking
+ * (MODELS.giraffe), under 1.96 away.
+ */
+const CULL_RADIUS = 2;
 
 // Scratch objects shared by every animal (useFrame callbacks run one after another).
 const projScreen = new Matrix4();
@@ -66,20 +65,6 @@ function frameFrustum(camera: Camera, time: number): Frustum {
   return frustum;
 }
 
-// The model of each species with its parts merged into one SkinnedMesh (mergeSkinnedParts), built once per
-// cached gltf scene and cloned per animal: one draw call per animal and pass instead of one per part.
-// Lives as long as the gltf in drei's cache; never disposed, like the gltf itself.
-const mergedScenes = new WeakMap<Object3D, Object3D>();
-
-function mergedScene(scene: Object3D, label: string): Object3D {
-  let merged = mergedScenes.get(scene);
-  if (!merged) {
-    merged = mergeSkinnedParts(scene, label);
-    mergedScenes.set(scene, merged);
-  }
-  return merged;
-}
-
 interface Motion {
   mode: 'idle' | 'walk' | 'eat';
   /** Mode to return to when eating ends. */
@@ -92,7 +77,10 @@ interface Motion {
   /** Clock time (s) at which idling ends; NaN until the first frame sets it. */
   idleUntil: number;
   eatUntil: number;
-  feedSeen: number;
+  /** Care counts of the habitat seen so far, in CARE_TYPES order; a change starts that care's reaction. */
+  careSeen: number[];
+  /** Clock time (s) the current hop started; -Infinity when none. */
+  hopStart: number;
   frame: number;
   pendingDt: number;
   action: AnimationAction | null;
@@ -105,23 +93,26 @@ interface AnimalModelProps {
   /** Half-size of the fence rectangle (habitat-local, centered); the animal stays inset from it by its own size. */
   fenceHalfW: number;
   fenceHalfD: number;
-  feedCounts: FeedCounts;
+  careCounts: CareCounts;
+  /** Filled by this animal with its position each frame, for the habitat's CareEffects. */
+  anchors: AnimalAnchors;
 }
 
 /**
  * One animated animal wandering inside its habitat: walks to a random point, idles 2-8 s, and eats for
- * 4 s after the habitat is fed. Motion state is render-only (never stored or saved) and lives in this
+ * 4 s after the habitat is fed or watered, and hops after a cuddle (hearts and sparkles are CareEffects). Motion state is render-only (never stored or saved) and lives in this
  * component, which is keyed by the animal id. Coordinates are local to the habitat group.
  */
-export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habitatId, fenceHalfW, fenceHalfD, feedCounts }: AnimalModelProps) {
+export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habitatId, fenceHalfW, fenceHalfD, careCounts, anchors }: AnimalModelProps) {
   const def: ModelDef | undefined = MODELS[getSpecies(speciesId).model];
   if (!def) throw new Error(`No model for species ${speciesId}`);
-  const gltf = useGLTF(def.url, USE_DRACO, USE_MESHOPT);
+  const gltf = useModelFile(def.url);
   const [halfW, halfD] = animalArea(fenceHalfW, fenceHalfD, def.length);
   const group = useRef<Group>(null);
 
   const model = useMemo(() => {
-    const root = cloneSkinned(mergedScene(gltf.scene, def.url));
+    // Each Meshy model is a single skinned mesh, so the clone is drawn with one call per pass.
+    const root = cloneSkinned(gltf.scene);
     root.traverse((o) => {
       if (o instanceof Mesh) {
         o.castShadow = true;
@@ -132,7 +123,7 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
       }
     });
     return root;
-  }, [gltf.scene, def.url]);
+  }, [gltf.scene]);
 
   // Own mixer instead of drei's useAnimations: useAnimations updates its mixer every frame in its own
   // useFrame, which leaves no way to throttle it.
@@ -153,12 +144,13 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
       resume: 'idle',
       x,
       z,
-      heading: randomBetween(-Math.PI, Math.PI),
+      heading: between(-Math.PI, Math.PI),
       targetX: x,
       targetZ: z,
       idleUntil: Number.NaN,
       eatUntil: 0,
-      feedSeen: feedCounts.get(habitatId) ?? 0,
+      careSeen: CARE_TYPES.map((c) => careCounts.get(habitatId)?.[c] ?? 0),
+      hopStart: Number.NEGATIVE_INFINITY,
       frame: animalId % THROTTLE_EVERY,
       pendingDt: 0,
       action: null,
@@ -171,6 +163,14 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
     m.action?.fadeOut(CROSSFADE_S);
     m.action = next;
   };
+
+  useEffect(() => {
+    const anchor = { x: 0, z: 0, top: def.length };
+    anchors.set(animalId, anchor);
+    return () => {
+      anchors.delete(animalId);
+    };
+  }, [anchors, animalId, def.length]);
 
   useEffect(() => {
     // Start from the clip of the current mode. StrictMode runs this again after the cleanup below, on the
@@ -186,7 +186,7 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
       mixer.stopAllAction();
       m.action = null;
       // Each clone has its own Skeleton, whose bone DataTexture r3f never disposes for a <primitive>.
-      // Geometry and material are shared with the cached merged scene, so they are left alone.
+      // Geometry and material are shared with the cached gltf scene, so they are left alone.
       model.traverse((o) => {
         if (o instanceof SkinnedMesh) o.skeleton.dispose();
       });
@@ -197,16 +197,24 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
     const g = group.current;
     if (!g) return;
     const t = clock.elapsedTime;
-    if (Number.isNaN(m.idleUntil)) m.idleUntil = t + randomBetween(0, IDLE_MAX_S);
+    if (Number.isNaN(m.idleUntil)) m.idleUntil = t + between(0, IDLE_MAX_S);
 
-    const fed = feedCounts.get(habitatId) ?? 0;
-    if (fed !== m.feedSeen) {
-      m.feedSeen = fed;
-      if (m.mode !== 'eat') m.resume = m.mode;
-      if (m.mode === 'idle') m.idleUntil += EAT_S;
-      m.mode = 'eat';
-      m.eatUntil = t + EAT_S;
-      play(clips.eat);
+    const counts = careCounts.get(habitatId);
+    if (counts) {
+      for (let i = 0; i < CARE_TYPES.length; i++) {
+        const care = CARE_TYPES[i]!;
+        if (counts[care] === m.careSeen[i]) continue;
+        m.careSeen[i] = counts[care];
+        const reaction = reactionFor(care);
+        if (reaction === 'hop') m.hopStart = t;
+        else if (reaction === 'eat') {
+          if (m.mode !== 'eat') m.resume = m.mode;
+          if (m.mode === 'idle') m.idleUntil += EAT_S;
+          m.mode = 'eat';
+          m.eatUntil = t + EAT_S;
+          play(clips.eat);
+        }
+      }
     }
 
     if (m.mode === 'eat' && t >= m.eatUntil) {
@@ -224,7 +232,7 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
       const dist = Math.hypot(dx, dz);
       if (dist < ARRIVE_EPS) {
         m.mode = 'idle';
-        m.idleUntil = t + randomBetween(IDLE_MIN_S, IDLE_MAX_S);
+        m.idleUntil = t + between(IDLE_MIN_S, IDLE_MAX_S);
         play(clips.idle);
       } else {
         // The models face +Z, so heading 0 looks along +Z and atan2(dx, dz) faces the target.
@@ -239,7 +247,14 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
         m.z += (dz / dist) * step;
       }
     }
-    g.position.set(m.x, OVERLAY_LIFT, m.z);
+    // The hop height is in world units; the group is scaled by def.scale, so it goes onto the position, not the model.
+    const hop = t - m.hopStart < HOP_S ? hopHeight(t - m.hopStart) : 0;
+    g.position.set(m.x, OVERLAY_LIFT + hop, m.z);
+    const anchor = anchors.get(animalId);
+    if (anchor) {
+      anchor.x = m.x;
+      anchor.z = m.z;
+    }
     g.rotation.y = m.heading;
 
     m.pendingDt += dt;
@@ -257,7 +272,7 @@ export const AnimalModel = memo(function AnimalModel({ animalId, speciesId, habi
 
   return (
     <group ref={group} scale={def.scale}>
-      <primitive object={model} />
+      <primitive object={model} position-y={-def.rawFloorY} />
     </group>
   );
 });
