@@ -2,16 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { Scene, type ObjectClickTarget, type Placement } from './render/Scene';
 import { placeCommand } from './render/placement';
 import { boot, type BootResult } from './boot';
-import type { StockItem } from './data';
-import type { GameState } from './game';
 import { t } from './i18n/t';
 import { useGameStore } from './store/gameStore';
 import { Button } from './ui/Button';
 import { BuildMenu, DemolishBar, MoveBar, PlacementBar } from './ui/BuildMenu';
 import { runCommand } from './ui/command';
 import { AnimalPanel } from './ui/AnimalPanel';
-import { animalHome } from './ui/animalInfo';
 import { HabitatPanel } from './ui/HabitatPanel';
+import { followState, type OpenPanel } from './ui/panels';
 import { LevelUpDialog } from './ui/LevelUpDialog';
 import { ActionDock, Hud } from './ui/Hud';
 import { NO_MODE, demolishCommand, isOnPicked, moveTarget, placementOf, toggleDemolish, toggleMove, type Mode } from './ui/mode';
@@ -24,30 +22,6 @@ declare global {
     /** Dev builds only: the game store, for dispatching commands from the console. */
     __zoo?: typeof useGameStore;
   }
-}
-
-/** The side panel on screen; at most one at a time. The stock panel's `focus` is the item it scrolls to and rings. */
-type OpenPanel =
-  | { kind: 'build' }
-  | { kind: 'stock'; focus?: StockItem }
-  | { kind: 'settings' }
-  | { kind: 'habitat'; id: number }
-  | { kind: 'animal'; habitatId: number; animalId: number }
-  | null;
-
-const hasHabitat = (state: GameState, id: number) => state.objects.some((o) => o.id === id && o.kind === 'habitat');
-
-/**
- * The panel after the game state changed: a habitat panel closes once its habitat is gone. An animal sheet follows
- * its animal into another habitat (moved); once the animal is gone (sold) the habitat panel comes back, and once
- * the habitat is gone too, everything closes.
- */
-function followState(p: OpenPanel, state: GameState): OpenPanel {
-  if (p?.kind === 'habitat') return hasHabitat(state, p.id) ? p : null;
-  if (p?.kind !== 'animal') return p;
-  const home = animalHome(state, p.animalId);
-  if (home) return home.id === p.habitatId ? p : { ...p, habitatId: home.id };
-  return hasHabitat(state, p.habitatId) ? { kind: 'habitat', id: p.habitatId } : null;
 }
 
 /** Path painting skips tiles that already hold a path: dragging along an existing path is not an error. */
