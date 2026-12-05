@@ -1,4 +1,4 @@
-import { HOUR_MS, MINUTE_MS } from '../data';
+import { HOUR_MS, MINUTE_MS, type GeneDef } from '../data';
 import {
   applyCommand,
   isAdult,
@@ -78,4 +78,13 @@ export function moveTargets(state: GameState, fromHabitatId: number, animalId: n
 /** The habitat the animal lives in now; undefined once it is gone (sold, or a different state loaded). */
 export function animalHome(state: GameState, animalId: number): HabitatObj | undefined {
   return state.objects.find((o): o is HabitatObj => o.kind === 'habitat' && o.animals.some((a) => a.id === animalId));
+}
+
+/** What a gene test shows for each gene: the variant shows (visibleVariant's rule), the animal carries one hidden copy, or none. */
+export function geneLines(a: Animal, genes: readonly GeneDef[]): { gene: GeneDef; status: 'shows' | 'carrier' | 'clear' }[] {
+  return genes.map((gene) => {
+    const copies = a.genes[gene.id] ?? 0;
+    const shows = gene.dominant ? copies >= 1 : copies === 2;
+    return { gene, status: shows ? 'shows' : copies > 0 ? 'carrier' : 'clear' };
+  });
 }

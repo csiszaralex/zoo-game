@@ -474,7 +474,7 @@ describe('nursery and gene test', () => {
     expect(nursery(zoo(null))).toEqual({ ok: false, error: 'noCentre' });
     expect(nursery(zoo(centreWith('geneTest')))).toEqual({ ok: false, error: 'centreFull' });
     const once = ok(zoo(centreWith('nursery', 'nursery')), { type: 'startNursery', habitatId: 1, animalId: 3 });
-    expect(nursery(once)).toEqual({ ok: false, error: 'busy' });
+    expect(nursery(once)).toEqual({ ok: false, error: 'inCentre' });
     expect(nursery(zoo(centreWith('nursery'), 0))).toEqual({ ok: false, error: 'notEnoughCoins' });
     expect(nursery(zoo(centreWith('nursery')), 99)).toEqual({ ok: false, error: 'notFound' });
   });
@@ -483,8 +483,8 @@ describe('nursery and gene test', () => {
     const s = ok(zoo(centreWith('nursery', 'geneTest')), { type: 'startNursery', habitatId: 1, animalId: 3 });
     const t = ok(s, { type: 'startGeneTest', habitatId: 1, animalId: 1 });
     for (const animalId of [3, 1]) {
-      expect(applyCommand(t, { type: 'sellAnimal', habitatId: 1, animalId }, NOW)).toEqual({ ok: false, error: 'busy' });
-      expect(applyCommand(t, { type: 'moveAnimal', fromHabitatId: 1, animalId, toHabitatId: 2 }, NOW)).toEqual({ ok: false, error: 'busy' });
+      expect(applyCommand(t, { type: 'sellAnimal', habitatId: 1, animalId }, NOW)).toEqual({ ok: false, error: 'inCentre' });
+      expect(applyCommand(t, { type: 'moveAnimal', fromHabitatId: 1, animalId, toHabitatId: 2 }, NOW)).toEqual({ ok: false, error: 'inCentre' });
     }
   });
 
@@ -493,7 +493,7 @@ describe('nursery and gene test', () => {
     const r = geneTest(s);
     if (!r.ok) throw new Error(r.error);
     expect(r.state.coins).toBe(s.coins - Math.round(zebra.cost * BREEDING.geneTestFeeRate));
-    expect(geneTest(r.state)).toEqual({ ok: false, error: 'busy' });
+    expect(geneTest(r.state)).toEqual({ ok: false, error: 'inCentre' });
     const tested = { ...s, objects: s.objects.map((o) => (o.kind === 'habitat' && o.id === 1 ? { ...o, animals: o.animals.map((a) => ({ ...a, geneTested: true })) } : o)) };
     expect(geneTest(tested)).toEqual({ ok: false, error: 'notNeeded' });
     expect(geneTest(zoo(centreWith('nursery')))).toEqual({ ok: false, error: 'centreFull' });

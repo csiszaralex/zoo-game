@@ -68,6 +68,7 @@ export const COMMAND_ERRORS = [
   'alreadyBuilt',
   'noCentre',
   'centreFull',
+  'inCentre',
 ] as const;
 export type CommandError = (typeof COMMAND_ERRORS)[number];
 
@@ -278,7 +279,8 @@ function moveAnimal(state: GameState, cmd: Extract<Command, { type: 'moveAnimal'
   const to = findHabitat(state, cmd.toHabitatId);
   const animal = from?.animals.find((a) => a.id === cmd.animalId);
   if (!from || !to || !animal) return fail('notFound');
-  if (inPairing(from, animal.id) || inCentre(state, animal.id)) return fail('busy');
+  if (inPairing(from, animal.id)) return fail('busy');
+  if (inCentre(state, animal.id)) return fail('inCentre');
   if (from.id === to.id) return fail('notNeeded');
   const first = to.animals[0];
   if (first && first.speciesId !== animal.speciesId) return fail('wrongSpecies');
@@ -339,7 +341,7 @@ function startCentreJob(
   if (!centre) return fail('noCentre');
   const refused = check(animal);
   if (refused) return fail(refused);
-  if (inCentre(state, animal.id)) return fail('busy');
+  if (inCentre(state, animal.id)) return fail('inCentre');
   const slot = centre.slots.findIndex((s) => s.kind === kind && s.job === null);
   if (slot < 0) return fail('centreFull');
   const { endsAt, fee, animal: changed } = job(animal, getSpecies(animal.speciesId));
@@ -378,7 +380,8 @@ function sellAnimal(state: GameState, cmd: Extract<Command, { type: 'sellAnimal'
   const h = findHabitat(state, cmd.habitatId);
   const animal = h?.animals.find((a) => a.id === cmd.animalId);
   if (!h || !animal) return fail('notFound');
-  if (inPairing(h, animal.id) || inCentre(state, animal.id)) return fail('busy');
+  if (inPairing(h, animal.id)) return fail('busy');
+  if (inCentre(state, animal.id)) return fail('inCentre');
   return success({
     ...withHabitat(state, { ...h, animals: h.animals.filter((a) => a.id !== animal.id) }),
     coins: state.coins + animalResale(animal, liveGenesOf(animal.speciesId)),
