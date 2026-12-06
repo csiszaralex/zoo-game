@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import type { Color, Object3D } from 'three';
 import { CARE_TYPES, GRID_SIZE, type CareType } from '../data';
 import { connectedObjectIds, footprint } from '../game';
-import type { HabitatObj, PathObj, PlacedObject, ShopObj } from '../game';
+import type { DecorObj, HabitatObj, PathObj, PlacedObject, ShopObj } from '../game';
 import { useGameStore } from '../store/gameStore';
 import { FenceInstances } from './FenceInstances';
 import { cobbleTexture } from './groundTextures';
@@ -18,6 +18,7 @@ import { PropGroups } from './PropInstances';
 import { propDef } from './props';
 import type { CareCounts } from './reactions';
 import { PATH_HEIGHT, tileCenter, tilesCenter } from './tiles';
+import { Trash } from './Trash';
 import { Visitors } from './Visitors';
 import { walkableTiles } from './wander';
 import { CoinMarkers } from './CoinMarkers';
@@ -78,6 +79,7 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
 
   const paths = useMemo(() => objects.filter((o): o is PathObj => o.kind === 'path'), [objects]);
   const habitats = useMemo(() => objects.filter((o): o is HabitatObj => o.kind === 'habitat'), [objects]);
+  const decorations = useMemo(() => objects.filter((o): o is DecorObj => o.kind === 'decor'), [objects]);
   const models = useMemo(() => objectPropPieces(objects), [objects]);
   const away = useMemo(() => nurseryAnimals(objects), [objects]);
   const onModelClick = useMemo(() => (interactive ? (p: ObjectPropPiece) => onObjectClick(p.target) : undefined), [interactive, onObjectClick]);
@@ -85,6 +87,7 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
   return (
     <group>
       <PathTiles paths={paths} onPathClick={interactive ? onObjectClick : undefined} />
+      <Trash paths={paths} bins={decorations} />
       <FenceInstances habitats={habitats} onHabitatClick={interactive ? onObjectClick : undefined} />
       <HabitatPropInstances habitats={habitats} onHabitatClick={interactive ? onObjectClick : undefined} />
       {objects.map((o) => (

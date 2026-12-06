@@ -139,6 +139,31 @@ describe('objectClickAction', () => {
     expect(objectClickAction(3, state)).toEqual({ type: 'close' });
     expect(objectClickAction(4, state)).toEqual({ type: 'close' });
   });
+
+  const street = (trash: number, fill: number) => ({
+    ...createNewGame(0, 'p1', 1),
+    objects: [
+      { ...testPath(3, 4, 4), trash },
+      testPath(6, 5, 4),
+      { id: 7, kind: 'decor' as const, x: 5, y: 4, defId: 'bin', fill },
+    ],
+  });
+
+  it('a click on a littered path cleans it', () => {
+    expect(objectClickAction(3, street(2, 0))).toEqual({ type: 'clean' });
+  });
+
+  it('a click on a clean path still closes the panel', () => {
+    expect(objectClickAction(3, street(0, 0))).toEqual({ type: 'close' });
+  });
+
+  it('a click on a bin with trash empties it', () => {
+    expect(objectClickAction(7, street(0, 4))).toEqual({ type: 'empty' });
+  });
+
+  it('a click on an empty bin closes the panel', () => {
+    expect(objectClickAction(7, street(0, 0))).toEqual({ type: 'close' });
+  });
 });
 
 describe('cancelStep', () => {

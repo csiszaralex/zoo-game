@@ -142,8 +142,8 @@ export function App() {
   );
   const onPathDrag = useCallback(() => setMode((m) => (m.kind === 'place' && m.anchor ? { ...m, anchor: null } : m)), []);
   // Demolish mode never gets here (the objects let clicks through to the ground, onTileClick); move mode picks the
-  // clicked object (not the main building or a path). Otherwise objectClickAction decides: collect, open a panel, or close it (a path or a decoration, like the
-  // bare ground).
+  // clicked object (not the main building or a path). Otherwise objectClickAction decides: collect, open a panel, clean a littered path, empty a bin, or close
+  // the panel (any other path or decoration, like the bare ground).
   const onObjectClick = useCallback(
     (target: ObjectClickTarget) => {
       if (mode.kind === 'move') {
@@ -153,6 +153,8 @@ export function App() {
       }
       const action = objectClickAction(target, useGameStore.getState().state);
       if (action.type === 'collect') runCommand({ type: 'collect', target });
+      else if (action.type === 'clean' && target !== 'main') runCommand({ type: 'cleanTrash', pathId: target });
+      else if (action.type === 'empty' && target !== 'main') runCommand({ type: 'emptyBin', binId: target });
       else if (action.type === 'open') setPanel(action.panel);
       else setPanel(null);
     },

@@ -45,6 +45,11 @@ export const PALETTE = {
   pathGravel: '#d4cfc4',
   pathStone: '#b4bcc4',
   pathFancy: '#cf8f72',
+  /** The pieces of trash on a path tile (Trash): paper, a can, a bottle; and the pulsing mark over a full bin. */
+  trashPaper: '#f4f1e8',
+  trashCan: '#d8473a',
+  trashBottle: '#4f8fd6',
+  binFull: '#e5533d',
   /** The curb along a path's edge (pathCurbs). */
   curb: '#b9a27a',
   fence: '#8b6a4a',
