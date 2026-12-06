@@ -1,8 +1,7 @@
-import { HOUR_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, getDecoration, getHabitat, getPath, getShop, getStock, liveGenesOf, mainBuildingCapMs, getStorage, type StockItem } from '../data';
+import { HOUR_MS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, getDecoration, getHabitat, getPath, getShop, getStock, liveGenesOf, mainBuildingCapMs, getStorage, type StockItem } from '../data';
 import { animalAttractiveness } from './genetics';
 import { NEIGHBOUR_DIRS, connectedObjectIds, footprint, tileKey } from './grid';
 import type { DecorObj, GameState, HabitatObj, PathObj, ShopObj } from './types';
-
 
 /** The path tiles with a neighbour bonus (stone, fancy) side by side with `obj`'s footprint, each counted once. */
 function bonusPathsBeside(state: Pick<GameState, 'objects'>, obj: HabitatObj | DecorObj): PathObj[] {
@@ -55,8 +54,16 @@ export function attractiveness(state: GameState, at: number): number {
   return total;
 }
 
+/** Share of the visitors the trash on the ground keeps away: 1% per piece, at most 30% (spec "Szemét"). */
+export function trashPenalty(state: Pick<GameState, 'objects'>): number {
+  let pieces = 0;
+  for (const o of state.objects) if (o.kind === 'path') pieces += o.trash;
+  return Math.min(TRASH_PENALTY_MAX, pieces * TRASH_PENALTY_PER_PIECE);
+}
+
+/** Visitors an hour: the attractiveness, less the share the trash keeps away (trashPenalty). */
 export function visitorsPerHour(state: GameState, at: number): number {
-  return attractiveness(state, at) * VISITORS_PER_ATTRACTIVENESS;
+  return attractiveness(state, at) * (1 - trashPenalty(state)) * VISITORS_PER_ATTRACTIVENESS;
 }
 
 /** Admission coins waiting in the main building (integer; a backwards clock counts as 0 elapsed). */

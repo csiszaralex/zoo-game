@@ -1,8 +1,11 @@
 import {
+  BIN_ID,
   BREEDING,
   CARE_MIN_EMPTINESS,
   CENTRE_SLOTS,
   MAX_NAME_LENGTH,
+  TRASH_XP_BIN,
+  TRASH_XP_GROUND,
   getCentre,
   getDecoration,
   getHabitat,
@@ -28,7 +31,7 @@ import { isAdult } from './family';
 import { freeSlots, geneTestFee, nurseryFee, pairChance, pairFee } from './time';
 import { centreOf, findHabitat, inCentre, pickName, withHabitat } from './zoo';
 import { assertType } from './typeAssert';
-import type { Animal, CentreObj, GameState, HabitatObj, PathObj, PlacedObject } from './types';
+import type { Animal, CentreObj, DecorObj, GameState, HabitatObj, PathObj, PlacedObject } from './types';
 
 export type Command =
   | { type: 'place'; kind: PlacedObject['kind']; defId?: string; x: number; y: number }
@@ -44,7 +47,9 @@ export type Command =
   | { type: 'startNursery'; habitatId: number; animalId: number }
   | { type: 'startGeneTest'; habitatId: number; animalId: number }
   | { type: 'care'; habitatId: number; care: CareType }
-  | { type: 'collect'; target: 'main' | number };
+  | { type: 'collect'; target: 'main' | number }
+  | { type: 'cleanTrash'; pathId: number }
+  | { type: 'emptyBin'; binId: number };
 
 export const COMMAND_ERRORS = [
   'outOfBounds',
@@ -85,7 +90,9 @@ export type GameEvent =
   | { type: 'born'; habitatId: number; animalId: number; speciesId: string; name: string }
   | { type: 'pairingFailed'; habitatId: number }
   | { type: 'grownUp'; habitatId: number; animalId: number }
-  | { type: 'geneTested'; habitatId: number; animalId: number };
+  | { type: 'geneTested'; habitatId: number; animalId: number }
+  /** Trash picked up from path `id` or emptied from bin `id`, for `xp`. */
+  | { type: 'cleaned'; id: number; xp: number };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: GameEvent[] }
@@ -464,6 +471,27 @@ function collect(state: GameState, cmd: Extract<Command, { type: 'collect' }>, n
   );
 }
 
+/** Takes away the trash of a path tile (`pieces` on the ground) or a bin and pays `pieces * perPiece` XP. */
+function clean(state: GameState, obj: PathObj | DecorObj, pieces: number, perPiece: number): CommandResult {
+  if (pieces === 0) return fail('nothingToCollect');
+  const emptied: PlacedObject = obj.kind === 'path' ? { ...obj, trash: 0 } : { ...obj, fill: 0 };
+  const xp = pieces * perPiece;
+  const gained = addXp({ ...state, objects: state.objects.map((o) => (o.id === obj.id ? emptied : o)) }, xp);
+  return success(gained.state, [{ type: 'cleaned', id: obj.id, xp }, ...gained.events]);
+}
+
+function cleanTrash(state: GameState, cmd: Extract<Command, { type: 'cleanTrash' }>): CommandResult {
+  const path = state.objects.find((o) => o.id === cmd.pathId);
+  if (path?.kind !== 'path') return fail('notFound');
+  return clean(state, path, path.trash, TRASH_XP_GROUND);
+}
+
+function emptyBin(state: GameState, cmd: Extract<Command, { type: 'emptyBin' }>): CommandResult {
+  const bin = state.objects.find((o) => o.id === cmd.binId);
+  if (bin?.kind !== 'decor' || bin.defId !== BIN_ID) return fail('notFound');
+  return clean(state, bin, bin.fill, TRASH_XP_BIN);
+}
+
 export function applyCommand(state: GameState, cmd: Command, now: number): CommandResult {
   switch (cmd.type) {
     case 'place':
@@ -494,5 +522,9 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return care(state, cmd, now);
     case 'collect':
       return collect(state, cmd, now);
+    case 'cleanTrash':
+      return cleanTrash(state, cmd);
+    case 'emptyBin':
+      return emptyBin(state, cmd);
   }
 }

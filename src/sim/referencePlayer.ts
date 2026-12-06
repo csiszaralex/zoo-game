@@ -2,10 +2,13 @@ import {
   ALL_HABITATS,
   ALL_SHOPS,
   ALL_SPECIES,
+  BIN_ID,
+  BIN_RADIUS,
   CARE_TYPES,
   ENTRANCE,
   GRID_SIZE,
   HOUR_MS,
+  getDecoration,
   getPath,
   getSpecies,
   type HabitatDef,
@@ -14,6 +17,7 @@ import {
   type StockItem,
 } from '../data';
 import {
+  advanceTrash,
   applyCommand,
   careStockNeed,
   connectedObjectIds,
@@ -203,7 +207,10 @@ class Player {
   }
 
   step(now: number): void {
+    // The trash that fell since the last step (the births wait for the simulator's breeding, advanceTrash).
+    this.state = advanceTrash(this.state, now);
     this.collectAll(now);
+    this.cleanAll(now);
     this.careAll(now);
     this.fillHabitats(now);
     this.buildHabitat(now);
@@ -219,6 +226,28 @@ class Player {
         this.run({ type: 'collect', target: o.id }, now);
       }
     }
+  }
+
+  /** Picks up the trash on every path tile and empties every bin with something in it. */
+  private cleanAll(now: number): void {
+    for (const o of this.state.objects) {
+      if (o.kind === 'path' && o.trash > 0) this.run({ type: 'cleanTrash', pathId: o.id }, now);
+      else if (o.kind === 'decor' && o.defId === BIN_ID && o.fill > 0) this.run({ type: 'emptyBin', binId: o.id }, now);
+    }
+  }
+
+  /**
+   * Puts a bin on the first of the freshly laid path tiles `fresh` when the bin is unlocked and affordable and no bin
+   * stands within BIN_RADIUS of that tile.
+   */
+  private placeBin(fresh: readonly Tile[], now: number): void {
+    const first = fresh[0];
+    const bin = getDecoration(BIN_ID);
+    if (!first || this.state.level < bin.unlockLevel || this.state.coins < bin.cost) return;
+    const near = this.state.objects.some(
+      (o) => o.kind === 'decor' && o.defId === BIN_ID && Math.max(Math.abs(o.x - first.x), Math.abs(o.y - first.y)) <= BIN_RADIUS,
+    );
+    if (!near) this.run({ type: 'place', kind: 'decor', defId: BIN_ID, x: first.x, y: first.y }, now);
   }
 
   private habitats(): HabitatObj[] {
@@ -315,6 +344,7 @@ class Player {
     for (const p of paths) this.run({ type: 'place', kind: 'path', x: p.x, y: p.y }, now);
     const id = this.state.nextId;
     if (!this.run({ type: 'place', kind: 'habitat', defId: def.id, x: slot.x, y: slot.y }, now)) return;
+    this.placeBin(paths, now);
     if (!HABITAT_SLOTS.some((p) => !this.hasObjectAt(p.x, p.y))) this.layoutFull = true;
     this.fill(id, species, now);
   }
@@ -357,7 +387,7 @@ class Player {
     const paths = this.missing(rowPath(slot.x));
     if (this.state.coins < def.cost + paths.length * PATH_COST) return;
     for (const p of paths) this.run({ type: 'place', kind: 'path', x: p.x, y: p.y }, now);
-    this.run({ type: 'place', kind: 'shop', defId: def.id, x: slot.x, y: slot.y }, now);
+    if (this.run({ type: 'place', kind: 'shop', defId: def.id, x: slot.x, y: slot.y }, now)) this.placeBin(paths, now);
   }
 }
 
@@ -373,9 +403,10 @@ export function simulateDetailed(opts: SimOptions): SimResult {
   let sessionXp = 0;
   const player = new Player(createNewGame(SIM_EPOCH, 'sim', opts.seed), opts, (events, now) => {
     for (const e of events) {
-      if (e.type === 'xpGained') {
-        add(xpByLevel, level, e.amount);
-        sessionXp += e.amount;
+      if (e.type === 'xpGained' || e.type === 'cleaned') {
+        const amount = e.type === 'cleaned' ? e.xp : e.amount;
+        add(xpByLevel, level, amount);
+        sessionXp += amount;
       }
       if (e.type === 'levelUp') {
         level = e.level;

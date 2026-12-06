@@ -69,13 +69,15 @@ function eventText(e: GameEvent): string | null {
       return t('toast.collected', { coins: e.coins });
     case 'xpGained':
       return t('toast.xpGained', { amount: e.amount });
+    case 'cleaned':
+      return t('toast.xpGained', { amount: e.xp });
   }
 }
 
 /**
  * Toast stack at the top of the area under the HUD (below the level details box while it is open, see
- * setToastClearance): command errors (via pushToast) and the game events collected, xpGained, born, pairingFailed,
- * grownUp and geneTested.
+ * setToastClearance): command errors (via pushToast) and the game events collected, xpGained, cleaned, born,
+ * pairingFailed, grownUp and geneTested.
  */
 export function Toasts() {
   const toasts = useToastStore((s) => s.toasts);

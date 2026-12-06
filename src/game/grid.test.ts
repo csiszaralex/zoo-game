@@ -20,6 +20,7 @@ function makeState(objects: PlacedObject[] = []): GameState {
     objects,
     nextId: 100,
     studbook: [],
+    trashAt: null,
   };
 }
 

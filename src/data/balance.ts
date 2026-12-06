@@ -17,6 +17,21 @@ export const BIN_CAPACITY = 20;
 /** Visitors within this many tiles (Chebyshev distance) of a bin that is not full drop no trash. */
 export const BIN_RADIUS = 3;
 
+// Trash (spec "Szemét"): visitors drop a piece now and then on the connected paths; it lowers the visitors until cleaned.
+/** Visitors per piece of trash dropped: at 100 visitors an hour, one piece every 6 minutes. */
+export const TRASH_VISITORS_PER_PIECE = 10;
+/** A path tile at most this many tiles (Chebyshev distance) from a shop gets trash TRASH_SHOP_WEIGHT times as often. */
+export const TRASH_SHOP_RADIUS = 2;
+export const TRASH_SHOP_WEIGHT = 2;
+/** Pieces a path tile holds; a piece falling on a full tile without a bin nearby is lost. */
+export const TRASH_MAX_PER_TILE = 3;
+/** Visitors lost per piece on the ground, at most TRASH_PENALTY_MAX. */
+export const TRASH_PENALTY_PER_PIECE = 0.01;
+export const TRASH_PENALTY_MAX = 0.3;
+/** XP per piece picked up from the ground, and per piece emptied from a bin. */
+export const TRASH_XP_GROUND = 1;
+export const TRASH_XP_BIN = 2;
+
 /** Share of the cost refunded on selling (shops, habitats, decorations, species, paths). */
 export const RESALE_RATE = 0.2;
 

@@ -5,10 +5,12 @@ import { inheritGenes } from './genetics';
 import { addXp } from './progression';
 import { drawRandom, pickRandom } from './random';
 import type { Animal, CentreObj, GameState, HabitatObj } from './types';
+import { dropTrash, trashIntervalMs, trashSaturated } from './trash';
 import { findHabitat, pickName, withHabitat } from './zoo';
 
 // The passing of time (spec "Hogyan telnek az események"): event times are drawn from the saved random state and
-// stored in the habitats (births, pairings) and the breeding centre (nursery and gene test jobs), and advanceTime
+// stored in the habitats (births, pairings), the breeding centre (nursery and gene test jobs) and GameState.trashAt
+// (the next piece of trash), and advanceTime
 // processes the due ones in time order. A closed game catches up the same way
 // as an open one, and the result does not depend on how often it is called.
 
@@ -153,7 +155,27 @@ function pairingEnd(state: GameState, h: HabitatObj, at: number): { state: GameS
 
 type Due =
   | { kind: 'birth' | 'pairing'; h: HabitatObj; at: number }
-  | { kind: 'job'; centre: CentreObj; slot: number; at: number };
+  | { kind: 'job'; centre: CentreObj; slot: number; at: number }
+  | { kind: 'trash'; at: number };
+
+/**
+ * Gives the next piece of trash a time one interval after `from` when none is set, there are visitors and a connected
+ * path tile can still take it (trashSaturated). Returns the same state object when nothing changed.
+ */
+function scheduleTrash(state: GameState, from: number): GameState {
+  if (state.trashAt !== null) return state;
+  const interval = trashIntervalMs(state, from);
+  if (interval === null || trashSaturated(state)) return state;
+  return { ...state, trashAt: from + interval };
+}
+
+/** A due piece of trash: it drops (dropTrash), and the next one is one interval later, or none (no visitors, no room). */
+function trashDue(state: GameState, at: number): GameState {
+  if (trashIntervalMs(state, at) === null) return { ...state, trashAt: null };
+  const dropped = dropTrash(state);
+  const interval = trashIntervalMs(dropped, at);
+  return { ...dropped, trashAt: interval === null || trashSaturated(dropped) ? null : at + interval };
+}
 
 /**
  * The end of a centre job: the place is free again; a nursery cub is grown up (its adultAt was brought
@@ -172,9 +194,13 @@ function jobEnd(state: GameState, centre: CentreObj, slot: number): { state: Gam
   return { state: next, events: [{ type, habitatId: job.habitatId, animalId: job.animalId }] };
 }
 
-/** The earliest event due by `now`: a spontaneous birth, the end of a pairing or the end of a centre job. */
-function nextDue(state: GameState, now: number): Due | null {
-  let due: Due | null = null;
+/**
+ * The earliest event due by `now`: a spontaneous birth, the end of a pairing or of a centre job, a piece of trash; with
+ * `trashOnly`, only the trash.
+ */
+function nextDue(state: GameState, now: number, trashOnly: boolean): Due | null {
+  let due: Due | null = state.trashAt !== null && state.trashAt <= now ? { kind: 'trash', at: state.trashAt } : null;
+  if (trashOnly) return due;
   const consider = (kind: 'birth' | 'pairing', h: HabitatObj, at: number | undefined | null) => {
     if (at === null || at === undefined || at > now) return;
     if (!due || at < due.at) due = { kind, h, at };
@@ -197,9 +223,26 @@ function nextDue(state: GameState, now: number): Due | null {
  * has become possible. Calling it again with the same `now` returns the same state object.
  */
 export function advanceTime(state: GameState, now: number): { state: GameState; events: GameEvent[] } {
-  let next = schedule(state, now);
+  return passTime(state, now, false);
+}
+
+/**
+ * advanceTime for the trash alone: the reference player (src/sim) lets time pass for the trash, while its births wait
+ * for the simulator's breeding (spec "Szimulátor").
+ */
+export function advanceTrash(state: GameState, now: number): GameState {
+  return passTime(state, now, true).state;
+}
+
+function passTime(state: GameState, now: number, trashOnly: boolean): { state: GameState; events: GameEvent[] } {
+  const reschedule = (s: GameState, from: number) => scheduleTrash(trashOnly ? s : schedule(s, from), from);
+  let next = reschedule(state, now);
   const events: GameEvent[] = [];
-  for (let due = nextDue(next, now); due; due = nextDue(next, now)) {
+  for (let due = nextDue(next, now, trashOnly); due; due = nextDue(next, now, trashOnly)) {
+    if (due.kind === 'trash') {
+      next = reschedule(trashDue(next, due.at), due.at);
+      continue;
+    }
     const r =
       due.kind === 'job'
         ? jobEnd(next, due.centre, due.slot)
@@ -207,7 +250,7 @@ export function advanceTime(state: GameState, now: number): { state: GameState; 
           ? spontaneousBirth(next, due.h, due.at)
           : pairingEnd(next, due.h, due.at);
     events.push(...r.events);
-    next = schedule(r.state, due.at);
+    next = reschedule(r.state, due.at);
   }
   return { state: next, events };
 }

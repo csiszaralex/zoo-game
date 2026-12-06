@@ -91,4 +91,6 @@ export interface GameState {
   nextId: number;
   /** Animals that left the zoo (sold), as they were when they left; keeps the family tree whole (src/game/family.ts). */
   studbook: Animal[];
+  /** When the next piece of trash drops (src/game/trash.ts); null while there are no visitors or no room for it. */
+  trashAt: number | null;
 }

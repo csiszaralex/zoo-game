@@ -95,6 +95,7 @@ export const gameStateSchema = z.strictObject({
   objects: z.array(placedObjectSchema),
   nextId: z.number(),
   studbook: z.array(animalSchema).default([]),
+  trashAt: z.number().nullable().default(null),
 });
 
 // Strict type identity (not just mutual assignability, which would let an extra optional field slip through).

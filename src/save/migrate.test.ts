@@ -121,6 +121,11 @@ describe('migrate', () => {
     expect(loaded.coins).toBe(s.coins);
   });
 
+  it('a save without trashAt loads with none scheduled', () => {
+    const { trashAt: _t, ...old } = richState();
+    expect(migrate(JSON.parse(JSON.stringify(old))).trashAt).toBeNull();
+  });
+
   it('rejects a centre place of an unknown kind', () => {
     const s = richState();
     const objects = s.objects.map((o) => (o.kind === 'centre' ? { ...o, slots: [{ kind: 'sauna', job: null }] } : o));
