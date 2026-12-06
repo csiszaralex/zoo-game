@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALL_DECORATIONS, ALL_SHOPS } from '../data';
+import { ALL_DECORATIONS, ALL_SHOPS, ALL_STORAGE } from '../data';
 import { DEF_ICONS, ICON_NAMES, KIND_ICON, defIcon, iconUrl } from './icons';
 
 const PUBLIC_DIR = join(process.cwd(), 'public');
@@ -20,5 +20,6 @@ describe('icons', () => {
   it('every shop and decoration has a build-menu icon', () => {
     for (const d of ALL_SHOPS) expect(DEF_ICONS.shop[d.id], d.id).toBeDefined();
     for (const d of ALL_DECORATIONS) expect(DEF_ICONS.decor[d.id], d.id).toBeDefined();
+    for (const d of ALL_STORAGE) expect(DEF_ICONS.storage[d.id], d.id).toBeDefined();
   });
 });

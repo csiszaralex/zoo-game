@@ -11,4 +11,4 @@ export { childrenOf, findAnimal, isAdult, kinship, relation, siblingsOf, type Re
 export { animalAttractiveness, animalResale, drawBoughtGenes, inheritGenes, visibleVariant } from './genetics';
 export { advanceTime, freeSlots, geneTestFee, giveBirth, kinshipFactor, nurseryFee, pairChance, pairFee, pairSince } from './time';
 export { centreOf, inCentre } from './zoo';
-export { attractiveness, visitorsPerHour, pendingMainBuilding, pendingShop, stockCost } from './economy';
+export { attractiveness, visitorsPerHour, pendingMainBuilding, pendingShop, stockCapacity, stockCost } from './economy';

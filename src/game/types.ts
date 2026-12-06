@@ -61,7 +61,12 @@ export interface CentreObj extends Base {
   /** The places bought so far, in CENTRE_SLOTS order. */
   slots: CentreSlot[];
 }
-export type PlacedObject = HabitatObj | ShopObj | DecorObj | PathObj | CentreObj;
+/** A storage building (src/data/storage.ts): raises the stock limits while it stands (stockCapacity). */
+export interface StorageObj extends Base {
+  kind: 'storage';
+  defId: string;
+}
+export type PlacedObject = HabitatObj | ShopObj | DecorObj | PathObj | CentreObj | StorageObj;
 
 export interface GameState {
   version: 1;

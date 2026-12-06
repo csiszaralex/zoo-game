@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ALL_DECORATIONS, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, CARE_TYPES, type StockItem } from '../data';
+import { ALL_DECORATIONS, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ALL_STORAGE, CARE_TYPES, type StockItem } from '../data';
 import type { GameState } from '../game';
 import { assertType } from '../game/typeAssert';
 
@@ -61,6 +61,7 @@ const placedObjectSchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...base, kind: z.literal('shop'), defId: catalogId(ALL_SHOPS, 'shop'), lastCollectedAt: z.number() }),
   z.strictObject({ ...base, kind: z.literal('decor'), defId: catalogId(ALL_DECORATIONS, 'decoration') }),
   z.strictObject({ ...base, kind: z.literal('path') }),
+  z.strictObject({ ...base, kind: z.literal('storage'), defId: catalogId(ALL_STORAGE, 'storage') }),
   z.strictObject({
     ...base,
     kind: z.literal('centre'),

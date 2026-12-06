@@ -85,6 +85,16 @@ export interface CentreDef {
 /** A place of the breeding centre: the nursery grows a cub up faster, the gene test shows an animal's genes. */
 export type CentreSlotKind = 'nursery' | 'geneTest';
 
+/** A storage building (spec "Különleges épületek"): each one built adds `capacity` to the stock limits. */
+export interface StorageDef {
+  id: string;
+  unlockLevel: number;
+  cost: number;
+  resale: number;
+  size: 2;
+  capacity: Partial<Record<StockItem, number>>;
+}
+
 export interface StockDef {
   id: StockItem;
   price: number;

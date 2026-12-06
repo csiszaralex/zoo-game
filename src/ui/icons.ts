@@ -84,10 +84,11 @@ export const KIND_ICON = {
   decor: 'tree',
   path: 'path',
   centre: 'centre',
+  storage: 'stock',
 } as const satisfies Record<Placement['kind'] | 'animal', IconName>;
 
 /** Icon of a catalog definition: a shop or decoration its own (DEF_ICONS), a habitat its tab's. */
-export function defIcon(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'centreSlot', defId: string): IconName {
+export function defIcon(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'centreSlot' | 'storage', defId: string): IconName {
   if (kind === 'habitat') return KIND_ICON.habitat;
   if (kind === 'centre' || kind === 'centreSlot') return KIND_ICON.centre;
   return DEF_ICONS[kind][defId] ?? 'build';
@@ -99,7 +100,8 @@ export function placementIcon(p: Placement): IconName {
 }
 
 /** Build-menu icon of each shop and decoration, by def id (icons.test.ts checks every id is here). */
-export const DEF_ICONS: Readonly<Record<'shop' | 'decor', Readonly<Record<string, IconName>>>> = {
+export const DEF_ICONS: Readonly<Record<'shop' | 'decor' | 'storage', Readonly<Record<string, IconName>>>> = {
   shop: { feedingStation: 'feeding-station', toyBooth: 'toy', friesBooth: 'fries', drinkStand: 'drink' },
+  storage: { waterTower: 'water', foodStore: 'stock' },
   decor: { rock: 'rock', bush: 'bush', tree: 'tree', bench: 'bench', flowerBed: 'flower-bed', lantern: 'lantern', fountain: 'fountain' },
 };

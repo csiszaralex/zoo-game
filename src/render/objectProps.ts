@@ -29,6 +29,12 @@ export const DECOR_PROPS: Readonly<Record<string, string>> = {
   fountain: 'fountain-round',
 };
 
+/** Prop kind of each storage building, by StorageDef.id (COMPOSITES in tools/models/import-props.ts). */
+export const STORAGE_PROPS: Readonly<Record<string, string>> = {
+  waterTower: 'water-tower',
+  foodStore: 'food-store',
+};
+
 /** Prop kind of the breeding centre: a stone house with a high roof (COMPOSITES in tools/models/import-props.ts). */
 export const CENTRE_PROP = 'breeding-centre';
 
@@ -69,6 +75,7 @@ export function objectProp(obj: PlacedObject): string | undefined {
   if (obj.kind === 'centre') return CENTRE_PROP;
   if (obj.kind === 'shop') return SHOP_PROPS[obj.defId];
   if (obj.kind === 'decor') return DECOR_PROPS[obj.defId];
+  if (obj.kind === 'storage') return STORAGE_PROPS[obj.defId];
   return undefined;
 }
 

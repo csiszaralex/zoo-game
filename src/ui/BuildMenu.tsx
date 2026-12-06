@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, BREEDING_CENTRE, PATH_COST, SPECIES_WITH_MODEL, getShop } from '../data';
+import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_STORAGE, BREEDING_CENTRE, PATH_COST, SPECIES_WITH_MODEL, getShop } from '../data';
 import { defName, t, type HuKey } from '../i18n/t';
 import type { Placement } from '../render/Scene';
 import { useGameStore } from '../store/gameStore';
@@ -10,15 +10,18 @@ import { Icon } from './Icon';
 import { KIND_ICON, placementIcon, type IconName } from './icons';
 import { Panel } from './Panel';
 
-/** A build-menu tab: one placement kind, or the species catalogue (animals are bought in a habitat, not placed). */
-type Category = Placement['kind'] | 'animal';
+/**
+ * A build-menu tab: one placement kind, or the species catalogue (animals are bought in a habitat, not placed). The
+ * storage buildings have no tab of their own: they share the special tab ('centre') with the breeding centre.
+ */
+type Category = Exclude<Placement['kind'], 'storage'> | 'animal';
 
 /** The tabs in order; each tab's icon is KIND_ICON[kind] (src/ui/icons.ts). */
 const CATEGORIES: ReadonlyArray<{ kind: Category; label: HuKey }> = [
   { kind: 'habitat', label: 'build.cat.habitat' },
   { kind: 'animal', label: 'build.cat.animal' },
   { kind: 'shop', label: 'build.cat.shop' },
-  { kind: 'centre', label: 'build.cat.centre' },
+  { kind: 'centre', label: 'build.cat.special' },
   { kind: 'decor', label: 'build.cat.decor' },
   { kind: 'path', label: 'build.cat.path' },
 ];
@@ -36,14 +39,14 @@ interface Item {
 }
 
 /** The bubble text of a buildable item: its description (`desc.<kind>.<id>`), and a shop's earnings per period. */
-function infoOf(kind: 'habitat' | 'shop' | 'decor' | 'centre', id: string): string {
+function infoOf(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'storage', id: string): string {
   const desc = t(`desc.${kind}.${id}` as HuKey);
   if (kind !== 'shop') return desc;
   const shop = getShop(id);
   return `${desc} ${t('build.earns', { coins: shop.earn, period: durationText(shop.periodMs) })}`;
 }
 
-function itemsOf(kind: Placement['kind']): Item[] {
+function itemsOf(kind: Exclude<Category, 'animal'>): Item[] {
   switch (kind) {
     case 'habitat':
       return ALL_HABITATS.map((d) => ({
@@ -75,6 +78,14 @@ function itemsOf(kind: Placement['kind']): Item[] {
           unlockLevel: BREEDING_CENTRE.unlockLevel,
           info: infoOf(kind, BREEDING_CENTRE.id),
         },
+        ...ALL_STORAGE.map((d) => ({
+          key: d.id,
+          placement: { kind: 'storage' as const, defId: d.id, size: d.size },
+          name: defName('storage', d.id),
+          cost: d.cost,
+          unlockLevel: d.unlockLevel,
+          info: infoOf('storage', d.id),
+        })),
       ];
     case 'path':
       // Paths have no unlock level in the game logic (always available).

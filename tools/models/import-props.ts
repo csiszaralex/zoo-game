@@ -129,6 +129,30 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     { pack: 'town', file: 'roof-high-gable', at: [-0.5, 1, 0] },
     { pack: 'town', file: 'roof-high-gable', at: [0.5, 1, 0] },
   ],
+  // The food store (2 x 2 tiles): a barn laid out like the main building, two cells along x, with a wide doorway on
+  // the +z side and cross-braced wooden walls, so it is not taken for the main building or the breeding centre.
+  'food-store': [
+    wall('wall-wood-doorway-square-wide', -0.5, -QUARTER),
+    wall('wall-wood-doorway-square-wide', 0.5, -QUARTER),
+    wall('wall-wood-detail-cross', -0.5, Math.PI),
+    wall('wall-wood-detail-cross', -0.5, QUARTER),
+    wall('wall-wood-detail-cross', 0.5, 0),
+    wall('wall-wood-detail-cross', 0.5, QUARTER),
+    { pack: 'town', file: 'roof-gable', at: [-0.5, 1, 0] },
+    { pack: 'town', file: 'roof-gable', at: [0.5, 1, 0] },
+  ],
+  // The water tower: a round wooden tank with a pointed roof on a plank platform, raised on four two-storey wooden legs.
+  'water-tower': [
+    ...[-0.42, 0.42].flatMap((x) =>
+      [-0.42, 0.42].flatMap((z): Part[] => [
+        { pack: 'town', file: 'pillar-wood', at: [x, 0, z] },
+        { pack: 'town', file: 'pillar-wood', at: [x, 1, z] },
+      ]),
+    ),
+    { pack: 'town', file: 'planks', at: [0, 2, 0] },
+    { pack: 'town', file: 'wall-wood-rounded', at: [0, 2.06, 0] },
+    { pack: 'town', file: 'roof-point', at: [0, 3.06, 0] },
+  ],
   // The entrance gate: the hedge gate (on the +x cell edge, x from 0.1 to 0.5) turned to run along x and moved so its
   // middle is on the origin: it stands across the entrance approach, which runs along z.
   'entrance-gate': [{ pack: 'town', file: 'hedge-large-gate', at: [0, 0, -0.3], rotY: -QUARTER }],

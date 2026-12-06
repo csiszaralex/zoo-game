@@ -125,7 +125,8 @@ function ObjectView({ obj, connected, clickProps, careCounts, away }: ObjectView
     case 'decor':
     case 'path':
     case 'centre':
-      // Decorations and the breeding centre are drawn by PropGroups, paths by PathTiles.
+    case 'storage':
+      // Decorations, the breeding centre and the storage buildings are drawn by PropGroups, paths by PathTiles.
       return null;
   }
 }

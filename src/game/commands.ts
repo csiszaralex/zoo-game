@@ -10,7 +10,8 @@ import {
   getHabitat,
   getShop,
   getSpecies,
-  getStock,
+  getStorage,
+  ALL_STOCK,
   type CareType,
   type CentreSlotKind,
   type Sex,
@@ -18,7 +19,7 @@ import {
   type SpeciesDef,
   type StockItem,
 } from '../data';
-import { pendingMainBuilding, pendingShop, shopCollectedAt, stockCost } from './economy';
+import { pendingMainBuilding, pendingShop, shopCollectedAt, stockCapacity, stockCost } from './economy';
 import { canPlace, connectedObjectIds, footprint, type GridError } from './grid';
 import { arrivalMeters, careStockNeed, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
@@ -30,7 +31,7 @@ import { assertType } from './typeAssert';
 import type { Animal, CentreObj, GameState, HabitatObj, PlacedObject } from './types';
 
 export type Command =
-  | { type: 'place'; kind: 'habitat' | 'shop' | 'decor' | 'path' | 'centre'; defId?: string; x: number; y: number }
+  | { type: 'place'; kind: PlacedObject['kind']; defId?: string; x: number; y: number }
   | { type: 'move'; id: number; x: number; y: number }
   | { type: 'sell'; id: number }
   | { type: 'buyStock'; item: StockItem; amount: number }
@@ -70,6 +71,7 @@ export const COMMAND_ERRORS = [
   'centreFull',
   'inCentre',
   'centreBusy',
+  'overCapacity',
 ] as const;
 export type CommandError = (typeof COMMAND_ERRORS)[number];
 
@@ -109,6 +111,7 @@ function defFor(kind: PlaceCmd['kind'], defId: string | undefined): Def | null {
     if (kind === 'habitat') return { ...getHabitat(defId), pathOnly: false };
     if (kind === 'shop') return { ...getShop(defId), pathOnly: false };
     if (kind === 'centre') return { ...getCentre(defId), pathOnly: false };
+    if (kind === 'storage') return { ...getStorage(defId), pathOnly: false };
     return getDecoration(defId);
   } catch {
     return null;
@@ -122,6 +125,7 @@ function newObject(cmd: PlaceCmd, id: number, now: number): PlacedObject | null 
   if (kind === 'habitat') return { id, kind, x, y, defId, animals: [], meters: fullMeters(now), birthAt: null, pairing: null };
   if (kind === 'shop') return { id, kind, x, y, defId, lastCollectedAt: now };
   if (kind === 'centre') return { id, kind, x, y, defId, slots: [{ kind: CENTRE_SLOTS[0]!.kind, job: null }] };
+  if (kind === 'storage') return { id, kind, x, y, defId };
   return { id, kind, x, y, defId };
 }
 
@@ -194,6 +198,11 @@ function sell(state: GameState, cmd: Extract<Command, { type: 'sell' }>): Comman
   } else if (obj.kind === 'centre') {
     if (obj.slots.some((s) => s.job !== null)) return fail('centreBusy');
     resale = getCentre(obj.defId).resale;
+  } else if (obj.kind === 'storage') {
+    // Selling may not leave more in stock than the remaining buildings hold.
+    const rest = { objects: state.objects.filter((o) => o.id !== obj.id) };
+    if (ALL_STOCK.some((s) => state.stock[s.id] > stockCapacity(rest, s.id))) return fail('overCapacity');
+    resale = getStorage(obj.defId).resale;
   } else if (obj.kind === 'shop') {
     resale = getShop(obj.defId).resale;
   } else {
@@ -210,8 +219,7 @@ function buyStock(state: GameState, cmd: Extract<Command, { type: 'buyStock' }>)
   if (!Number.isInteger(cmd.amount) || cmd.amount <= 0) {
     throw new Error(`buyStock amount must be a positive integer, got ${cmd.amount}`);
   }
-  const def = getStock(cmd.item);
-  if (state.stock[cmd.item] + cmd.amount > def.baseCapacity) return fail('stockFull');
+  if (state.stock[cmd.item] + cmd.amount > stockCapacity(state, cmd.item)) return fail('stockFull');
   const total = stockCost(cmd.item, cmd.amount);
   if (state.coins < total) return fail('notEnoughCoins');
   return success({

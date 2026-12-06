@@ -33,7 +33,7 @@ export function toggleMove(mode: Mode): Mode {
  * is a second pick in the build menu); decorations and paths repeat.
  */
 export function placesOnce(p: Placement): boolean {
-  return p.kind === 'habitat' || p.kind === 'shop' || p.kind === 'centre';
+  return p.kind === 'habitat' || p.kind === 'shop' || p.kind === 'centre' || p.kind === 'storage';
 }
 
 /** The placement being made (in move mode the picked object's), or null when there is none. */

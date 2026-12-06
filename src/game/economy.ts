@@ -1,4 +1,4 @@
-import { HOUR_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, getDecoration, getHabitat, getShop, getStock, liveGenesOf, mainBuildingCapMs, type StockItem } from '../data';
+import { HOUR_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, getDecoration, getHabitat, getShop, getStock, liveGenesOf, mainBuildingCapMs, getStorage, type StockItem } from '../data';
 import { animalAttractiveness } from './genetics';
 import { connectedObjectIds } from './grid';
 import type { GameState, ShopObj } from './types';
@@ -56,4 +56,11 @@ export function shopCollectedAt(shop: ShopObj, now: number): number {
 /** Coins buyStock charges for `amount` units of `item`. */
 export function stockCost(item: StockItem, amount: number): number {
   return getStock(item).price * amount;
+}
+
+/** The most of `item` the stock can hold: its base capacity plus what every storage building adds. */
+export function stockCapacity(state: Pick<GameState, 'objects'>, item: StockItem): number {
+  let total = getStock(item).baseCapacity;
+  for (const o of state.objects) if (o.kind === 'storage') total += getStorage(o.defId).capacity[item] ?? 0;
+  return total;
 }
