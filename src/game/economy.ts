@@ -1,21 +1,56 @@
-import { HOUR_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, getDecoration, getHabitat, getShop, getStock, liveGenesOf, mainBuildingCapMs, getStorage, type StockItem } from '../data';
+import { HOUR_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, getDecoration, getHabitat, getPath, getShop, getStock, liveGenesOf, mainBuildingCapMs, getStorage, type StockItem } from '../data';
 import { animalAttractiveness } from './genetics';
-import { connectedObjectIds } from './grid';
-import type { GameState, ShopObj } from './types';
+import { NEIGHBOUR_DIRS, connectedObjectIds, footprint, tileKey } from './grid';
+import type { DecorObj, GameState, HabitatObj, PathObj, ShopObj } from './types';
 
 
-/** Sum of connected habitats (own + animals, a cub or a variant counting more at `at`) and connected decorations; shops and paths add nothing. */
+/** The path tiles with a neighbour bonus (stone, fancy) side by side with `obj`'s footprint, each counted once. */
+function bonusPathsBeside(state: Pick<GameState, 'objects'>, obj: HabitatObj | DecorObj): PathObj[] {
+  const own = new Set(footprint(obj).map((t) => tileKey(t.x, t.y)));
+  const beside = new Set<string>();
+  for (const t of footprint(obj)) {
+    for (const [dx, dy] of NEIGHBOUR_DIRS) {
+      const key = tileKey(t.x + dx, t.y + dy);
+      if (!own.has(key)) beside.add(key);
+    }
+  }
+  return state.objects.filter(
+    (o): o is PathObj => o.kind === 'path' && getPath(o.pathType).neighbourBonus > 0 && beside.has(tileKey(o.x, o.y)),
+  );
+}
+
+/**
+ * How many bonus path tiles (spec "Úttípusok": stone, fancy) touch a side of `obj`'s footprint. A tile under the object
+ * itself (a bench's own path) does not count.
+ */
+export function pathBonusTiles(state: Pick<GameState, 'objects'>, obj: HabitatObj | DecorObj): number {
+  return bonusPathsBeside(state, obj).length;
+}
+
+/** The parts of a habitat's or decoration's attractiveness: `total = (own + animals) * (1 + bonusPct)`. */
+export interface AttractivenessParts {
+  own: number;
+  animals: number;
+  /** The path neighbour bonus: each bonus tile beside the object adds its type's neighbourBonus (0.03 = +3%). */
+  bonusPct: number;
+  total: number;
+}
+
+/** What `obj` adds to the zoo's attractiveness at `at`, by part (a cub or a variant counting more). */
+export function attractivenessOf(state: Pick<GameState, 'objects'>, obj: HabitatObj | DecorObj, at: number): AttractivenessParts {
+  const own = obj.kind === 'habitat' ? getHabitat(obj.defId).attractiveness : getDecoration(obj.defId).attractiveness;
+  const animals =
+    obj.kind === 'habitat' ? obj.animals.reduce((sum, a) => sum + animalAttractiveness(a, at, liveGenesOf(a.speciesId)), 0) : 0;
+  const bonusPct = bonusPathsBeside(state, obj).reduce((sum, p) => sum + getPath(p.pathType).neighbourBonus, 0);
+  return { own, animals, bonusPct, total: (own + animals) * (1 + bonusPct) };
+}
+
+/** Sum of connected habitats and decorations (attractivenessOf); shops and paths add nothing. */
 export function attractiveness(state: GameState, at: number): number {
   const connected = connectedObjectIds(state);
   let total = 0;
   for (const o of state.objects) {
-    if (!connected.has(o.id)) continue;
-    if (o.kind === 'habitat') {
-      total += getHabitat(o.defId).attractiveness;
-      for (const a of o.animals) total += animalAttractiveness(a, at, liveGenesOf(a.speciesId));
-    } else if (o.kind === 'decor') {
-      total += getDecoration(o.defId).attractiveness;
-    }
+    if (connected.has(o.id) && (o.kind === 'habitat' || o.kind === 'decor')) total += attractivenessOf(state, o, at).total;
   }
   return total;
 }
