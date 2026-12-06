@@ -1,6 +1,7 @@
 import { footprint, type Command, type GameState } from '../game';
 import { movePlacement, type MovePlacement } from '../render/placement';
 import type { ObjectClickTarget, Placement } from '../render/Scene';
+import { objectAt } from '../render/highlight';
 import type { TileXY } from '../render/tiles';
 
 /**
@@ -85,3 +86,11 @@ export function cancelStep(mode: Mode): Mode {
   return NO_MODE;
 }
 
+/**
+ * The command a click on tile `tile` sends in demolish mode: sell what stands there (objectAt, the same lookup the red
+ * highlight uses, so the click always sells what is highlighted). Nothing on an empty tile or the main building.
+ */
+export function demolishAt(state: GameState, tile: TileXY): Command | null {
+  const target = objectAt(state, tile);
+  return target === null ? null : demolishCommand(target);
+}

@@ -198,7 +198,9 @@ export function Scene({
         onTilePointerMove={onTilePointerMove}
       />
       <Scenery />
-      <PlacedObjects onObjectClick={onObjectClick} interactive={placement === null} />
+      {/* In demolish mode the ground takes the clicks too: a click sells what stands on the tile (demolishAt), the
+          same thing the red highlight shows, not whatever model is nearest to the eye. */}
+      <PlacedObjects onObjectClick={onObjectClick} interactive={placement === null && !demolishing} />
       {placement && hover && !(paintMode && anchor) && <PlacementGhost placement={placement} tile={hover} />}
       {paintMode && anchor && <PathLineGhost anchor={anchor} tile={hover ?? anchor} />}
       <ObjectHighlight />

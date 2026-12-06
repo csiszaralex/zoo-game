@@ -5,7 +5,8 @@ import { initGameStore, useGameStore } from '../store/gameStore';
 import { testHabitat } from '../game/testAnimal';
 import { runCommand } from './command';
 import { placeCommand } from '../render/placement';
-import { NO_MODE, cancelStep, demolishCommand, isOnPicked, moveTarget, objectClickAction, placementOf, placesOnce, toggleDemolish, toggleMove, type Mode } from './mode';
+import { MAIN_BUILDING_TILES } from '../render/tiles';
+import { NO_MODE, cancelStep, demolishAt, demolishCommand, isOnPicked, moveTarget, objectClickAction, placementOf, placesOnce, toggleDemolish, toggleMove, type Mode } from './mode';
 
 const T0 = 1_000_000;
 
@@ -145,5 +146,17 @@ describe('cancelStep', () => {
     expect(cancelStep({ kind: 'place', placement: path, anchor: null })).toEqual(NO_MODE);
     expect(cancelStep({ kind: 'demolish' })).toEqual(NO_MODE);
     expect(cancelStep(NO_MODE)).toEqual(NO_MODE);
+  });
+});
+
+describe('demolishAt', () => {
+  it('sells what stands on the clicked tile, the same thing the demolish highlight shows', () => {
+    const state = {
+      ...createNewGame(0, 'p1', 1),
+      objects: [{ id: 3, kind: 'path' as const, x: 4, y: 4 }, { id: 4, kind: 'decor' as const, x: 4, y: 4, defId: 'bench' }],
+    };
+    expect(demolishAt(state, { x: 4, y: 4 })).toEqual({ type: 'sell', id: 4 });
+    expect(demolishAt(state, { x: 9, y: 9 })).toBeNull();
+    expect(demolishAt(state, MAIN_BUILDING_TILES[0]!)).toBeNull();
   });
 });

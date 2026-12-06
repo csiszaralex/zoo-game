@@ -18,7 +18,7 @@ import { ActionDock, Hud } from './ui/Hud';
 import {
   NO_MODE,
   cancelStep,
-  demolishCommand,
+  demolishAt,
   isOnPicked,
   moveTarget,
   objectClickAction,
@@ -107,6 +107,11 @@ export function App() {
   // placing a path: paths are painted through onTilePaint.
   const onTileClick = useCallback(
     (x: number, y: number) => {
+      if (mode.kind === 'demolish') {
+        const cmd = demolishAt(useGameStore.getState().state, { x, y });
+        if (cmd) runCommand(cmd);
+        return;
+      }
       const picked = mode.kind === 'move' ? mode.placement : null;
       if (!placement) setPanel(null);
       else if (picked && isOnPicked(picked, useGameStore.getState().state, x, y)) {
@@ -132,16 +137,11 @@ export function App() {
     [mode, onTilePaint],
   );
   const onPathDrag = useCallback(() => setMode((m) => (m.kind === 'place' && m.anchor ? { ...m, anchor: null } : m)), []);
-  // Demolish mode sells the clicked object (not the main building); move mode picks it (not the main building or a
-  // path). Otherwise objectClickAction decides: collect, open a panel, or close it (a path or a decoration, like the
+  // Demolish mode never gets here (the objects let clicks through to the ground, onTileClick); move mode picks the
+  // clicked object (not the main building or a path). Otherwise objectClickAction decides: collect, open a panel, or close it (a path or a decoration, like the
   // bare ground).
   const onObjectClick = useCallback(
     (target: ObjectClickTarget) => {
-      if (mode.kind === 'demolish') {
-        const cmd = demolishCommand(target);
-        if (cmd) runCommand(cmd);
-        return;
-      }
       if (mode.kind === 'move') {
         const picked = moveTarget(target, useGameStore.getState().state);
         if (picked) setMode({ kind: 'move', placement: picked });
