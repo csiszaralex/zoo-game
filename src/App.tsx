@@ -127,7 +127,7 @@ export function App() {
     if (!hasPath(x, y)) runCommand({ type: 'place', kind: 'path', x, y });
   }, []);
   // A click in path placement: the first one marks where the line starts, every next one lays the line from there
-  // (pathLinePlan: free over existing path, around what blocks it) and starts the next line at its own tile.
+  // (pathLinePlan: free over existing path, skipping tiles something stands on) and starts the next line at its own tile.
   const onPathClick = useCallback(
     (tile: TileXY) => {
       if (mode.kind !== 'place') return;

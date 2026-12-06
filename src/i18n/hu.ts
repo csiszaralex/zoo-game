@@ -125,7 +125,7 @@ export const hu = {
   'desc.habitat.savanna': 'Napsütötte afrikai füves puszta, akáciafákkal.',
   'desc.habitat.rocky': 'Sziklás hegyoldal a jó mászóknak.',
   'desc.habitat.forest': 'Árnyas erdő a mérsékelt égöv állatainak.',
-  'desc.habitat.swamp': 'Vizes, sáros part a víz szerető állatoknak.',
+  'desc.habitat.swamp': 'Vizes, sáros part a vízkedvelő állatoknak.',
   'desc.habitat.desert': 'Forró homok és kevés víz a sivatag lakóinak.',
   'desc.habitat.jungle': 'Sűrű, párás őserdő a trópusi állatoknak.',
   'desc.habitat.arctic': 'Hideg, havas táj a sarkvidék állatainak.',

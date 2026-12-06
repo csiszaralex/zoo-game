@@ -48,7 +48,7 @@ export function EntranceRoad() {
         <primitive object={paint} attach="geometry" />
         <meshLambertMaterial />
       </InstancedPieces>
-      <InstancedPieces capacity={cars.length} pieces={cars} place={placeCar} onPieceClick={undefined}>
+      <InstancedPieces capacity={STALLS} pieces={cars} place={placeCar} onPieceClick={undefined}>
         <primitive object={trim} attach="geometry" />
         <meshLambertMaterial vertexColors />
       </InstancedPieces>

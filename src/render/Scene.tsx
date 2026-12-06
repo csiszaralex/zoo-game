@@ -155,7 +155,8 @@ export function Scene({
   };
 
   return (
-    // The map has no browser context menu: the right button turns or pans the camera, and a right click leaves a mode.
+    // The map has no browser context menu: in path placement the right button pans the camera, and a right click (not
+    // a drag) leaves a mode or drops a path line's anchor (cancelStep).
     <div
       className="h-full w-full"
       onContextMenu={(e) => e.preventDefault()}
