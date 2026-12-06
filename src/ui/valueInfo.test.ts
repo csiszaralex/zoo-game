@@ -38,7 +38,7 @@ describe('animalInfo', () => {
   it('shows attractiveness, feeding and watering', () => {
     const camel = getSpecies('camel');
     expect(animalInfo(camel)).toContain('víz 8 óránként');
-    expect(animalInfo(getSpecies('tiger'))).toMatch(/^Vonzerő \+\d+, étel 7 óránként \(4 egység\), víz \d+ (óránként|percenként)\./);
+    expect(animalInfo(getSpecies('tiger'))).toMatch(/^Vonzerő \+[\d,]+, étel 7 óránként \(4 egység\), víz \d+ (óránként|percenként)\./);
     expect(animalInfo(getSpecies('zebra'))).toContain('étel 90 percenként');
   });
 

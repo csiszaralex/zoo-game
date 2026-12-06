@@ -143,7 +143,9 @@ export function buildStressSave(now: number, playerId: string, seed: number): { 
  */
 function mixedPlan(): HabitatPlan[] {
   const ranked = [...SPECIES_WITH_MODEL].sort((a, b) => b.maxAdults - a.maxAdults);
-  const distinct = ranked.slice(0, MIXED_MIN_SPECIES);
+  // The largest species of every habitat type first, so every type is in the save, then the largest of the rest.
+  const firstOfType = ranked.filter((s, i) => ranked.findIndex((r) => r.habitat === s.habitat) === i);
+  const distinct = [...firstOfType, ...ranked.filter((s) => !firstOfType.includes(s))].slice(0, MIXED_MIN_SPECIES);
   const species = Array.from({ length: STRESS_HABITATS }, (_, i) => distinct[i % distinct.length]);
   const counts = species.map(() => 1);
   let left = MIXED_ANIMALS - counts.length;

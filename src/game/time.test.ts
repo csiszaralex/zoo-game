@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BREEDING, getSpecies, namesFor } from '../data';
 import { createNewGame } from './newGame';
 import { testAnimal, testHabitat, testPath } from './testAnimal';
+import { applyCommand } from './commands';
 import { pendingMainBuilding } from './economy';
 import { advanceTime, freeSlots, kinshipFactor, pairSince } from './time';
 import type { Animal, CentreObj, DecorObj, GameState, HabitatObj, PathObj } from './types';
@@ -36,6 +37,26 @@ describe('scheduling', () => {
     const h = testHabitat(1, [adult(1, 'm'), adult(2, 'f')], { pairing: { maleId: 1, femaleId: 2, endsAt: T0 + HOUR } });
     expect(freeSlots(h, getSpecies('zebra'))).toBe(getSpecies('zebra').maxAdults - 3);
     expect(pairSince(h)).toBeNull();
+  });
+});
+
+describe('head count', () => {
+  it('a pair of a 3-head species can breed', () => {
+    const tigers = testHabitat(1, [adult(1, 'm', 'tiger'), adult(2, 'f', 'tiger')]);
+    expect(getSpecies('tiger').maxAdults).toBe(3);
+    expect(freeSlots(tigers, getSpecies('tiger'))).toBe(1);
+    expect(habitatOf(run(zoo(tigers), T0).state).birthAt).toBeGreaterThan(T0);
+  });
+
+  it('a habitat over the head count keeps its animals and takes no more', () => {
+    const zebras = Array.from({ length: 7 }, (_, i) => adult(i + 1, i % 2 ? 'm' : 'f'));
+    const crowded = zoo(testHabitat(1, zebras));
+    expect(freeSlots(habitatOf(crowded), getSpecies('zebra'))).toBeLessThan(0);
+    const after = run(crowded, T0).state;
+    expect(habitatOf(after).animals).toHaveLength(7);
+    expect(habitatOf(after).birthAt).toBeNull();
+    const buy = applyCommand({ ...after, coins: 1_000_000 }, { type: 'buyAnimal', habitatId: 1, speciesId: 'zebra', sex: 'f' }, T0);
+    expect(buy).toEqual({ ok: false, error: 'habitatFull' });
   });
 });
 

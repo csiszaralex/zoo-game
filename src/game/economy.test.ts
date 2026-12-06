@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHOP_ACCRUAL_CAP_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, getShop, getStock, mainBuildingCapMs } from '../data';
+import { SHOP_ACCRUAL_CAP_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, getShop, getSpecies, getStock, mainBuildingCapMs } from '../data';
 import { applyCommand } from './commands';
 import { attractiveness, attractivenessOf, pathBonusTiles, pendingMainBuilding, pendingShop, stockCost, visitorsPerHour } from './economy';
 import { createNewGame } from './newGame';
@@ -23,6 +23,8 @@ function zoo(objects: PlacedObject[], level = 1): GameState {
   return { ...createNewGame(T0, 'p1', 1), level, objects, nextId: 100 };
 }
 
+/** Two adult zebras: the meadow's own 10 plus theirs. */
+const ZEBRAS = 2 * getSpecies('zebra').attractiveness;
 const meadowWithZebras = (x: number, y: number): PlacedObject =>
   testHabitat(1, [testAnimal(2, 'zebra', 'f'), testAnimal(3, 'zebra', 'm')], { x, y, defId: 'meadow', meters });
 
@@ -74,9 +76,9 @@ describe('path neighbour bonus', () => {
     // The habitat touches the entrance path at (7,13) from (7,11); a stone tile at (6,11) beside it adds 3%.
     const s = zoo([meadowWithZebras(7, 11), entrancePath, testPath(11, 6, 11, 'stone')]);
     const parts = attractivenessOf(s, s.objects[0] as HabitatObj, T0);
-    expect(parts).toMatchObject({ own: 10, animals: 10, bonusPct: 0.03 });
-    expect(parts.total).toBeCloseTo(20 * 1.03);
-    expect(attractiveness(s, T0)).toBeCloseTo(20 * 1.03);
+    expect(parts).toMatchObject({ own: 10, animals: ZEBRAS, bonusPct: 0.03 });
+    expect(parts.total).toBeCloseTo((10 + ZEBRAS) * 1.03);
+    expect(attractiveness(s, T0)).toBeCloseTo((10 + ZEBRAS) * 1.03);
   });
 });
 
@@ -86,8 +88,8 @@ describe('attractiveness', () => {
     expect(attractiveness(unconnected, T0)).toBe(0);
     expect(visitorsPerHour(unconnected, T0)).toBe(0);
     const connected = zoo([meadowWithZebras(7, 11), entrancePath]);
-    expect(attractiveness(connected, T0)).toBe(10 + 5 + 5);
-    expect(visitorsPerHour(connected, T0)).toBe(20 * VISITORS_PER_ATTRACTIVENESS);
+    expect(attractiveness(connected, T0)).toBe(10 + ZEBRAS);
+    expect(visitorsPerHour(connected, T0)).toBe((10 + ZEBRAS) * VISITORS_PER_ATTRACTIVENESS);
   });
 
   it('connected decorations count, shops and paths add nothing', () => {
@@ -97,7 +99,10 @@ describe('attractiveness', () => {
 
   it('starter zoo earns roughly one feeding station per hour', () => {
     const s = zoo([meadowWithZebras(7, 11), entrancePath]);
-    expect(visitorsPerHour(s, T0) * TICKET_PRICE).toBe(100);
+    // About one feeding station's earnings (100 coins an hour); the zebras' attractiveness is worked out now.
+    const perHour = visitorsPerHour(s, T0) * TICKET_PRICE;
+    expect(perHour).toBeGreaterThan(80);
+    expect(perHour).toBeLessThan(125);
   });
 });
 
@@ -147,8 +152,7 @@ describe('pendingMainBuilding', () => {
     const now = T0 + HOUR / 3;
     const r = applyCommand(s, { type: 'collect', target: 'main' }, now);
     if (!r.ok) throw new Error(r.error);
-    const gain = Math.floor(100 / 3);
-    expect(gain).toBe(33);
+    const gain = Math.floor((visitorsPerHour(s, T0) * TICKET_PRICE) / 3);
     expect(r.state.coins).toBe(s.coins + gain);
     expect(r.state.mainBuilding.lastCollectedAt).toBe(now);
     expect(r.events).toEqual([{ type: 'collected', target: 'main', coins: gain }]);

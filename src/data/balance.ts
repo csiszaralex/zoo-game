@@ -1,5 +1,7 @@
 // Single home of tunable numbers.
 
+import type { CareType, SpeciesSize } from './types';
+
 export const MINUTE_MS = 60_000;
 export const HOUR_MS = 60 * MINUTE_MS;
 
@@ -114,3 +116,40 @@ export const BREEDING = {
   variantAttractivenessRate: 2,
   variantResaleRate: 3,
 } as const;
+
+// Species values (spec 2026-12-06-breeding-4 "A elv"): a full habitat is worth its species' unlock level, and the
+// head count shares that out, so a size makes no species better or worse. Each curve is base * level^power *
+// growth^(level - 1). The cost and attractiveness parameters are a least-squares fit (on the logarithm) to the
+// hand-made species table they replace, so the balance starts where it was; the XP curve grows 4% a level (Alex,
+// 2026-12-06), so a newer species always comes to be worth more. `pnpm simulate --calibrate` measures the level curve.
+// A care's XP grows with the square root of its drain (CARE_XP_DRAIN_REF_MIN): a slow drain pays more per care, so a
+// player who comes rarely does well with it, but not so much that it outweighs the newer species.
+
+/** Animals of a size in a habitat: alone, or living in a group (a herd, a pack, a mob). */
+export const HEADCOUNT: Readonly<Record<SpeciesSize, { solo: number; group: number }>> = {
+  small: { solo: 8, group: 10 },
+  medium: { solo: 5, group: 6 },
+  large: { solo: 3, group: 4 },
+};
+
+/** Units of feed and of water per animal for a feeding or a watering from an empty meter, by size. */
+export const PORTIONS: Readonly<Record<SpeciesSize, { feed: number; water: number }>> = {
+  small: { feed: 1, water: 1 },
+  medium: { feed: 2, water: 2 },
+  large: { feed: 4, water: 3 },
+};
+
+/** Share of a full habitat's XP each care pays (the mean of the hand-made table); sums to 1. */
+export const CARE_XP_SHARE: Readonly<Record<CareType, number>> = { feed: 0.16, water: 0.17, groom: 0.09, cuddle: 0.58 };
+
+const curve = (base: number, power: number, growth: number) => (level: number) => base * level ** power * growth ** (level - 1);
+
+/** Coins a full habitat of a species unlocked at `level` costs. */
+export const habitatCostAt = curve(499.1, 1.329, 1.0439);
+/** Attractiveness of a full habitat of a species unlocked at `level` (without the habitat's own). */
+export const habitatAttractivenessAt = curve(37.4, 0.132, 1.0148);
+/** XP a minute a full habitat of a species unlocked at `level` earns at the reference drain (CARE_XP_DRAIN_REF_MIN). */
+export const habitatXpPerMinuteAt = curve(13.4, 0, 1.04);
+
+/** The drain, in minutes, at which a care's XP is the habitat's XP a minute times the drain; slower pays less than that, faster more. */
+export const CARE_XP_DRAIN_REF_MIN = 120;

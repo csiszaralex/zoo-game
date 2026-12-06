@@ -34,6 +34,11 @@ Ma a gépi játékos nem hívja az `advanceTime`-ot (csak a szemetet lépteti, `
   `freeSlots`), külön kölyökhelyek nélkül, és a ritka nagy fajok (tigris, orrszarvú) is tenyészthetők.
 - **A lassú fogyás stratégia** (Alex): a gondozásonkénti XP a fogyási idővel arányos, így aki ritkán lép be, annak a
   lassan fogyó faj (például a teve) többet hoz. Ez szándékos, ezzel lehet stratégiázni.
+- **A szint számítson, a lassú fogyás előnye tompuljon** (Alex, 2026-12-06, a megvalósítás első mérése után): egy
+  teli kifutó XP-je szintenként +4%-kal nő, a gondozásonkénti XP pedig a fogyási idő négyzetgyökével arányos (nem
+  egyenesen). Mérés: a görbére illesztett, szinte lapos XP-vel és egyenes arányossággal a gépi játékos a 17. szinttől
+  a tevét, a 25.-től a kétpúpú tevét vette, 60 nap alatt csak 10 fajt (előtte 25-öt), és a késői fajok soha nem érték
+  meg neki. Így a ritkán belépőnek a lassú faj továbbra is jó, de néhány szint múlva egy újabb faj megelőzi.
 - **Csökkenő hozam az ismétlésre** (Alex): ugyanannak a fajnak minden további kifutója kevesebb vonzerőt ad (például
   a második 80%-ot, a harmadik 64%-ot; a pontos arány a szimulátorral áll be). A vonzerő hozza a látogatót, a
   látogató a pénzt: a sok azonos faj jól hoz XP-t, de kevés pénzt, ezért a változatosság éri meg. A kifutópanel

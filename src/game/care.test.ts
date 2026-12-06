@@ -77,11 +77,11 @@ describe('animals', () => {
 });
 
 describe('care', () => {
-  it('feeding 3 zebras at an empty meter consumes 3 grass and grants 3 * xp.feed', () => {
+  it('feeding 3 zebras at an empty meter consumes 3 portions of grass and grants 3 * xp.feed', () => {
     const s = setup(3, 10, 0);
     const r = applyCommand(s, { type: 'care', habitatId: habitat(s).id, care: 'feed' }, EMPTY_AT);
     if (!r.ok) throw new Error(r.error);
-    expect(r.state.stock.grass).toBe(7);
+    expect(r.state.stock.grass).toBe(10 - 3 * zebra.feedUnits);
     expect(r.events[0]).toEqual({
       type: 'xpGained',
       amount: 3 * zebra.xp.feed,
@@ -145,7 +145,8 @@ describe('habitatNeeds', () => {
     const s = setup(2, 10, 0);
     const r = applyCommand(s, { type: 'care', habitatId: habitat(s).id, care: 'feed' }, T0 + zebra.drainMs.feed / 2);
     if (!r.ok) throw new Error(r.error);
-    expect(r.state.stock.grass).toBe(9);
+    // Two zebras at half emptiness: one full portion.
+    expect(r.state.stock.grass).toBe(10 - zebra.feedUnits);
   });
 
   it('feeding just above the threshold still uses one unit', () => {
