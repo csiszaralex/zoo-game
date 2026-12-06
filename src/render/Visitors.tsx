@@ -257,7 +257,7 @@ export const Visitors = memo(function Visitors({ tiles }: { tiles: readonly Tile
   const count = tiles.length === 0 ? 0 : target;
   // Refs, not state: the frame loop mutates both in place, and neither change needs a re-render.
   const walkersRef = useRef<Walker[]>([]);
-  // Whether the first walkers have been placed (spread over the paths); from then on new ones walk in.
+  // Whether the first frame has run (its walkers are spread over the paths); from then on new ones walk in.
   const filled = useRef(false);
   /** Each figure kind once loaded and mounted, by its index in VISITOR_PROPS; null before and after. */
   const figuresRef = useRef<(Figure | null)[]>(VISITOR_PROPS.map(() => null));
@@ -283,10 +283,13 @@ export const Visitors = memo(function Visitors({ tiles }: { tiles: readonly Tile
   useFrame((_, dt) => {
     const walkers = walkersRef.current;
     const figures = figuresRef.current;
-    // The first fill-up spreads the walkers over the paths; later arrivals come in through the entrance.
+    // The walkers of the first frame (the zoo as loaded) are spread over the paths; every later one, also the first
+    // visitors of a new zoo, comes in through the entrance. Walkers above the count leave for good, so a later rise
+    // brings new ones through the entrance instead of the old ones reappearing where they vanished.
     const entering = filled.current;
+    filled.current = true;
+    if (walkers.length > count) walkers.length = count;
     while (walkers.length < count) walkers.push(newWalker(walkers.length, tiles, keys, entering));
-    if (count > 0) filled.current = true;
     for (let i = 0; i < count; i++) {
       const w = walkers[i];
       if (!w) continue;
