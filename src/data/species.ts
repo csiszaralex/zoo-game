@@ -70,13 +70,13 @@ const TABLE: ReadonlyArray<Omit<SpeciesDef, 'resale'>> = [
   {
     id: 'capybara', rarity: 1, model: 'capybara', habitat: 'swamp', unlockLevel: 10, cost: 4500, attractiveness: 10, maxAdults: 5,
     feed: 'grass', feedUnits: 1, waterUnits: 2,
-    drainMs: { feed: 150 * MIN, water: 75 * MIN, groom: 200 * MIN, cuddle: 6 * MIN },
+    drainMs: { feed: 150 * MIN, water: 50 * MIN, groom: 200 * MIN, cuddle: 6 * MIN },
     xp: { feed: 100, water: 56, groom: 84, cuddle: 15 },
   },
   {
     id: 'meerkat', rarity: 1, model: 'meerkat', habitat: 'desert', unlockLevel: 11, cost: 5100, attractiveness: 9, maxAdults: 6,
     feed: 'meat', feedUnits: 1, waterUnits: 1,
-    drainMs: { feed: 120 * MIN, water: 60 * MIN, groom: 160 * MIN, cuddle: 5 * MIN },
+    drainMs: { feed: 120 * MIN, water: 120 * MIN, groom: 160 * MIN, cuddle: 5 * MIN },
     xp: { feed: 86, water: 49, groom: 72, cuddle: 13 },
   },
   {
@@ -88,19 +88,19 @@ const TABLE: ReadonlyArray<Omit<SpeciesDef, 'resale'>> = [
   {
     id: 'tortoise', rarity: 3, model: 'tortoise', habitat: 'meadow', unlockLevel: 13, cost: 6700, attractiveness: 15, maxAdults: 4,
     feed: 'grass', feedUnits: 2, waterUnits: 2,
-    drainMs: { feed: 210 * MIN, water: 105 * MIN, groom: 270 * MIN, cuddle: 7 * MIN },
+    drainMs: { feed: 300 * MIN, water: 240 * MIN, groom: 360 * MIN, cuddle: 7 * MIN },
     xp: { feed: 153, water: 86, groom: 123, cuddle: 19 },
   },
   {
     id: 'hyena', rarity: 2, model: 'hyena', habitat: 'savanna', unlockLevel: 14, cost: 7600, attractiveness: 15, maxAdults: 4,
-    feed: 'meat', feedUnits: 2, waterUnits: 2,
-    drainMs: { feed: 210 * MIN, water: 105 * MIN, groom: 270 * MIN, cuddle: 7 * MIN },
+    feed: 'meat', feedUnits: 3, waterUnits: 2,
+    drainMs: { feed: 300 * MIN, water: 105 * MIN, groom: 360 * MIN, cuddle: 7 * MIN },
     xp: { feed: 157, water: 89, groom: 127, cuddle: 20 },
   },
   {
     id: 'crocodile', rarity: 2, model: 'crocodile', habitat: 'swamp', unlockLevel: 15, cost: 8700, attractiveness: 16, maxAdults: 4,
     feed: 'meat', feedUnits: 2, waterUnits: 2,
-    drainMs: { feed: 210 * MIN, water: 105 * MIN, groom: 270 * MIN, cuddle: 7 * MIN },
+    drainMs: { feed: 210 * MIN, water: 60 * MIN, groom: 270 * MIN, cuddle: 7 * MIN },
     xp: { feed: 162, water: 91, groom: 130, cuddle: 20 },
   },
   {
@@ -112,7 +112,7 @@ const TABLE: ReadonlyArray<Omit<SpeciesDef, 'resale'>> = [
   {
     id: 'camel', rarity: 2, model: 'camel', habitat: 'desert', unlockLevel: 17, cost: 11000, attractiveness: 22, maxAdults: 3,
     feed: 'grass', feedUnits: 3, waterUnits: 3,
-    drainMs: { feed: 300 * MIN, water: 150 * MIN, groom: 360 * MIN, cuddle: 8 * MIN },
+    drainMs: { feed: 300 * MIN, water: 480 * MIN, groom: 360 * MIN, cuddle: 8 * MIN },
     xp: { feed: 249, water: 140, groom: 187, cuddle: 25 },
   },
   {
@@ -123,14 +123,14 @@ const TABLE: ReadonlyArray<Omit<SpeciesDef, 'resale'>> = [
   },
   {
     id: 'cheetah', rarity: 4, model: 'cheetah', habitat: 'savanna', unlockLevel: 19, cost: 15000, attractiveness: 18, maxAdults: 4,
-    feed: 'meat', feedUnits: 2, waterUnits: 2,
-    drainMs: { feed: 210 * MIN, water: 105 * MIN, groom: 270 * MIN, cuddle: 7 * MIN },
+    feed: 'meat', feedUnits: 3, waterUnits: 2,
+    drainMs: { feed: 300 * MIN, water: 105 * MIN, groom: 360 * MIN, cuddle: 7 * MIN },
     xp: { feed: 178, water: 100, groom: 143, cuddle: 22 },
   },
   {
     id: 'snow_leopard', rarity: 3, model: 'snow_leopard', habitat: 'rocky', unlockLevel: 20, cost: 17000, attractiveness: 18, maxAdults: 4,
-    feed: 'meat', feedUnits: 2, waterUnits: 2,
-    drainMs: { feed: 210 * MIN, water: 105 * MIN, groom: 270 * MIN, cuddle: 7 * MIN },
+    feed: 'meat', feedUnits: 3, waterUnits: 2,
+    drainMs: { feed: 300 * MIN, water: 105 * MIN, groom: 360 * MIN, cuddle: 7 * MIN },
     xp: { feed: 183, water: 103, groom: 147, cuddle: 23 },
   },
   {
@@ -148,19 +148,19 @@ const TABLE: ReadonlyArray<Omit<SpeciesDef, 'resale'>> = [
   {
     id: 'hippo', rarity: 2, model: 'hippo', habitat: 'swamp', unlockLevel: 23, cost: 25000, attractiveness: 26, maxAdults: 3,
     feed: 'grass', feedUnits: 3, waterUnits: 3,
-    drainMs: { feed: 300 * MIN, water: 150 * MIN, groom: 360 * MIN, cuddle: 8 * MIN },
+    drainMs: { feed: 300 * MIN, water: 90 * MIN, groom: 360 * MIN, cuddle: 8 * MIN },
     xp: { feed: 286, water: 161, groom: 214, cuddle: 29 },
   },
   {
     id: 'leopard', rarity: 3, model: 'leopard', habitat: 'jungle', unlockLevel: 24, cost: 28000, attractiveness: 20, maxAdults: 4,
-    feed: 'meat', feedUnits: 2, waterUnits: 2,
-    drainMs: { feed: 210 * MIN, water: 105 * MIN, groom: 270 * MIN, cuddle: 7 * MIN },
+    feed: 'meat', feedUnits: 3, waterUnits: 2,
+    drainMs: { feed: 300 * MIN, water: 105 * MIN, groom: 360 * MIN, cuddle: 7 * MIN },
     xp: { feed: 199, water: 112, groom: 160, cuddle: 25 },
   },
   {
     id: 'bactrian_camel', rarity: 2, model: 'bactrian_camel', habitat: 'desert', unlockLevel: 25, cost: 32000, attractiveness: 27, maxAdults: 3,
     feed: 'grass', feedUnits: 3, waterUnits: 3,
-    drainMs: { feed: 300 * MIN, water: 150 * MIN, groom: 360 * MIN, cuddle: 8 * MIN },
+    drainMs: { feed: 300 * MIN, water: 480 * MIN, groom: 360 * MIN, cuddle: 8 * MIN },
     xp: { feed: 298, water: 168, groom: 223, cuddle: 30 },
   },
   {
@@ -171,8 +171,8 @@ const TABLE: ReadonlyArray<Omit<SpeciesDef, 'resale'>> = [
   },
   {
     id: 'polar_bear', rarity: 4, model: 'polar_bear', habitat: 'arctic', unlockLevel: 27, cost: 42000, attractiveness: 29, maxAdults: 3,
-    feed: 'fish', feedUnits: 3, waterUnits: 3,
-    drainMs: { feed: 300 * MIN, water: 150 * MIN, groom: 360 * MIN, cuddle: 8 * MIN },
+    feed: 'fish', feedUnits: 4, waterUnits: 3,
+    drainMs: { feed: 420 * MIN, water: 150 * MIN, groom: 480 * MIN, cuddle: 8 * MIN },
     xp: { feed: 310, water: 174, groom: 233, cuddle: 31 },
   },
   {
@@ -183,8 +183,8 @@ const TABLE: ReadonlyArray<Omit<SpeciesDef, 'resale'>> = [
   },
   {
     id: 'tiger', rarity: 2, model: 'tiger', habitat: 'jungle', unlockLevel: 29, cost: 54000, attractiveness: 30, maxAdults: 3,
-    feed: 'meat', feedUnits: 3, waterUnits: 3,
-    drainMs: { feed: 300 * MIN, water: 150 * MIN, groom: 360 * MIN, cuddle: 8 * MIN },
+    feed: 'meat', feedUnits: 4, waterUnits: 3,
+    drainMs: { feed: 420 * MIN, water: 150 * MIN, groom: 480 * MIN, cuddle: 8 * MIN },
     xp: { feed: 322, water: 181, groom: 242, cuddle: 32 },
   },
   {
@@ -196,13 +196,13 @@ const TABLE: ReadonlyArray<Omit<SpeciesDef, 'resale'>> = [
   {
     id: 'giraffe', rarity: 2, model: 'giraffe', habitat: 'savanna', unlockLevel: 31, cost: 71000, attractiveness: 31, maxAdults: 3,
     feed: 'grass', feedUnits: 3, waterUnits: 3,
-    drainMs: { feed: 300 * MIN, water: 150 * MIN, groom: 360 * MIN, cuddle: 8 * MIN },
+    drainMs: { feed: 300 * MIN, water: 240 * MIN, groom: 360 * MIN, cuddle: 8 * MIN },
     xp: { feed: 335, water: 188, groom: 251, cuddle: 33 },
   },
   {
     id: 'panda', rarity: 4, model: 'panda', habitat: 'forest', unlockLevel: 32, cost: 80000, attractiveness: 32, maxAdults: 3,
     feed: 'grass', feedUnits: 3, waterUnits: 3,
-    drainMs: { feed: 300 * MIN, water: 150 * MIN, groom: 360 * MIN, cuddle: 8 * MIN },
+    drainMs: { feed: 120 * MIN, water: 150 * MIN, groom: 360 * MIN, cuddle: 8 * MIN },
     xp: { feed: 341, water: 192, groom: 256, cuddle: 34 },
   },
   {
@@ -213,8 +213,8 @@ const TABLE: ReadonlyArray<Omit<SpeciesDef, 'resale'>> = [
   },
   {
     id: 'lion', rarity: 2, model: 'lion', habitat: 'savanna', unlockLevel: 34, cost: 100000, attractiveness: 33, maxAdults: 3,
-    feed: 'meat', feedUnits: 3, waterUnits: 3,
-    drainMs: { feed: 300 * MIN, water: 150 * MIN, groom: 360 * MIN, cuddle: 8 * MIN },
+    feed: 'meat', feedUnits: 4, waterUnits: 3,
+    drainMs: { feed: 420 * MIN, water: 150 * MIN, groom: 480 * MIN, cuddle: 8 * MIN },
     xp: { feed: 353, water: 199, groom: 265, cuddle: 35 },
   },
 ];

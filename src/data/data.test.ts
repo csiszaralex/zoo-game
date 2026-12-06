@@ -54,11 +54,12 @@ describe('definition data', () => {
     }
   });
 
-  it('drain order matches the original: cuddle < water <= feed < groom', () => {
+  // Water may outlast food (a camel drinks rarely), so only cuddle first and feed before groom are kept.
+  it('drain order: cuddle drains first, feed before groom', () => {
     for (const s of ALL_SPECIES) {
       const d = s.drainMs;
       expect(d.cuddle).toBeLessThan(d.water);
-      expect(d.water).toBeLessThanOrEqual(d.feed);
+      expect(d.cuddle).toBeLessThan(d.feed);
       expect(d.feed).toBeLessThan(d.groom);
     }
   });
@@ -115,5 +116,17 @@ describe('breeding numbers', () => {
   it('every per-rarity table has four entries and the rarest species never breed on their own', () => {
     for (const table of [BREEDING.spontaneousMeanMs, BREEDING.pairMs, BREEDING.pairChance, BREEDING.growMs]) expect(table).toHaveLength(4);
     expect(BREEDING.spontaneousMeanMs[3]).toBe(Infinity);
+  });
+});
+
+describe('drain times', () => {
+  it('follow the species', () => {
+    const MIN = 60_000;
+    expect(getSpecies('camel').drainMs.water).toBe(480 * MIN);
+    expect(getSpecies('bactrian_camel').drainMs.water).toBe(480 * MIN);
+    expect(getSpecies('hippo').drainMs.water).toBeLessThan(150 * MIN);
+    expect(getSpecies('panda').drainMs.feed).toBeLessThan(300 * MIN);
+    expect(getSpecies('tiger').feedUnits).toBe(4);
+    expect(getSpecies('lion').feedUnits).toBe(4);
   });
 });

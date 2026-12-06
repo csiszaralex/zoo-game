@@ -242,7 +242,7 @@ class Player {
       for (const care of CARE_TYPES) {
         // The game decides whether the care is due (CARE_MIN_EMPTINESS); a refused command costs nothing.
         if (needs[care] <= 0) continue;
-        const need = careStockNeed(species, h.animals.length, care);
+        const need = careStockNeed(species, h.animals.length, care, needs[care]);
         if (need) this.ensureStock(need.item, need.units, now);
         this.run({ type: 'care', habitatId: h.id, care }, now);
       }

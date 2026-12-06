@@ -400,7 +400,7 @@ function care(state: GameState, cmd: Extract<Command, { type: 'care' }>, now: nu
   if (emptiness < CARE_MIN_EMPTINESS) return fail('notNeeded');
   const count = h.animals.length;
   let stock = state.stock;
-  const need = careStockNeed(species, count, cmd.care);
+  const need = careStockNeed(species, count, cmd.care, emptiness);
   if (need) {
     if (stock[need.item] < need.units) return fail('notEnoughStock');
     stock = { ...stock, [need.item]: stock[need.item] - need.units };

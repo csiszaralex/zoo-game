@@ -64,7 +64,7 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
           </section>
           <section className="grid grid-cols-2 gap-2.5">
             {CARE_TYPES.map((c) => {
-              const need = careStockNeed(species, h.animals.length, c);
+              const need = careStockNeed(species, h.animals.length, c, needs[c]);
               const cmd = { type: 'care', habitatId: h.id, care: c } as const;
               const result = applyCommand(state, cmd, at);
               const look = careState(result);

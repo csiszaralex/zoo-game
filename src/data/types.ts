@@ -18,9 +18,9 @@ export interface SpeciesDef {
   feed: FeedType;
   /** Suggested HabitatDef id; any species may live in any habitat. */
   habitat: string;
-  /** Units of stock used per animal per feeding. */
+  /** Units of stock per animal for a feeding from an empty meter; a partial one uses its share (careStockNeed). */
   feedUnits: number;
-  /** Units of water used per animal per watering. */
+  /** Units of water per animal for a watering from an empty meter, like feedUnits. */
   waterUnits: number;
   /** Time from full to empty, per care meter. */
   drainMs: Record<CareType, number>;
