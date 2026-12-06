@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEVEL_UP_PREMIUM, expectedXpPerActiveMinute, levelUpCoins, targetMinutes } from '../data';
+import { LEVEL_UP_PREMIUM, expectedXpPerActiveMinute, habitatXpPerMinuteAt, levelUpCoins, targetMinutes } from '../data';
 import { createNewGame } from './newGame';
 import { addXp, xpToNext } from './progression';
 
@@ -9,9 +9,13 @@ describe('xpToNext', () => {
   it('is non-decreasing for levels 1..500', () => {
     for (let l = 1; l < 500; l++) expect(xpToNext(l + 1)).toBeGreaterThanOrEqual(xpToNext(l));
   });
-  it('growth is at most linear after level 20', () => {
+  // The late levels may grow only as the design makes them grow: a full habitat's XP a minute (the species value
+  // curve) times the level's target minutes, with 10% to spare for the measured table (Alex, 2026-12-06; this replaced
+  // a straight 5%-a-level bound, which the 4%-a-level species curve and the longer late levels outgrow by design).
+  it('growth after level 20 stays within the species value curve and the target minutes', () => {
+    const designed = (l: number) => habitatXpPerMinuteAt(l) * targetMinutes(l);
     for (let l = 20; l <= 500; l++) {
-      expect(xpToNext(l)).toBeLessThanOrEqual(xpToNext(20) * (1 + 0.05 * (l - 20)));
+      expect(xpToNext(l), `level ${l}`).toBeLessThanOrEqual(xpToNext(20) * (designed(l) / designed(20)) * 1.1);
     }
   });
   it('equals expected xp per minute times target minutes', () => {
