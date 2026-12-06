@@ -1,6 +1,7 @@
 import {
   ALL_STOCK,
   BIN_CAPACITY,
+  BREEDING,
   BIN_ID,
   BIN_RADIUS,
   HOUR_MS,
@@ -11,6 +12,7 @@ import {
   getShop,
   getStock,
   getStorage,
+  liveGenesOf,
   type PathTypeId,
   type SpeciesDef,
   type StockItem,
@@ -65,14 +67,20 @@ function storageRoom(id: string): string {
   return room.map(([item, amount]) => t('info.storageItem', { amount, item: defName('stock', item).toLowerCase() })).join(' ');
 }
 
-/** A species card's line: the attractiveness an animal brings and how often it eats and drinks. */
+/**
+ * A species card's line: the attractiveness an animal brings and how often it eats and drinks, then how much more a
+ * cub brings and, for a species with a colour variant in play (liveGenesOf), a variant.
+ */
 export function animalInfo(species: SpeciesDef): string {
-  return t('info.animal', {
+  const care = t('info.animal', {
     attractiveness: species.attractiveness,
     feedEvery: everyText(species.drainMs.feed),
     feedUnits: species.feedUnits,
     waterEvery: everyText(species.drainMs.water),
   });
+  const more = [t('info.cub', { rate: BREEDING.cubAttractivenessRate })];
+  if (liveGenesOf(species.id).length > 0) more.push(t('info.variant', { rate: BREEDING.variantAttractivenessRate }));
+  return `${care}. ${more.join(', ')}.`;
 }
 
 /** How often something comes round: in whole hours when it is a whole number of them, else in minutes. */

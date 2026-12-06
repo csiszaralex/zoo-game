@@ -169,6 +169,8 @@ export const hu = {
   'info.storageItem': '+{amount} {item}.',
   'info.storageAllFeed': '+{amount} minden ételből.',
   'info.animal': 'Vonzerő +{attractiveness}, étel {feedEvery} ({feedUnits} egység), víz {waterEvery}',
+  'info.cub': 'Kölyökként ×{rate}',
+  'info.variant': 'színváltozatként ×{rate}',
   'info.everyHours': '{hours} óránként',
   'info.everyMinutes': '{minutes} percenként',
   'info.habitatAttractiveness': 'Vonzerő {total} (kifutó {own}, állatok {animals}, útbónusz +{pct}%)',

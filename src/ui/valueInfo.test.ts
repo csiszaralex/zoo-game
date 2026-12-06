@@ -38,8 +38,13 @@ describe('animalInfo', () => {
   it('shows attractiveness, feeding and watering', () => {
     const camel = getSpecies('camel');
     expect(animalInfo(camel)).toContain('víz 8 óránként');
-    expect(animalInfo(getSpecies('tiger'))).toMatch(/^Vonzerő \+\d+, étel 7 óránként \(4 egység\), víz \d+ (óránként|percenként)$/);
+    expect(animalInfo(getSpecies('tiger'))).toMatch(/^Vonzerő \+\d+, étel 7 óránként \(4 egység\), víz \d+ (óránként|percenként)\./);
     expect(animalInfo(getSpecies('zebra'))).toContain('étel 90 percenként');
+  });
+
+  it('shows how much more a cub brings, and a colour variant where the species has one', () => {
+    expect(animalInfo(getSpecies('zebra'))).toMatch(/\. Kölyökként ×1,5\.$/);
+    expect(animalInfo(getSpecies('tiger'))).toMatch(/\. Kölyökként ×1,5, színváltozatként ×2\.$/);
   });
 });
 
