@@ -46,6 +46,7 @@ export const PROPS: Record<string, PropDef> = {
   flower_yellowA: prop('/props/flower_yellowA.glb', 0.105, 0.142, 1.2),
   'fountain-round': prop('/props/fountain-round.glb', 1, 0.28, 0.46),
   grass: prop('/props/grass.glb', 0.24, 0.204, 0.54),
+  bin: prop('/props/bin.glb', 0.162, 0.218, 1.6),
   lantern: prop('/props/lantern.glb', 0.113, 1.556, 0.7),
   lily_large: prop('/props/lily_large.glb', 0.157, 0.048, 0.8),
   'main-building': prop('/props/main-building.glb', 1.118, 1.571, 0.9),

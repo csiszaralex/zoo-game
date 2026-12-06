@@ -163,6 +163,25 @@ describe('sell', () => {
   });
 });
 
+describe('street furniture', () => {
+  const onPath = (): GameState => ok({ ...fresh(), level: 10, coins: 10_000 }, { type: 'place', kind: 'path', x: 3, y: 3 });
+
+  it('a lantern needs a path tile now', () => {
+    const r = applyCommand({ ...fresh(), level: 10, coins: 10_000 }, { type: 'place', kind: 'decor', defId: 'lantern', x: 3, y: 3 }, NOW);
+    expect(r).toEqual({ ok: false, error: 'needsPath' });
+  });
+
+  it('one piece of furniture per path tile', () => {
+    const s = ok(onPath(), { type: 'place', kind: 'decor', defId: 'bin', x: 3, y: 3 });
+    expect(applyCommand(s, { type: 'place', kind: 'decor', defId: 'lantern', x: 3, y: 3 }, NOW)).toEqual({ ok: false, error: 'occupied' });
+  });
+
+  it('a placed bin starts empty', () => {
+    const s = ok(onPath(), { type: 'place', kind: 'decor', defId: 'bin', x: 3, y: 3 });
+    expect(s.objects.find((o) => o.kind === 'decor')).toMatchObject({ defId: 'bin', fill: 0 });
+  });
+});
+
 describe('buyStock', () => {
   it('buyStock adds units and deducts price*amount; exceeding baseCapacity fails with stockFull', () => {
     const s = ok(fresh(), { type: 'buyStock', item: 'meat', amount: 10 });

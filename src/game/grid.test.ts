@@ -31,6 +31,7 @@ const decor = (id: number, x: number, y: number, defId: string): PlacedObject =>
   x,
   y,
   defId,
+  fill: 0,
 });
 
 describe('footprint', () => {

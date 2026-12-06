@@ -126,7 +126,7 @@ function newObject(cmd: PlaceCmd, id: number, now: number): PlacedObject | null 
   if (kind === 'shop') return { id, kind, x, y, defId, lastCollectedAt: now };
   if (kind === 'centre') return { id, kind, x, y, defId, slots: [{ kind: CENTRE_SLOTS[0]!.kind, job: null }] };
   if (kind === 'storage') return { id, kind, x, y, defId };
-  return { id, kind, x, y, defId };
+  return { id, kind, x, y, defId, fill: 0 };
 }
 
 function place(state: GameState, cmd: PlaceCmd, now: number): CommandResult {

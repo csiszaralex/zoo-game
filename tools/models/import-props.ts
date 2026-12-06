@@ -153,6 +153,8 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     { pack: 'town', file: 'wall-wood-rounded', at: [0, 2.06, 0] },
     { pack: 'town', file: 'roof-point', at: [0, 3.06, 0] },
   ],
+  // The bin: the Nature Kit's wooden bucket, painted green so it reads as a bin and not as a wooden prop.
+  bin: [{ pack: 'nature', file: 'pot_small', colors: { wood: '#5b8f5f', woodBarkDark: '#3f6b47' } }],
   // The entrance gate: the hedge gate (on the +x cell edge, x from 0.1 to 0.5) turned to run along x and moved so its
   // middle is on the origin: it stands across the entrance approach, which runs along z.
   'entrance-gate': [{ pack: 'town', file: 'hedge-large-gate', at: [0, 0, -0.3], rotY: -QUARTER }],

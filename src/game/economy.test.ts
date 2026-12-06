@@ -64,7 +64,7 @@ describe('path neighbour bonus', () => {
   });
 
   it("a bench's own tile does not count", () => {
-    const bench: DecorObj = { id: 40, kind: 'decor', x: 3, y: 3, defId: 'bench' };
+    const bench: DecorObj = { id: 40, kind: 'decor', x: 3, y: 3, defId: 'bench', fill: 0 };
     const s = zoo([bench, testPath(50, 3, 3, 'stone'), testPath(51, 2, 3, 'stone'), testPath(52, 4, 3, 'stone')]);
     expect(pathBonusTiles(s, bench)).toBe(2);
     expect(attractivenessOf(s, bench, T0).bonusPct).toBeCloseTo(0.06);
@@ -91,7 +91,7 @@ describe('attractiveness', () => {
   });
 
   it('connected decorations count, shops and paths add nothing', () => {
-    const s = zoo([entrancePath, station(T0), { id: 30, kind: 'decor', x: 6, y: 13, defId: 'bush' }]);
+    const s = zoo([entrancePath, station(T0), { id: 30, kind: 'decor', x: 6, y: 13, defId: 'bush', fill: 0 }]);
     expect(attractiveness(s, T0)).toBe(2);
   });
 

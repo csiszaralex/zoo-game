@@ -59,7 +59,7 @@ const placedObjectSchema = z.discriminatedUnion('kind', [
       { message: 'pairing names animals not in the habitat' },
     ),
   z.strictObject({ ...base, kind: z.literal('shop'), defId: catalogId(ALL_SHOPS, 'shop'), lastCollectedAt: z.number() }),
-  z.strictObject({ ...base, kind: z.literal('decor'), defId: catalogId(ALL_DECORATIONS, 'decoration') }),
+  z.strictObject({ ...base, kind: z.literal('decor'), defId: catalogId(ALL_DECORATIONS, 'decoration'), fill: z.number().int().min(0).default(0) }),
   z.strictObject({
     ...base,
     kind: z.literal('path'),

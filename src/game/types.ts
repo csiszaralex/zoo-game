@@ -46,6 +46,8 @@ export interface ShopObj extends Base {
 export interface DecorObj extends Base {
   kind: 'decor';
   defId: string;
+  /** Pieces of trash in a bin (0..BIN_CAPACITY); always 0 for any other decoration. */
+  fill: number;
 }
 export interface PathObj extends Base {
   kind: 'path';

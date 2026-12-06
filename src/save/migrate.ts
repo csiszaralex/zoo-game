@@ -1,3 +1,4 @@
+import { getDecoration } from '../data';
 import type { GameState } from '../game';
 import { gameStateSchema } from './schema';
 
@@ -25,5 +26,17 @@ export function migrate(raw: unknown): GameState {
     if (save.version !== version + 1) throw new Error(`migration from ${version} did not produce version ${version + 1}`);
     version += 1;
   }
-  return gameStateSchema.parse(save);
+  return refundOffPathDecor(gameStateSchema.parse(save));
+}
+
+/**
+ * Street furniture stands on a path tile (DecorationDef.pathOnly). A piece that a save keeps beside the path (lanterns
+ * placed before they became path furniture) is taken away and its full cost refunded.
+ */
+export function refundOffPathDecor(state: GameState): GameState {
+  const pathTiles = new Set(state.objects.filter((o) => o.kind === 'path').map((o) => `${o.x},${o.y}`));
+  const off = state.objects.filter((o) => o.kind === 'decor' && getDecoration(o.defId).pathOnly && !pathTiles.has(`${o.x},${o.y}`));
+  if (off.length === 0) return state;
+  const refund = off.reduce((sum, o) => sum + (o.kind === 'decor' ? getDecoration(o.defId).cost : 0), 0);
+  return { ...state, coins: state.coins + refund, objects: state.objects.filter((o) => !off.includes(o)) };
 }

@@ -6,8 +6,10 @@ const TABLE: ReadonlyArray<Omit<DecorationDef, 'resale'>> = [
   { id: 'bush', unlockLevel: 1, cost: 40, attractiveness: 2, size: 1, pathOnly: false },
   { id: 'flowerBed', unlockLevel: 2, cost: 60, attractiveness: 3, size: 1, pathOnly: false },
   { id: 'tree', unlockLevel: 2, cost: 80, attractiveness: 4, size: 1, pathOnly: false },
+  // A bin adds no attractiveness: it keeps the trash off the ground around it (BIN_RADIUS, BIN_CAPACITY).
+  { id: 'bin', unlockLevel: 3, cost: 30, attractiveness: 0, size: 1, pathOnly: true },
   { id: 'bench', unlockLevel: 3, cost: 150, attractiveness: 7, size: 1, pathOnly: true },
-  { id: 'lantern', unlockLevel: 4, cost: 100, attractiveness: 5, size: 1, pathOnly: false },
+  { id: 'lantern', unlockLevel: 4, cost: 100, attractiveness: 5, size: 1, pathOnly: true },
   { id: 'fountain', unlockLevel: 6, cost: 400, attractiveness: 20, size: 1, pathOnly: false },
 ];
 

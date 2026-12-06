@@ -128,7 +128,7 @@ describe('objectClickAction', () => {
         testHabitat(1, []),
         { id: 2, kind: 'shop' as const, x: 3, y: 3, defId: 'toyBooth', lastCollectedAt: 0 },
         testPath(3, 4, 4),
-        { id: 4, kind: 'decor' as const, x: 5, y: 5, defId: 'rock' },
+        { id: 4, kind: 'decor' as const, x: 5, y: 5, defId: 'rock', fill: 0 },
         { id: 5, kind: 'centre' as const, x: 8, y: 8, defId: 'breedingCentre', slots: [] },
       ],
     };
@@ -155,7 +155,7 @@ describe('demolishAt', () => {
   it('sells what stands on the clicked tile, the same thing the demolish highlight shows', () => {
     const state = {
       ...createNewGame(0, 'p1', 1),
-      objects: [testPath(3, 4, 4), { id: 4, kind: 'decor' as const, x: 4, y: 4, defId: 'bench' }],
+      objects: [testPath(3, 4, 4), { id: 4, kind: 'decor' as const, x: 4, y: 4, defId: 'bench', fill: 0 }],
     };
     expect(demolishAt(state, { x: 4, y: 4 })).toEqual({ type: 'sell', id: 4 });
     expect(demolishAt(state, { x: 9, y: 9 })).toBeNull();

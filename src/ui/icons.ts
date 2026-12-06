@@ -31,6 +31,7 @@ export const ICON_NAMES = [
   'paw',
   'habitat',
   'path',
+  'bin',
   'feeding-station',
   'toy',
   'fries',
@@ -103,5 +104,5 @@ export function placementIcon(p: Placement): IconName {
 export const DEF_ICONS: Readonly<Record<'shop' | 'decor' | 'storage', Readonly<Record<string, IconName>>>> = {
   shop: { feedingStation: 'feeding-station', toyBooth: 'toy', friesBooth: 'fries', drinkStand: 'drink' },
   storage: { waterTower: 'water', foodStore: 'stock' },
-  decor: { rock: 'rock', bush: 'bush', tree: 'tree', bench: 'bench', flowerBed: 'flower-bed', lantern: 'lantern', fountain: 'fountain' },
+  decor: { rock: 'rock', bush: 'bush', tree: 'tree', bench: 'bench', bin: 'bin', flowerBed: 'flower-bed', lantern: 'lantern', fountain: 'fountain' },
 };

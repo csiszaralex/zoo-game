@@ -28,7 +28,7 @@ describe('highlight', () => {
 describe('objectAt and the demolish tone', () => {
   const zoo: GameState = {
     ...createNewGame(0, 'p1', 1),
-    objects: [testHabitat(7, [], { x: 4, y: 2 }), testPath(8, 1, 1), { id: 9, kind: 'decor', defId: 'bench', x: 1, y: 1 }, testPath(10, 2, 1)],
+    objects: [testHabitat(7, [], { x: 4, y: 2 }), testPath(8, 1, 1), { id: 9, kind: 'decor', defId: 'bench', x: 1, y: 1, fill: 0 }, testPath(10, 2, 1)],
   };
 
   it('finds the object on a tile: any tile of a habitat, a bench before the path under it, a path, nothing, the main building', () => {

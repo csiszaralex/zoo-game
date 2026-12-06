@@ -60,14 +60,8 @@ function itemsOf(kind: Exclude<Category, 'animal'>): Item[] {
       }));
     case 'shop':
     case 'decor':
-      return (kind === 'shop' ? ALL_SHOPS : ALL_DECORATIONS).map((d) => ({
-        key: d.id,
-        placement: { kind, defId: d.id, size: d.size },
-        name: defName(kind, d.id),
-        cost: d.cost,
-        unlockLevel: d.unlockLevel,
-        info: infoOf(kind, d.id),
-      }));
+      // Street furniture (pathOnly) is on the path tab instead.
+      return (kind === 'shop' ? ALL_SHOPS : ALL_DECORATIONS.filter((d) => !d.pathOnly)).map((d) => catalogItem(kind, d));
     case 'centre':
       return [
         {
@@ -88,15 +82,26 @@ function itemsOf(kind: Exclude<Category, 'animal'>): Item[] {
         })),
       ];
     case 'path':
-      return ALL_PATHS.map((d) => ({
-        key: d.id,
-        placement: { kind, defId: d.id, size: 1 },
-        name: defName(kind, d.id),
-        cost: d.cost,
-        unlockLevel: d.unlockLevel,
-        info: t('build.pathHint'),
-      }));
+      // The path types, then the street furniture that goes on them.
+      return [
+        ...ALL_PATHS.map(
+          (d): Item => ({
+            key: d.id,
+            placement: { kind, defId: d.id, size: 1 },
+            name: defName(kind, d.id),
+            cost: d.cost,
+            unlockLevel: d.unlockLevel,
+            info: t('build.pathHint'),
+          }),
+        ),
+        ...ALL_DECORATIONS.filter((d) => d.pathOnly).map((d) => catalogItem('decor', d)),
+      ];
   }
+}
+
+/** The card of a shop or decoration. */
+function catalogItem(kind: 'shop' | 'decor', d: { id: string; size: number; cost: number; unlockLevel: number }): Item {
+  return { key: d.id, placement: { kind, defId: d.id, size: d.size }, name: defName(kind, d.id), cost: d.cost, unlockLevel: d.unlockLevel, info: infoOf(kind, d.id) };
 }
 
 /** Display name of what is being placed. */

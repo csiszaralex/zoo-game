@@ -12,6 +12,11 @@ export const CARE_MIN_EMPTINESS = 0.1;
 export const SHOP_ACCRUAL_CAP_MS = 12 * HOUR_MS;
 export const LEVEL_UP_PREMIUM = 3;
 
+/** Pieces of trash a bin holds before it must be emptied. */
+export const BIN_CAPACITY = 20;
+/** Visitors within this many tiles (Chebyshev distance) of a bin that is not full drop no trash. */
+export const BIN_RADIUS = 3;
+
 /** Share of the cost refunded on selling (shops, habitats, decorations, species, paths). */
 export const RESALE_RATE = 0.2;
 
