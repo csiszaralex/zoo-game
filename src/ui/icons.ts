@@ -47,6 +47,7 @@ export const ICON_NAMES = [
   'gift',
   'statue',
   'pond',
+  'heart',
   'male',
   'female',
 ] as const;

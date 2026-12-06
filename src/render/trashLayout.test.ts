@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { testPath } from '../game/testAnimal';
-import { trashPieces } from './trashLayout';
+import { binFillLine, trashPieces } from './trashLayout';
 import { tileCenter } from './tiles';
 
 describe('trashPieces', () => {
@@ -23,5 +23,11 @@ describe('trashPieces', () => {
         expect(Math.hypot(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2])).toBeGreaterThan(a.scale + b.scale);
       }
     expect(trashPieces([tile])).toEqual(pieces);
+  });
+});
+
+describe('binFillLine', () => {
+  it('shows the fill against the capacity', () => {
+    expect(binFillLine(12)).toBe('12/20');
   });
 });

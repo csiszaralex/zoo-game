@@ -1,4 +1,6 @@
+import { BIN_CAPACITY } from '../data';
 import type { PathObj } from '../game';
+import { t } from '../i18n/t';
 import { between, seeded } from './random';
 import { PATH_HEIGHT, tileCenter } from './tiles';
 
@@ -40,4 +42,9 @@ export function trashPieces(paths: readonly PathObj[]): TrashPiece[] {
     });
   }
   return pieces;
+}
+
+/** A bin's fill against its capacity, as its label shows it (BinFillLabel): "12/20". */
+export function binFillLine(fill: number): string {
+  return t('info.binFill', { fill, capacity: BIN_CAPACITY });
 }

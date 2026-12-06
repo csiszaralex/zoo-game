@@ -15,6 +15,7 @@ import { useGameStore } from '../store/gameStore';
 import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
 import { isCancelClick } from './pointer';
 import { Scenery } from './Scenery';
+import { BinFillLabel } from './Trash';
 import { GRID_HALF, type TileXY } from './tiles';
 
 export type { ObjectClickTarget } from './PlacedObjects';
@@ -204,6 +205,7 @@ export function Scene({
       {/* In demolish mode the ground takes the clicks too: a click sells what stands on the tile (demolishAt), the
           same thing the red highlight shows, not whatever model is nearest to the eye. */}
       <PlacedObjects onObjectClick={onObjectClick} interactive={placement === null && !demolishing} />
+      {placement === null && !demolishing && hover && <BinFillLabel state={state} tile={hover} />}
       {placement && hover && !(paintMode && anchor) && <PlacementGhost placement={placement} tile={hover} />}
       {pathType && anchor && <PathLineGhost anchor={anchor} tile={hover ?? anchor} type={pathType} />}
       <ObjectHighlight />

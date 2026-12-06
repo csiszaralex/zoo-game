@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { getSpecies } from '../data';
+import { createNewGame, type DecorObj, type GameState, type PlacedObject } from '../game';
+import { testPath } from '../game/testAnimal';
+import { animalInfo, buildInfo, habitatAttractivenessLine, parkSummary, stockCapacityLine } from './valueInfo';
+
+const T0 = 1_000_000;
+
+describe('buildInfo', () => {
+  it('a decoration and a habitat show their attractiveness', () => {
+    expect(buildInfo('decor', 'fountain')).toBe('Szökőkút, sokan megállnak mellette. Vonzerő +20.');
+    expect(buildInfo('habitat', 'savanna')).toMatch(/ Vonzerő \+\d+\.$/);
+  });
+
+  it('a path type shows its effect', () => {
+    expect(buildInfo('path', 'fancy')).toContain('+3%');
+    expect(buildInfo('path', 'fancy')).toContain('fele annyi szemét');
+    expect(buildInfo('path', 'fancy')).toMatch(/Hatás: szomszédoknak \+3% vonzerő, fele annyi szemét\.$/);
+    expect(buildInfo('path', 'gravel')).toMatch(/Hatás: fele annyi szemét\.$/);
+    expect(buildInfo('path', 'dirt')).toMatch(/Hatás: nincs\.$/);
+  });
+
+  it('a bin shows what it holds and how far it reaches', () => {
+    expect(buildInfo('decor', 'bin')).toMatch(/ 20 darabot fogad, 3 mezőre hat\.$/);
+  });
+
+  it('a storage building shows the room it adds', () => {
+    expect(buildInfo('storage', 'waterTower')).toBe('Több vizet tárolhatsz. +300 víz.');
+    expect(buildInfo('storage', 'foodStore')).toBe('Minden ételből többet tárolhatsz. +150 minden ételből.');
+  });
+
+  it('a shop shows what it earns', () => {
+    expect(buildInfo('shop', 'restaurant')).toMatch(/\+300 érme 2 ó 0 p alatt$/);
+  });
+});
+
+describe('animalInfo', () => {
+  it('shows attractiveness, feeding and watering', () => {
+    const camel = getSpecies('camel');
+    expect(animalInfo(camel)).toContain('víz 8 óránként');
+    expect(animalInfo(getSpecies('tiger'))).toMatch(/^Vonzerő \+\d+, étel 7 óránként \(4 egység\), víz \d+ (óránként|percenként)$/);
+    expect(animalInfo(getSpecies('zebra'))).toContain('étel 90 percenként');
+  });
+});
+
+describe('habitatAttractivenessLine', () => {
+  it('splits the total into habitat, animals and path bonus', () => {
+    expect(habitatAttractivenessLine({ own: 10, animals: 12, bonusPct: 0.09, total: 22 * 1.09 })).toBe(
+      'Vonzerő 24 (kifutó 10, állatok 12, útbónusz +9%)',
+    );
+  });
+});
+
+describe('parkSummary', () => {
+  it('shows attractiveness, visitors and the trash penalty', () => {
+    const fountain = (id: number, x: number, y: number): DecorObj => ({ id, kind: 'decor', x, y, defId: 'fountain', fill: 0 });
+    const objects: PlacedObject[] = [
+      ...[7, 6, 5, 4].map((x, i) => ({ ...testPath(10 + i, x, 13), trash: 3 })),
+      fountain(20, 6, 14),
+      fountain(21, 5, 14),
+    ];
+    const state: GameState = { ...createNewGame(T0, 'p1', 1), objects };
+    expect(parkSummary(state, T0)).toBe('Vonzerő 40, 35 látogató/óra, szemét −12%');
+  });
+});
+
+describe('stockCapacityLine', () => {
+  it('shows the stock against the base room and the storage buildings', () => {
+    const tower: PlacedObject = { id: 1, kind: 'storage', x: 0, y: 0, defId: 'waterTower' };
+    const state: GameState = { ...createNewGame(T0, 'p1', 1), objects: [tower], stock: { ...createNewGame(T0, 'p1', 1).stock, water: 120 } };
+    expect(stockCapacityLine(state, 'water')).toBe('120 / 700 (alap 400, tárolók +300)');
+  });
+});

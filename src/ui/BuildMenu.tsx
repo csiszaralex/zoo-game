@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, SPECIES_WITH_MODEL, getShop } from '../data';
+import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, SPECIES_WITH_MODEL } from '../data';
 import { defName, t, type HuKey } from '../i18n/t';
 import type { Placement } from '../render/Scene';
 import { useGameStore } from '../store/gameStore';
-import { durationText } from './animalInfo';
 import { Button } from './Button';
 import { Price, SpeciesCard } from './Cards';
 import { Icon } from './Icon';
 import { KIND_ICON, placementIcon, type IconName } from './icons';
 import { Panel } from './Panel';
+import { buildInfo } from './valueInfo';
 
 /**
  * A build-menu tab: one placement kind, or the species catalogue (animals are bought in a habitat, not placed). The
@@ -38,14 +38,6 @@ interface Item {
   info: string;
 }
 
-/** The bubble text of a buildable item: its description (`desc.<kind>.<id>`), and a shop's earnings per period. */
-function infoOf(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'storage', id: string): string {
-  const desc = t(`desc.${kind}.${id}` as HuKey);
-  if (kind !== 'shop') return desc;
-  const shop = getShop(id);
-  return `${desc} ${t('build.earns', { coins: shop.earn, period: durationText(shop.periodMs) })}`;
-}
-
 function itemsOf(kind: Exclude<Category, 'animal'>): Item[] {
   switch (kind) {
     case 'habitat':
@@ -56,7 +48,7 @@ function itemsOf(kind: Exclude<Category, 'animal'>): Item[] {
         cost: d.cost,
         unlockLevel: d.unlockLevel,
         tileColor: d.groundColor,
-        info: infoOf(kind, d.id),
+        info: buildInfo(kind, d.id),
       }));
     case 'shop':
     case 'decor':
@@ -70,7 +62,7 @@ function itemsOf(kind: Exclude<Category, 'animal'>): Item[] {
           name: defName(kind, BREEDING_CENTRE.id),
           cost: BREEDING_CENTRE.cost,
           unlockLevel: BREEDING_CENTRE.unlockLevel,
-          info: infoOf(kind, BREEDING_CENTRE.id),
+          info: buildInfo(kind, BREEDING_CENTRE.id),
         },
         ...ALL_STORAGE.map((d) => ({
           key: d.id,
@@ -78,7 +70,7 @@ function itemsOf(kind: Exclude<Category, 'animal'>): Item[] {
           name: defName('storage', d.id),
           cost: d.cost,
           unlockLevel: d.unlockLevel,
-          info: infoOf('storage', d.id),
+          info: buildInfo('storage', d.id),
         })),
       ];
     case 'path':
@@ -91,7 +83,7 @@ function itemsOf(kind: Exclude<Category, 'animal'>): Item[] {
             name: defName(kind, d.id),
             cost: d.cost,
             unlockLevel: d.unlockLevel,
-            info: t('build.pathHint'),
+            info: buildInfo(kind, d.id),
           }),
         ),
         ...ALL_DECORATIONS.filter((d) => d.pathOnly).map((d) => catalogItem('decor', d)),
@@ -101,7 +93,7 @@ function itemsOf(kind: Exclude<Category, 'animal'>): Item[] {
 
 /** The card of a shop or decoration. */
 function catalogItem(kind: 'shop' | 'decor', d: { id: string; size: number; cost: number; unlockLevel: number }): Item {
-  return { key: d.id, placement: { kind, defId: d.id, size: d.size }, name: defName(kind, d.id), cost: d.cost, unlockLevel: d.unlockLevel, info: infoOf(kind, d.id) };
+  return { key: d.id, placement: { kind, defId: d.id, size: d.size }, name: defName(kind, d.id), cost: d.cost, unlockLevel: d.unlockLevel, info: buildInfo(kind, d.id) };
 }
 
 /** Display name of what is being placed. */

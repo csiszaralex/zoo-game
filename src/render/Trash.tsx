@@ -1,13 +1,16 @@
+import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import type { Color, Mesh, Object3D } from 'three';
 import { BIN_CAPACITY, BIN_ID, GRID_SIZE, TRASH_MAX_PER_TILE } from '../data';
-import type { DecorObj, PathObj } from '../game';
+import type { DecorObj, GameState, PathObj } from '../game';
+import { objectAt } from './highlight';
 import { InstancedPieces } from './InstancedPieces';
 import { objectPropPieces } from './objectProps';
 import { PALETTE } from './palette';
 import { propDef } from './props';
-import { trashPieces, type TrashPiece } from './trashLayout';
+import type { TileXY } from './tiles';
+import { binFillLine, trashPieces, type TrashPiece } from './trashLayout';
 
 /** Every path tile full of trash: the most pieces there can be, so the mesh never needs rebuilding. */
 const MAX_PIECES = GRID_SIZE * GRID_SIZE * TRASH_MAX_PER_TILE;
@@ -52,12 +55,7 @@ export function Trash({ paths, bins }: { paths: readonly PathObj[]; bins: readon
 /** A red ball pulsing over a full bin, like the coin over a full shop (CoinMarkers). */
 function FullBinMark({ bin }: { bin: DecorObj }) {
   const ref = useRef<Mesh>(null);
-  const pos = useMemo(() => {
-    const piece = objectPropPieces([bin]).get('bin')?.[0];
-    const def = propDef('bin');
-    const [x, y, z] = piece?.pos ?? [0, 0, 0];
-    return [x, y + def.rawHeight * def.scale + CLEARANCE, z] as const;
-  }, [bin]);
+  const pos = useMemo(() => overBin(bin, CLEARANCE), [bin]);
   useFrame(({ clock }) => {
     ref.current?.scale.setScalar(1 + 0.18 * Math.sin(clock.elapsedTime * PULSE_PER_S * 2 * Math.PI));
   });
@@ -66,5 +64,27 @@ function FullBinMark({ bin }: { bin: DecorObj }) {
       <sphereGeometry args={[MARK_RADIUS, 16, 12]} />
       <meshStandardMaterial color={PALETTE.binFull} emissive={PALETTE.binFull} emissiveIntensity={0.4} />
     </mesh>
+  );
+}
+
+/** Where a bin's mark or label goes: over the bin model, `clearance` above its top. */
+function overBin(bin: DecorObj, clearance: number): readonly [number, number, number] {
+  const piece = objectPropPieces([bin]).get('bin')?.[0];
+  const def = propDef('bin');
+  const [x, y, z] = piece?.pos ?? [0, 0, 0];
+  return [x, y + def.rawHeight * def.scale + clearance, z];
+}
+
+/** The fill of the bin under the pointer (`tile`), as "12/20" in a small label over it; nothing on any other tile. */
+export function BinFillLabel({ state, tile }: { state: GameState; tile: TileXY }) {
+  const id = objectAt(state, tile);
+  const bin = state.objects.find((o): o is DecorObj => o.id === id && o.kind === 'decor' && o.defId === BIN_ID);
+  if (!bin) return null;
+  return (
+    <Html position={overBin(bin, CLEARANCE)} center pointerEvents="none">
+      <span className="rounded-full bg-board/90 px-2 py-0.5 text-xs font-extrabold whitespace-nowrap text-ink shadow-board ring-1 ring-edge">
+        {binFillLine(bin.fill)}
+      </span>
+    </Html>
   );
 }
