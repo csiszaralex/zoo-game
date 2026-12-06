@@ -47,7 +47,7 @@ export interface ShopDef {
   resale: number;
   earn: number;
   periodMs: number;
-  size: 1;
+  size: 1 | 2;
 }
 
 export interface DecorationDef {
@@ -56,7 +56,7 @@ export interface DecorationDef {
   cost: number;
   resale: number;
   attractiveness: number;
-  size: 1;
+  size: 1 | 2 | 3;
   pathOnly: boolean;
 }
 

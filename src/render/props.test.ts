@@ -52,8 +52,9 @@ describe('PROPS', () => {
     for (const kind of [MAIN_BUILDING_PROP, ENTRANCE_GATE_PROP, ...SCENERY_PROPS.map((p) => p.kind), ...VISITOR_PROPS]) expect(PROPS[kind], kind).toBeDefined();
   });
 
-  it('shops and decorations stand inside their one-tile footprint, the main building inside its tiles', async () => {
+  it('shops and decorations stand inside their footprint, the main building inside its tiles', async () => {
     const models = [...Object.entries(SHOP_PROPS), ...Object.entries(DECOR_PROPS)];
+    const sizeOf = (id: string): number => (ALL_SHOPS.find((d) => d.id === id) ?? ALL_DECORATIONS.find((d) => d.id === id))?.size ?? 1;
     for (const [id, kind] of models.filter(([id]) => TURNED_DECORATIONS.has(id))) {
       // Turned any way (objectProps), so its foot must fit the circle inside the tile; a tree's canopy may reach beyond.
       const def = PROPS[kind];
@@ -61,7 +62,7 @@ describe('PROPS', () => {
     }
     for (const [id, kind] of models.filter(([id]) => !TURNED_DECORATIONS.has(id))) {
       const [hx, hz] = await halfSize(kind);
-      expect(Math.max(hx, hz), `${id}: ${kind}`).toBeLessThanOrEqual(0.5);
+      expect(Math.max(hx, hz), `${id}: ${kind}`).toBeLessThanOrEqual(sizeOf(id) / 2);
     }
     const [w, d] = extent(MAIN_BUILDING_TILES);
     const [hx, hz] = await halfSize(MAIN_BUILDING_PROP);

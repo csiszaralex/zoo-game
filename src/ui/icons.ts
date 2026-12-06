@@ -43,6 +43,10 @@ export const ICON_NAMES = [
   'flower-bed',
   'lantern',
   'fountain',
+  'restaurant',
+  'gift',
+  'statue',
+  'pond',
   'male',
   'female',
 ] as const;
@@ -102,7 +106,7 @@ export function placementIcon(p: Placement): IconName {
 
 /** Build-menu icon of each shop and decoration, by def id (icons.test.ts checks every id is here). */
 export const DEF_ICONS: Readonly<Record<'shop' | 'decor' | 'storage', Readonly<Record<string, IconName>>>> = {
-  shop: { feedingStation: 'feeding-station', toyBooth: 'toy', friesBooth: 'fries', drinkStand: 'drink' },
+  shop: { feedingStation: 'feeding-station', toyBooth: 'toy', friesBooth: 'fries', drinkStand: 'drink', restaurant: 'restaurant', giftShop: 'gift' },
   storage: { waterTower: 'water', foodStore: 'stock' },
-  decor: { rock: 'rock', bush: 'bush', tree: 'tree', bench: 'bench', bin: 'bin', flowerBed: 'flower-bed', lantern: 'lantern', fountain: 'fountain' },
+  decor: { rock: 'rock', bush: 'bush', tree: 'tree', bench: 'bench', bin: 'bin', flowerBed: 'flower-bed', lantern: 'lantern', fountain: 'fountain', treeGroup: 'tree', statue: 'statue', pond: 'pond' },
 };

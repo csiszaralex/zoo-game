@@ -142,7 +142,7 @@ describe('migrate', () => {
     ).toThrow();
     expect(() => migrate(withObjects({ ...habitat, defId: 'moon' }, shop, decor, path))).toThrow();
     expect(() => migrate(withObjects(habitat, { ...shop, defId: 'casino' }, decor, path))).toThrow();
-    expect(() => migrate(withObjects(habitat, shop, { ...decor, defId: 'statue' }, path))).toThrow();
+    expect(() => migrate(withObjects(habitat, shop, { ...decor, defId: 'dragon' }, path))).toThrow();
     const mixed = { ...habitat, animals: [...habitat.animals, testAnimal(9, 'donkey', 'm')] };
     expect(() => migrate(withObjects(mixed, shop, decor, path))).toThrow();
   });

@@ -382,7 +382,8 @@ class Player {
 
   private buildShop(now: number): void {
     const slot = SHOP_SLOTS.find((p) => !this.hasObjectAt(p.x, p.y));
-    const def = bestUnlocked(ALL_SHOPS, this.state.level, shopScore);
+    // SHOP_SLOTS are single tiles, so the player builds the one-tile shops only.
+    const def = bestUnlocked(ALL_SHOPS.filter((s) => s.size === 1), this.state.level, shopScore);
     if (!slot || !def) return;
     const paths = this.missing(rowPath(slot.x));
     if (this.state.coins < def.cost + paths.length * PATH_COST) return;

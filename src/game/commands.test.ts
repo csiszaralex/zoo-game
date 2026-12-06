@@ -163,6 +163,17 @@ describe('sell', () => {
   });
 });
 
+describe('big decorations', () => {
+  it('a 3x3 pond needs nine free tiles', () => {
+    const s = { ...fresh(), level: 18, coins: 10_000 };
+    const rocky = ok(s, { type: 'place', kind: 'decor', defId: 'rock', x: 2, y: 2 });
+    expect(applyCommand(rocky, { type: 'place', kind: 'decor', defId: 'pond', x: 0, y: 0 }, NOW)).toEqual({ ok: false, error: 'occupied' });
+    const pond = ok(s, { type: 'place', kind: 'decor', defId: 'pond', x: 0, y: 0 });
+    expect(pond.objects[0]).toMatchObject({ defId: 'pond', x: 0, y: 0 });
+    expect(applyCommand(pond, { type: 'place', kind: 'decor', defId: 'rock', x: 3, y: 2 }, NOW).ok).toBe(true);
+  });
+});
+
 describe('street furniture', () => {
   const onPath = (): GameState => ok({ ...fresh(), level: 10, coins: 10_000 }, { type: 'place', kind: 'path', x: 3, y: 3 });
 

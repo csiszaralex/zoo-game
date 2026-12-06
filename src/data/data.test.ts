@@ -106,6 +106,13 @@ describe('definition data', () => {
   });
 });
 
+describe('big shops and decorations', () => {
+  it('big shops and decorations have their sizes', () => {
+    const size = (id: string) => (ALL_SHOPS.find((d) => d.id === id) ?? ALL_DECORATIONS.find((d) => d.id === id))?.size;
+    expect([size('restaurant'), size('giftShop'), size('statue'), size('treeGroup'), size('pond')]).toEqual([2, 2, 2, 2, 3]);
+  });
+});
+
 describe('breeding numbers', () => {
   it('every rarity from 1 to 4 is used, and it is not tied to the unlock level', () => {
     expect(new Set(ALL_SPECIES.map((s) => s.rarity))).toEqual(new Set([1, 2, 3, 4]));

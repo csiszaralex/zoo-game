@@ -14,6 +14,9 @@ const TABLE: ReadonlyArray<Omit<DecorationDef, 'resale'>> = [
   { id: 'bench', unlockLevel: 3, cost: 150, attractiveness: 7, size: 1, pathOnly: true },
   { id: 'lantern', unlockLevel: 4, cost: 100, attractiveness: 5, size: 1, pathOnly: true },
   { id: 'fountain', unlockLevel: 6, cost: 400, attractiveness: 20, size: 1, pathOnly: false },
+  { id: 'treeGroup', unlockLevel: 8, cost: 500, attractiveness: 25, size: 2, pathOnly: false },
+  { id: 'statue', unlockLevel: 11, cost: 900, attractiveness: 45, size: 2, pathOnly: false },
+  { id: 'pond', unlockLevel: 18, cost: 2500, attractiveness: 120, size: 3, pathOnly: false },
 ];
 
 export const ALL_DECORATIONS: readonly DecorationDef[] = TABLE.map((d) => ({ ...d, resale: resaleOf(d.cost) }));

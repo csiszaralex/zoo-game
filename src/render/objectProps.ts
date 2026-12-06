@@ -16,6 +16,8 @@ export const SHOP_PROPS: Readonly<Record<string, string>> = {
   toyBooth: 'stall-red',
   friesBooth: 'cart-high',
   drinkStand: 'drink-stand',
+  restaurant: 'restaurant',
+  giftShop: 'gift-shop',
 };
 
 /** Prop kind of each decoration, by DecorationDef.id, like SHOP_PROPS. */
@@ -28,6 +30,9 @@ export const DECOR_PROPS: Readonly<Record<string, string>> = {
   lantern: 'lantern',
   bin: 'bin',
   fountain: 'fountain-round',
+  treeGroup: 'tree-group',
+  statue: 'statue',
+  pond: 'pond',
 };
 
 /** Prop kind of each storage building, by StorageDef.id (COMPOSITES in tools/models/import-props.ts). */
