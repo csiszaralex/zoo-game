@@ -123,20 +123,24 @@ export function Scene({
       onPathPreview({ cost: plan.cost, blocked: plan.blocked.length });
     }
   }, [anchor, hover, state, onPathPreview]);
+  // A stroke in progress is dropped only when path placement starts or ends. Not when `step` changes: a drag that
+  // drops the line anchor (onPathDrag) changes the mode and so `step`, and the drag must go on painting.
+  useEffect(() => {
+    stroke.current = null;
+  }, [paintMode]);
   useEffect(() => {
     if (!paintMode) return;
     // Release anywhere ends the stroke; a second pointer landing anywhere (pinch, two-finger pan) discards it.
     const onUp = (e: PointerEvent) => step({ type: 'up', pointerId: e.pointerId });
-    const onCancel = (e: PointerEvent) => step({ type: 'cancel', pointerId: e.pointerId });
+    const onPointerCancel = (e: PointerEvent) => step({ type: 'cancel', pointerId: e.pointerId });
     const onDown = (e: PointerEvent) =>
       step({ type: 'down', pointerId: e.pointerId, pointerType: e.pointerType, button: e.button, tile: null });
     window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('pointercancel', onPointerCancel);
     window.addEventListener('pointerdown', onDown);
     return () => {
-      stroke.current = null;
       window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('pointercancel', onPointerCancel);
       window.removeEventListener('pointerdown', onDown);
     };
   }, [paintMode, step]);
