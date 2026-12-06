@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Scene, type ObjectClickTarget, type Placement } from './render/Scene';
+import { pathLinePlan } from './render/pathLine';
 import { placeCommand } from './render/placement';
+import type { TileXY } from './render/tiles';
 import { boot, type BootResult } from './boot';
 import { t } from './i18n/t';
 import { useGameStore } from './store/gameStore';
@@ -13,7 +15,19 @@ import { HabitatPanel } from './ui/HabitatPanel';
 import { followState, type OpenPanel } from './ui/panels';
 import { LevelUpDialog } from './ui/LevelUpDialog';
 import { ActionDock, Hud } from './ui/Hud';
-import { NO_MODE, demolishCommand, isOnPicked, moveTarget, placementOf, toggleDemolish, toggleMove, type Mode } from './ui/mode';
+import {
+  NO_MODE,
+  cancelStep,
+  demolishAt,
+  isOnPicked,
+  moveTarget,
+  objectClickAction,
+  placementOf,
+  placesOnce,
+  toggleDemolish,
+  toggleMove,
+  type Mode,
+} from './ui/mode';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { StockPanel } from './ui/StockPanel';
 import { Toasts } from './ui/Toasts';
@@ -39,6 +53,8 @@ export function App() {
   const [mode, setMode] = useState<Mode>(NO_MODE);
   const placement = placementOf(mode);
   const [panel, setPanel] = useState<OpenPanel>(null);
+  // What the second click of a path line would lay (Scene); shown in the placement bar.
+  const [pathPreview, setPathPreview] = useState<{ cost: number; blocked: number } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -73,29 +89,36 @@ export function App() {
 
   useEffect(() => useGameStore.subscribe(({ state }) => setPanel((p) => followState(p, state))), []);
 
-  // Escape leaves placement, demolish or move mode, otherwise closes the open panel. An Escape already taken (the HUD level
-  // details box closing, LevelBadge) does neither.
+  // Escape leaves placement, demolish or move mode (a path line's anchor first, cancelStep), otherwise closes the open
+  // panel. An Escape already taken (the HUD level details box closing, LevelBadge) does neither.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (mode.kind !== 'none') setMode(NO_MODE);
+      if (mode.kind !== 'none') setMode(cancelStep(mode));
       else setPanel(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [mode]);
 
-  // Placement stays on after a place, so several can be placed in a row; a successful move drops the picked object
-  // and move mode waits for the next one, as does a tap on the picked object itself. Scene never calls this while
+  // A habitat, shop or breeding centre placement ends after one success (placesOnce); decorations stay on, so several
+  // can be placed in a row. A successful move drops the picked object and move mode waits for the next one, as does a
+  // tap on the picked object itself. Scene never calls this while
   // placing a path: paths are painted through onTilePaint.
   const onTileClick = useCallback(
     (x: number, y: number) => {
+      if (mode.kind === 'demolish') {
+        const cmd = demolishAt(useGameStore.getState().state, { x, y });
+        if (cmd) runCommand(cmd);
+        return;
+      }
       const picked = mode.kind === 'move' ? mode.placement : null;
       if (!placement) setPanel(null);
       else if (picked && isOnPicked(picked, useGameStore.getState().state, x, y)) {
         setMode({ kind: 'move', placement: null });
-      } else if (runCommand(placeCommand(placement, x, y)) && mode.kind === 'move') {
-        setMode({ kind: 'move', placement: null });
+      } else if (runCommand(placeCommand(placement, x, y))) {
+        if (mode.kind === 'move') setMode({ kind: 'move', placement: null });
+        else if (placesOnce(placement)) setMode(NO_MODE);
       }
     },
     [placement, mode],
@@ -103,25 +126,31 @@ export function App() {
   const onTilePaint = useCallback((x: number, y: number) => {
     if (!hasPath(x, y)) runCommand({ type: 'place', kind: 'path', x, y });
   }, []);
-  // Demolish mode sells the clicked object (not the main building); move mode picks it (not the main building or a
-  // path). Otherwise a shop or the main building collects, a habitat or the breeding centre opens its panel, decor and
-  // paths do nothing.
+  // A click in path placement: the first one marks where the line starts, every next one lays the line from there
+  // (pathLinePlan: free over existing path, skipping tiles something stands on) and starts the next line at its own tile.
+  const onPathClick = useCallback(
+    (tile: TileXY) => {
+      if (mode.kind !== 'place') return;
+      if (mode.anchor) for (const t of pathLinePlan(useGameStore.getState().state, mode.anchor, tile).tiles) onTilePaint(t.x, t.y);
+      setMode({ ...mode, anchor: tile });
+    },
+    [mode, onTilePaint],
+  );
+  const onPathDrag = useCallback(() => setMode((m) => (m.kind === 'place' && m.anchor ? { ...m, anchor: null } : m)), []);
+  // Demolish mode never gets here (the objects let clicks through to the ground, onTileClick); move mode picks the
+  // clicked object (not the main building or a path). Otherwise objectClickAction decides: collect, open a panel, or close it (a path or a decoration, like the
+  // bare ground).
   const onObjectClick = useCallback(
     (target: ObjectClickTarget) => {
-      if (mode.kind === 'demolish') {
-        const cmd = demolishCommand(target);
-        if (cmd) runCommand(cmd);
-        return;
-      }
       if (mode.kind === 'move') {
         const picked = moveTarget(target, useGameStore.getState().state);
         if (picked) setMode({ kind: 'move', placement: picked });
         return;
       }
-      const obj = target === 'main' ? null : useGameStore.getState().state.objects.find((o) => o.id === target);
-      if (target === 'main' || obj?.kind === 'shop') runCommand({ type: 'collect', target });
-      else if (obj?.kind === 'habitat') setPanel({ kind: 'habitat', id: obj.id });
-      else if (obj?.kind === 'centre') setPanel({ kind: 'centre', id: obj.id });
+      const action = objectClickAction(target, useGameStore.getState().state);
+      if (action.type === 'collect') runCommand({ type: 'collect', target });
+      else if (action.type === 'open') setPanel(action.panel);
+      else setPanel(null);
     },
     [mode],
   );
@@ -140,12 +169,24 @@ export function App() {
     setMode(toggleMove);
   }, []);
   const exitMode = useCallback(() => setMode(NO_MODE), []);
+  const cancelMode = useCallback(() => setMode(cancelStep), []);
 
   if (booted?.kind === 'locked') return <LockedScreen />;
   if (!booted) return <div className="h-screen w-screen" />;
   return (
     <div className="relative h-screen w-screen overflow-hidden select-none">
-      <Scene onTileClick={onTileClick} onTilePaint={onTilePaint} onObjectClick={onObjectClick} placement={placement} />
+      <Scene
+        onTileClick={onTileClick}
+        onTilePaint={onTilePaint}
+        onObjectClick={onObjectClick}
+        placement={placement}
+        onCancel={cancelMode}
+        onPathPreview={setPathPreview}
+        pathAnchor={mode.kind === 'place' ? (mode.anchor ?? null) : null}
+        onPathClick={onPathClick}
+        onPathDrag={onPathDrag}
+        demolishing={mode.kind === 'demolish'}
+      />
       {/* The HUD sits in the flow, so when it wraps on a narrow screen the area under it (panels, dock, toasts) shrinks with it. */}
       <div className="pointer-events-none absolute inset-0 flex flex-col">
         <Hud onStockItem={(item) => setPanel({ kind: 'stock', focus: item })} />
@@ -181,7 +222,7 @@ export function App() {
               onClose={closePanel}
             />
           )}
-          {mode.kind === 'place' && <PlacementBar placement={mode.placement} onExit={exitMode} />}
+          {mode.kind === 'place' && <PlacementBar placement={mode.placement} preview={pathPreview} onExit={exitMode} />}
           {mode.kind === 'move' && <MoveBar picked={mode.placement} onExit={exitMode} />}
           {mode.kind === 'demolish' && <DemolishBar onExit={exitMode} />}
           <Toasts />

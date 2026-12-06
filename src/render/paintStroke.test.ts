@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
 
-/** Feeds inputs in order and collects every painted tile. */
-function run(inputs: PaintInput[]): { stroke: Stroke | null; painted: Array<[number, number]> } {
+/** Feeds inputs in order and collects every painted tile and every click. */
+function run(inputs: PaintInput[]): { stroke: Stroke | null; painted: Array<[number, number]>; clicks: Array<[number, number]> } {
   let stroke: Stroke | null = null;
   const painted: Array<[number, number]> = [];
+  const clicks: Array<[number, number]> = [];
   for (const input of inputs) {
     const r = strokeStep(stroke, input);
     stroke = r.stroke;
     for (const t of r.paint) painted.push([t.x, t.y]);
+    if (r.click) clicks.push([r.click.x, r.click.y]);
   }
-  return { stroke, painted };
+  return { stroke, painted, clicks };
 }
 
 const touchDown = (pointerId: number, x: number, y: number): PaintInput => ({
@@ -25,19 +27,24 @@ const leave = (pointerId: number): PaintInput => ({ type: 'move', pointerId, til
 const up = (pointerId: number): PaintInput => ({ type: 'up', pointerId });
 
 describe('strokeStep', () => {
-  it('mouse paints the first tile on pointerdown', () => {
-    const r = strokeStep(null, { type: 'down', pointerId: 1, pointerType: 'mouse', button: 0, tile: { x: 2, y: 3 } });
-    expect(r.paint).toEqual([{ x: 2, y: 3 }]);
+  it('a mouse press paints nothing yet, and released on its tile it is a click, not a paint', () => {
+    const mouseDown: PaintInput = { type: 'down', pointerId: 1, pointerType: 'mouse', button: 0, tile: { x: 2, y: 3 } };
+    expect(strokeStep(null, mouseDown).paint).toEqual([]);
+    expect(run([mouseDown, up(1)])).toMatchObject({ painted: [], clicks: [[2, 3]], stroke: null });
   });
 
   it('ignores a mouse button other than the primary one', () => {
     expect(run([{ type: 'down', pointerId: 1, pointerType: 'mouse', button: 2, tile: { x: 2, y: 3 } }]).painted).toEqual([]);
   });
 
-  it('touch tap paints its tile on pointerup, not on pointerdown', () => {
+  it('a touch tap paints its one tile on release (touch has no hover, so no line preview: no click)', () => {
     const down = strokeStep(null, touchDown(1, 4, 4));
     expect(down.paint).toEqual([]);
-    expect(run([touchDown(1, 4, 4), up(1)]).painted).toEqual([[4, 4]]);
+    expect(run([touchDown(1, 4, 4), up(1)])).toMatchObject({ painted: [[4, 4]], clicks: [] });
+  });
+
+  it('a drag paints and reports no click', () => {
+    expect(run([touchDown(1, 4, 4), move(1, 5, 4), up(1)]).clicks).toEqual([]);
   });
 
   it('touch drag paints the first tile when moving into a second one', () => {

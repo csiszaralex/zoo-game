@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PATH_RESALE } from '../data';
 import { applyCommand, createNewGame, type GameState } from '../game';
 import { initGameStore, useGameStore } from '../store/gameStore';
+import { testHabitat } from '../game/testAnimal';
 import { runCommand } from './command';
 import { placeCommand } from '../render/placement';
-import { NO_MODE, demolishCommand, isOnPicked, moveTarget, placementOf, toggleDemolish, toggleMove, type Mode } from './mode';
+import { MAIN_BUILDING_TILES } from '../render/tiles';
+import { NO_MODE, cancelStep, demolishAt, demolishCommand, isOnPicked, moveTarget, objectClickAction, placementOf, placesOnce, toggleDemolish, toggleMove, type Mode } from './mode';
 
 const T0 = 1_000_000;
 
@@ -103,5 +105,58 @@ describe('mode', () => {
     expect(isOnPicked(picked, s, 2, 2)).toBe(true);
     expect(isOnPicked(picked, s, 3, 3)).toBe(true); // the far tile of the 2x2 footprint
     expect(isOnPicked(picked, s, 4, 3)).toBe(false);
+  });
+});
+
+describe('placesOnce', () => {
+  it('a habitat, a shop and the breeding centre are placed once; decorations and paths repeat', () => {
+    expect(placesOnce({ kind: 'habitat', defId: 'meadow', size: 2 })).toBe(true);
+    expect(placesOnce({ kind: 'shop', defId: 'toyBooth', size: 1 })).toBe(true);
+    expect(placesOnce({ kind: 'centre', defId: 'breedingCentre', size: 2 })).toBe(true);
+    expect(placesOnce({ kind: 'decor', defId: 'bench', size: 1 })).toBe(false);
+    expect(placesOnce({ kind: 'path', size: 1 })).toBe(false);
+  });
+});
+
+describe('objectClickAction', () => {
+  it('collects at a shop and the main building, opens a habitat or the centre, and closes the panel on a path or a decoration', () => {
+    const state = {
+      ...createNewGame(0, 'p1', 1),
+      objects: [
+        testHabitat(1, []),
+        { id: 2, kind: 'shop' as const, x: 3, y: 3, defId: 'toyBooth', lastCollectedAt: 0 },
+        { id: 3, kind: 'path' as const, x: 4, y: 4 },
+        { id: 4, kind: 'decor' as const, x: 5, y: 5, defId: 'rock' },
+        { id: 5, kind: 'centre' as const, x: 8, y: 8, defId: 'breedingCentre', slots: [] },
+      ],
+    };
+    expect(objectClickAction('main', state)).toEqual({ type: 'collect' });
+    expect(objectClickAction(2, state)).toEqual({ type: 'collect' });
+    expect(objectClickAction(1, state)).toEqual({ type: 'open', panel: { kind: 'habitat', id: 1 } });
+    expect(objectClickAction(5, state)).toEqual({ type: 'open', panel: { kind: 'centre', id: 5 } });
+    expect(objectClickAction(3, state)).toEqual({ type: 'close' });
+    expect(objectClickAction(4, state)).toEqual({ type: 'close' });
+  });
+});
+
+describe('cancelStep', () => {
+  it('right click or Escape first drops a path line anchor, then leaves the mode', () => {
+    const path = { kind: 'path' as const, size: 1 as const };
+    expect(cancelStep({ kind: 'place', placement: path, anchor: { x: 1, y: 2 } })).toEqual({ kind: 'place', placement: path, anchor: null });
+    expect(cancelStep({ kind: 'place', placement: path, anchor: null })).toEqual(NO_MODE);
+    expect(cancelStep({ kind: 'demolish' })).toEqual(NO_MODE);
+    expect(cancelStep(NO_MODE)).toEqual(NO_MODE);
+  });
+});
+
+describe('demolishAt', () => {
+  it('sells what stands on the clicked tile, the same thing the demolish highlight shows', () => {
+    const state = {
+      ...createNewGame(0, 'p1', 1),
+      objects: [{ id: 3, kind: 'path' as const, x: 4, y: 4 }, { id: 4, kind: 'decor' as const, x: 4, y: 4, defId: 'bench' }],
+    };
+    expect(demolishAt(state, { x: 4, y: 4 })).toEqual({ type: 'sell', id: 4 });
+    expect(demolishAt(state, { x: 9, y: 9 })).toBeNull();
+    expect(demolishAt(state, MAIN_BUILDING_TILES[0]!)).toBeNull();
   });
 });

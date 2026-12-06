@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ALL_STOCK, type StockItem } from '../data';
+import { knownStock } from './relevantStock';
 import { stockCost } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
@@ -20,13 +21,15 @@ const BUY_AMOUNTS = [10, 50] as const;
 export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () => void }) {
   const state = useGameStore((s) => s.state);
   const focused = useRef<HTMLDivElement>(null);
+  // Food no buyable animal eats yet stays hidden (unless the stock already holds some).
+  const known = knownStock(state);
   useEffect(() => {
     focused.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [focus]);
 
   return (
     <Panel title={t('stockPanel.title')} icon="stock" onClose={onClose}>
-      {ALL_STOCK.map((def) => {
+      {ALL_STOCK.filter((def) => known.includes(def.id)).map((def) => {
         const amount = state.stock[def.id];
         return (
           <div

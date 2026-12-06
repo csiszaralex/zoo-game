@@ -123,8 +123,8 @@ export const CAR_REACH = Math.hypot(CAR.length / 2, CAR.width / 2);
 
 /** The car paints (PALETTE) a parked car is picked from. */
 const CAR_COLORS: readonly string[] = [PALETTE.carRed, PALETTE.carBlue, PALETTE.carYellow, PALETTE.carWhite, PALETTE.carGreen];
-/** Share of the stalls taken by a car. */
-const OCCUPANCY = 0.6;
+/** Visitor figures per parked car (carsFor). */
+const VISITORS_PER_CAR = 2;
 /** Fixed seed: the same cars in every zoo and on every load. */
 const CAR_SEED = 0xca75;
 
@@ -136,16 +136,26 @@ export interface CarPiece {
   color: string;
 }
 
-/** The parked cars, the same on every call: about OCCUPANCY of the stalls, each car facing the aisle. */
-export function parkedCars(): CarPiece[] {
+/** Cars in the lot for this many visitor figures: one per VISITORS_PER_CAR, at most one per stall. */
+export function carsFor(figures: number, stalls: number): number {
+  return Math.min(stalls, Math.ceil(figures / VISITORS_PER_CAR));
+}
+
+/**
+ * The first `count` parked cars, each facing the aisle. Every stall has a fixed car (paint and the hand-parked
+ * offset) and a fixed place in a shuffled filling order, so more visitors add cars without moving or repainting
+ * the ones already parked, and the lot fills in no visible pattern.
+ */
+export function parkedCars(count: number): CarPiece[] {
   const rand = seeded(CAR_SEED);
-  const cars: CarPiece[] = [];
-  for (const s of parkingStalls()) {
-    const taken = rand() < OCCUPANCY;
+  const cars = parkingStalls().map((s) => {
     const color = CAR_COLORS[Math.floor(rand() * CAR_COLORS.length)]!;
     // A car stands a little off its stall's center, as parked by hand.
     const jitter = between(-0.04, 0.04, rand);
-    if (taken) cars.push({ x: s.x + jitter, z: s.z, rotY: s.facing === 1 ? 0 : Math.PI, color });
-  }
-  return cars;
+    return { order: rand(), car: { x: s.x + jitter, z: s.z, rotY: s.facing === 1 ? 0 : Math.PI, color } };
+  });
+  return cars
+    .sort((a, b) => a.order - b.order)
+    .slice(0, count)
+    .map((c) => c.car);
 }

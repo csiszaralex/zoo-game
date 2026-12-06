@@ -8,8 +8,12 @@ import { ObjectHighlight } from './ObjectHighlight';
 import { PALETTE } from './palette';
 import { PlacedObjects, type ObjectClickTarget } from './PlacedObjects';
 import type { Placement } from './placement';
-import { PlacementGhost } from './PlacementGhost';
+import { PathLineGhost, PlacementGhost } from './PlacementGhost';
+import { objectAt, setHighlight } from './highlight';
+import { pathLinePlan } from './pathLine';
+import { useGameStore } from '../store/gameStore';
 import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
+import { isCancelClick } from './pointer';
 import { Scenery } from './Scenery';
 import { GRID_HALF, type TileXY } from './tiles';
 
@@ -25,6 +29,18 @@ interface SceneProps {
   onObjectClick: (target: ObjectClickTarget) => void;
   /** Non-null puts the scene in placement mode: a ghost follows the hovered tile and objects ignore clicks. */
   placement: Placement | null;
+  /** A right click on the map that did not drag the camera (isCancelClick): leaves a map mode. */
+  onCancel: () => void;
+  /** Path placement: what a second click would lay now (pathLinePlan), or null without a first click or hover. */
+  onPathPreview: (preview: { cost: number; blocked: number } | null) => void;
+  /** Path placement: the first end of the line being laid (set by the last click), or null. */
+  pathAnchor: TileXY | null;
+  /** Path placement: a click (not a drag) on a tile; App lays the line from the anchor and moves the anchor there. */
+  onPathClick: (tile: TileXY) => void;
+  /** Path placement: a drag painted tiles; App drops the anchor, so no stale line preview stays behind. */
+  onPathDrag: () => void;
+  /** Demolish mode: the object under the pointer is highlighted red (what a click would sell). */
+  demolishing: boolean;
 }
 
 /** Half-size of the directional light's shadow camera: covers the grid plus the apron row. */
@@ -58,7 +74,20 @@ const STATS_CLASS = 'top-auto! bottom-2! left-2!';
  * Full-size canvas with the isometric zoo: ground grid, placed objects, main building, the scenery and forest around
  * them under a light fog, the placement ghost and the highlight of the object the UI points at.
  */
-export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: SceneProps) {
+export function Scene({
+  onTileClick,
+  onTilePaint,
+  onObjectClick,
+  placement,
+  onCancel,
+  onPathPreview,
+  pathAnchor,
+  onPathClick,
+  onPathDrag,
+  demolishing,
+}: SceneProps) {
+  // Where the right button went down, to tell a right click from a camera drag (isCancelClick).
+  const rightDown = useRef<{ x: number; y: number } | null>(null);
   const [hover, setHover] = useState<TileXY | null>(null);
   // Bail out of re-rendering when the hovered tile did not change (pointermove fires every pixel).
   const onTileHover = useCallback((t: TileXY | null) => {
@@ -73,23 +102,45 @@ export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: Sc
       const r = strokeStep(stroke.current, input);
       stroke.current = r.stroke;
       for (const t of r.paint) onTilePaint(t.x, t.y);
+      if (r.paint.length > 0) onPathDrag();
+      if (r.click) onPathClick(r.click);
     },
-    [onTilePaint],
+    [onTilePaint, onPathClick, onPathDrag],
   );
+  const state = useGameStore((s) => s.state);
+  const anchor = paintMode ? pathAnchor : null;
+  // Demolish mode lights up what a click would sell; leaving the mode (or the pointer leaving it) clears the highlight.
+  useEffect(() => {
+    if (!demolishing) return;
+    const target = hover ? objectAt(state, hover) : null;
+    setHighlight(typeof target === 'number' ? target : null, 'demolish');
+    return () => setHighlight(null);
+  }, [demolishing, hover, state]);
+  useEffect(() => {
+    if (!anchor || !hover) onPathPreview(null);
+    else {
+      const plan = pathLinePlan(state, anchor, hover);
+      onPathPreview({ cost: plan.cost, blocked: plan.blocked.length });
+    }
+  }, [anchor, hover, state, onPathPreview]);
+  // A stroke in progress is dropped only when path placement starts or ends. Not when `step` changes: a drag that
+  // drops the line anchor (onPathDrag) changes the mode and so `step`, and the drag must go on painting.
+  useEffect(() => {
+    stroke.current = null;
+  }, [paintMode]);
   useEffect(() => {
     if (!paintMode) return;
     // Release anywhere ends the stroke; a second pointer landing anywhere (pinch, two-finger pan) discards it.
     const onUp = (e: PointerEvent) => step({ type: 'up', pointerId: e.pointerId });
-    const onCancel = (e: PointerEvent) => step({ type: 'cancel', pointerId: e.pointerId });
+    const onPointerCancel = (e: PointerEvent) => step({ type: 'cancel', pointerId: e.pointerId });
     const onDown = (e: PointerEvent) =>
       step({ type: 'down', pointerId: e.pointerId, pointerType: e.pointerType, button: e.button, tile: null });
     window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('pointercancel', onPointerCancel);
     window.addEventListener('pointerdown', onDown);
     return () => {
-      stroke.current = null;
       window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('pointercancel', onPointerCancel);
       window.removeEventListener('pointerdown', onDown);
     };
   }, [paintMode, step]);
@@ -104,6 +155,21 @@ export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: Sc
   };
 
   return (
+    // The map has no browser context menu: in path placement the right button pans the camera, and a right click (not
+    // a drag) leaves a mode or drops a path line's anchor (cancelStep).
+    <div
+      className="h-full w-full"
+      onContextMenu={(e) => e.preventDefault()}
+      onPointerDown={(e) => {
+        if (e.button === 2) rightDown.current = { x: e.clientX, y: e.clientY };
+      }}
+      onPointerUp={(e) => {
+        const down = rightDown.current;
+        if (e.button !== 2 || !down) return;
+        rightDown.current = null;
+        if (isCancelClick({ button: e.button, movedPx: Math.hypot(e.clientX - down.x, e.clientY - down.y) })) onCancel();
+      }}
+    >
     <Canvas shadows="percentage" dpr={[1, 2]} style={{ background: BACKDROP }}>
       <fog attach="fog" args={[PALETTE.haze, FOG_NEAR, FOG_FAR]} />
       <IsoCamera paintMode={paintMode} />
@@ -133,10 +199,14 @@ export function Scene({ onTileClick, onTilePaint, onObjectClick, placement }: Sc
         onTilePointerMove={onTilePointerMove}
       />
       <Scenery />
-      <PlacedObjects onObjectClick={onObjectClick} interactive={placement === null} />
-      {placement && hover && <PlacementGhost placement={placement} tile={hover} />}
+      {/* In demolish mode the ground takes the clicks too: a click sells what stands on the tile (demolishAt), the
+          same thing the red highlight shows, not whatever model is nearest to the eye. */}
+      <PlacedObjects onObjectClick={onObjectClick} interactive={placement === null && !demolishing} />
+      {placement && hover && !(paintMode && anchor) && <PlacementGhost placement={placement} tile={hover} />}
+      {paintMode && anchor && <PathLineGhost anchor={anchor} tile={hover ?? anchor} />}
       <ObjectHighlight />
       {DEBUG && <Stats className={STATS_CLASS} />}
     </Canvas>
+    </div>
   );
 }
