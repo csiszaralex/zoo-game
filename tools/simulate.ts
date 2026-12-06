@@ -1,14 +1,15 @@
 // CLI for the balance simulator.
 //   pnpm simulate              level table (active minutes, calendar hours) and the slowest level
 //   pnpm simulate --xp         the same plus the XP per active minute of each level
-//   pnpm simulate --calibrate  regenerates src/data/xpTable.ts: re-measures the reference player
+//   pnpm simulate --calibrate  regenerates src/data/xpTable.ts: re-measures the reference player (one run per
+//                              CALIBRATION_SEEDS seed, src/sim/calibrate.ts)
 //                              with the current table until the table stops changing (fixed point)
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { HOUR_MS, targetMinutes } from '../src/data';
 import { xpToNext } from '../src/game';
-import { measuredXpTable } from '../src/sim/calibrate';
+import { referenceXpTable } from '../src/sim/calibrate';
 import { REFERENCE_PLAYER, SIM_EPOCH, simulateDetailed } from '../src/sim/referencePlayer';
 
 const TABLE_FILE = fileURLToPath(new URL('../src/data/xpTable.ts', import.meta.url));
@@ -98,5 +99,5 @@ function report(showXp: boolean): void {
 }
 
 if (process.argv.includes('--calibrate')) calibrate();
-else if (process.argv.includes('--measure')) console.log(JSON.stringify(measuredXpTable(simulateDetailed(REFERENCE_PLAYER).sessions)));
+else if (process.argv.includes('--measure')) console.log(JSON.stringify(referenceXpTable()));
 else report(process.argv.includes('--xp'));

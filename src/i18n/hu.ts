@@ -174,6 +174,7 @@ export const hu = {
   'info.everyHours': '{hours} óránként',
   'info.everyMinutes': '{minutes} percenként',
   'info.habitatAttractiveness': 'Vonzerő {total} (kifutó {own}, állatok {animals}, útbónusz +{pct}%)',
+  'info.repeat': '{rank}. kifutó ebből a fajból: ×{factor}',
   'info.park': 'Vonzerő {attractiveness}, {visitors} látogató/óra, szemét −{pct}%',
   'info.stockCapacity': '{amount} / {capacity} (alap {base}, tárolók +{extra})',
   'info.binFill': '{fill}/{capacity}',

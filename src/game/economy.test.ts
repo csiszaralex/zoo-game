@@ -45,6 +45,40 @@ const ring2x2 = (x: number, y: number): [number, number][] => [
   [x - 1, y], [x - 1, y + 1], [x + 2, y], [x + 2, y + 1],
 ];
 
+describe('repeated species', () => {
+  // Zebra habitats along the entrance path row (y 13, x 1..13): 2x2 habitats at y 11 touch it.
+  const row = (x: number) => testPath(100 + x, x, 13);
+  const paths = Array.from({ length: 13 }, (_, i) => row(i + 1));
+  const zebras = (id: number, x: number, species = 'zebra'): HabitatObj =>
+    testHabitat(id, [testAnimal(id * 10, species, 'f'), testAnimal(id * 10 + 1, species, 'm')], { x, y: 11, defId: 'savanna', meters });
+  const repeatOf = (s: GameState, id: number) => attractivenessOf(s, s.objects.find((o) => o.id === id) as HabitatObj, T0).repeat;
+
+  it('the second habitat of a species gets 80%, the third 64%', () => {
+    const s = zoo([...paths, zebras(1, 1), zebras(2, 4), zebras(3, 7)]);
+    expect(repeatOf(s, 1)).toBe(1);
+    expect(repeatOf(s, 2)).toBeCloseTo(0.8);
+    expect(repeatOf(s, 3)).toBeCloseTo(0.64);
+    const parts = attractivenessOf(s, s.objects.find((o) => o.id === 3) as HabitatObj, T0);
+    expect(parts.total).toBeCloseTo((parts.own + parts.animals) * 0.64);
+  });
+
+  it('an unconnected habitat does not count in the order', () => {
+    const s = zoo([...paths, zebras(1, 1), testHabitat(2, [testAnimal(20, 'zebra', 'f')], { x: 1, y: 2, defId: 'savanna', meters }), zebras(3, 7)]);
+    expect([repeatOf(s, 1), repeatOf(s, 2), repeatOf(s, 3)]).toEqual([1, 1, 0.8]);
+  });
+
+  it('selling the first habitat gives the next one its full attractiveness back', () => {
+    const s = zoo([...paths, zebras(1, 1), zebras(2, 4)]);
+    expect(repeatOf(s, 2)).toBe(0.8);
+    expect(repeatOf({ ...s, objects: s.objects.filter((o) => o.id !== 1) }, 2)).toBe(1);
+  });
+
+  it('different species do not affect each other', () => {
+    const s = zoo([...paths, zebras(1, 1), zebras(2, 4, 'donkey')]);
+    expect([repeatOf(s, 1), repeatOf(s, 2)]).toEqual([1, 1]);
+  });
+});
+
 describe('path neighbour bonus', () => {
   const habitat = meadowWithZebras(5, 5) as HabitatObj;
 

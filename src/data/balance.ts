@@ -153,3 +153,9 @@ export const habitatXpPerMinuteAt = curve(13.4, 0, 1.04);
 
 /** The drain, in minutes, at which a care's XP is the habitat's XP a minute times the drain; slower pays less than that, faster more. */
 export const CARE_XP_DRAIN_REF_MIN = 120;
+
+/**
+ * Each further connected habitat of the same species attracts this much of the one before it (the second 80%, the
+ * third 64%; spec 2026-12-06-breeding-4 "Csökkenő hozam"): many of one species earn XP well, but little money.
+ */
+export const REPEAT_ATTRACTIVENESS = 0.8;

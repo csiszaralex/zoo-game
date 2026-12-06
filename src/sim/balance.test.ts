@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR_MS, SPECIES_WITH_MODEL, hasModel } from '../data';
 import { MEASURED_XP_PER_ACTIVE_MINUTE } from '../data/xpTable';
-import { measuredXpTable } from './calibrate';
+import { referenceXpTable } from './calibrate';
 import { REFERENCE_PLAYER, SIM_EPOCH, simulateDetailed, type LevelRecord, type SimResult } from './referencePlayer';
 
 const DAY_H = 24;
 const result = simulateDetailed(REFERENCE_PLAYER);
+// Three reference runs (CALIBRATION_SEEDS), measured once when the file loads, like `result`.
+const referenceTable = referenceXpTable();
 
 /** The per-level bounds of the spec, checked for one run of the reference player. */
 function levelBounds(run: SimResult): void {
@@ -88,8 +90,9 @@ describe('reference player economy', () => {
 
 describe('xp table', () => {
   it('the committed xp table is fresh', () => {
-    // Fails when data changed without `pnpm simulate --calibrate`. Both tables are flat after their last entry.
-    const measured = measuredXpTable(result.sessions);
+    // Fails when data changed without `pnpm simulate --calibrate`. Both tables are flat after their last entry; the
+    // measurement is the calibration's own, over CALIBRATION_SEEDS.
+    const measured = referenceTable;
     const committed = MEASURED_XP_PER_ACTIVE_MINUTE;
     const at = (t: readonly number[], l: number): number => t[Math.min(l, t.length) - 1] as number;
     for (let l = 1; l <= Math.max(measured.length, committed.length); l++) {

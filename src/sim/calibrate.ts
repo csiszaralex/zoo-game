@@ -1,4 +1,4 @@
-import type { SessionRecord } from './referencePlayer';
+import { REFERENCE_PLAYER, simulateDetailed, type SessionRecord, type SimOptions } from './referencePlayer';
 
 /**
  * XP per active minute per level, measured from whole sessions: the XP of every session that
@@ -43,4 +43,24 @@ export function measuredXpTable(sessions: readonly SessionRecord[], flatToleranc
   const trimmed = table.slice(0, end);
   trimmed[end - 1] = final;
   return trimmed.map((r) => Math.round(r * 10) / 10);
+}
+
+/**
+ * Seeds of the reference player runs the xp table is measured on. One run decides discretely (which species, how many
+ * habitats of one species) and can swing between two tables without a fixed point; the runs of several seeds together
+ * describe the typical player, and their mean settles.
+ */
+export const CALIBRATION_SEEDS: readonly number[] = [1, 2, 3];
+
+/**
+ * The xp table measured on the sessions of one reference player run per CALIBRATION_SEEDS seed, each run's last,
+ * still open level left out. `pnpm simulate --calibrate` writes it; the freshness test compares against it.
+ */
+export function referenceXpTable(opts: SimOptions = REFERENCE_PLAYER): number[] {
+  const sessions = CALIBRATION_SEEDS.flatMap((seed) => {
+    const run = simulateDetailed({ ...opts, seed }).sessions;
+    const top = Math.max(...run.map((s) => s.level));
+    return run.filter((s) => s.level < top);
+  });
+  return measuredXpTable(sessions);
 }
