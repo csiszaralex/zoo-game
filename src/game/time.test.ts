@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BREEDING, getSpecies, namesFor } from '../data';
 import { createNewGame } from './newGame';
 import { testAnimal, testHabitat, testPath } from './testAnimal';
+import { pendingMainBuilding } from './economy';
 import { advanceTime, freeSlots, kinshipFactor, pairSince } from './time';
 import type { Animal, CentreObj, DecorObj, GameState, HabitatObj, PathObj } from './types';
 
@@ -173,6 +174,17 @@ describe('trash over time', () => {
     const paths = s.objects.filter((o): o is PathObj => o.kind === 'path');
     expect(paths.every((p) => p.trash === 3)).toBe(true);
     expect(s.trashAt).toBeNull();
+  });
+
+  it('admissions are paid at the visitors each stretch had, not at the trash of the moment of collecting', () => {
+    const start = run(littered(), T0).state;
+    const later = run(start, T0 + HOUR).state;
+    const pieces = later.objects.reduce((sum, o) => sum + (o.kind === 'path' ? o.trash : 0), 0);
+    expect(pieces).toBeGreaterThan(5);
+    const pending = pendingMainBuilding(later, T0 + HOUR);
+    // More than the whole hour at the final penalty, less than the whole hour clean (100 visitors, 5 coins each).
+    expect(pending).toBeGreaterThan(Math.floor(100 * (1 - pieces / 100) * 5));
+    expect(pending).toBeLessThan(500);
   });
 
   it('the same now gives the same state', () => {

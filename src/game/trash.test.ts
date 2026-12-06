@@ -111,6 +111,24 @@ describe('trash', () => {
     expect(applyCommand(r.state, { type: 'cleanTrash', pathId: pathAt(s, 6).id }, T0)).toEqual({ ok: false, error: 'nothingToCollect' });
   });
 
+  it('cleaning before collecting earns no more than collecting first: the trash costs the time it lay there', () => {
+    const littered = (s: GameState): GameState => ({ ...s, objects: s.objects.map((o) => (o.kind === 'path' ? { ...o, trash: 3 } : o)) });
+    const start = littered(zoo());
+    // One hour: inside the main building's accrual cap at level 10 (mainBuildingCapMs).
+    const at = T0 + 3_600_000;
+    const collectFirst = applyCommand(start, { type: 'collect', target: 'main' }, at);
+    let cleaned = start;
+    for (const p of start.objects.filter((o): o is PathObj => o.kind === 'path')) {
+      const r = applyCommand(cleaned, { type: 'cleanTrash', pathId: p.id }, at);
+      if (r.ok) cleaned = r.state;
+    }
+    const cleanFirst = applyCommand(cleaned, { type: 'collect', target: 'main' }, at);
+    if (!collectFirst.ok || !cleanFirst.ok) throw new Error('collect failed');
+    // 15 pieces: 15% fewer visitors for the whole hour either way, 5 coins a visitor.
+    expect(collectFirst.state.coins - start.coins).toBe(Math.floor(100 * 0.85 * 5));
+    expect(cleanFirst.state.coins - cleaned.coins).toBe(collectFirst.state.coins - start.coins);
+  });
+
   it('emptyBin gives 2 XP per piece and empties the bin', () => {
     const s = zoo([bin(5)]);
     const r = applyCommand(s, { type: 'emptyBin', binId: 40 }, T0);

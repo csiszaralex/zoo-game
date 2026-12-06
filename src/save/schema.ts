@@ -91,7 +91,10 @@ export const gameStateSchema = z.strictObject({
   xp: z.number(),
   level: z.number(),
   stock: z.record(z.enum(STOCK_IDS), z.number()),
-  mainBuilding: z.strictObject({ lastCollectedAt: z.number() }),
+  // An older save has no settledAt and banked: nothing banked, and the accrual runs from the last collection.
+  mainBuilding: z
+    .strictObject({ lastCollectedAt: z.number(), settledAt: z.number().optional(), banked: z.number().min(0).default(0) })
+    .transform((m) => ({ lastCollectedAt: m.lastCollectedAt, settledAt: m.settledAt ?? m.lastCollectedAt, banked: m.banked })),
   objects: z.array(placedObjectSchema),
   nextId: z.number(),
   studbook: z.array(animalSchema).default([]),

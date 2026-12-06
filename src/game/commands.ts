@@ -22,7 +22,7 @@ import {
   type SpeciesDef,
   type StockItem,
 } from '../data';
-import { pendingMainBuilding, pendingShop, shopCollectedAt, stockCapacity, stockCost } from './economy';
+import { pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, stockCapacity, stockCost } from './economy';
 import { canPlace, connectedObjectIds, footprint, type GridError } from './grid';
 import { arrivalMeters, careStockNeed, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
@@ -452,7 +452,7 @@ function collect(state: GameState, cmd: Extract<Command, { type: 'collect' }>, n
     const coins = pendingMainBuilding(state, now);
     if (coins === 0) return fail('nothingToCollect');
     return success(
-      { ...state, coins: state.coins + coins, mainBuilding: { lastCollectedAt: now } },
+      { ...state, coins: state.coins + coins, mainBuilding: { lastCollectedAt: now, settledAt: now, banked: 0 } },
       [{ type: 'collected', target: 'main', coins }],
     );
   }
@@ -480,10 +480,11 @@ function clean(state: GameState, obj: PathObj | DecorObj, pieces: number, perPie
   return success(gained.state, [{ type: 'cleaned', id: obj.id, xp }, ...gained.events]);
 }
 
-function cleanTrash(state: GameState, cmd: Extract<Command, { type: 'cleanTrash' }>): CommandResult {
+/** Cleaning raises the visitors, so the admissions up to `now` are banked at the visitors the trash left (settleAdmissions). */
+function cleanTrash(state: GameState, cmd: Extract<Command, { type: 'cleanTrash' }>, now: number): CommandResult {
   const path = state.objects.find((o) => o.id === cmd.pathId);
   if (path?.kind !== 'path') return fail('notFound');
-  return clean(state, path, path.trash, TRASH_XP_GROUND);
+  return clean(path.trash > 0 ? settleAdmissions(state, now) : state, path, path.trash, TRASH_XP_GROUND);
 }
 
 function emptyBin(state: GameState, cmd: Extract<Command, { type: 'emptyBin' }>): CommandResult {
@@ -523,7 +524,7 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
     case 'collect':
       return collect(state, cmd, now);
     case 'cleanTrash':
-      return cleanTrash(state, cmd);
+      return cleanTrash(state, cmd, now);
     case 'emptyBin':
       return emptyBin(state, cmd);
   }

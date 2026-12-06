@@ -34,7 +34,7 @@ describe('createNewGame', () => {
       xp: 0,
       objects: [],
       nextId: 1,
-      mainBuilding: { lastCollectedAt: NOW },
+      mainBuilding: { lastCollectedAt: NOW, settledAt: NOW, banked: 0 },
     });
     expect(s.stock).toEqual({ grass: 0, meat: 0, grain: 0, fish: 0, fruit: 0, water: 0 });
   });

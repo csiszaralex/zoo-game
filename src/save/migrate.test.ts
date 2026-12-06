@@ -121,6 +121,12 @@ describe('migrate', () => {
     expect(loaded.coins).toBe(s.coins);
   });
 
+  it('an older main building without settledAt and banked accrues from its last collection, nothing banked', () => {
+    const s = richState();
+    const old = { ...s, mainBuilding: { lastCollectedAt: T0 - 5 } };
+    expect(migrate(JSON.parse(JSON.stringify(old))).mainBuilding).toEqual({ lastCollectedAt: T0 - 5, settledAt: T0 - 5, banked: 0 });
+  });
+
   it('a save without trashAt loads with none scheduled', () => {
     const { trashAt: _t, ...old } = richState();
     expect(migrate(JSON.parse(JSON.stringify(old))).trashAt).toBeNull();

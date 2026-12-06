@@ -66,11 +66,31 @@ export function visitorsPerHour(state: GameState, at: number): number {
   return attractiveness(state, at) * (1 - trashPenalty(state)) * VISITORS_PER_ATTRACTIVENESS;
 }
 
-/** Admission coins waiting in the main building (integer; a backwards clock counts as 0 elapsed). */
+/**
+ * Admission coins earned from `settledAt` to `to` at the visitors of `state`, counting only the time inside the accrual
+ * cap that runs from the last collection (mainBuildingCapMs); a backwards clock earns nothing.
+ */
+function admissionsSince(state: GameState, to: number): number {
+  const { lastCollectedAt, settledAt } = state.mainBuilding;
+  const capEnd = lastCollectedAt + mainBuildingCapMs(state.level);
+  const ms = Math.max(0, Math.min(to, capEnd) - Math.max(settledAt, lastCollectedAt));
+  return (visitorsPerHour(state, to) * TICKET_PRICE * ms) / HOUR_MS;
+}
+
+/** Admission coins waiting in the main building (integer): the banked ones and those accrued since. */
 export function pendingMainBuilding(state: GameState, now: number): number {
-  const elapsed = Math.max(0, now - state.mainBuilding.lastCollectedAt);
-  const accrued = Math.min(elapsed, mainBuildingCapMs(state.level));
-  return Math.floor((visitorsPerHour(state, now) * TICKET_PRICE * accrued) / HOUR_MS);
+  return Math.floor(state.mainBuilding.banked + admissionsSince(state, now));
+}
+
+/**
+ * Banks the admissions earned up to `at` at the visitors the zoo has now, before something changes them (the trash on
+ * the ground: a piece falls, a tile is cleaned). Each stretch is then paid at its own visitors, so the order of
+ * cleaning and collecting does not matter.
+ */
+export function settleAdmissions(state: GameState, at: number): GameState {
+  const mb = state.mainBuilding;
+  if (at <= mb.settledAt) return state;
+  return { ...state, mainBuilding: { ...mb, banked: mb.banked + admissionsSince(state, at), settledAt: at } };
 }
 
 function shopCycles(shop: ShopObj, now: number): { cycles: number; capped: boolean } {

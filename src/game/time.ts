@@ -5,6 +5,7 @@ import { inheritGenes } from './genetics';
 import { addXp } from './progression';
 import { drawRandom, pickRandom } from './random';
 import type { Animal, CentreObj, GameState, HabitatObj } from './types';
+import { settleAdmissions } from './economy';
 import { dropTrash, trashIntervalMs, trashSaturated } from './trash';
 import { findHabitat, pickName, withHabitat } from './zoo';
 
@@ -172,7 +173,8 @@ function scheduleTrash(state: GameState, from: number): GameState {
 /** A due piece of trash: it drops (dropTrash), and the next one is one interval later, or none (no visitors, no room). */
 function trashDue(state: GameState, at: number): GameState {
   if (trashIntervalMs(state, at) === null) return { ...state, trashAt: null };
-  const dropped = dropTrash(state);
+  // The piece may lower the visitors: the admissions up to `at` are banked at the visitors before it (settleAdmissions).
+  const dropped = dropTrash(settleAdmissions(state, at));
   const interval = trashIntervalMs(dropped, at);
   return { ...dropped, trashAt: interval === null || trashSaturated(dropped) ? null : at + interval };
 }

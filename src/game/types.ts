@@ -86,7 +86,11 @@ export interface GameState {
   xp: number;
   level: number;
   stock: Record<StockItem, number>;
-  mainBuilding: { lastCollectedAt: number };
+  /**
+   * The main building's admissions: collected last at `lastCollectedAt`; `banked` coins (a fraction) were earned up to
+   * `settledAt` at the visitors of their own time (settleAdmissions), the rest accrues from `settledAt` at today's.
+   */
+  mainBuilding: { lastCollectedAt: number; settledAt: number; banked: number };
   objects: PlacedObject[];
   nextId: number;
   /** Animals that left the zoo (sold), as they were when they left; keeps the family tree whole (src/game/family.ts). */
