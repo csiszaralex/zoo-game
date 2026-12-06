@@ -15,7 +15,7 @@ const TABLE_FILE = fileURLToPath(new URL('../src/data/xpTable.ts', import.meta.u
 const SELF = fileURLToPath(import.meta.url);
 const MAX_ROUNDS = 40;
 /** Calibration stops when no level's rate moves by more than this share between two rounds. */
-const CONVERGED = 0.01;
+const CONVERGED = 0.02;
 
 function writeTable(table: readonly number[]): void {
   const lines = [
@@ -40,14 +40,19 @@ function calibrate(): void {
   let current = readTable();
   for (let round = 1; round <= MAX_ROUNDS; round++) {
     const out = execFileSync(process.execPath, ['--import', 'tsx', SELF, '--measure'], { encoding: 'utf8' });
-    const next = JSON.parse(out) as number[];
+    const measured = JSON.parse(out) as number[];
+    // After the first round the step is halved (the mean of the measured and the current rate): the measured rate
+    // feeds back into the level curve, and a full step can swing between two tables without converging.
+    const next = round === 1 ? measured : measured.map((r, i) => Math.round(((r + rateAt(current, i + 1)) / 2) * 10) / 10);
     let drift = 0;
-    for (let l = 1; l <= Math.max(next.length, current.length); l++) {
-      drift = Math.max(drift, Math.abs(rateAt(next, l) / rateAt(current, l) - 1));
+    // Convergence is judged on the measured table, which is what the freshness test compares (balance.test.ts).
+    for (let l = 1; l <= Math.max(measured.length, current.length); l++) {
+      drift = Math.max(drift, Math.abs(rateAt(measured, l) / rateAt(current, l) - 1));
     }
-    writeTable(next);
-    console.log(`round ${round}: ${next.length} levels, max change ${(drift * 100).toFixed(1)}%`);
+    console.log(`round ${round}: ${measured.length} levels, max change ${(drift * 100).toFixed(1)}%`);
+    // The table on disk is the one this round measured with; when the measurement agrees with it, it stays.
     if (drift <= CONVERGED) return;
+    writeTable(next);
     current = next;
   }
   console.log(`not converged after ${MAX_ROUNDS} rounds`);

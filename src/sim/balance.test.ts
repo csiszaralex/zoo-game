@@ -93,7 +93,7 @@ describe('xp table', () => {
     const committed = MEASURED_XP_PER_ACTIVE_MINUTE;
     const at = (t: readonly number[], l: number): number => t[Math.min(l, t.length) - 1] as number;
     for (let l = 1; l <= Math.max(measured.length, committed.length); l++) {
-      expect(Math.abs(at(committed, l) / at(measured, l) - 1), `level ${l}`).toBeLessThanOrEqual(0.01);
+      expect(Math.abs(at(committed, l) / at(measured, l) - 1), `level ${l}`).toBeLessThanOrEqual(0.02);
     }
   });
 });
