@@ -75,3 +75,13 @@ export function objectClickAction(
   if (obj?.kind === 'habitat' || obj?.kind === 'centre') return { type: 'open', panel: { kind: obj.kind, id: obj.id } };
   return { type: 'close' };
 }
+
+/**
+ * Right click or Escape on the map: a path line's anchor is dropped first (so a separate line can be started), any
+ * other mode is left.
+ */
+export function cancelStep(mode: Mode): Mode {
+  if (mode.kind === 'place' && mode.anchor) return { ...mode, anchor: null };
+  return NO_MODE;
+}
+

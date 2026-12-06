@@ -37,10 +37,10 @@ describe('strokeStep', () => {
     expect(run([{ type: 'down', pointerId: 1, pointerType: 'mouse', button: 2, tile: { x: 2, y: 3 } }]).painted).toEqual([]);
   });
 
-  it('a touch tap is a click as well: nothing is painted', () => {
+  it('a touch tap paints its one tile on release (touch has no hover, so no line preview: no click)', () => {
     const down = strokeStep(null, touchDown(1, 4, 4));
     expect(down.paint).toEqual([]);
-    expect(run([touchDown(1, 4, 4), up(1)])).toMatchObject({ painted: [], clicks: [[4, 4]] });
+    expect(run([touchDown(1, 4, 4), up(1)])).toMatchObject({ painted: [[4, 4]], clicks: [] });
   });
 
   it('a drag paints and reports no click', () => {
@@ -78,7 +78,7 @@ describe('strokeStep', () => {
       { type: 'down', pointerId: 1, pointerType: 'touch', button: 0, tile: null },
       up(1),
     ]);
-    expect(r.clicks).toEqual([[4, 4]]);
+    expect(r.painted).toEqual([[4, 4]]);
   });
 
   it('fills the tiles a fast move skipped', () => {

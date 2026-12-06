@@ -9,6 +9,8 @@ export interface Stroke {
   pointerId: number;
   last: TileXY | null;
   pending: TileXY | null;
+  /** A touch press: released on its tile it paints that one tile, as touch has no hover for a line preview. */
+  touch: boolean;
 }
 
 /** Pointer input relevant to painting. `tile` is null when the pointer is not over the grid. */
@@ -22,9 +24,10 @@ const same = (a: TileXY, b: TileXY) => a.x === b.x && a.y === b.y;
 
 /**
  * Next stroke state, the tiles to paint now, and a click. A press (mouse or touch) holds its tile pending: moving into
- * another tile turns it into a drag that paints from the pending tile on; released on its own tile it is a click
- * (`click`, nothing painted), which lays a path between two clicks (pathLinePlan). A second pointer going down discards
- * the stroke, pending tile included.
+ * another tile turns it into a drag that paints from the pending tile on. A mouse press released on its own tile is a
+ * click (`click`, nothing painted), which lays a path between two clicks (pathLinePlan); a touch tap paints its one
+ * tile, as touch has no hover to preview a line with. A second pointer going down discards the stroke, pending tile
+ * included.
  */
 export function strokeStep(
   stroke: Stroke | null,
@@ -36,7 +39,7 @@ export function strokeStep(
       if (stroke) return stroke.pointerId === input.pointerId ? { stroke, paint: [] } : { stroke: null, paint: [] };
       if (!input.tile || input.button !== 0) return { stroke: null, paint: [] };
       const tile = input.tile;
-      return { stroke: { pointerId: input.pointerId, last: tile, pending: tile }, paint: [] };
+      return { stroke: { pointerId: input.pointerId, last: tile, pending: tile, touch: input.pointerType === 'touch' }, paint: [] };
     }
     case 'move': {
       if (!stroke || stroke.pointerId !== input.pointerId) return { stroke, paint: [] };
@@ -52,7 +55,8 @@ export function strokeStep(
     }
     case 'up':
       if (!stroke || stroke.pointerId !== input.pointerId) return { stroke, paint: [] };
-      return stroke.pending ? { stroke: null, paint: [], click: stroke.pending } : { stroke: null, paint: [] };
+      if (!stroke.pending) return { stroke: null, paint: [] };
+      return stroke.touch ? { stroke: null, paint: [stroke.pending] } : { stroke: null, paint: [], click: stroke.pending };
     case 'cancel':
       if (!stroke || stroke.pointerId !== input.pointerId) return { stroke, paint: [] };
       return { stroke: null, paint: [] };

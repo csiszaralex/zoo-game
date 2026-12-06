@@ -5,7 +5,7 @@ import { initGameStore, useGameStore } from '../store/gameStore';
 import { testHabitat } from '../game/testAnimal';
 import { runCommand } from './command';
 import { placeCommand } from '../render/placement';
-import { NO_MODE, demolishCommand, isOnPicked, moveTarget, objectClickAction, placementOf, placesOnce, toggleDemolish, toggleMove, type Mode } from './mode';
+import { NO_MODE, cancelStep, demolishCommand, isOnPicked, moveTarget, objectClickAction, placementOf, placesOnce, toggleDemolish, toggleMove, type Mode } from './mode';
 
 const T0 = 1_000_000;
 
@@ -135,5 +135,15 @@ describe('objectClickAction', () => {
     expect(objectClickAction(5, state)).toEqual({ type: 'open', panel: { kind: 'centre', id: 5 } });
     expect(objectClickAction(3, state)).toEqual({ type: 'close' });
     expect(objectClickAction(4, state)).toEqual({ type: 'close' });
+  });
+});
+
+describe('cancelStep', () => {
+  it('right click or Escape first drops a path line anchor, then leaves the mode', () => {
+    const path = { kind: 'path' as const, size: 1 as const };
+    expect(cancelStep({ kind: 'place', placement: path, anchor: { x: 1, y: 2 } })).toEqual({ kind: 'place', placement: path, anchor: null });
+    expect(cancelStep({ kind: 'place', placement: path, anchor: null })).toEqual(NO_MODE);
+    expect(cancelStep({ kind: 'demolish' })).toEqual(NO_MODE);
+    expect(cancelStep(NO_MODE)).toEqual(NO_MODE);
   });
 });

@@ -17,6 +17,7 @@ import { LevelUpDialog } from './ui/LevelUpDialog';
 import { ActionDock, Hud } from './ui/Hud';
 import {
   NO_MODE,
+  cancelStep,
   demolishCommand,
   isOnPicked,
   moveTarget,
@@ -88,12 +89,12 @@ export function App() {
 
   useEffect(() => useGameStore.subscribe(({ state }) => setPanel((p) => followState(p, state))), []);
 
-  // Escape leaves placement, demolish or move mode, otherwise closes the open panel. An Escape already taken (the HUD level
-  // details box closing, LevelBadge) does neither.
+  // Escape leaves placement, demolish or move mode (a path line's anchor first, cancelStep), otherwise closes the open
+  // panel. An Escape already taken (the HUD level details box closing, LevelBadge) does neither.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (mode.kind !== 'none') setMode(NO_MODE);
+      if (mode.kind !== 'none') setMode(cancelStep(mode));
       else setPanel(null);
     };
     window.addEventListener('keydown', onKey);
@@ -168,6 +169,7 @@ export function App() {
     setMode(toggleMove);
   }, []);
   const exitMode = useCallback(() => setMode(NO_MODE), []);
+  const cancelMode = useCallback(() => setMode(cancelStep), []);
 
   if (booted?.kind === 'locked') return <LockedScreen />;
   if (!booted) return <div className="h-screen w-screen" />;
@@ -178,7 +180,7 @@ export function App() {
         onTilePaint={onTilePaint}
         onObjectClick={onObjectClick}
         placement={placement}
-        onCancel={exitMode}
+        onCancel={cancelMode}
         onPathPreview={setPathPreview}
         pathAnchor={mode.kind === 'place' ? (mode.anchor ?? null) : null}
         onPathClick={onPathClick}
