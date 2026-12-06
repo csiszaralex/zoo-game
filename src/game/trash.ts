@@ -59,9 +59,11 @@ export function trashSaturated(state: GameState): boolean {
 }
 
 /**
- * One piece of trash, dropped on a connected path tile chosen with one random draw: weight 1, TRASH_SHOP_WEIGHT within
- * TRASH_SHOP_RADIUS of a connected shop, times the path type's trashFactor. It goes into the catching bin, else onto
- * the tile, else (a full tile) it is lost.
+ * One piece of trash, dropped on a connected path tile chosen with one random draw: weight 1, or TRASH_SHOP_WEIGHT
+ * within TRASH_SHOP_RADIUS of a connected shop. Only the first trashFactor part of the chosen tile's share drops a
+ * piece, so a gravel tile gets half the pieces of a dirt one and a park paved with gravel half the trash (spec "fele
+ * annyi szemét keletkezik rajta"). The piece goes into the catching bin, else onto the tile, else (a full tile) it is
+ * lost.
  */
 export function dropTrash(state: GameState): GameState {
   const connected = connectedObjectIds(state);
@@ -70,7 +72,7 @@ export function dropTrash(state: GameState): GameState {
   const shopTiles = state.objects.filter((o) => o.kind === 'shop' && connected.has(o.id)).flatMap((o) => footprint(o));
   const weights = paths.map((p) => {
     const nearShop = shopTiles.some((t) => chebyshev(t, p) <= TRASH_SHOP_RADIUS);
-    return (nearShop ? TRASH_SHOP_WEIGHT : 1) * getPath(p.pathType).trashFactor;
+    return nearShop ? TRASH_SHOP_WEIGHT : 1;
   });
   const total = weights.reduce((sum, w) => sum + w, 0);
   const draw = drawRandom(state);
@@ -78,6 +80,9 @@ export function dropTrash(state: GameState): GameState {
   let index = weights.findIndex((w) => (left -= w) < 0);
   if (index < 0) index = paths.length - 1;
   const tile = paths[index]!;
+  // `left + weight` is how far into the tile's share the draw fell.
+  const into = left + weights[index]!;
+  if (into >= weights[index]! * getPath(tile.pathType).trashFactor) return draw.state;
   const bin = catchingBin(bins, tile);
   const put = (changed: PlacedObject): GameState => ({
     ...draw.state,

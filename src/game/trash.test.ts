@@ -64,6 +64,17 @@ describe('trash', () => {
     expect(ratio).toBeLessThan(0.6);
   });
 
+  it('a park paved with gravel gets half the pieces of a dirt one', () => {
+    const pieces = (type: 'dirt' | 'gravel') => {
+      const counts = landings(zoo([], ROW.map((x, i) => testPath(10 + i, x, 13, type))), 2000);
+      return [...counts.values()].reduce((sum, n) => sum + n, 0);
+    };
+    expect(pieces('dirt')).toBe(2000);
+    const ratio = pieces('gravel') / 2000;
+    expect(ratio).toBeGreaterThan(0.45);
+    expect(ratio).toBeLessThan(0.55);
+  });
+
   it('a bin within 3 tiles catches the trash until full', () => {
     let s = zoo([bin()]);
     for (let i = 0; i < BIN_CAPACITY; i++) s = dropTrash(s);
