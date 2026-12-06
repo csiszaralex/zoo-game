@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlacedObject } from '../game';
+import { testPath } from '../game/testAnimal';
 import { clickBoxes } from './clickBoxes';
 import { MAIN_BUILDING_PROP, objectPropPieces } from './objectProps';
 import { propDef } from './props';
@@ -8,7 +9,7 @@ import { MAIN_BUILDING_TILES, PATH_HEIGHT, extent, tilesCenter } from './tiles';
 const OBJECTS: PlacedObject[] = [
   { id: 1, kind: 'shop', defId: 'feedingStation', x: 3, y: 4, lastCollectedAt: 0 },
   { id: 2, kind: 'decor', defId: 'tree', x: 6, y: 2 },
-  { id: 3, kind: 'path', x: 8, y: 8 },
+  testPath(3, 8, 8),
   { id: 4, kind: 'decor', defId: 'bench', x: 8, y: 8 },
 ];
 

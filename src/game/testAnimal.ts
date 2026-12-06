@@ -1,6 +1,6 @@
-import type { Sex } from '../data';
+import type { PathTypeId, Sex } from '../data';
 import { fullMeters } from './meters';
-import type { Animal, HabitatObj } from './types';
+import type { Animal, HabitatObj, PathObj } from './types';
 
 /** A bought animal for tests: name "Teszt", born and adult at 0, no parents, no genes, never rested or tested. */
 export function testAnimal(id: number, speciesId: string, sex: Sex): Animal {
@@ -10,4 +10,9 @@ export function testAnimal(id: number, speciesId: string, sex: Sex): Animal {
 /** A habitat for tests: a savanna at (id * 10, 0) with full meters at time 0, no birth scheduled, no pairing. */
 export function testHabitat(id: number, animals: Animal[] = [], over: Partial<HabitatObj> = {}): HabitatObj {
   return { id, kind: 'habitat', x: id * 10, y: 0, defId: 'savanna', animals, meters: fullMeters(0), birthAt: null, pairing: null, ...over };
+}
+
+/** A path tile for tests, dirt and clean unless told otherwise. */
+export function testPath(id: number, x: number, y: number, pathType: PathTypeId = 'dirt'): PathObj {
+  return { id, kind: 'path', x, y, pathType, trash: 0 };
 }

@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PATH_RESALE } from '../data';
+import { getPath } from '../data';
 import { applyCommand, createNewGame, type GameState } from '../game';
 import { initGameStore, useGameStore } from '../store/gameStore';
-import { testHabitat } from '../game/testAnimal';
+import { testHabitat, testPath } from '../game/testAnimal';
 import { runCommand } from './command';
 import { placeCommand } from '../render/placement';
 import { MAIN_BUILDING_TILES } from '../render/tiles';
 import { NO_MODE, cancelStep, demolishAt, demolishCommand, isOnPicked, moveTarget, objectClickAction, placementOf, placesOnce, toggleDemolish, toggleMove, type Mode } from './mode';
+
+const DIRT = getPath('dirt');
 
 const T0 = 1_000_000;
 
@@ -19,7 +21,7 @@ afterEach(() => {
 });
 
 describe('mode', () => {
-  const placing: Mode = { kind: 'place', placement: { kind: 'path', size: 1 } };
+  const placing: Mode = { kind: 'place', placement: { kind: 'path', defId: 'dirt', size: 1 } };
 
   it('the demolish button enters demolish mode and leaves it when pressed again', () => {
     const on = toggleDemolish(NO_MODE);
@@ -31,7 +33,7 @@ describe('mode', () => {
     const on = toggleDemolish(placing);
     expect(on).toEqual({ kind: 'demolish' });
     expect(placementOf(on)).toBeNull();
-    expect(placementOf(placing)).toEqual({ kind: 'path', size: 1 });
+    expect(placementOf(placing)).toEqual({ kind: 'path', defId: 'dirt', size: 1 });
   });
 
   it('a click in demolish mode sells the object, the main building gives no command', () => {
@@ -39,10 +41,10 @@ describe('mode', () => {
     expect(demolishCommand('main')).toBeNull();
   });
 
-  it('selling a path in demolish mode removes it and refunds PATH_RESALE', () => {
+  it('selling a path in demolish mode removes it and refunds its resale', () => {
     const start: GameState = {
       ...createNewGame(T0, 'p1', 1),
-      objects: [{ id: 10, kind: 'path', x: 7, y: 13 }],
+      objects: [testPath(10, 7, 13)],
       nextId: 11,
     };
     initGameStore(start, stubSaver());
@@ -55,7 +57,7 @@ describe('mode', () => {
 
     const after = useGameStore.getState().state;
     expect(after.objects).toEqual([]);
-    expect(after.coins).toBe(start.coins + PATH_RESALE);
+    expect(after.coins).toBe(start.coins + DIRT.resale);
   });
 
   it('the move button enters move mode with nothing picked and leaves it when pressed again', () => {
@@ -114,7 +116,7 @@ describe('placesOnce', () => {
     expect(placesOnce({ kind: 'shop', defId: 'toyBooth', size: 1 })).toBe(true);
     expect(placesOnce({ kind: 'centre', defId: 'breedingCentre', size: 2 })).toBe(true);
     expect(placesOnce({ kind: 'decor', defId: 'bench', size: 1 })).toBe(false);
-    expect(placesOnce({ kind: 'path', size: 1 })).toBe(false);
+    expect(placesOnce({ kind: 'path', defId: 'dirt', size: 1 })).toBe(false);
   });
 });
 
@@ -125,7 +127,7 @@ describe('objectClickAction', () => {
       objects: [
         testHabitat(1, []),
         { id: 2, kind: 'shop' as const, x: 3, y: 3, defId: 'toyBooth', lastCollectedAt: 0 },
-        { id: 3, kind: 'path' as const, x: 4, y: 4 },
+        testPath(3, 4, 4),
         { id: 4, kind: 'decor' as const, x: 5, y: 5, defId: 'rock' },
         { id: 5, kind: 'centre' as const, x: 8, y: 8, defId: 'breedingCentre', slots: [] },
       ],
@@ -141,7 +143,7 @@ describe('objectClickAction', () => {
 
 describe('cancelStep', () => {
   it('right click or Escape first drops a path line anchor, then leaves the mode', () => {
-    const path = { kind: 'path' as const, size: 1 as const };
+    const path = { kind: 'path' as const, defId: 'dirt' as const, size: 1 as const };
     expect(cancelStep({ kind: 'place', placement: path, anchor: { x: 1, y: 2 } })).toEqual({ kind: 'place', placement: path, anchor: null });
     expect(cancelStep({ kind: 'place', placement: path, anchor: null })).toEqual(NO_MODE);
     expect(cancelStep({ kind: 'demolish' })).toEqual(NO_MODE);
@@ -153,7 +155,7 @@ describe('demolishAt', () => {
   it('sells what stands on the clicked tile, the same thing the demolish highlight shows', () => {
     const state = {
       ...createNewGame(0, 'p1', 1),
-      objects: [{ id: 3, kind: 'path' as const, x: 4, y: 4 }, { id: 4, kind: 'decor' as const, x: 4, y: 4, defId: 'bench' }],
+      objects: [testPath(3, 4, 4), { id: 4, kind: 'decor' as const, x: 4, y: 4, defId: 'bench' }],
     };
     expect(demolishAt(state, { x: 4, y: 4 })).toEqual({ type: 'sell', id: 4 });
     expect(demolishAt(state, { x: 9, y: 9 })).toBeNull();

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDebouncedSaver } from '../save/storage';
 import { createNewGame } from '../game';
 import type { GameEvent, GameState, HabitatObj } from '../game';
-import { testAnimal, testHabitat } from '../game/testAnimal';
+import { testAnimal, testHabitat, testPath } from '../game/testAnimal';
 import { SAVE_DEBOUNCE_MS, flushSave, initGameStore, useGameStore } from './gameStore';
 
 const T0 = 1_000_000;
@@ -17,7 +17,7 @@ function zooWithShop(): GameState {
   return {
     ...createNewGame(T0, 'p1', 1),
     objects: [
-      { id: 10, kind: 'path', x: 7, y: 13 },
+      testPath(10, 7, 13),
       { id: 20, kind: 'shop', x: 8, y: 13, defId: 'feedingStation', lastCollectedAt: T0 },
     ],
     nextId: 100,

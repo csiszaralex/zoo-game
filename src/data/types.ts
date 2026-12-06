@@ -100,3 +100,18 @@ export interface StockDef {
   price: number;
   baseCapacity: number;
 }
+
+export const PATH_TYPES = ['dirt', 'gravel', 'stone', 'fancy'] as const;
+export type PathTypeId = (typeof PATH_TYPES)[number];
+
+/** A path type (spec "Úttípusok"): its price per tile and its effects. */
+export interface PathDef {
+  id: PathTypeId;
+  unlockLevel: number;
+  cost: number;
+  resale: number;
+  /** Attractiveness bonus per side-adjacent tile of this type, for the decorations and habitats beside it (0.03 = +3%). */
+  neighbourBonus: number;
+  /** Multiplier of the trash dropped on a tile of this type (0.5 = half). */
+  trashFactor: number;
+}

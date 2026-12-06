@@ -3,17 +3,17 @@ import {
   CARE_MIN_EMPTINESS,
   CENTRE_SLOTS,
   MAX_NAME_LENGTH,
-  PATH_COST,
-  PATH_RESALE,
   getCentre,
   getDecoration,
   getHabitat,
+  getPath,
   getShop,
   getSpecies,
   getStorage,
   ALL_STOCK,
   type CareType,
   type CentreSlotKind,
+  type PathDef,
   type Sex,
   liveGenesOf,
   type SpeciesDef,
@@ -28,7 +28,7 @@ import { isAdult } from './family';
 import { freeSlots, geneTestFee, nurseryFee, pairChance, pairFee } from './time';
 import { centreOf, findHabitat, inCentre, pickName, withHabitat } from './zoo';
 import { assertType } from './typeAssert';
-import type { Animal, CentreObj, GameState, HabitatObj, PlacedObject } from './types';
+import type { Animal, CentreObj, GameState, HabitatObj, PathObj, PlacedObject } from './types';
 
 export type Command =
   | { type: 'place'; kind: PlacedObject['kind']; defId?: string; x: number; y: number }
@@ -105,9 +105,9 @@ interface Def {
 
 /** Looks up the definition for a placeable kind; null when defId is missing or unknown. */
 function defFor(kind: PlaceCmd['kind'], defId: string | undefined): Def | null {
-  if (kind === 'path') return { unlockLevel: 1, cost: PATH_COST, size: 1, pathOnly: false };
-  if (defId === undefined) return null;
   try {
+    if (kind === 'path') return { ...getPath(defId ?? 'dirt'), size: 1, pathOnly: false };
+    if (defId === undefined) return null;
     if (kind === 'habitat') return { ...getHabitat(defId), pathOnly: false };
     if (kind === 'shop') return { ...getShop(defId), pathOnly: false };
     if (kind === 'centre') return { ...getCentre(defId), pathOnly: false };
@@ -120,7 +120,7 @@ function defFor(kind: PlaceCmd['kind'], defId: string | undefined): Def | null {
 
 function newObject(cmd: PlaceCmd, id: number, now: number): PlacedObject | null {
   const { kind, x, y, defId } = cmd;
-  if (kind === 'path') return { id, kind, x, y };
+  if (kind === 'path') return { id, kind, x, y, pathType: getPath(defId ?? 'dirt').id, trash: 0 };
   if (defId === undefined) return null;
   if (kind === 'habitat') return { id, kind, x, y, defId, animals: [], meters: fullMeters(now), birthAt: null, pairing: null };
   if (kind === 'shop') return { id, kind, x, y, defId, lastCollectedAt: now };
@@ -134,6 +134,10 @@ function place(state: GameState, cmd: PlaceCmd, now: number): CommandResult {
   if (!def) return fail('notFound');
   if (def.unlockLevel > state.level) return fail('locked');
   if (cmd.kind === 'centre' && state.objects.some((o) => o.kind === 'centre')) return fail('alreadyBuilt');
+  if (cmd.kind === 'path') {
+    const old = state.objects.find((o): o is PathObj => o.kind === 'path' && o.x === cmd.x && o.y === cmd.y);
+    if (old) return replacePath(state, old, getPath(cmd.defId ?? 'dirt'));
+  }
   const gridError = canPlace(
     state,
     cmd.kind,
@@ -152,6 +156,20 @@ function place(state: GameState, cmd: PlaceCmd, now: number): CommandResult {
     coins: state.coins - def.cost,
     nextId: state.nextId + 1,
     objects: [...state.objects, obj],
+  });
+}
+
+/**
+ * A path laid over a path of another type takes its place (spec "Út útra"): the old one goes without a refund, the new
+ * one costs its full price. The tile keeps its id, its trash and whatever stands on it; the same type again is occupied.
+ */
+function replacePath(state: GameState, old: PathObj, def: PathDef): CommandResult {
+  if (old.pathType === def.id) return fail('occupied');
+  if (state.coins < def.cost) return fail('notEnoughCoins');
+  return success({
+    ...state,
+    coins: state.coins - def.cost,
+    objects: state.objects.map((o) => (o.id === old.id ? { ...old, pathType: def.id } : o)),
   });
 }
 
@@ -191,7 +209,7 @@ function sell(state: GameState, cmd: Extract<Command, { type: 'sell' }>): Comman
   let resale: number;
   if (obj.kind === 'path') {
     if (pathOnlyDecorOn(state, obj)) return fail('occupied');
-    resale = PATH_RESALE;
+    resale = getPath(obj.pathType).resale;
   } else if (obj.kind === 'habitat') {
     if (obj.animals.length > 0) return fail('habitatNotEmpty');
     resale = getHabitat(obj.defId).resale;

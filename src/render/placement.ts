@@ -1,4 +1,5 @@
 import { applyCommand, objectSize, type Command, type GameState, type PlacedObject } from '../game';
+import type { PathTypeId } from '../data';
 import type { TileXY } from './tiles';
 
 /**
@@ -6,12 +7,12 @@ import type { TileXY } from './tiles';
  * moved (move mode): the same ghost and click, but the command is `move`.
  */
 export type Placement =
-  | { kind: 'path'; size: 1 }
+  | { kind: 'path'; defId: PathTypeId; size: 1 }
   | { kind: Exclude<PlacedObject['kind'], 'path'>; defId: string; size: number; moveId?: number };
 
 /** The command a click on tile (x, y) sends in placement mode: place, or move for a placement with moveId. */
 export function placeCommand(placement: Placement, x: number, y: number): Command {
-  if (placement.kind === 'path') return { type: 'place', kind: 'path', x, y };
+  if (placement.kind === 'path') return { type: 'place', kind: 'path', defId: placement.defId, x, y };
   if (placement.moveId !== undefined) return { type: 'move', id: placement.moveId, x, y };
   return { type: 'place', kind: placement.kind, defId: placement.defId, x, y };
 }

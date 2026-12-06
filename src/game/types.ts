@@ -1,4 +1,4 @@
-import type { CareType, CentreSlotKind, Sex, StockItem } from '../data';
+import type { CareType, CentreSlotKind, PathTypeId, Sex, StockItem } from '../data';
 
 export interface MeterState {
   lastFilledAt: number;
@@ -49,6 +49,9 @@ export interface DecorObj extends Base {
 }
 export interface PathObj extends Base {
   kind: 'path';
+  pathType: PathTypeId;
+  /** Pieces of trash lying on the tile. */
+  trash: number;
 }
 /** A place of the breeding centre and the work running in it (an animal of a habitat, until endsAt). */
 export interface CentreSlot {

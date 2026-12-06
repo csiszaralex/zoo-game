@@ -87,16 +87,16 @@ export const KIND_ICON = {
   storage: 'stock',
 } as const satisfies Record<Placement['kind'] | 'animal', IconName>;
 
-/** Icon of a catalog definition: a shop or decoration its own (DEF_ICONS), a habitat its tab's. */
-export function defIcon(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'centreSlot' | 'storage', defId: string): IconName {
-  if (kind === 'habitat') return KIND_ICON.habitat;
+/** Icon of a catalog definition: a shop or decoration its own (DEF_ICONS), a habitat or path type its tab's. */
+export function defIcon(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'centreSlot' | 'storage' | 'path', defId: string): IconName {
+  if (kind === 'habitat' || kind === 'path') return KIND_ICON[kind];
   if (kind === 'centre' || kind === 'centreSlot') return KIND_ICON.centre;
   return DEF_ICONS[kind][defId] ?? 'build';
 }
 
-/** Icon of what is being placed: a path its tab's, anything else its definition's (defIcon). */
+/** Icon of what is being placed: its definition's (defIcon). */
 export function placementIcon(p: Placement): IconName {
-  return p.kind === 'path' ? KIND_ICON.path : defIcon(p.kind, p.defId);
+  return defIcon(p.kind, p.defId);
 }
 
 /** Build-menu icon of each shop and decoration, by def id (icons.test.ts checks every id is here). */

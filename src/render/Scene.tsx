@@ -94,7 +94,9 @@ export function Scene({
     setHover((prev) => (prev?.x === t?.x && prev?.y === t?.y ? prev : t));
   }, []);
 
-  const paintMode = placement?.kind === 'path';
+  // The path type being laid, or null outside path placement.
+  const pathType = placement?.kind === 'path' ? placement.defId : null;
+  const paintMode = pathType !== null;
   // The path-painting drag in progress; strokeStep decides what each pointer event paints.
   const stroke = useRef<Stroke | null>(null);
   const step = useCallback(
@@ -117,12 +119,12 @@ export function Scene({
     return () => setHighlight(null);
   }, [demolishing, hover, state]);
   useEffect(() => {
-    if (!anchor || !hover) onPathPreview(null);
+    if (!anchor || !hover || !pathType) onPathPreview(null);
     else {
-      const plan = pathLinePlan(state, anchor, hover);
+      const plan = pathLinePlan(state, anchor, hover, pathType);
       onPathPreview({ cost: plan.cost, blocked: plan.blocked.length });
     }
-  }, [anchor, hover, state, onPathPreview]);
+  }, [anchor, hover, state, pathType, onPathPreview]);
   // A stroke in progress is dropped only when path placement starts or ends. Not when `step` changes: a drag that
   // drops the line anchor (onPathDrag) changes the mode and so `step`, and the drag must go on painting.
   useEffect(() => {
@@ -203,7 +205,7 @@ export function Scene({
           same thing the red highlight shows, not whatever model is nearest to the eye. */}
       <PlacedObjects onObjectClick={onObjectClick} interactive={placement === null && !demolishing} />
       {placement && hover && !(paintMode && anchor) && <PlacementGhost placement={placement} tile={hover} />}
-      {paintMode && anchor && <PathLineGhost anchor={anchor} tile={hover ?? anchor} />}
+      {pathType && anchor && <PathLineGhost anchor={anchor} tile={hover ?? anchor} type={pathType} />}
       <ObjectHighlight />
       {DEBUG && <Stats className={STATS_CLASS} />}
     </Canvas>

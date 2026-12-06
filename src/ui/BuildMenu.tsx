@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_STORAGE, BREEDING_CENTRE, PATH_COST, SPECIES_WITH_MODEL, getShop } from '../data';
+import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, SPECIES_WITH_MODEL, getShop } from '../data';
 import { defName, t, type HuKey } from '../i18n/t';
 import type { Placement } from '../render/Scene';
 import { useGameStore } from '../store/gameStore';
@@ -88,14 +88,20 @@ function itemsOf(kind: Exclude<Category, 'animal'>): Item[] {
         })),
       ];
     case 'path':
-      // Paths have no unlock level in the game logic (always available).
-      return [{ key: 'path', placement: { kind, size: 1 }, name: t('build.path'), cost: PATH_COST, unlockLevel: 1, info: t('build.pathHint') }];
+      return ALL_PATHS.map((d) => ({
+        key: d.id,
+        placement: { kind, defId: d.id, size: 1 },
+        name: defName(kind, d.id),
+        cost: d.cost,
+        unlockLevel: d.unlockLevel,
+        info: t('build.pathHint'),
+      }));
   }
 }
 
 /** Display name of what is being placed. */
 export function placementName(p: Placement): string {
-  return p.kind === 'path' ? t('build.path') : defName(p.kind, p.defId);
+  return defName(p.kind, p.defId);
 }
 
 interface BuildMenuProps {

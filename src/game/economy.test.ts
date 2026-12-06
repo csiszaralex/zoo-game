@@ -3,7 +3,7 @@ import { SHOP_ACCRUAL_CAP_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, getShop
 import { applyCommand } from './commands';
 import { attractiveness, pendingMainBuilding, pendingShop, stockCost, visitorsPerHour } from './economy';
 import { createNewGame } from './newGame';
-import { testAnimal, testHabitat } from './testAnimal';
+import { testAnimal, testHabitat, testPath } from './testAnimal';
 import type { GameState, PlacedObject, ShopObj } from './types';
 
 const T0 = 1_000_000;
@@ -27,7 +27,7 @@ const meadowWithZebras = (x: number, y: number): PlacedObject =>
   testHabitat(1, [testAnimal(2, 'zebra', 'f'), testAnimal(3, 'zebra', 'm')], { x, y, defId: 'meadow', meters });
 
 // Entrance is at (7,14); a path on (7,13) is reachable, and a 2x2 habitat at (7,11) touches it.
-const entrancePath: PlacedObject = { id: 10, kind: 'path', x: 7, y: 13 };
+const entrancePath: PlacedObject = testPath(10, 7, 13);
 const station = (lastCollectedAt: number, x = 8, y = 13): ShopObj => ({
   id: 20,
   kind: 'shop',

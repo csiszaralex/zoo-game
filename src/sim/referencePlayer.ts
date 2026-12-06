@@ -6,7 +6,7 @@ import {
   ENTRANCE,
   GRID_SIZE,
   HOUR_MS,
-  PATH_COST,
+  getPath,
   getSpecies,
   type HabitatDef,
   type ShopDef,
@@ -31,6 +31,9 @@ import {
 // Reference player of the design (spec "Előrehaladás"): drives the real game logic through
 // applyCommand with a fixed strategy and measures active minutes and calendar hours per level.
 // Pure module: no I/O, so the test and tools/simulate.ts can both import it.
+
+/** The reference player lays dirt paths only. */
+const PATH_COST = getPath('dirt').cost;
 
 export interface SimOptions {
   days: number;

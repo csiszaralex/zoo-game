@@ -12,10 +12,8 @@ export const CARE_MIN_EMPTINESS = 0.1;
 export const SHOP_ACCRUAL_CAP_MS = 12 * HOUR_MS;
 export const LEVEL_UP_PREMIUM = 3;
 
-export const PATH_COST = 5;
 /** Share of the cost refunded on selling (shops, habitats, decorations, species, paths). */
 export const RESALE_RATE = 0.2;
-export const PATH_RESALE = Math.floor(PATH_COST * RESALE_RATE);
 
 export function resaleOf(cost: number): number {
   return Math.floor(cost * RESALE_RATE);

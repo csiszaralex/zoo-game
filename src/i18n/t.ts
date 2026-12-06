@@ -3,7 +3,7 @@ import { hu } from './hu';
 export type HuKey = keyof typeof hu;
 
 /** Prefix of a definition's name key in hu: `species.zebra`, `decor.rock`, ... */
-export type DefKind = 'species' | 'habitat' | 'shop' | 'decor' | 'stock' | 'centre' | 'centreSlot' | 'storage';
+export type DefKind = 'species' | 'habitat' | 'shop' | 'decor' | 'stock' | 'centre' | 'centreSlot' | 'storage' | 'path';
 
 const numberFormat = new Intl.NumberFormat('hu-HU');
 const dict: Readonly<Record<string, string>> = hu;

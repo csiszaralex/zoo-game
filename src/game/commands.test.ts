@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { BREEDING, BREEDING_CENTRE, CARE_TYPES, CENTRE_SLOTS, MAX_NAME_LENGTH, getSpecies, PATH_COST, PATH_RESALE, START_COINS, START_PREMIUM, namesFor } from '../data';
+import { BREEDING, BREEDING_CENTRE, CARE_TYPES, CENTRE_SLOTS, MAX_NAME_LENGTH, getPath, getSpecies, START_COINS, START_PREMIUM, namesFor } from '../data';
 import { applyCommand, type Command } from './commands';
 import { createNewGame } from './newGame';
 import { drawBoughtGenes } from './genetics';
 import { fullMeters, habitatNeeds } from './meters';
-import { testAnimal, testHabitat } from './testAnimal';
+import { testAnimal, testHabitat, testPath } from './testAnimal';
 import type { CareType, GeneDef } from '../data';
 import type { CentreObj, GameState, HabitatObj } from './types';
+
+const DIRT = getPath('dirt');
 
 const NOW = 1_000_000_000;
 const DAY = 24 * 60 * 60 * 1000;
@@ -80,8 +82,8 @@ describe('place', () => {
       error: 'notFound',
     });
     const s = ok(fresh(), { type: 'place', kind: 'path', x: 7, y: 13 });
-    expect(s.coins).toBe(START_COINS - PATH_COST);
-    expect(s.objects[0]).toEqual({ id: 1, kind: 'path', x: 7, y: 13 });
+    expect(s.coins).toBe(START_COINS - DIRT.cost);
+    expect(s.objects[0]).toEqual(testPath(1, 7, 13));
   });
 
   it('grid errors are reported, pathOnly decor needs a path', () => {
@@ -150,14 +152,14 @@ describe('sell', () => {
     expect(applyCommand(occupied, { type: 'sell', id: 77 }, NOW)).toEqual({ ok: false, error: 'notFound' });
   });
 
-  it('sells a path for PATH_RESALE, but not under a pathOnly decor', () => {
+  it('sells a dirt path for its resale, but not under a pathOnly decor', () => {
     let s = { ...fresh(), level: 3 };
     s = ok(s, { type: 'place', kind: 'path', x: 3, y: 3 });
     s = ok(s, { type: 'place', kind: 'decor', defId: 'bench', x: 3, y: 3 });
     expect(applyCommand(s, { type: 'sell', id: 1 }, NOW)).toEqual({ ok: false, error: 'occupied' });
     const afterBench = ok(s, { type: 'sell', id: 2 });
     const afterPath = ok(afterBench, { type: 'sell', id: 1 });
-    expect(afterPath.coins).toBe(afterBench.coins + PATH_RESALE);
+    expect(afterPath.coins).toBe(afterBench.coins + DIRT.resale);
   });
 });
 

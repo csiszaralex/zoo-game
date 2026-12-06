@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Scene, type ObjectClickTarget, type Placement } from './render/Scene';
-import { pathLinePlan } from './render/pathLine';
+import { hasPathOf, pathLinePlan } from './render/pathLine';
 import { placeCommand } from './render/placement';
 import type { TileXY } from './render/tiles';
 import { boot, type BootResult } from './boot';
@@ -41,11 +41,6 @@ declare global {
 
 /** How often the game time advances while the page is open (births and pairings fall due). */
 const TICK_MS = 5000;
-
-/** Path painting skips tiles that already hold a path: dragging along an existing path is not an error. */
-function hasPath(x: number, y: number): boolean {
-  return useGameStore.getState().state.objects.some((o) => o.kind === 'path' && o.x === x && o.y === y);
-}
 
 export function App() {
   const [booted, setBooted] = useState<BootResult | null>(null);
@@ -123,18 +118,27 @@ export function App() {
     },
     [placement, mode],
   );
-  const onTilePaint = useCallback((x: number, y: number) => {
-    if (!hasPath(x, y)) runCommand({ type: 'place', kind: 'path', x, y });
-  }, []);
+  // Path painting skips tiles that already hold a path of the type being laid: dragging along it is not an error.
+  const pathType = placement?.kind === 'path' ? placement.defId : null;
+  const onTilePaint = useCallback(
+    (x: number, y: number) => {
+      if (pathType && !hasPathOf(useGameStore.getState().state, { x, y }, pathType)) {
+        runCommand({ type: 'place', kind: 'path', defId: pathType, x, y });
+      }
+    },
+    [pathType],
+  );
   // A click in path placement: the first one marks where the line starts, every next one lays the line from there
   // (pathLinePlan: free over existing path, skipping tiles something stands on) and starts the next line at its own tile.
   const onPathClick = useCallback(
     (tile: TileXY) => {
       if (mode.kind !== 'place') return;
-      if (mode.anchor) for (const t of pathLinePlan(useGameStore.getState().state, mode.anchor, tile).tiles) onTilePaint(t.x, t.y);
+      if (mode.anchor && pathType) {
+        for (const t of pathLinePlan(useGameStore.getState().state, mode.anchor, tile, pathType).tiles) onTilePaint(t.x, t.y);
+      }
       setMode({ ...mode, anchor: tile });
     },
-    [mode, onTilePaint],
+    [mode, pathType, onTilePaint],
   );
   const onPathDrag = useCallback(() => setMode((m) => (m.kind === 'place' && m.anchor ? { ...m, anchor: null } : m)), []);
   // Demolish mode never gets here (the objects let clicks through to the ground, onTileClick); move mode picks the

@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import type { Object3D } from 'three';
+import type { Color, Object3D } from 'three';
 import { CARE_TYPES, GRID_SIZE, type CareType } from '../data';
 import { connectedObjectIds, footprint } from '../game';
 import type { HabitatObj, PathObj, PlacedObject, ShopObj } from '../game';
@@ -11,7 +11,7 @@ import { HabitatView } from './HabitatView';
 import { InstancedPieces, capacityFor } from './InstancedPieces';
 import { NotConnectedMarker } from './NotConnectedMarker';
 import { objectProp, objectPropPieces, type ObjectClickTarget, type ObjectPropPiece } from './objectProps';
-import { PALETTE } from './palette';
+import { PALETTE, PATH_COLORS } from './palette';
 import { pathCurbs, type CurbPiece } from './pathCurbs';
 import { isDragClick, type ClickProps } from './pointer';
 import { PropGroups } from './PropInstances';
@@ -136,6 +136,10 @@ function placePath(p: PathObj, target: Object3D) {
   target.position.set(x, PATH_HEIGHT / 2, z);
 }
 
+function colorPath(p: PathObj, target: Color) {
+  target.set(PATH_COLORS[p.pathType]);
+}
+
 function placeCurb(c: CurbPiece, target: Object3D) {
   target.position.set(...c.pos);
   target.scale.set(...c.scale);
@@ -152,9 +156,10 @@ function PathTiles({ paths, onPathClick }: { paths: PathObj[]; onPathClick: ((id
   const curbCapacity = capacityFor(curbs.length);
   return (
     <>
-      <InstancedPieces capacity={MAX_PATHS} pieces={paths} place={placePath} onPieceClick={onPieceClick} receiveShadow>
+      <InstancedPieces capacity={MAX_PATHS} pieces={paths} place={placePath} color={colorPath} onPieceClick={onPieceClick} receiveShadow>
         <boxGeometry args={[1, PATH_HEIGHT, 1]} />
-        <meshStandardMaterial color={PALETTE.path} map={cobbleTexture()} />
+        {/* White: each tile's colour is its type's instance colour (colorPath). */}
+        <meshStandardMaterial color="#ffffff" map={cobbleTexture()} />
       </InstancedPieces>
       <InstancedPieces key={curbCapacity} capacity={curbCapacity} pieces={curbs} place={placeCurb} onPieceClick={undefined} receiveShadow>
         <boxGeometry args={[1, 1, 1]} />

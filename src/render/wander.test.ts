@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENTRANCE } from '../data';
 import { footprint, tileKey, type PlacedObject } from '../game';
+import { testPath } from '../game/testAnimal';
 import { FENCE_INSET, extent } from './tiles';
 import { MODELS } from './models';
 import {
@@ -121,7 +122,7 @@ describe('spreadOffset', () => {
 });
 
 describe('walkableTiles', () => {
-  const path = (id: number, x: number, y: number): PlacedObject => ({ id, kind: 'path', x, y });
+  const path = (id: number, x: number, y: number): PlacedObject => testPath(id, x, y);
 
   it('is empty without a connected path, even though the entrance exists', () => {
     expect(walkableTiles([path(1, 0, 0)], new Set())).toEqual([]);
@@ -164,7 +165,7 @@ describe('pathNeighbours / nextTile', () => {
 
 describe('entranceTile', () => {
   it('is the entrance itself, where new visitors walk in', () => {
-    const tiles = walkableTiles([{ id: 1, kind: 'path', x: ENTRANCE.x, y: ENTRANCE.y - 1 }], new Set([1]));
+    const tiles = walkableTiles([testPath(1, ENTRANCE.x, ENTRANCE.y - 1)], new Set([1]));
     expect(entranceTile(tiles)).toEqual({ x: ENTRANCE.x, y: ENTRANCE.y });
   });
 });
