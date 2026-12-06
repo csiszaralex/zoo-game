@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Scene, type ObjectClickTarget, type Placement } from './render/Scene';
-import { hasPathOf, pathLinePlan } from './render/pathLine';
+import { keepsPath, pathLinePlan } from './render/pathLine';
 import { placeCommand } from './render/placement';
 import type { TileXY } from './render/tiles';
 import { boot, type BootResult } from './boot';
@@ -118,11 +118,11 @@ export function App() {
     },
     [placement, mode],
   );
-  // Path painting skips tiles that already hold a path of the type being laid: dragging along it is not an error.
+  // Path painting skips tiles whose path stays (keepsPath: the same type or a dearer one): dragging along it is not an error.
   const pathType = placement?.kind === 'path' ? placement.defId : null;
   const onTilePaint = useCallback(
     (x: number, y: number) => {
-      if (pathType && !hasPathOf(useGameStore.getState().state, { x, y }, pathType)) {
+      if (pathType && !keepsPath(useGameStore.getState().state, { x, y }, pathType)) {
         runCommand({ type: 'place', kind: 'path', defId: pathType, x, y });
       }
     },

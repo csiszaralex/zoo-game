@@ -42,4 +42,12 @@ describe('pathLinePlan', () => {
     expect(xy(plan.tiles)).toEqual([[0, 0], [1, 0], [3, 0]]);
     expect(plan.cost).toBe(3 * getPath('stone').cost);
   });
+
+  it('a dirt line from a stone tile leaves the stone tile, a stone line over dirt replaces it', () => {
+    const state: GameState = { ...createNewGame(0, 'p1', 1), objects: [testPath(1, 0, 0, 'stone'), testPath(2, 2, 0, 'dirt')] };
+    const dirt = pathLinePlan(state, { x: 0, y: 0 }, { x: 3, y: 0 }, 'dirt');
+    expect(xy(dirt.tiles)).toEqual([[1, 0], [3, 0]]);
+    expect(dirt.cost).toBe(2 * getPath('dirt').cost);
+    expect(xy(pathLinePlan(state, { x: 0, y: 0 }, { x: 2, y: 0 }, 'stone').tiles)).toEqual([[1, 0], [2, 0]]);
+  });
 });
