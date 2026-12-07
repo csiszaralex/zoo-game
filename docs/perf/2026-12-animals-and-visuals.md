@@ -1,4 +1,4 @@
-# Mérések: Állatok és látvány (2026-12-04, 2026-12-05)
+# Mérések: Állatok és látvány (2026-12-04, 2026-12-05, 2026-12-07)
 
 Az „Állatok és látvány” projekt végén mért számok. A kapu és a célok forrása a spec Anti-célok
 része: [2026-12-03-animals-and-visuals-design.md](../superpowers/specs/2026-12-03-animals-and-visuals-design.md).
@@ -74,6 +74,32 @@ záró javítások kb. 7%-ot tesznek hozzá. Ugyanaz a build két külön méré
 
 **Döntés (Alex, 2026-12-05):** az 5%-os határ túllépését ezen az ágon elfogadjuk, mert a laptopon minden
 mentés a plafonon fut. A tartalékot a tabletes kör állítja vissza (lásd lent).
+
+## Nagyobb létszám (tenyésztés 4. terve, 2026-12-07)
+
+A 4. terv kifutónként 3–10 állatot enged (a kölyök is beleszámít), a referenciajátékos pedig vegyes
+parkot épít. A rögzített stresszmentés kifutónként rögzítetten 4 állatot tesz be, ezért a nagyobb
+létszámot a 30. szintű mentés mutatja (`pnpm stress-save --level 30`): a referenciajátékos a 23. napon,
+35 kifutó, 197 állat, mind modelles faj.
+
+- **Eszköz és nézet:** `tools/fpsAb.ts` a laptop felbontásán (1707×842 CSS px, DPR 1,5), buildenként
+  3 kör × 3 × 10 s, felváltva. Minden körről képernyőkép készült, mindkét build a teljes parkot rajzolta.
+- **Buildek:** A = `19e1edb` (az ág kiindulása, a game feel B csúcsa), B = `2609908`. A `main` (`6c5b64c`)
+  ezen az ágon készült mentést sérültnek veszi (a game feel B mentési mezőit még nem ismeri) és üres
+  játékot rajzol, ezért vele nincs érvényes pár.
+
+| Mentés | A: fps / p95 | B: fps / p95 | B az A-hoz |
+| --- | --- | --- | --- |
+| 30. szintű mentés (35 kifutó, 197 állat) | 49,2 / 33,4 ms | 49,4 / 33,4 ms | +0,3% |
+| Rögzített stresszmentés (30 kifutó, 120 állat) | 59,9 / 17,0 ms | 60,0 / 16,9 ms | +0,3% |
+
+**Értelmezés:** a 4. terv kódja ugyanazon a mentésen nem lassít. A 30. szintű park a kaput (átlag ≥ 48)
+kevéssel teljesíti, és a p95 33,4 ms: a képkockák egy része már nem fér bele a 16,7 ms-ba, és a vsync
+miatt 33,3 ms-ra ugrik. A lassulást tehát a nagyobb park okozza, nem az új kód. A tartalékot a tabletes
+kör (egyszerűsített állatmodellek, állatárnyék) adhatja vissza.
+
+Egy korábbi, kétkörös mérésben B a rögzített mentésen egy körben 39 fps-t mért (a másikban 60-at);
+a fenti háromkörös ismétlésben mind a 9 mérés a plafonon volt, ezért ezt egyszeri zavarnak veszem.
 
 ## Hálózati méret
 
