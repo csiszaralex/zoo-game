@@ -1,6 +1,7 @@
 // CLI for the balance simulator.
 //   pnpm simulate              level table (active minutes, calendar hours) and the slowest level
 //   pnpm simulate --xp         the same plus the XP per active minute of each level
+//   pnpm simulate --single     the same for a player that stacks the best species (SimOptions.strategy)
 //   pnpm simulate --calibrate  regenerates src/data/xpTable.ts: re-measures the reference player (one run per
 //                              CALIBRATION_SEEDS seed, src/sim/calibrate.ts)
 //                              with the current table until the table stops changing (fixed point)
@@ -60,9 +61,9 @@ function calibrate(): void {
   process.exitCode = 1;
 }
 
-function report(showXp: boolean): void {
+function report(showXp: boolean, strategy: 'mixed' | 'single'): void {
   const t0 = performance.now();
-  const { levels, xpByLevel, milestones, final } = simulateDetailed(REFERENCE_PLAYER);
+  const { levels, xpByLevel, milestones, final } = simulateDetailed({ ...REFERENCE_PLAYER, strategy });
   const ms = performance.now() - t0;
 
   const pad = (v: string | number, n: number): string => String(v).padStart(n);
@@ -100,4 +101,4 @@ function report(showXp: boolean): void {
 
 if (process.argv.includes('--calibrate')) calibrate();
 else if (process.argv.includes('--measure')) console.log(JSON.stringify(referenceXpTable()));
-else report(process.argv.includes('--xp'));
+else report(process.argv.includes('--xp'), process.argv.includes('--single') ? 'single' : 'mixed');

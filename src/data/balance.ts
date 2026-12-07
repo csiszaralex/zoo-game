@@ -125,9 +125,10 @@ export const BREEDING = {
 
 // Species values (spec 2026-12-06-breeding-4 "A elv"): a full habitat is worth its species' unlock level, and the
 // head count shares that out, so a size makes no species better or worse. Each curve is base * level^power *
-// growth^(level - 1). The cost and attractiveness parameters are a least-squares fit (on the logarithm) to the
-// hand-made species table they replace, so the balance starts where it was; the XP curve grows 4% a level (Alex,
-// 2026-12-06), so a newer species always comes to be worth more. `pnpm simulate --calibrate` measures the level curve.
+// growth^(level - 1). The cost and attractiveness parameters started as a least-squares fit (on the logarithm) to the
+// hand-made species table they replace; the cost grows 7% a level instead of the fitted 4.4% (Alex, 2026-12-07): with
+// the mixed reference player the fitted prices left millions of coins unspent from day 44. The XP curve grows 4% a
+// level (Alex, 2026-12-06), so a newer species always comes to be worth more. `pnpm simulate --calibrate` measures the level curve.
 // A care's XP grows with the square root of its drain (CARE_XP_DRAIN_REF_MIN): a slow drain pays more per care, so a
 // player who comes rarely does well with it, but not so much that it outweighs the newer species.
 
@@ -151,7 +152,7 @@ export const CARE_XP_SHARE: Readonly<Record<CareType, number>> = { feed: 0.16, w
 const curve = (base: number, power: number, growth: number) => (level: number) => base * level ** power * growth ** (level - 1);
 
 /** Coins a full habitat of a species unlocked at `level` costs. */
-export const habitatCostAt = curve(499.1, 1.329, 1.0439);
+export const habitatCostAt = curve(499.1, 1.329, 1.07);
 /** Attractiveness of a full habitat of a species unlocked at `level` (without the habitat's own). */
 export const habitatAttractivenessAt = curve(37.4, 0.132, 1.0148);
 /** XP a minute a full habitat of a species unlocked at `level` earns at the reference drain (CARE_XP_DRAIN_REF_MIN). */

@@ -108,6 +108,16 @@ describe('breeding (spec: a szimulált játékos is tenyészt)', () => {
   });
 });
 
+describe('one species (spec breeding-4: a park of one species must not pay off)', () => {
+  // A player that stacks the best species against the mixed reference: it may reach level 30 at most 10% sooner.
+  const single = simulateDetailed({ ...REFERENCE_PLAYER, strategy: 'single' });
+  const dayOf30 = (run: SimResult) => ((run.levels.find((l) => l.level === 30)?.reachedAt ?? Infinity) - SIM_EPOCH) / (DAY_H * HOUR_MS);
+
+  it('a park of one species is not much faster than a mixed one', () => {
+    expect(dayOf30(single), `single ${dayOf30(single).toFixed(1)} days, mixed ${dayOf30(result).toFixed(1)}`).toBeGreaterThanOrEqual(0.9 * dayOf30(result));
+  });
+});
+
 describe('xp table', () => {
   it('the committed xp table is fresh', () => {
     // Fails when data changed without `pnpm simulate --calibrate`. Both tables are flat after their last entry; the

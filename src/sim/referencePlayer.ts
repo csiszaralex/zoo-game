@@ -7,6 +7,7 @@ import {
   BREEDING_CENTRE,
   CARE_TYPES,
   CENTRE_SLOTS,
+  REPEAT_ATTRACTIVENESS,
   ENTRANCE,
   GRID_SIZE,
   HOUR_MS,
@@ -57,7 +58,16 @@ export interface SimOptions {
    * (tools/simulate.ts --calibrate) are tuned for. The stress saves pass SPECIES_WITH_MODEL (src/sim/stressSave.ts).
    */
   species?: readonly SpeciesDef[];
+  /**
+   * How the player picks a species: 'mixed' (default, the reference) weighs a species' XP score down by
+   * REPEAT_ATTRACTIVENESS for every habitat of it the zoo already has, because a repeated species brings less money;
+   * 'single' looks at the XP score alone and stacks the best species (spec breeding-4: one species must not pay off).
+   */
+  strategy?: 'mixed' | 'single';
 }
+
+/** A species replaces another in an upgrade only when it is worth this much more: no swapping back and forth. */
+const UPGRADE_MARGIN = 1.1;
 
 /** Three 12-minute sessions a day (8:00, 13:00, 20:00), one decision step every 30 s, 60 days. */
 export const REFERENCE_PLAYER: SimOptions = {
@@ -205,10 +215,13 @@ class Player {
   private readonly onEvents: (events: GameEvent[], now: number) => void;
   private readonly speciesScore: (s: SpeciesDef) => number;
   private readonly species: readonly SpeciesDef[];
+  /** REPEAT_ATTRACTIVENESS for the mixed strategy, 1 for the single one. */
+  private readonly repeatFactor: number;
 
   constructor(state: GameState, opts: SimOptions, onEvents: (events: GameEvent[], now: number) => void) {
     this.state = state;
     this.onEvents = onEvents;
+    this.repeatFactor = opts.strategy === 'single' ? 1 : REPEAT_ATTRACTIVENESS;
     this.species = opts.species ?? ALL_SPECIES;
     const scores = new Map(this.species.map((s) => [s.id, habitatXpPerActiveMinute(s, opts)]));
     this.speciesScore = (s) => scores.get(s.id) as number;
@@ -339,7 +352,16 @@ class Player {
   }
 
   private bestSpecies(): SpeciesDef | undefined {
-    return bestUnlocked(this.species, this.state.level, this.speciesScore);
+    return bestUnlocked(this.species, this.state.level, (s) => this.worth(s));
+  }
+
+  /**
+   * What one more habitat of `s` is worth to this player: its XP score, weighed down by repeatFactor for every habitat
+   * of `s` the zoo already has (`except`: a habitat left out of the count, the one being upgraded).
+   */
+  private worth(s: SpeciesDef, except?: number): number {
+    const count = this.habitats().filter((h) => h.id !== except && h.animals[0]?.speciesId === s.id).length;
+    return this.speciesScore(s) * this.repeatFactor ** count;
   }
 
   /**
@@ -392,7 +414,7 @@ class Player {
     const pair = (s: SpeciesDef): number => Math.min(2, s.maxAdults) * s.cost;
     const species = this.species.filter((s) => s.unlockLevel <= level && this.state.coins >= pathCost + cheapest + pair(s)).reduce<
       SpeciesDef | undefined
-    >((a, b) => (!a || this.speciesScore(b) > this.speciesScore(a) ? b : a), undefined);
+    >((a, b) => (!a || this.worth(b) > this.worth(a) ? b : a), undefined);
     if (!species) return;
     const budget = this.state.coins - pathCost - pair(species);
     const def = bestUnlocked(
@@ -425,7 +447,7 @@ class Player {
       // An animal in a pairing or in the breeding centre cannot be sold: such a habitat waits.
       if (h.pairing || h.animals.some((a) => inCentre(this.state, a.id))) continue;
       const first = h.animals[0];
-      const score = first ? this.speciesScore(getSpecies(first.speciesId)) : 0;
+      const score = first ? this.worth(getSpecies(first.speciesId), h.id) : 0;
       if (!worst || score < worst.score) worst = { h, score };
     }
     if (!worst) return false;
@@ -433,8 +455,8 @@ class Player {
     const resale = h.animals.reduce((sum, a) => sum + getSpecies(a.speciesId).resale, 0);
     const budget = this.state.coins + resale;
     const target = this.species.filter(
-      (s) => s.unlockLevel <= this.state.level && this.speciesScore(s) > score && budget >= Math.min(2, s.maxAdults) * s.cost,
-    ).reduce<SpeciesDef | undefined>((a, b) => (!a || this.speciesScore(b) > this.speciesScore(a) ? b : a), undefined);
+      (s) => s.unlockLevel <= this.state.level && this.worth(s, h.id) > score * UPGRADE_MARGIN && budget >= Math.min(2, s.maxAdults) * s.cost,
+    ).reduce<SpeciesDef | undefined>((a, b) => (!a || this.worth(b, h.id) > this.worth(a, h.id) ? b : a), undefined);
     if (!target) return false;
     for (const a of h.animals) this.run({ type: 'sellAnimal', habitatId: h.id, animalId: a.id }, now);
     // Not emptied (a sale was refused): no upgrade, or the loop in upgradeHabitats would retry it forever.
