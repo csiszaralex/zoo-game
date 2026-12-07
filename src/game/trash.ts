@@ -21,9 +21,9 @@ import type { DecorObj, GameState, PathObj, PlacedObject } from './types';
 
 const chebyshev = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
-/** Time between two pieces of trash at `at`, or null without visitors. */
-export function trashIntervalMs(state: GameState, at: number): number | null {
-  const visitors = visitorsPerHour(state, at);
+/** Time between two pieces of trash at `at`, or null without visitors (`attr`: see visitorsPerHour). */
+export function trashIntervalMs(state: GameState, at: number, attr?: number): number | null {
+  const visitors = visitorsPerHour(state, at, attr);
   return visitors > 0 ? (HOUR_MS * TRASH_VISITORS_PER_PIECE) / visitors : null;
 }
 

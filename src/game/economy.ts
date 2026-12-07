@@ -90,20 +90,23 @@ export function trashPenalty(state: Pick<GameState, 'objects'>): number {
   return Math.min(TRASH_PENALTY_MAX, pieces * TRASH_PENALTY_PER_PIECE);
 }
 
-/** Visitors an hour: the attractiveness, less the share the trash keeps away (trashPenalty). */
-export function visitorsPerHour(state: GameState, at: number): number {
-  return attractiveness(state, at) * (1 - trashPenalty(state)) * VISITORS_PER_ATTRACTIVENESS;
+/**
+ * Visitors an hour: the attractiveness, less the share the trash keeps away (trashPenalty). `attr` is
+ * attractiveness(state, at), passed in by a caller that needs it several times for one state (trashDue).
+ */
+export function visitorsPerHour(state: GameState, at: number, attr = attractiveness(state, at)): number {
+  return attr * (1 - trashPenalty(state)) * VISITORS_PER_ATTRACTIVENESS;
 }
 
 /**
  * Admission coins earned from `settledAt` to `to` at the visitors of `state`, counting only the time inside the accrual
  * cap that runs from the last collection (mainBuildingCapMs); a backwards clock earns nothing.
  */
-function admissionsSince(state: GameState, to: number): number {
+function admissionsSince(state: GameState, to: number, attr?: number): number {
   const { lastCollectedAt, settledAt } = state.mainBuilding;
   const capEnd = lastCollectedAt + mainBuildingCapMs(state.level);
   const ms = Math.max(0, Math.min(to, capEnd) - Math.max(settledAt, lastCollectedAt));
-  return (visitorsPerHour(state, to) * TICKET_PRICE * ms) / HOUR_MS;
+  return (visitorsPerHour(state, to, attr) * TICKET_PRICE * ms) / HOUR_MS;
 }
 
 /** Admission coins waiting in the main building (integer): the banked ones and those accrued since. */
@@ -116,10 +119,10 @@ export function pendingMainBuilding(state: GameState, now: number): number {
  * the ground: a piece falls, a tile is cleaned). Each stretch is then paid at its own visitors, so the order of
  * cleaning and collecting does not matter.
  */
-export function settleAdmissions(state: GameState, at: number): GameState {
+export function settleAdmissions(state: GameState, at: number, attr?: number): GameState {
   const mb = state.mainBuilding;
   if (at <= mb.settledAt) return state;
-  return { ...state, mainBuilding: { ...mb, banked: mb.banked + admissionsSince(state, at), settledAt: at } };
+  return { ...state, mainBuilding: { ...mb, banked: mb.banked + admissionsSince(state, at, attr), settledAt: at } };
 }
 
 function shopCycles(shop: ShopObj, now: number): { cycles: number; capped: boolean } {
