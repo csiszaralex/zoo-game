@@ -71,7 +71,8 @@ describe('spontaneous birth', () => {
     expect(cub.adultAt).toBe(T0 + HOUR + BREEDING.growMs[0]);
     expect(namesFor('zebra', cub.sex)).toContain(cub.name);
     expect(r.state.nextId).toBe(101);
-    expect(r.events[0]).toEqual({ type: 'born', habitatId: 1, animalId: 100, speciesId: 'zebra', name: cub.name });
+    const xp = getSpecies('zebra').xp.feed * BREEDING.birthXpRate;
+    expect(r.events[0]).toEqual({ type: 'born', habitatId: 1, animalId: 100, speciesId: 'zebra', name: cub.name, xp });
     expect(r.state.level > s.level || r.state.xp > s.xp).toBe(true);
     expect(h.birthAt).toBeGreaterThan(T0 + HOUR);
   });

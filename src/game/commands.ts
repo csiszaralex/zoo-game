@@ -87,7 +87,8 @@ export type GameEvent =
   | { type: 'levelUp'; level: number; coins: number; premium: number }
   | { type: 'xpGained'; amount: number; habitatId: number; care: CareType }
   | { type: 'collected'; target: 'main' | number; coins: number }
-  | { type: 'born'; habitatId: number; animalId: number; speciesId: string; name: string }
+  /** A cub was born; `xp` is what the birth gave (the reference player counts it with the care XP). */
+  | { type: 'born'; habitatId: number; animalId: number; speciesId: string; name: string; xp: number }
   | { type: 'pairingFailed'; habitatId: number }
   | { type: 'grownUp'; habitatId: number; animalId: number }
   | { type: 'geneTested'; habitatId: number; animalId: number }

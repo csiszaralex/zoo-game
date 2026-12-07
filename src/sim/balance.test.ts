@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOUR_MS, SPECIES_WITH_MODEL, hasModel } from '../data';
+import { HOUR_MS, SPECIES_WITH_MODEL, hasModel, liveGenesOf } from '../data';
 import { MEASURED_XP_PER_ACTIVE_MINUTE } from '../data/xpTable';
 import { referenceXpTable } from './calibrate';
 import { REFERENCE_PLAYER, SIM_EPOCH, simulateDetailed, type LevelRecord, type SimResult } from './referencePlayer';
@@ -85,6 +85,23 @@ describe('reference player economy', () => {
   it('coins at the moment the last upgrade is done are below 50_000', () => {
     expect(milestones.lastUpgrade).toBeDefined();
     expect(milestones.lastUpgrade?.coins as number).toBeLessThan(50_000);
+  });
+});
+
+describe('breeding (spec: a szimulált játékos is tenyészt)', () => {
+  it('the reference player uses the breeding tools', () => {
+    const b = result.milestones.breeding;
+    expect(b.births).toBeGreaterThan(0);
+    expect(b.pairings).toBeGreaterThan(0);
+    expect(b.nursery).toBeGreaterThan(0);
+    // A gene test only tells something about a species with a colour variant in play (the tiger today).
+    const geneSpecies = [...result.milestones.firstFielded.keys()].some((id) => liveGenesOf(id).length > 0);
+    expect(b.geneTests > 0 || !geneSpecies, 'a species with a colour variant was kept, but no gene test ran').toBe(true);
+  });
+
+  it('a closed day catches up births', () => {
+    const short = simulateDetailed({ ...REFERENCE_PLAYER, days: 6, sessions: [{ startHour: 8, minutes: 12 }] });
+    expect(short.milestones.breeding.births).toBeGreaterThan(0);
   });
 });
 

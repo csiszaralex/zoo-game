@@ -115,8 +115,9 @@ export function giveBirth(
     geneTested: false,
   };
   const withCub = { ...withHabitat(inherited.state, { ...h, animals: [...h.animals, cub] }), nextId: cub.id + 1 };
-  const gained = addXp(withCub, species.xp.feed * BREEDING.birthXpRate);
-  const born: GameEvent = { type: 'born', habitatId: h.id, animalId: cub.id, speciesId: species.id, name: cub.name };
+  const xp = species.xp.feed * BREEDING.birthXpRate;
+  const gained = addXp(withCub, xp);
+  const born: GameEvent = { type: 'born', habitatId: h.id, animalId: cub.id, speciesId: species.id, name: cub.name, xp };
   return { state: gained.state, events: [born, ...gained.events] };
 }
 
@@ -198,13 +199,9 @@ function jobEnd(state: GameState, centre: CentreObj, slot: number): { state: Gam
   return { state: next, events: [{ type, habitatId: job.habitatId, animalId: job.animalId }] };
 }
 
-/**
- * The earliest event due by `now`: a spontaneous birth, the end of a pairing or of a centre job, a piece of trash; with
- * `trashOnly`, only the trash.
- */
-function nextDue(state: GameState, now: number, trashOnly: boolean): Due | null {
+/** The earliest event due by `now`: a spontaneous birth, the end of a pairing or of a centre job, a piece of trash. */
+function nextDue(state: GameState, now: number): Due | null {
   let due: Due | null = state.trashAt !== null && state.trashAt <= now ? { kind: 'trash', at: state.trashAt } : null;
-  if (trashOnly) return due;
   const consider = (kind: 'birth' | 'pairing', h: HabitatObj, at: number | undefined | null) => {
     if (at === null || at === undefined || at > now) return;
     if (!due || at < due.at) due = { kind, h, at };
@@ -227,22 +224,10 @@ function nextDue(state: GameState, now: number, trashOnly: boolean): Due | null 
  * has become possible. Calling it again with the same `now` returns the same state object.
  */
 export function advanceTime(state: GameState, now: number): { state: GameState; events: GameEvent[] } {
-  return passTime(state, now, false);
-}
-
-/**
- * advanceTime for the trash alone: the reference player (src/sim) lets time pass for the trash, while its births wait
- * for the simulator's breeding (spec "Szimulátor").
- */
-export function advanceTrash(state: GameState, now: number): GameState {
-  return passTime(state, now, true).state;
-}
-
-function passTime(state: GameState, now: number, trashOnly: boolean): { state: GameState; events: GameEvent[] } {
-  const reschedule = (s: GameState, from: number) => scheduleTrash(trashOnly ? s : schedule(s, from), from);
+  const reschedule = (s: GameState, from: number) => scheduleTrash(schedule(s, from), from);
   let next = reschedule(state, now);
   const events: GameEvent[] = [];
-  for (let due = nextDue(next, now, trashOnly); due; due = nextDue(next, now, trashOnly)) {
+  for (let due = nextDue(next, now); due; due = nextDue(next, now)) {
     if (due.kind === 'trash') {
       next = reschedule(trashDue(next, due.at), due.at);
       continue;
