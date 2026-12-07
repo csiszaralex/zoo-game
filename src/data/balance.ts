@@ -41,16 +41,22 @@ export function resaleOf(cost: number): number {
   return Math.floor(cost * RESALE_RATE);
 }
 
+/** The late levels: 30 active minutes from level 10, growing one a level from LATE_LEVELS_FROM to 45 at LATE_LEVELS_TO. */
+const LATE_LEVELS_FROM = 15;
+const LATE_LEVELS_TO = 30;
+
 /**
  * Minutes of active play a level should take: 3 at level 1, +1 per level up to 11 at level 9
- * (levels 1-9 within the spec's 3-15), then a flat 30 from level 10 on (spec: about 30 after
- * level 10, one level a day).
+ * (levels 1-9 within the spec's 3-15), then 30 from level 10 (spec: about 30 after level 10, one
+ * level a day), growing from level 15 to 45 at level 30 and flat after it (spec breeding "Hosszabb
+ * késői szintek").
  * Levels 1-9 stay below the reference player's 12-minute session: its income comes in bursts at
  * the start of each session (meters drain in between), so a level needing more than one session's
  * XP takes two sessions (24 active minutes). Measured by src/sim/balance.test.ts.
  */
 export function targetMinutes(level: number): number {
-  return level < 10 ? 2 + level : 30;
+  if (level < 10) return 2 + level;
+  return 30 + Math.min(Math.max(level, LATE_LEVELS_FROM), LATE_LEVELS_TO) - LATE_LEVELS_FROM;
 }
 
 /** Coins granted per level-up: LEVEL_UP_COINS_BASE + level * LEVEL_UP_COINS_PER_LEVEL. */

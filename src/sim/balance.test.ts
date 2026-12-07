@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { HOUR_MS, SPECIES_WITH_MODEL, hasModel, liveGenesOf } from '../data';
+import { HOUR_MS, SPECIES_WITH_MODEL, hasModel, liveGenesOf, targetMinutes } from '../data';
 import { MEASURED_XP_PER_ACTIVE_MINUTE } from '../data/xpTable';
 import { referenceXpTable } from './calibrate';
 import { REFERENCE_PLAYER, SIM_EPOCH, simulateDetailed, type LevelRecord, type SimResult } from './referencePlayer';
 
 const DAY_H = 24;
+/** One session of the reference player: its active minutes come in whole sessions. */
+const SESSION_MINUTES = Math.max(...REFERENCE_PLAYER.sessions.map((x) => x.minutes));
 const result = simulateDetailed(REFERENCE_PLAYER);
 // Three reference runs (CALIBRATION_SEEDS), measured once when the file loads, like `result`.
 const referenceTable = referenceXpTable();
@@ -28,12 +30,13 @@ function levelBounds(run: SimResult): void {
     }
   });
 
-  it('levels 10+ take between 20 and 45 active minutes each', () => {
+  // Each late level against its own target (targetMinutes: 30, growing from level 15 to 45 at level 30), within one
+  // session (12 minutes): the reference player's minutes come in whole sessions (Alex, plan breeding-4 Task 4).
+  it('levels 10+ take their target active minutes, within one session', () => {
     const late = records.filter((x) => x.level >= 10);
     expect(late.length).toBeGreaterThan(0);
     for (const r of late) {
-      expect(r.activeMinutes, `level ${r.level}`).toBeGreaterThanOrEqual(20);
-      expect(r.activeMinutes, `level ${r.level}`).toBeLessThanOrEqual(45);
+      expect(Math.abs(r.activeMinutes - targetMinutes(r.level)), `level ${r.level}: ${r.activeMinutes} min`).toBeLessThanOrEqual(SESSION_MINUTES);
     }
   });
 

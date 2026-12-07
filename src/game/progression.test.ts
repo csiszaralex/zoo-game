@@ -23,6 +23,9 @@ describe('xpToNext', () => {
     expect(targetMinutes(1)).toBe(3);
     expect(targetMinutes(10)).toBe(30);
   });
+  it('late levels grow from 30 at level 15 to 45 at level 30', () => {
+    expect([targetMinutes(9), targetMinutes(15), targetMinutes(20), targetMinutes(30), targetMinutes(40)]).toEqual([11, 30, 35, 45, 45]);
+  });
 });
 
 describe('addXp', () => {
