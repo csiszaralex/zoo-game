@@ -22,6 +22,20 @@ function everyone(state: GameState): Animal[] {
   return [...state.objects.flatMap((o) => (o.kind === 'habitat' ? o.animals : [])), ...state.studbook].sort((a, b) => a.id - b.id);
 }
 
+/**
+ * Every animal that ever lived, by id; built once per state object. A state is never changed in place (every command
+ * returns a new one), so the map stays right for it; the reference player asks for kinship many times a step.
+ */
+const byIdCache = new WeakMap<GameState, ReadonlyMap<number, Animal>>();
+function animalsById(state: GameState): ReadonlyMap<number, Animal> {
+  let byId = byIdCache.get(state);
+  if (!byId) {
+    byId = new Map(everyone(state).map((a) => [a.id, a]));
+    byIdCache.set(state, byId);
+  }
+  return byId;
+}
+
 export function childrenOf(state: GameState, id: number): Animal[] {
   return everyone(state).filter((a) => a.motherId === id || a.fatherId === id);
 }
@@ -46,7 +60,7 @@ export function siblingsOf(state: GameState, id: number): { animal: Animal; full
  * generations back on both sides still counts.
  */
 export function kinship(state: GameState, aId: number, bId: number): number {
-  const byId = new Map(everyone(state).map((a) => [a.id, a]));
+  const byId = animalsById(state);
   const memo = new Map<string, number>();
   const phi = (x: number | null, y: number | null, depth: number): number => {
     if (x === null || y === null || depth <= 0) return 0;
