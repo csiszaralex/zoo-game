@@ -1,5 +1,7 @@
 // Single home of tunable numbers.
 
+import type { CareType, SpeciesSize } from './types';
+
 export const MINUTE_MS = 60_000;
 export const HOUR_MS = 60 * MINUTE_MS;
 
@@ -39,16 +41,22 @@ export function resaleOf(cost: number): number {
   return Math.floor(cost * RESALE_RATE);
 }
 
+/** The late levels: 30 active minutes from level 10, growing one a level from LATE_LEVELS_FROM to 45 at LATE_LEVELS_TO. */
+const LATE_LEVELS_FROM = 15;
+const LATE_LEVELS_TO = 30;
+
 /**
  * Minutes of active play a level should take: 3 at level 1, +1 per level up to 11 at level 9
- * (levels 1-9 within the spec's 3-15), then a flat 30 from level 10 on (spec: about 30 after
- * level 10, one level a day).
+ * (levels 1-9 within the spec's 3-15), then 30 from level 10 (spec: about 30 after level 10, one
+ * level a day), growing from level 15 to 45 at level 30 and flat after it (spec breeding "Hosszabb
+ * késői szintek").
  * Levels 1-9 stay below the reference player's 12-minute session: its income comes in bursts at
  * the start of each session (meters drain in between), so a level needing more than one session's
  * XP takes two sessions (24 active minutes). Measured by src/sim/balance.test.ts.
  */
 export function targetMinutes(level: number): number {
-  return level < 10 ? 2 + level : 30;
+  if (level < 10) return 2 + level;
+  return 30 + Math.min(Math.max(level, LATE_LEVELS_FROM), LATE_LEVELS_TO) - LATE_LEVELS_FROM;
 }
 
 /** Coins granted per level-up: LEVEL_UP_COINS_BASE + level * LEVEL_UP_COINS_PER_LEVEL. */
@@ -114,3 +122,44 @@ export const BREEDING = {
   variantAttractivenessRate: 2,
   variantResaleRate: 3,
 } as const;
+
+// Species values (spec 2026-12-06-breeding-4 "A elv"): a full habitat is worth its species' unlock level, and the
+// head count shares that out, so a size makes no species better or worse. Each curve is base * level^power *
+// growth^(level - 1). The cost and attractiveness parameters started as a least-squares fit (on the logarithm) to the
+// hand-made species table they replace; the cost grows 7% a level instead of the fitted 4.4% (Alex, 2026-12-07): with
+// the mixed reference player the fitted prices left millions of coins unspent from day 44. The XP curve grows 4% a
+// level (Alex, 2026-12-06), so a newer species always comes to be worth more. `pnpm simulate --calibrate` measures the level curve.
+// A care's XP grows with the square root of its drain (CARE_XP_DRAIN_REF_MIN, species.ts): a slow drain pays more per care, so a
+// player who comes rarely does well with it, but not so much that it outweighs the newer species.
+
+/** Animals of a size in a habitat: alone, or living in a group (a herd, a pack, a mob). */
+export const HEADCOUNT: Readonly<Record<SpeciesSize, { solo: number; group: number }>> = {
+  small: { solo: 8, group: 10 },
+  medium: { solo: 5, group: 6 },
+  large: { solo: 3, group: 4 },
+};
+
+/** Units of feed and of water per animal for a feeding or a watering from an empty meter, by size. */
+export const PORTIONS: Readonly<Record<SpeciesSize, { feed: number; water: number }>> = {
+  small: { feed: 1, water: 1 },
+  medium: { feed: 2, water: 2 },
+  large: { feed: 4, water: 3 },
+};
+
+/** Share of a full habitat's XP a minute each care pays at its reference drain (the mean of the hand-made table); sums to 1. */
+export const CARE_XP_SHARE: Readonly<Record<CareType, number>> = { feed: 0.16, water: 0.17, groom: 0.09, cuddle: 0.58 };
+
+const curve = (base: number, power: number, growth: number) => (level: number) => base * level ** power * growth ** (level - 1);
+
+/** Coins a full habitat of a species unlocked at `level` costs. */
+export const habitatCostAt = curve(499.1, 1.329, 1.07);
+/** Attractiveness of a full habitat of a species unlocked at `level` (without the habitat's own). */
+export const habitatAttractivenessAt = curve(37.4, 0.132, 1.0148);
+/** XP a minute a full habitat of a species unlocked at `level` earns under steady care at the reference drains (CARE_XP_DRAIN_REF_MIN). */
+export const habitatXpPerMinuteAt = curve(13.4, 0, 1.04);
+
+/**
+ * Each further connected habitat of the same species attracts this much of the one before it (the second 80%, the
+ * third 64%; spec 2026-12-06-breeding-4 "Csökkenő hozam"): many of one species earn XP well, but little money.
+ */
+export const REPEAT_ATTRACTIVENESS = 0.8;

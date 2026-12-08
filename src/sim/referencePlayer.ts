@@ -4,30 +4,39 @@ import {
   ALL_SPECIES,
   BIN_ID,
   BIN_RADIUS,
+  BREEDING_CENTRE,
   CARE_TYPES,
+  CENTRE_SLOTS,
+  REPEAT_ATTRACTIVENESS,
   ENTRANCE,
   GRID_SIZE,
   HOUR_MS,
   getDecoration,
   getPath,
   getSpecies,
+  liveGenesOf,
   type HabitatDef,
   type ShopDef,
   type SpeciesDef,
   type StockItem,
 } from '../data';
 import {
-  advanceTrash,
+  advanceTime,
   applyCommand,
   careStockNeed,
   connectedObjectIds,
   createNewGame,
+  freeSlots,
   habitatNeeds,
+  inCentre,
+  isAdult,
+  pairFee,
   pendingMainBuilding,
   pendingShop,
   stockCost,
   type Command,
   type GameEvent,
+  type CentreObj,
   type GameState,
   type HabitatObj,
 } from '../game';
@@ -49,7 +58,16 @@ export interface SimOptions {
    * (tools/simulate.ts --calibrate) are tuned for. The stress saves pass SPECIES_WITH_MODEL (src/sim/stressSave.ts).
    */
   species?: readonly SpeciesDef[];
+  /**
+   * How the player picks a species: 'mixed' (default, the reference) weighs a species' XP score down by
+   * REPEAT_ATTRACTIVENESS for every habitat of it the zoo already has, because a repeated species brings less money;
+   * 'single' looks at the XP score alone and stacks the best species (spec breeding-4: one species must not pay off).
+   */
+  strategy?: 'mixed' | 'single';
 }
+
+/** A species replaces another in an upgrade only when it is worth this much more: no swapping back and forth. */
+const UPGRADE_MARGIN = 1.1;
 
 /** Three 12-minute sessions a day (8:00, 13:00, 20:00), one decision step every 30 s, 60 days. */
 export const REFERENCE_PLAYER: SimOptions = {
@@ -89,6 +107,10 @@ export interface Milestones {
   firstFielded: Map<string, number>;
   /** The last species upgrade of the run: when it was done and the coins left right after it. */
   lastUpgrade?: { at: number; coins: number };
+  /** Cubs born, pairings started, nursery places and gene tests used, and adults sold to make room, over the run. */
+  breeding: { births: number; pairings: number; nursery: number; geneTests: number; sold: number };
+  /** XP of the trash picked up at the first step of each session: what lay there from the hours the player was away. */
+  trashFromClosedHours: number;
 }
 
 export interface SimResult {
@@ -111,7 +133,8 @@ interface Tile {
 
 // Fixed layout: a horizontal path along the row above the entrance, three vertical path columns
 // going up from it, 2x2 habitats on both sides of every column, shops on the entrance row next to
-// the horizontal path. 6 habitat columns x 6 rows = 36 habitat slots, 14 shop slots.
+// the horizontal path. 6 columns x 6 rows = 36 2x2 slots: 35 habitats and, in the farthest one, the breeding centre
+// (the grid has no other free 2x2 place); 14 shop slots.
 const PATH_ROW = ENTRANCE.y - 1;
 const PATH_COLUMNS = [ENTRANCE.x, ENTRANCE.x - 5, ENTRANCE.x + 5];
 const HABITAT_ROWS = [11, 9, 7, 5, 3, 1];
@@ -127,6 +150,9 @@ const HABITAT_SLOTS: readonly HabitatSlot[] = HABITAT_ROWS.flatMap((y) =>
     { x: column + 1, y, column },
   ]),
 );
+/** The farthest slot holds the breeding centre; the habitats take the others. */
+const CENTRE_SLOT = HABITAT_SLOTS.at(-1) as HabitatSlot;
+const BUILD_SLOTS = HABITAT_SLOTS.slice(0, -1);
 const SHOP_SLOTS: readonly Tile[] = Array.from({ length: GRID_SIZE }, (_, x) => ({ x, y: ENTRANCE.y }))
   .filter((t) => t.x !== ENTRANCE.x)
   .sort((a, b) => Math.abs(a.x - ENTRANCE.x) - Math.abs(b.x - ENTRANCE.x) || a.x - b.x);
@@ -186,13 +212,18 @@ class Player {
   state: GameState;
   layoutFull = false;
   lastUpgrade: { at: number; coins: number } | undefined;
+  /** The breeding commands that went through (births are counted from the `born` events, in simulateDetailed). */
+  readonly breeding = { births: 0, pairings: 0, nursery: 0, geneTests: 0, sold: 0 };
   private readonly onEvents: (events: GameEvent[], now: number) => void;
   private readonly speciesScore: (s: SpeciesDef) => number;
   private readonly species: readonly SpeciesDef[];
+  /** REPEAT_ATTRACTIVENESS for the mixed strategy, 1 for the single one. */
+  private readonly repeatFactor: number;
 
   constructor(state: GameState, opts: SimOptions, onEvents: (events: GameEvent[], now: number) => void) {
     this.state = state;
     this.onEvents = onEvents;
+    this.repeatFactor = opts.strategy === 'single' ? 1 : REPEAT_ATTRACTIVENESS;
     this.species = opts.species ?? ALL_SPECIES;
     const scores = new Map(this.species.map((s) => [s.id, habitatXpPerActiveMinute(s, opts)]));
     this.speciesScore = (s) => scores.get(s.id) as number;
@@ -207,11 +238,14 @@ class Player {
   }
 
   step(now: number): void {
-    // The trash that fell since the last step (the births wait for the simulator's breeding, advanceTrash).
-    this.state = advanceTrash(this.state, now);
+    // Births, pairing and centre job ends and the trash since the last step, as the game does on every tick.
+    const passed = advanceTime(this.state, now);
+    this.state = passed.state;
+    this.onEvents(passed.events, now);
     this.collectAll(now);
     this.cleanAll(now);
     this.careAll(now);
+    this.breed(now);
     this.fillHabitats(now);
     this.buildHabitat(now);
     this.upgradeHabitats(now);
@@ -250,6 +284,56 @@ class Player {
     if (!near) this.run({ type: 'place', kind: 'decor', defId: BIN_ID, x: first.x, y: first.y }, now);
   }
 
+  /**
+   * Breeding (spec: the simulated player breeds too): builds the breeding centre in CENTRE_SLOT and buys its places when
+   * they cost at most half the coins; in a full habitat sells the youngest adult of the sex it has more of, so the next
+   * cub has room; pairs a free adult male and female wherever a cub has room; sends every cub to a free nursery place;
+   * gene-tests the adults of a species with a colour variant in play.
+   */
+  private breed(now: number): void {
+    let centre = this.state.objects.find((o): o is CentreObj => o.kind === 'centre');
+    if (!centre && this.state.level >= BREEDING_CENTRE.unlockLevel && this.state.coins >= 2 * BREEDING_CENTRE.cost) {
+      this.run({ type: 'place', kind: 'centre', defId: BREEDING_CENTRE.id, x: CENTRE_SLOT.x, y: CENTRE_SLOT.y }, now);
+      centre = this.state.objects.find((o): o is CentreObj => o.kind === 'centre');
+    }
+    const next = centre && CENTRE_SLOTS[centre.slots.length];
+    if (centre && next && next.unlockLevel <= this.state.level && this.state.coins >= 2 * next.cost) {
+      this.run({ type: 'buyCentreSlot', centreId: centre.id }, now);
+    }
+    for (const h of this.habitats()) {
+      const first = h.animals[0];
+      if (!first) continue;
+      const s = getSpecies(first.speciesId);
+      if (!h.pairing && freeSlots(h, s) <= 0) this.makeRoom(h, now);
+      const free = (sex: 'm' | 'f') => h.animals.filter((a) => a.sex === sex && isAdult(a, now) && a.restUntil <= now);
+      // One try a step: the first free male and female; startPairing itself refuses a pair too closely related.
+      const [male] = free('m');
+      const [female] = free('f');
+      if (!h.pairing && male && female && freeSlots(h, s) > 0 && this.state.coins >= pairFee(s)) {
+        if (this.run({ type: 'startPairing', habitatId: h.id, maleId: male.id, femaleId: female.id }, now)) this.breeding.pairings++;
+      }
+      if (!centre) continue;
+      for (const a of this.habitat(h.id).animals) {
+        if (inCentre(this.state, a.id)) continue;
+        if (!isAdult(a, now)) {
+          if (this.run({ type: 'startNursery', habitatId: h.id, animalId: a.id }, now)) this.breeding.nursery++;
+        } else if (!a.geneTested && liveGenesOf(s.id).length > 0) {
+          if (this.run({ type: 'startGeneTest', habitatId: h.id, animalId: a.id }, now)) this.breeding.geneTests++;
+        }
+      }
+    }
+  }
+
+  /** Sells the youngest adult of the sex the habitat has more of (males on a tie), keeping one of each sex. */
+  private makeRoom(h: HabitatObj, now: number): void {
+    const adults = (sex: 'm' | 'f') => h.animals.filter((a) => a.sex === sex && isAdult(a, now) && !inCentre(this.state, a.id));
+    const [males, females] = [adults('m'), adults('f')];
+    const pool = males.length >= females.length ? males : females;
+    if (pool.length < 2) return;
+    const youngest = pool.reduce((y, a) => (a.bornAt > y.bornAt ? a : y));
+    if (this.run({ type: 'sellAnimal', habitatId: h.id, animalId: youngest.id }, now)) this.breeding.sold++;
+  }
+
   private habitats(): HabitatObj[] {
     return this.state.objects.filter((o): o is HabitatObj => o.kind === 'habitat');
   }
@@ -282,13 +366,25 @@ class Player {
   }
 
   private bestSpecies(): SpeciesDef | undefined {
-    return bestUnlocked(this.species, this.state.level, this.speciesScore);
+    return bestUnlocked(this.species, this.state.level, (s) => this.worth(s));
   }
 
-  /** Buys animals of the species into the habitat, a male and a female at a time (one when a single slot is left). */
+  /**
+   * What one more habitat of `s` is worth to this player: its XP score, weighed down by repeatFactor for every habitat
+   * of `s` the zoo already has (`except`: a habitat left out of the count, the one being upgraded).
+   */
+  private worth(s: SpeciesDef, except?: number): number {
+    const count = this.habitats().filter((h) => h.id !== except && h.animals[0]?.speciesId === s.id).length;
+    return this.speciesScore(s) * this.repeatFactor ** count;
+  }
+
+  /**
+   * Buys animals of the species into the habitat, a male and a female at a time (one when a single slot is left), up to
+   * one place short of full: that place is for a cub (breed).
+   */
   private fill(habitatId: number, s: SpeciesDef, now: number): void {
     for (;;) {
-      const free = s.maxAdults - this.habitat(habitatId).animals.length;
+      const free = s.maxAdults - 1 - this.habitat(habitatId).animals.length;
       if (free <= 0) return;
       const batch = Math.min(2, free);
       if (this.state.coins < s.cost * batch) return;
@@ -319,7 +415,7 @@ class Player {
    * habitat the rest of the coins pay for.
    */
   private buildHabitat(now: number): void {
-    const slot = HABITAT_SLOTS.find((p) => !this.hasObjectAt(p.x, p.y));
+    const slot = BUILD_SLOTS.find((p) => !this.hasObjectAt(p.x, p.y));
     if (!slot) {
       this.layoutFull = true;
       return;
@@ -329,10 +425,10 @@ class Player {
     const cheapest = Math.min(...habitats.map((h) => h.cost));
     const paths = this.missing(habitatPath(slot));
     const pathCost = paths.length * PATH_COST;
-    const pair = (s: SpeciesDef): number => Math.min(2, s.maxAdults) * s.cost;
+    const pair = (s: SpeciesDef): number => 2 * s.cost;
     const species = this.species.filter((s) => s.unlockLevel <= level && this.state.coins >= pathCost + cheapest + pair(s)).reduce<
       SpeciesDef | undefined
-    >((a, b) => (!a || this.speciesScore(b) > this.speciesScore(a) ? b : a), undefined);
+    >((a, b) => (!a || this.worth(b) > this.worth(a) ? b : a), undefined);
     if (!species) return;
     const budget = this.state.coins - pathCost - pair(species);
     const def = bestUnlocked(
@@ -345,14 +441,14 @@ class Player {
     const id = this.state.nextId;
     if (!this.run({ type: 'place', kind: 'habitat', defId: def.id, x: slot.x, y: slot.y }, now)) return;
     this.placeBin(paths, now);
-    if (!HABITAT_SLOTS.some((p) => !this.hasObjectAt(p.x, p.y))) this.layoutFull = true;
+    if (!BUILD_SLOTS.some((p) => !this.hasObjectAt(p.x, p.y))) this.layoutFull = true;
     this.fill(id, species, now);
   }
 
   /**
-   * Once every slot is taken, repeatedly: sells the animals of the habitat with the lowest-scoring species and
-   * refills it with the best affordable unlocked species that scores higher (score = XP per active
-   * minute of a full habitat). Waits until at least the first pair is affordable after the resale.
+   * Once every slot is taken, repeatedly: sells the animals of the habitat whose species is worth least (worth: the
+   * XP score weighed down by the repeat factor) and refills it with the best affordable unlocked species worth more
+   * than UPGRADE_MARGIN times as much. Waits until at least the first pair is affordable after the resale.
    */
   private upgradeHabitats(now: number): void {
     while (this.upgradeOne(now));
@@ -362,8 +458,10 @@ class Player {
     if (!this.layoutFull) return false;
     let worst: { h: HabitatObj; score: number } | undefined;
     for (const h of this.habitats()) {
+      // An animal in a pairing or in the breeding centre cannot be sold: such a habitat waits.
+      if (h.pairing || h.animals.some((a) => inCentre(this.state, a.id))) continue;
       const first = h.animals[0];
-      const score = first ? this.speciesScore(getSpecies(first.speciesId)) : 0;
+      const score = first ? this.worth(getSpecies(first.speciesId), h.id) : 0;
       if (!worst || score < worst.score) worst = { h, score };
     }
     if (!worst) return false;
@@ -371,10 +469,12 @@ class Player {
     const resale = h.animals.reduce((sum, a) => sum + getSpecies(a.speciesId).resale, 0);
     const budget = this.state.coins + resale;
     const target = this.species.filter(
-      (s) => s.unlockLevel <= this.state.level && this.speciesScore(s) > score && budget >= Math.min(2, s.maxAdults) * s.cost,
-    ).reduce<SpeciesDef | undefined>((a, b) => (!a || this.speciesScore(b) > this.speciesScore(a) ? b : a), undefined);
+      (s) => s.unlockLevel <= this.state.level && this.worth(s, h.id) > score * UPGRADE_MARGIN && budget >= 2 * s.cost,
+    ).reduce<SpeciesDef | undefined>((a, b) => (!a || this.worth(b, h.id) > this.worth(a, h.id) ? b : a), undefined);
     if (!target) return false;
     for (const a of h.animals) this.run({ type: 'sellAnimal', habitatId: h.id, animalId: a.id }, now);
+    // Not emptied (a sale was refused): no upgrade, or the loop in upgradeHabitats would retry it forever.
+    if (this.habitat(h.id).animals.length > 0) return false;
     this.fill(h.id, target, now);
     this.lastUpgrade = { at: now, coins: this.state.coins };
     return true;
@@ -399,13 +499,20 @@ export function simulateDetailed(opts: SimOptions): SimResult {
   const add = (m: Map<number, number>, k: number, v: number): void => void m.set(k, (m.get(k) ?? 0) + v);
 
   const sessions: SessionRecord[] = [];
-  const milestones: Milestones = { firstFielded: new Map() };
+  const milestones: Milestones = {
+    firstFielded: new Map(),
+    breeding: { births: 0, pairings: 0, nursery: 0, geneTests: 0, sold: 0 },
+    trashFromClosedHours: 0,
+  };
+  let firstStep = false;
   let level = 1;
   let sessionXp = 0;
   const player = new Player(createNewGame(SIM_EPOCH, 'sim', opts.seed), opts, (events, now) => {
     for (const e of events) {
-      if (e.type === 'xpGained' || e.type === 'cleaned') {
-        const amount = e.type === 'cleaned' ? e.xp : e.amount;
+      if (e.type === 'born') milestones.breeding.births++;
+      if (e.type === 'cleaned' && firstStep) milestones.trashFromClosedHours += e.xp;
+      if (e.type === 'xpGained' || e.type === 'cleaned' || e.type === 'born') {
+        const amount = e.type === 'xpGained' ? e.amount : e.xp;
         add(xpByLevel, level, amount);
         sessionXp += amount;
       }
@@ -424,6 +531,7 @@ export function simulateDetailed(opts: SimOptions): SimResult {
       const startLevel = player.state.level;
       sessionXp = 0;
       for (let t = start; t < end; t += stepMs) {
+        firstStep = t === start;
         player.step(t);
         if (player.layoutFull && milestones.layoutFullLevel === undefined) milestones.layoutFullLevel = player.state.level;
         for (const o of player.state.objects) {
@@ -437,6 +545,7 @@ export function simulateDetailed(opts: SimOptions): SimResult {
     }
   }
   milestones.lastUpgrade = player.lastUpgrade;
+  milestones.breeding = { ...player.breeding, births: milestones.breeding.births };
 
   const levels: LevelRecord[] = [];
   for (let l = 1; reached.has(l + 1); l++) {

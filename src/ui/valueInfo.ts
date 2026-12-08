@@ -4,6 +4,7 @@ import {
   BREEDING,
   BIN_ID,
   BIN_RADIUS,
+  CARE_TYPES,
   HOUR_MS,
   MINUTE_MS,
   getDecoration,
@@ -68,8 +69,9 @@ function storageRoom(id: string): string {
 }
 
 /**
- * A species card's line: the attractiveness an animal brings and how often it eats and drinks, then how much more a
- * cub brings and, for a species with a colour variant in play (liveGenesOf), a variant.
+ * A species card's line: how many fit in a habitat, the attractiveness an animal brings and how often it eats and
+ * drinks, the XP each care pays an animal, then how much more a cub brings and, for a species with a colour variant
+ * in play (liveGenesOf), a variant.
  */
 export function animalInfo(species: SpeciesDef): string {
   const care = t('info.animal', {
@@ -78,9 +80,12 @@ export function animalInfo(species: SpeciesDef): string {
     feedUnits: species.feedUnits,
     waterEvery: everyText(species.drainMs.water),
   });
+  const xp = t('info.careXp', {
+    cares: CARE_TYPES.map((c) => t('info.careXpItem', { care: t(`care.${c}`).toLowerCase(), xp: species.xp[c] })).join(', '),
+  });
   const more = [t('info.cub', { rate: BREEDING.cubAttractivenessRate })];
   if (liveGenesOf(species.id).length > 0) more.push(t('info.variant', { rate: BREEDING.variantAttractivenessRate }));
-  return `${care}. ${more.join(', ')}.`;
+  return `${t('info.headcount', { count: species.maxAdults })}. ${care}. ${xp}. ${more.join(', ')}.`;
 }
 
 /** How often something comes round: in whole hours when it is a whole number of them, else in minutes. */
@@ -88,14 +93,17 @@ function everyText(ms: number): string {
   return ms % HOUR_MS === 0 ? t('info.everyHours', { hours: ms / HOUR_MS }) : t('info.everyMinutes', { minutes: Math.round(ms / MINUTE_MS) });
 }
 
-/** A habitat's attractiveness and its parts (attractivenessOf). */
+/** A habitat's attractiveness and its parts (attractivenessOf), with its place among the habitats of its species. */
 export function habitatAttractivenessLine(parts: AttractivenessParts): string {
-  return t('info.habitatAttractiveness', {
+  const line = t('info.habitatAttractiveness', {
     total: Math.round(parts.total),
     own: parts.own,
     animals: Math.round(parts.animals),
     pct: Math.round(parts.bonusPct * 100),
   });
+  if (parts.rank === 1) return line;
+  // The repeat factor goes inside the parenthesis: "…, 3. kifutó ebből a fajból: ×0,64)".
+  return `${line.slice(0, -1)}, ${t('info.repeat', { rank: parts.rank, factor: Math.round(parts.repeat * 100) / 100 })})`;
 }
 
 /** The zoo's attractiveness, its visitors an hour and the share the trash keeps away. */

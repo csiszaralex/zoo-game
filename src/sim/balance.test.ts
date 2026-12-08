@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { HOUR_MS, SPECIES_WITH_MODEL, hasModel } from '../data';
+import { HOUR_MS, SPECIES_WITH_MODEL, hasModel, liveGenesOf, targetMinutes } from '../data';
 import { MEASURED_XP_PER_ACTIVE_MINUTE } from '../data/xpTable';
-import { measuredXpTable } from './calibrate';
+import { referenceXpTable } from './calibrate';
 import { REFERENCE_PLAYER, SIM_EPOCH, simulateDetailed, type LevelRecord, type SimResult } from './referencePlayer';
 
 const DAY_H = 24;
+/** One session of the reference player: its active minutes come in whole sessions. */
+const SESSION_MINUTES = Math.max(...REFERENCE_PLAYER.sessions.map((x) => x.minutes));
 const result = simulateDetailed(REFERENCE_PLAYER);
+// Three reference runs (CALIBRATION_SEEDS), measured once when the file loads, like `result`.
+const referenceTable = referenceXpTable();
 
-/** The per-level bounds of the spec, checked for one run of the reference player. */
-function levelBounds(run: SimResult): void {
+/**
+ * The per-level bounds of the spec, checked for one run of the reference player; a late level may miss its target
+ * minutes by `lateTolerance`.
+ */
+function levelBounds(run: SimResult, lateTolerance = SESSION_MINUTES): void {
   const records: LevelRecord[] = run.levels;
   const endAt = SIM_EPOCH + REFERENCE_PLAYER.days * DAY_H * HOUR_MS;
 
@@ -26,12 +33,13 @@ function levelBounds(run: SimResult): void {
     }
   });
 
-  it('levels 10+ take between 20 and 45 active minutes each', () => {
+  // Each late level against its own target (targetMinutes: 30, growing from level 15 to 45 at level 30), within one
+  // session (12 minutes): the reference player's minutes come in whole sessions (Alex, plan breeding-4 Task 4).
+  it(`levels 10+ take their target active minutes, within ${lateTolerance} minutes`, () => {
     const late = records.filter((x) => x.level >= 10);
     expect(late.length).toBeGreaterThan(0);
     for (const r of late) {
-      expect(r.activeMinutes, `level ${r.level}`).toBeGreaterThanOrEqual(20);
-      expect(r.activeMinutes, `level ${r.level}`).toBeLessThanOrEqual(45);
+      expect(Math.abs(r.activeMinutes - targetMinutes(r.level)), `level ${r.level}: ${r.activeMinutes} min`).toBeLessThanOrEqual(lateTolerance);
     }
   });
 
@@ -52,7 +60,10 @@ describe('reference player balance (spec: Előrehaladás)', () => {
 describe('reference player balance with only the species that have a model (same per-level bounds)', () => {
   const playable = simulateDetailed({ ...REFERENCE_PLAYER, species: SPECIES_WITH_MODEL });
 
-  levelBounds(playable);
+  // Two sessions instead of one until the missing models arrive (#17): without the species that have no model the
+  // late levels run slower than the table measured on all of them (level 40 took 59 minutes against 45; Alex,
+  // 2026-12-08). Back to one session once every species has a model.
+  levelBounds(playable, 2 * SESSION_MINUTES);
 
   it('buys only species that have a model', () => {
     expect(playable.milestones.firstFielded.size).toBeGreaterThan(0);
@@ -86,10 +97,42 @@ describe('reference player economy', () => {
   });
 });
 
+describe('breeding (spec: a szimulált játékos is tenyészt)', () => {
+  it('the reference player uses the breeding tools', () => {
+    const b = result.milestones.breeding;
+    expect(b.births).toBeGreaterThan(0);
+    expect(b.pairings).toBeGreaterThan(0);
+    expect(b.nursery).toBeGreaterThan(0);
+    // A full habitat makes room for the next cub by selling an adult (plan breeding-4 Task 3).
+    expect(b.sold).toBeGreaterThan(0);
+    // A gene test only tells something about a species with a colour variant in play (the tiger today).
+    const geneSpecies = [...result.milestones.firstFielded.keys()].some((id) => liveGenesOf(id).length > 0);
+    expect(b.geneTests > 0 || !geneSpecies, 'a species with a colour variant was kept, but no gene test ran').toBe(true);
+  });
+
+  it('a closed day catches up births and trash', () => {
+    const short = simulateDetailed({ ...REFERENCE_PLAYER, days: 6, sessions: [{ startHour: 8, minutes: 12 }] });
+    expect(short.milestones.breeding.births).toBeGreaterThan(0);
+    expect(short.milestones.trashFromClosedHours).toBeGreaterThan(0);
+  });
+});
+
+describe('one species (spec breeding-4: a park of one species must not pay off)', () => {
+  // A player that stacks the best species against the mixed reference: it may reach level 30 at most 10% sooner.
+  const single = simulateDetailed({ ...REFERENCE_PLAYER, strategy: 'single' });
+  const dayOf30 = (run: SimResult) => ((run.levels.find((l) => l.level === 30)?.reachedAt ?? Infinity) - SIM_EPOCH) / (DAY_H * HOUR_MS);
+
+  it('a park of one species is not much faster than a mixed one', () => {
+    expect(dayOf30(result), 'the mixed player reaches level 30').toBeLessThan(Infinity);
+    expect(dayOf30(single), `single ${dayOf30(single).toFixed(1)} days, mixed ${dayOf30(result).toFixed(1)}`).toBeGreaterThanOrEqual(0.9 * dayOf30(result));
+  });
+});
+
 describe('xp table', () => {
   it('the committed xp table is fresh', () => {
-    // Fails when data changed without `pnpm simulate --calibrate`. Both tables are flat after their last entry.
-    const measured = measuredXpTable(result.sessions);
+    // Fails when data changed without `pnpm simulate --calibrate`. Both tables are flat after their last entry; the
+    // measurement is the calibration's own, over CALIBRATION_SEEDS.
+    const measured = referenceTable;
     const committed = MEASURED_XP_PER_ACTIVE_MINUTE;
     const at = (t: readonly number[], l: number): number => t[Math.min(l, t.length) - 1] as number;
     for (let l = 1; l <= Math.max(measured.length, committed.length); l++) {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BREEDING, getSpecies, namesFor } from '../data';
 import { createNewGame } from './newGame';
 import { testAnimal, testHabitat, testPath } from './testAnimal';
+import { applyCommand } from './commands';
 import { pendingMainBuilding } from './economy';
 import { advanceTime, freeSlots, kinshipFactor, pairSince } from './time';
 import type { Animal, CentreObj, DecorObj, GameState, HabitatObj, PathObj } from './types';
@@ -39,6 +40,43 @@ describe('scheduling', () => {
   });
 });
 
+describe('head count', () => {
+  it('a pair of a 3-head species can breed', () => {
+    const tigers = testHabitat(1, [adult(1, 'm', 'tiger'), adult(2, 'f', 'tiger')]);
+    expect(getSpecies('tiger').maxAdults).toBe(3);
+    expect(freeSlots(tigers, getSpecies('tiger'))).toBe(1);
+    expect(habitatOf(run(zoo(tigers), T0).state).birthAt).toBeGreaterThan(T0);
+  });
+
+  it('a paid pairing of a 3-head species starts and its cub takes the last place', () => {
+    const tigers = (rng: number): GameState => ({ ...zoo(testHabitat(1, [adult(1, 'm', 'tiger'), adult(2, 'f', 'tiger')])), coins: 1_000_000, rng });
+    const started = (rng: number) => {
+      const r = applyCommand(tigers(rng), { type: 'startPairing', habitatId: 1, maleId: 1, femaleId: 2 }, T0);
+      if (!r.ok) throw new Error(r.error);
+      return r.state;
+    };
+    // The pairing succeeds by chance (pairChance): some seed gives a cub, and every cub fills the third place.
+    const ends = [1, 2, 3, 4, 5, 6, 7, 8].map((rng) => run(started(rng), T0 + Math.max(...BREEDING.pairMs) + 1));
+    const born = ends.filter((r) => r.events.some((e) => e.type === 'born'));
+    expect(born.length).toBeGreaterThan(0);
+    for (const r of born) {
+      expect(habitatOf(r.state).animals).toHaveLength(3);
+      expect(freeSlots(habitatOf(r.state), getSpecies('tiger'))).toBe(0);
+    }
+  });
+
+  it('a habitat over the head count keeps its animals and takes no more', () => {
+    const zebras = Array.from({ length: 7 }, (_, i) => adult(i + 1, i % 2 ? 'm' : 'f'));
+    const crowded = zoo(testHabitat(1, zebras));
+    expect(freeSlots(habitatOf(crowded), getSpecies('zebra'))).toBeLessThan(0);
+    const after = run(crowded, T0).state;
+    expect(habitatOf(after).animals).toHaveLength(7);
+    expect(habitatOf(after).birthAt).toBeNull();
+    const buy = applyCommand({ ...after, coins: 1_000_000 }, { type: 'buyAnimal', habitatId: 1, speciesId: 'zebra', sex: 'f' }, T0);
+    expect(buy).toEqual({ ok: false, error: 'habitatFull' });
+  });
+});
+
 describe('spontaneous birth', () => {
   it('a due birth brings exactly one cub born at birthAt, with XP, a born event and the next birth after it', () => {
     const s = zoo(testHabitat(1, [adult(1, 'm'), adult(2, 'f')], { birthAt: T0 + HOUR }));
@@ -50,7 +88,8 @@ describe('spontaneous birth', () => {
     expect(cub.adultAt).toBe(T0 + HOUR + BREEDING.growMs[0]);
     expect(namesFor('zebra', cub.sex)).toContain(cub.name);
     expect(r.state.nextId).toBe(101);
-    expect(r.events[0]).toEqual({ type: 'born', habitatId: 1, animalId: 100, speciesId: 'zebra', name: cub.name });
+    const xp = getSpecies('zebra').xp.feed * BREEDING.birthXpRate;
+    expect(r.events[0]).toEqual({ type: 'born', habitatId: 1, animalId: 100, speciesId: 'zebra', name: cub.name, xp });
     expect(r.state.level > s.level || r.state.xp > s.xp).toBe(true);
     expect(h.birthAt).toBeGreaterThan(T0 + HOUR);
   });

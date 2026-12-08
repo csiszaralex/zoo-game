@@ -4,10 +4,12 @@ import { ALL_HABITATS, SPECIES_WITH_MODEL, getSpecies, hasModel } from '../data'
 import { REFERENCE_PLAYER, simulateDetailed } from './referencePlayer';
 import { migrate } from '../save/migrate';
 import {
+  FULL_HABITATS,
   MIXED_ANIMALS,
   STRESS_ANIMALS_PER_HABITAT,
   STRESS_HABITATS,
   STRESS_SPECIES,
+  buildFullStressSave,
   buildLevelStressSave,
   buildMixedStressSave,
   buildStressSave,
@@ -113,6 +115,34 @@ describe('buildMixedStressSave', () => {
 
   it('is deterministic for the same inputs', () => {
     expect(buildMixedStressSave(NOW, 'stress-player', 7).state).toEqual(state);
+  });
+});
+
+describe('buildFullStressSave', () => {
+  const { state, counts } = buildFullStressSave(NOW, 'stress-player', 7);
+  const habitats = state.objects.filter((o) => o.kind === 'habitat');
+  const biggest = [...SPECIES_WITH_MODEL].sort((a, b) => b.maxAdults - a.maxAdults).slice(0, 4);
+
+  it('produces a save that passes migrate unchanged', () => {
+    expect(migrate(JSON.parse(JSON.stringify(state)))).toEqual(state);
+  });
+
+  it('fills 35 habitats to the head count with the four model species that take the most animals', () => {
+    expect(FULL_HABITATS).toBe(35);
+    expect(habitats).toHaveLength(FULL_HABITATS);
+    for (const h of habitats) {
+      const sp = getSpecies(h.animals[0]!.speciesId);
+      expect(biggest.map((b) => b.id)).toContain(sp.id);
+      expect(h.defId).toBe(sp.habitat);
+      expect(h.animals).toHaveLength(sp.maxAdults);
+    }
+    expect(new Set(habitats.map((h) => h.animals[0]!.speciesId)).size).toBe(4);
+    expect(counts.animals).toBe(habitats.reduce((n, h) => n + h.animals.length, 0));
+  });
+
+  it('connects every habitat', () => {
+    const connected = connectedObjectIds(state);
+    for (const h of habitats) expect(connected.has(h.id), `habitat ${h.id}`).toBe(true);
   });
 });
 

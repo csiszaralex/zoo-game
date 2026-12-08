@@ -1,14 +1,16 @@
 // CLI for the balance simulator.
 //   pnpm simulate              level table (active minutes, calendar hours) and the slowest level
 //   pnpm simulate --xp         the same plus the XP per active minute of each level
-//   pnpm simulate --calibrate  regenerates src/data/xpTable.ts: re-measures the reference player
+//   pnpm simulate --single     the same for a player that stacks the best species (SimOptions.strategy)
+//   pnpm simulate --calibrate  regenerates src/data/xpTable.ts: re-measures the reference player (one run per
+//                              CALIBRATION_SEEDS seed, src/sim/calibrate.ts)
 //                              with the current table until the table stops changing (fixed point)
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { HOUR_MS, targetMinutes } from '../src/data';
 import { xpToNext } from '../src/game';
-import { measuredXpTable } from '../src/sim/calibrate';
+import { referenceXpTable } from '../src/sim/calibrate';
 import { REFERENCE_PLAYER, SIM_EPOCH, simulateDetailed } from '../src/sim/referencePlayer';
 
 const TABLE_FILE = fileURLToPath(new URL('../src/data/xpTable.ts', import.meta.url));
@@ -59,9 +61,9 @@ function calibrate(): void {
   process.exitCode = 1;
 }
 
-function report(showXp: boolean): void {
+function report(showXp: boolean, strategy: 'mixed' | 'single'): void {
   const t0 = performance.now();
-  const { levels, xpByLevel, milestones, final } = simulateDetailed(REFERENCE_PLAYER);
+  const { levels, xpByLevel, milestones, final } = simulateDetailed({ ...REFERENCE_PLAYER, strategy });
   const ms = performance.now() - t0;
 
   const pad = (v: string | number, n: number): string => String(v).padStart(n);
@@ -94,9 +96,11 @@ function report(showXp: boolean): void {
   console.log(`First fielded: ${fielded}`);
   const last = milestones.lastUpgrade;
   console.log(`Last upgrade: ${last ? `day ${day(last.at)}, ${last.coins} coins left` : 'none'}`);
+  const b = milestones.breeding;
+  console.log(`Breeding: ${b.births} births, ${b.pairings} pairings, ${b.nursery} nursery, ${b.geneTests} gene tests, ${b.sold} adults sold`);
   console.log(`End of day ${REFERENCE_PLAYER.days}: level ${final.level}, ${final.coins} coins, ${habitats} habitats, ${shops} shops (${ms.toFixed(0)} ms)`);
 }
 
 if (process.argv.includes('--calibrate')) calibrate();
-else if (process.argv.includes('--measure')) console.log(JSON.stringify(measuredXpTable(simulateDetailed(REFERENCE_PLAYER).sessions)));
-else report(process.argv.includes('--xp'));
+else if (process.argv.includes('--measure')) console.log(JSON.stringify(referenceXpTable()));
+else report(process.argv.includes('--xp'), process.argv.includes('--single') ? 'single' : 'mixed');

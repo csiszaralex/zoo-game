@@ -2,6 +2,7 @@
 //   pnpm stress-save                       the fixed fps baseline save, written to <system temp dir>/zoo-stress-save.json
 //   pnpm stress-save <output.json>         the same, written to the given path
 //   pnpm stress-save --mixed [output.json] the mixed save: 30 habitats, 120 animals of 20+ model species, all habitat types
+//   pnpm stress-save --full [output.json]  the fps worst case: 35 habitats filled to the head count (about 300 animals)
 //   pnpm stress-save --level <n> [output.json]
 //                                          the reference player's zoo at the first simulated day count whose level is >= n
 //                                          (buying only species that have a model)
@@ -12,10 +13,19 @@ import type { GameState } from '../src/game';
 import { exportSave } from '../src/save/exportImport';
 import { migrate } from '../src/save/migrate';
 import { REFERENCE_PLAYER } from '../src/sim/referencePlayer';
-import { STRESS_HABITATS, buildLevelStressSave, buildMixedStressSave, buildStressSave, type StressCounts } from '../src/sim/stressSave';
+import {
+  FULL_HABITATS,
+  STRESS_HABITATS,
+  buildFullStressSave,
+  buildLevelStressSave,
+  buildMixedStressSave,
+  buildStressSave,
+  type StressCounts,
+} from '../src/sim/stressSave';
 
 const args = process.argv.slice(2);
 const mixed = args.includes('--mixed');
+const full = args.includes('--full');
 const levelIndex = args.indexOf('--level');
 const levelArg = levelIndex >= 0 ? args[levelIndex + 1] : undefined;
 const targetLevel = Number(levelArg);
@@ -34,7 +44,7 @@ if (levelIndex >= 0) {
   console.log(`Reference player after ${reached.days} days reaches level ${reached.state.level}`);
   state = reached.state;
 } else {
-  ({ state, counts } = (mixed ? buildMixedStressSave : buildStressSave)(Date.now(), crypto.randomUUID(), seed));
+  ({ state, counts } = (full ? buildFullStressSave : mixed ? buildMixedStressSave : buildStressSave)(Date.now(), crypto.randomUUID(), seed));
 }
 const text = await exportSave(state).text();
 // The settings panel's import runs the same check.
@@ -43,7 +53,8 @@ writeFileSync(out, text);
 
 if (counts) {
   console.log(`${counts.habitats} habitats, ${counts.animals} animals, ${counts.paths} paths, ${counts.shops} shops`);
-  if (counts.habitats < STRESS_HABITATS) console.log(`Only ${counts.habitats} of ${STRESS_HABITATS} habitats fit the grid.`);
+  const wanted = full ? FULL_HABITATS : STRESS_HABITATS;
+  if (counts.habitats < wanted) console.log(`Only ${counts.habitats} of ${wanted} habitats fit the grid.`);
 } else {
   const habitats = state.objects.filter((o) => o.kind === 'habitat');
   console.log(`level ${state.level}, ${habitats.length} habitats, ${habitats.reduce((n, h) => n + h.animals.length, 0)} animals`);

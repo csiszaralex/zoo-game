@@ -12,7 +12,13 @@ import {
   getShop,
   getSpecies,
   getStock,
+  habitatAttractivenessAt,
+  habitatCostAt,
+  habitatXpPerMinuteAt,
+  CARE_XP_DRAIN_REF_MIN,
+  CARE_XP_SHARE,
 } from './index';
+import { deriveSpecies } from './species';
 
 const MIN = 60_000;
 const FEED_TYPES = ['grass', 'meat', 'grain', 'fish', 'fruit'];
@@ -48,8 +54,8 @@ describe('definition data', () => {
   it('every species references an existing feed type', () => {
     for (const s of ALL_SPECIES) {
       expect(FEED_TYPES).toContain(s.feed);
-      expect(s.maxAdults).toBeGreaterThanOrEqual(2);
-      expect(s.maxAdults).toBeLessThanOrEqual(6);
+      expect(s.maxAdults).toBeGreaterThanOrEqual(3);
+      expect(s.maxAdults).toBeLessThanOrEqual(10);
       expect(ALL_STOCK.map((x) => x.id)).toContain(s.feed);
     }
   });
@@ -64,16 +70,14 @@ describe('definition data', () => {
     }
   });
 
-  it('zebra matches the original numbers', () => {
+  // The price and the portions are worked out now (deriveSpecies); the drains stay the original ones.
+  it('zebra keeps the original drain times', () => {
     const z = getSpecies('zebra');
     expect(z.unlockLevel).toBe(1);
-    expect(z.cost).toBe(80);
     expect(z.drainMs.feed).toBe(90 * MIN);
     expect(z.drainMs.water).toBe(45 * MIN);
     expect(z.drainMs.groom).toBe(120 * MIN);
     expect(z.drainMs.cuddle).toBe(5 * MIN);
-    expect(z.feedUnits).toBe(1);
-    expect(z.waterUnits).toBe(2);
   });
 
   it('has at least one unlockable item at level 1 in each category', () => {
@@ -135,5 +139,65 @@ describe('drain times', () => {
     expect(getSpecies('panda').drainMs.feed).toBeLessThan(300 * MIN);
     expect(getSpecies('tiger').feedUnits).toBe(4);
     expect(getSpecies('lion').feedUnits).toBe(4);
+  });
+});
+
+describe('species values', () => {
+  it('head count follows size and group', () => {
+    const count = (id: string) => getSpecies(id).maxAdults;
+    expect([count('meerkat'), count('raccoon'), count('zebra'), count('donkey'), count('lion'), count('tiger')]).toEqual([10, 8, 6, 5, 4, 3]);
+  });
+
+  it('a full habitat is worth its unlock level, not its size', () => {
+    for (const s of ALL_SPECIES) {
+      const factor = s.valueFactor;
+      expect(Math.abs(s.cost * s.maxAdults - habitatCostAt(s.unlockLevel) * factor), s.id).toBeLessThanOrEqual(s.maxAdults);
+      expect(Math.abs(s.attractiveness * s.maxAdults - habitatAttractivenessAt(s.unlockLevel) * factor), s.id).toBeLessThanOrEqual(0.05 * s.maxAdults);
+      for (const c of CARE_TYPES) {
+        const expected = (habitatXpPerMinuteAt(s.unlockLevel) * factor * CARE_XP_SHARE[c] * Math.sqrt((s.drainMs[c] / MIN) * CARE_XP_DRAIN_REF_MIN[c])) / s.maxAdults;
+        expect(Math.abs(s.xp[c] - Math.max(1, expected)), `${s.id} ${c}`).toBeLessThanOrEqual(0.5);
+      }
+    }
+  });
+
+  // Under steady care each care pays its share of the full habitat's XP a minute at its own median drain, so the
+  // square root weighs species against each other, not cuddling against feeding.
+  it('each care pays its share at the median drain of that care', () => {
+    const median = (xs: number[]) => {
+      const sorted = [...xs].sort((a, b) => a - b);
+      const mid = sorted.length / 2;
+      return sorted.length % 2 ? sorted[Math.floor(mid)]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+    };
+    for (const c of CARE_TYPES) {
+      const paid = median(
+        ALL_SPECIES.filter((s) => s.unlockLevel >= 10).map(
+          (s) => (s.xp[c] * s.maxAdults) / (s.drainMs[c] / MIN) / (habitatXpPerMinuteAt(s.unlockLevel) * s.valueFactor),
+        ),
+      );
+      expect(paid / CARE_XP_SHARE[c], c).toBeGreaterThan(0.85);
+      expect(paid / CARE_XP_SHARE[c], c).toBeLessThan(1.15);
+    }
+  });
+
+  it('a slower drain pays more per care, by its square root', () => {
+    // Two made-up species that differ only in how fast the water drains: 480 min against 120 min.
+    const base = { ...getSpecies('camel'), valueFactor: 1 };
+    const slow = deriveSpecies({ ...base, drainMs: { ...base.drainMs, water: 480 * MIN } });
+    const fast = deriveSpecies({ ...base, drainMs: { ...base.drainMs, water: 120 * MIN } });
+    expect(slow.xp.water / fast.xp.water).toBeCloseTo(2, 1);
+  });
+
+  it('values grow with the unlock level', () => {
+    for (let level = 1; level < 40; level++) {
+      expect(habitatCostAt(level + 1)).toBeGreaterThan(habitatCostAt(level));
+      expect(habitatAttractivenessAt(level + 1)).toBeGreaterThan(habitatAttractivenessAt(level));
+      expect(habitatXpPerMinuteAt(level + 1)).toBeGreaterThan(habitatXpPerMinuteAt(level));
+    }
+  });
+
+  it('portions follow size', () => {
+    expect(getSpecies('meerkat').feedUnits).toBe(1);
+    expect(getSpecies('tiger').feedUnits).toBe(4);
+    for (const id of ['cheetah', 'leopard', 'snow_leopard', 'hyena']) expect(getSpecies(id).feedUnits, id).toBe(3);
   });
 });

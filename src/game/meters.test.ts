@@ -23,8 +23,9 @@ describe('fullness', () => {
 describe('careStockNeed', () => {
   it('scales with emptiness', () => {
     const zebra = getSpecies('zebra');
-    expect(careStockNeed(zebra, 2, 'feed', 1)).toEqual({ item: 'grass', units: 2 });
-    expect(careStockNeed(zebra, 2, 'feed', 0.5)).toEqual({ item: 'grass', units: 1 });
+    expect(zebra.feedUnits).toBe(2);
+    expect(careStockNeed(zebra, 2, 'feed', 1)).toEqual({ item: 'grass', units: 4 });
+    expect(careStockNeed(zebra, 2, 'feed', 0.5)).toEqual({ item: 'grass', units: 2 });
     expect(careStockNeed(zebra, 2, 'feed', 0.2)).toEqual({ item: 'grass', units: 1 });
     expect(careStockNeed(zebra, 2, 'water', 0.5)).toEqual({ item: 'water', units: 2 });
     expect(careStockNeed(zebra, 2, 'groom', 1)).toBeNull();

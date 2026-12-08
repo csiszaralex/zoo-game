@@ -1,4 +1,4 @@
-import { HOUR_MS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, getDecoration, getHabitat, getPath, getShop, getStock, liveGenesOf, mainBuildingCapMs, getStorage, type StockItem } from '../data';
+import { HOUR_MS, REPEAT_ATTRACTIVENESS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, getDecoration, getHabitat, getPath, getShop, getStock, liveGenesOf, mainBuildingCapMs, getStorage, type StockItem } from '../data';
 import { animalAttractiveness } from './genetics';
 import { NEIGHBOUR_DIRS, connectedObjectIds, footprint, tileKey } from './grid';
 import type { DecorObj, GameState, HabitatObj, PathObj, ShopObj } from './types';
@@ -26,22 +26,51 @@ export function pathBonusTiles(state: Pick<GameState, 'objects'>, obj: HabitatOb
   return bonusPathsBeside(state, obj).length;
 }
 
-/** The parts of a habitat's or decoration's attractiveness: `total = (own + animals) * (1 + bonusPct)`. */
+/** The parts of a habitat's or decoration's attractiveness: `total = (own + animals) * (1 + bonusPct) * repeat`. */
 export interface AttractivenessParts {
   own: number;
   animals: number;
   /** The path neighbour bonus: each bonus tile beside the object adds its type's neighbourBonus (0.03 = +3%). */
   bonusPct: number;
+  /** Which habitat of its species this is among the connected ones (1 for the first, and for a decoration). */
+  rank: number;
+  /** REPEAT_ATTRACTIVENESS to the power rank - 1: a repeated species attracts less. */
+  repeat: number;
   total: number;
 }
 
-/** What `obj` adds to the zoo's attractiveness at `at`, by part (a cub or a variant counting more). */
-export function attractivenessOf(state: Pick<GameState, 'objects'>, obj: HabitatObj | DecorObj, at: number): AttractivenessParts {
+/**
+ * Which habitat of its species `h` is: 1 + the connected habitats with animals of the same species before it in object
+ * order (the older first). An unconnected habitat is 1 and does not count for the others.
+ */
+function speciesRank(state: Pick<GameState, 'objects'>, h: HabitatObj, connected: ReadonlySet<number>): number {
+  const species = h.animals[0]?.speciesId;
+  if (species === undefined || !connected.has(h.id)) return 1;
+  let rank = 1;
+  for (const o of state.objects) {
+    if (o.id === h.id) break;
+    if (o.kind === 'habitat' && connected.has(o.id) && o.animals[0]?.speciesId === species) rank++;
+  }
+  return rank;
+}
+
+/**
+ * What `obj` adds to the zoo's attractiveness at `at`, by part (a cub or a variant counting more, a repeated species
+ * less). `connected` is connectedObjectIds(state), passed in when the caller already has it.
+ */
+export function attractivenessOf(
+  state: Pick<GameState, 'objects'>,
+  obj: HabitatObj | DecorObj,
+  at: number,
+  connected: ReadonlySet<number> = connectedObjectIds(state),
+): AttractivenessParts {
   const own = obj.kind === 'habitat' ? getHabitat(obj.defId).attractiveness : getDecoration(obj.defId).attractiveness;
   const animals =
     obj.kind === 'habitat' ? obj.animals.reduce((sum, a) => sum + animalAttractiveness(a, at, liveGenesOf(a.speciesId)), 0) : 0;
   const bonusPct = bonusPathsBeside(state, obj).reduce((sum, p) => sum + getPath(p.pathType).neighbourBonus, 0);
-  return { own, animals, bonusPct, total: (own + animals) * (1 + bonusPct) };
+  const rank = obj.kind === 'habitat' ? speciesRank(state, obj, connected) : 1;
+  const repeat = REPEAT_ATTRACTIVENESS ** (rank - 1);
+  return { own, animals, bonusPct, rank, repeat, total: (own + animals) * (1 + bonusPct) * repeat };
 }
 
 /** Sum of connected habitats and decorations (attractivenessOf); shops and paths add nothing. */
@@ -49,7 +78,7 @@ export function attractiveness(state: GameState, at: number): number {
   const connected = connectedObjectIds(state);
   let total = 0;
   for (const o of state.objects) {
-    if (connected.has(o.id) && (o.kind === 'habitat' || o.kind === 'decor')) total += attractivenessOf(state, o, at).total;
+    if (connected.has(o.id) && (o.kind === 'habitat' || o.kind === 'decor')) total += attractivenessOf(state, o, at, connected).total;
   }
   return total;
 }
@@ -61,20 +90,23 @@ export function trashPenalty(state: Pick<GameState, 'objects'>): number {
   return Math.min(TRASH_PENALTY_MAX, pieces * TRASH_PENALTY_PER_PIECE);
 }
 
-/** Visitors an hour: the attractiveness, less the share the trash keeps away (trashPenalty). */
-export function visitorsPerHour(state: GameState, at: number): number {
-  return attractiveness(state, at) * (1 - trashPenalty(state)) * VISITORS_PER_ATTRACTIVENESS;
+/**
+ * Visitors an hour: the attractiveness, less the share the trash keeps away (trashPenalty). `attr` is
+ * attractiveness(state, at), passed in by a caller that needs it several times for one state (trashDue).
+ */
+export function visitorsPerHour(state: GameState, at: number, attr = attractiveness(state, at)): number {
+  return attr * (1 - trashPenalty(state)) * VISITORS_PER_ATTRACTIVENESS;
 }
 
 /**
  * Admission coins earned from `settledAt` to `to` at the visitors of `state`, counting only the time inside the accrual
  * cap that runs from the last collection (mainBuildingCapMs); a backwards clock earns nothing.
  */
-function admissionsSince(state: GameState, to: number): number {
+function admissionsSince(state: GameState, to: number, attr?: number): number {
   const { lastCollectedAt, settledAt } = state.mainBuilding;
   const capEnd = lastCollectedAt + mainBuildingCapMs(state.level);
   const ms = Math.max(0, Math.min(to, capEnd) - Math.max(settledAt, lastCollectedAt));
-  return (visitorsPerHour(state, to) * TICKET_PRICE * ms) / HOUR_MS;
+  return (visitorsPerHour(state, to, attr) * TICKET_PRICE * ms) / HOUR_MS;
 }
 
 /** Admission coins waiting in the main building (integer): the banked ones and those accrued since. */
@@ -87,10 +119,10 @@ export function pendingMainBuilding(state: GameState, now: number): number {
  * the ground: a piece falls, a tile is cleaned). Each stretch is then paid at its own visitors, so the order of
  * cleaning and collecting does not matter.
  */
-export function settleAdmissions(state: GameState, at: number): GameState {
+export function settleAdmissions(state: GameState, at: number, attr?: number): GameState {
   const mb = state.mainBuilding;
   if (at <= mb.settledAt) return state;
-  return { ...state, mainBuilding: { ...mb, banked: mb.banked + admissionsSince(state, at), settledAt: at } };
+  return { ...state, mainBuilding: { ...mb, banked: mb.banked + admissionsSince(state, at, attr), settledAt: at } };
 }
 
 function shopCycles(shop: ShopObj, now: number): { cycles: number; capped: boolean } {

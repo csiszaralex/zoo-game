@@ -6,8 +6,27 @@ export const CARE_TYPES = ['feed', 'water', 'groom', 'cuddle'] as const;
 export type CareType = (typeof CARE_TYPES)[number];
 export type Sex = 'm' | 'f';
 
+/** Body size of a species; with SpeciesInput.group it sets the head count (HEADCOUNT) and the portions (PORTIONS). */
+export type SpeciesSize = 'small' | 'medium' | 'large';
+
+/**
+ * A species as the table writes it: only what is the species' own. Its price, attractiveness, head count, care XP and
+ * portions are worked out from its unlock level and size (deriveSpecies, src/data/species.ts).
+ */
+export type SpeciesInput = Omit<SpeciesDef, 'cost' | 'resale' | 'attractiveness' | 'maxAdults' | 'xp' | 'feedUnits' | 'waterUnits' | 'valueFactor'> & {
+  /** A rare tweak of the species' whole value (1 when absent). */
+  valueFactor?: number;
+  /** Overrides the size's feed portion, where the species eats differently (the big cats: rarely, but a lot). */
+  feedUnits?: number;
+};
+
 export interface SpeciesDef {
   id: string;
+  size: SpeciesSize;
+  /** Lives in a group (a herd, a pack, a mob): a little more of it fits a habitat (HEADCOUNT). */
+  group: boolean;
+  /** Multiplier of the species' whole value against its level's curves; 1 for nearly every species. */
+  valueFactor: number;
   /** How hard it breeds in real zoos, independent of the unlock level; drives the BREEDING per-rarity tables. */
   rarity: Rarity;
   unlockLevel: number;
