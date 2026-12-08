@@ -134,9 +134,9 @@ export function buildStressSave(now: number, playerId: string, seed: number): { 
 
 /**
  * Plan of the mixed save, from the species that have a model (SPECIES_WITH_MODEL):
- * - Species: the MIXED_MIN_SPECIES species with the largest maxAdults (ties in data order) get one habitat
- *   each; the habitats beyond them repeat that list from the largest species down, until there are
- *   STRESS_HABITATS habitats. Large species come first so the habitats can hold MIXED_ANIMALS animals.
+ * - Species: MIXED_MIN_SPECIES species get one habitat each: first the one with the largest maxAdults of every
+ *   habitat type (ties in data order), then the largest of the rest. The habitats beyond them repeat that list,
+ *   until there are STRESS_HABITATS habitats. Large head counts come first so the habitats can hold MIXED_ANIMALS animals.
  * - Habitat type: the species' own `habitat`.
  * - Animals: every habitat starts with one animal; the rest are dealt one at a time round-robin over the
  *   habitats not yet at their species' maxAdults, until MIXED_ANIMALS animals are placed.
