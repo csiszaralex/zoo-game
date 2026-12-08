@@ -23,7 +23,7 @@ function zoo(objects: PlacedObject[], level = 1): GameState {
   return { ...createNewGame(T0, 'p1', 1), level, objects, nextId: 100 };
 }
 
-/** Two adult zebras: the meadow's own 10 plus theirs. */
+/** The attractiveness of two adult zebras (the meadow's own comes on top). */
 const ZEBRAS = 2 * getSpecies('zebra').attractiveness;
 const meadowWithZebras = (x: number, y: number): PlacedObject =>
   testHabitat(1, [testAnimal(2, 'zebra', 'f'), testAnimal(3, 'zebra', 'm')], { x, y, defId: 'meadow', meters });
