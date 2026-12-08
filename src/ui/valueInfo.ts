@@ -4,6 +4,7 @@ import {
   BREEDING,
   BIN_ID,
   BIN_RADIUS,
+  CARE_TYPES,
   HOUR_MS,
   MINUTE_MS,
   getDecoration,
@@ -68,8 +69,9 @@ function storageRoom(id: string): string {
 }
 
 /**
- * A species card's line: the attractiveness an animal brings and how often it eats and drinks, then how much more a
- * cub brings and, for a species with a colour variant in play (liveGenesOf), a variant.
+ * A species card's line: how many fit in a habitat, the attractiveness an animal brings and how often it eats and
+ * drinks, the XP each care pays an animal, then how much more a cub brings and, for a species with a colour variant
+ * in play (liveGenesOf), a variant.
  */
 export function animalInfo(species: SpeciesDef): string {
   const care = t('info.animal', {
@@ -78,9 +80,12 @@ export function animalInfo(species: SpeciesDef): string {
     feedUnits: species.feedUnits,
     waterEvery: everyText(species.drainMs.water),
   });
+  const xp = t('info.careXp', {
+    cares: CARE_TYPES.map((c) => t('info.careXpItem', { care: t(`care.${c}`).toLowerCase(), xp: species.xp[c] })).join(', '),
+  });
   const more = [t('info.cub', { rate: BREEDING.cubAttractivenessRate })];
   if (liveGenesOf(species.id).length > 0) more.push(t('info.variant', { rate: BREEDING.variantAttractivenessRate }));
-  return `${care}. ${more.join(', ')}.`;
+  return `${t('info.headcount', { count: species.maxAdults })}. ${care}. ${xp}. ${more.join(', ')}.`;
 }
 
 /** How often something comes round: in whole hours when it is a whole number of them, else in minutes. */
