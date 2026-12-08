@@ -1,24 +1,28 @@
 import {
+  BIN_ID,
   BREEDING,
   CARE_MIN_EMPTINESS,
   CENTRE_SLOTS,
   MAX_NAME_LENGTH,
-  PATH_COST,
-  PATH_RESALE,
+  TRASH_XP_BIN,
+  TRASH_XP_GROUND,
   getCentre,
   getDecoration,
   getHabitat,
+  getPath,
   getShop,
   getSpecies,
-  getStock,
+  getStorage,
+  ALL_STOCK,
   type CareType,
   type CentreSlotKind,
+  type PathDef,
   type Sex,
   liveGenesOf,
   type SpeciesDef,
   type StockItem,
 } from '../data';
-import { pendingMainBuilding, pendingShop, shopCollectedAt, stockCost } from './economy';
+import { pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, stockCapacity, stockCost } from './economy';
 import { canPlace, connectedObjectIds, footprint, type GridError } from './grid';
 import { arrivalMeters, careStockNeed, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
@@ -27,10 +31,10 @@ import { isAdult } from './family';
 import { freeSlots, geneTestFee, nurseryFee, pairChance, pairFee } from './time';
 import { centreOf, findHabitat, inCentre, pickName, withHabitat } from './zoo';
 import { assertType } from './typeAssert';
-import type { Animal, CentreObj, GameState, HabitatObj, PlacedObject } from './types';
+import type { Animal, CentreObj, DecorObj, GameState, HabitatObj, PathObj, PlacedObject } from './types';
 
 export type Command =
-  | { type: 'place'; kind: 'habitat' | 'shop' | 'decor' | 'path' | 'centre'; defId?: string; x: number; y: number }
+  | { type: 'place'; kind: PlacedObject['kind']; defId?: string; x: number; y: number }
   | { type: 'move'; id: number; x: number; y: number }
   | { type: 'sell'; id: number }
   | { type: 'buyStock'; item: StockItem; amount: number }
@@ -43,7 +47,9 @@ export type Command =
   | { type: 'startNursery'; habitatId: number; animalId: number }
   | { type: 'startGeneTest'; habitatId: number; animalId: number }
   | { type: 'care'; habitatId: number; care: CareType }
-  | { type: 'collect'; target: 'main' | number };
+  | { type: 'collect'; target: 'main' | number }
+  | { type: 'cleanTrash'; pathId: number }
+  | { type: 'emptyBin'; binId: number };
 
 export const COMMAND_ERRORS = [
   'outOfBounds',
@@ -70,6 +76,7 @@ export const COMMAND_ERRORS = [
   'centreFull',
   'inCentre',
   'centreBusy',
+  'overCapacity',
 ] as const;
 export type CommandError = (typeof COMMAND_ERRORS)[number];
 
@@ -83,7 +90,9 @@ export type GameEvent =
   | { type: 'born'; habitatId: number; animalId: number; speciesId: string; name: string }
   | { type: 'pairingFailed'; habitatId: number }
   | { type: 'grownUp'; habitatId: number; animalId: number }
-  | { type: 'geneTested'; habitatId: number; animalId: number };
+  | { type: 'geneTested'; habitatId: number; animalId: number }
+  /** Trash picked up from path `id` or emptied from bin `id`, for `xp`. */
+  | { type: 'cleaned'; id: number; xp: number };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: GameEvent[] }
@@ -103,12 +112,13 @@ interface Def {
 
 /** Looks up the definition for a placeable kind; null when defId is missing or unknown. */
 function defFor(kind: PlaceCmd['kind'], defId: string | undefined): Def | null {
-  if (kind === 'path') return { unlockLevel: 1, cost: PATH_COST, size: 1, pathOnly: false };
-  if (defId === undefined) return null;
   try {
+    if (kind === 'path') return { ...getPath(defId ?? 'dirt'), size: 1, pathOnly: false };
+    if (defId === undefined) return null;
     if (kind === 'habitat') return { ...getHabitat(defId), pathOnly: false };
     if (kind === 'shop') return { ...getShop(defId), pathOnly: false };
     if (kind === 'centre') return { ...getCentre(defId), pathOnly: false };
+    if (kind === 'storage') return { ...getStorage(defId), pathOnly: false };
     return getDecoration(defId);
   } catch {
     return null;
@@ -117,12 +127,13 @@ function defFor(kind: PlaceCmd['kind'], defId: string | undefined): Def | null {
 
 function newObject(cmd: PlaceCmd, id: number, now: number): PlacedObject | null {
   const { kind, x, y, defId } = cmd;
-  if (kind === 'path') return { id, kind, x, y };
+  if (kind === 'path') return { id, kind, x, y, pathType: getPath(defId ?? 'dirt').id, trash: 0 };
   if (defId === undefined) return null;
   if (kind === 'habitat') return { id, kind, x, y, defId, animals: [], meters: fullMeters(now), birthAt: null, pairing: null };
   if (kind === 'shop') return { id, kind, x, y, defId, lastCollectedAt: now };
   if (kind === 'centre') return { id, kind, x, y, defId, slots: [{ kind: CENTRE_SLOTS[0]!.kind, job: null }] };
-  return { id, kind, x, y, defId };
+  if (kind === 'storage') return { id, kind, x, y, defId };
+  return { id, kind, x, y, defId, fill: 0 };
 }
 
 function place(state: GameState, cmd: PlaceCmd, now: number): CommandResult {
@@ -130,6 +141,10 @@ function place(state: GameState, cmd: PlaceCmd, now: number): CommandResult {
   if (!def) return fail('notFound');
   if (def.unlockLevel > state.level) return fail('locked');
   if (cmd.kind === 'centre' && state.objects.some((o) => o.kind === 'centre')) return fail('alreadyBuilt');
+  if (cmd.kind === 'path') {
+    const old = state.objects.find((o): o is PathObj => o.kind === 'path' && o.x === cmd.x && o.y === cmd.y);
+    if (old) return replacePath(state, old, getPath(cmd.defId ?? 'dirt'));
+  }
   const gridError = canPlace(
     state,
     cmd.kind,
@@ -148,6 +163,20 @@ function place(state: GameState, cmd: PlaceCmd, now: number): CommandResult {
     coins: state.coins - def.cost,
     nextId: state.nextId + 1,
     objects: [...state.objects, obj],
+  });
+}
+
+/**
+ * A path laid over a path of another type takes its place (spec "Út útra"): the old one goes without a refund, the new
+ * one costs its full price. The tile keeps its id, its trash and whatever stands on it; the same type again is occupied.
+ */
+function replacePath(state: GameState, old: PathObj, def: PathDef): CommandResult {
+  if (old.pathType === def.id) return fail('occupied');
+  if (state.coins < def.cost) return fail('notEnoughCoins');
+  return success({
+    ...state,
+    coins: state.coins - def.cost,
+    objects: state.objects.map((o) => (o.id === old.id ? { ...old, pathType: def.id } : o)),
   });
 }
 
@@ -187,13 +216,18 @@ function sell(state: GameState, cmd: Extract<Command, { type: 'sell' }>): Comman
   let resale: number;
   if (obj.kind === 'path') {
     if (pathOnlyDecorOn(state, obj)) return fail('occupied');
-    resale = PATH_RESALE;
+    resale = getPath(obj.pathType).resale;
   } else if (obj.kind === 'habitat') {
     if (obj.animals.length > 0) return fail('habitatNotEmpty');
     resale = getHabitat(obj.defId).resale;
   } else if (obj.kind === 'centre') {
     if (obj.slots.some((s) => s.job !== null)) return fail('centreBusy');
     resale = getCentre(obj.defId).resale;
+  } else if (obj.kind === 'storage') {
+    // Selling may not leave more in stock than the remaining buildings hold.
+    const rest = { objects: state.objects.filter((o) => o.id !== obj.id) };
+    if (ALL_STOCK.some((s) => state.stock[s.id] > stockCapacity(rest, s.id))) return fail('overCapacity');
+    resale = getStorage(obj.defId).resale;
   } else if (obj.kind === 'shop') {
     resale = getShop(obj.defId).resale;
   } else {
@@ -210,8 +244,7 @@ function buyStock(state: GameState, cmd: Extract<Command, { type: 'buyStock' }>)
   if (!Number.isInteger(cmd.amount) || cmd.amount <= 0) {
     throw new Error(`buyStock amount must be a positive integer, got ${cmd.amount}`);
   }
-  const def = getStock(cmd.item);
-  if (state.stock[cmd.item] + cmd.amount > def.baseCapacity) return fail('stockFull');
+  if (state.stock[cmd.item] + cmd.amount > stockCapacity(state, cmd.item)) return fail('stockFull');
   const total = stockCost(cmd.item, cmd.amount);
   if (state.coins < total) return fail('notEnoughCoins');
   return success({
@@ -400,7 +433,7 @@ function care(state: GameState, cmd: Extract<Command, { type: 'care' }>, now: nu
   if (emptiness < CARE_MIN_EMPTINESS) return fail('notNeeded');
   const count = h.animals.length;
   let stock = state.stock;
-  const need = careStockNeed(species, count, cmd.care);
+  const need = careStockNeed(species, count, cmd.care, emptiness);
   if (need) {
     if (stock[need.item] < need.units) return fail('notEnoughStock');
     stock = { ...stock, [need.item]: stock[need.item] - need.units };
@@ -419,7 +452,7 @@ function collect(state: GameState, cmd: Extract<Command, { type: 'collect' }>, n
     const coins = pendingMainBuilding(state, now);
     if (coins === 0) return fail('nothingToCollect');
     return success(
-      { ...state, coins: state.coins + coins, mainBuilding: { lastCollectedAt: now } },
+      { ...state, coins: state.coins + coins, mainBuilding: { lastCollectedAt: now, settledAt: now, banked: 0 } },
       [{ type: 'collected', target: 'main', coins }],
     );
   }
@@ -436,6 +469,28 @@ function collect(state: GameState, cmd: Extract<Command, { type: 'collect' }>, n
     },
     [{ type: 'collected', target: shop.id, coins }],
   );
+}
+
+/** Takes away the trash of a path tile (`pieces` on the ground) or a bin and pays `pieces * perPiece` XP. */
+function clean(state: GameState, obj: PathObj | DecorObj, pieces: number, perPiece: number): CommandResult {
+  if (pieces === 0) return fail('nothingToCollect');
+  const emptied: PlacedObject = obj.kind === 'path' ? { ...obj, trash: 0 } : { ...obj, fill: 0 };
+  const xp = pieces * perPiece;
+  const gained = addXp({ ...state, objects: state.objects.map((o) => (o.id === obj.id ? emptied : o)) }, xp);
+  return success(gained.state, [{ type: 'cleaned', id: obj.id, xp }, ...gained.events]);
+}
+
+/** Cleaning raises the visitors, so the admissions up to `now` are banked at the visitors the trash left (settleAdmissions). */
+function cleanTrash(state: GameState, cmd: Extract<Command, { type: 'cleanTrash' }>, now: number): CommandResult {
+  const path = state.objects.find((o) => o.id === cmd.pathId);
+  if (path?.kind !== 'path') return fail('notFound');
+  return clean(path.trash > 0 ? settleAdmissions(state, now) : state, path, path.trash, TRASH_XP_GROUND);
+}
+
+function emptyBin(state: GameState, cmd: Extract<Command, { type: 'emptyBin' }>): CommandResult {
+  const bin = state.objects.find((o) => o.id === cmd.binId);
+  if (bin?.kind !== 'decor' || bin.defId !== BIN_ID) return fail('notFound');
+  return clean(state, bin, bin.fill, TRASH_XP_BIN);
 }
 
 export function applyCommand(state: GameState, cmd: Command, now: number): CommandResult {
@@ -468,5 +523,9 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return care(state, cmd, now);
     case 'collect':
       return collect(state, cmd, now);
+    case 'cleanTrash':
+      return cleanTrash(state, cmd, now);
+    case 'emptyBin':
+      return emptyBin(state, cmd);
   }
 }

@@ -31,6 +31,7 @@ export const ICON_NAMES = [
   'paw',
   'habitat',
   'path',
+  'bin',
   'feeding-station',
   'toy',
   'fries',
@@ -42,6 +43,11 @@ export const ICON_NAMES = [
   'flower-bed',
   'lantern',
   'fountain',
+  'restaurant',
+  'gift',
+  'statue',
+  'pond',
+  'heart',
   'male',
   'female',
 ] as const;
@@ -84,22 +90,24 @@ export const KIND_ICON = {
   decor: 'tree',
   path: 'path',
   centre: 'centre',
+  storage: 'stock',
 } as const satisfies Record<Placement['kind'] | 'animal', IconName>;
 
-/** Icon of a catalog definition: a shop or decoration its own (DEF_ICONS), a habitat its tab's. */
-export function defIcon(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'centreSlot', defId: string): IconName {
-  if (kind === 'habitat') return KIND_ICON.habitat;
+/** Icon of a catalog definition: a shop or decoration its own (DEF_ICONS), a habitat or path type its tab's. */
+export function defIcon(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'centreSlot' | 'storage' | 'path', defId: string): IconName {
+  if (kind === 'habitat' || kind === 'path') return KIND_ICON[kind];
   if (kind === 'centre' || kind === 'centreSlot') return KIND_ICON.centre;
   return DEF_ICONS[kind][defId] ?? 'build';
 }
 
-/** Icon of what is being placed: a path its tab's, anything else its definition's (defIcon). */
+/** Icon of what is being placed: its definition's (defIcon). */
 export function placementIcon(p: Placement): IconName {
-  return p.kind === 'path' ? KIND_ICON.path : defIcon(p.kind, p.defId);
+  return defIcon(p.kind, p.defId);
 }
 
 /** Build-menu icon of each shop and decoration, by def id (icons.test.ts checks every id is here). */
-export const DEF_ICONS: Readonly<Record<'shop' | 'decor', Readonly<Record<string, IconName>>>> = {
-  shop: { feedingStation: 'feeding-station', toyBooth: 'toy', friesBooth: 'fries', drinkStand: 'drink' },
-  decor: { rock: 'rock', bush: 'bush', tree: 'tree', bench: 'bench', flowerBed: 'flower-bed', lantern: 'lantern', fountain: 'fountain' },
+export const DEF_ICONS: Readonly<Record<'shop' | 'decor' | 'storage', Readonly<Record<string, IconName>>>> = {
+  shop: { feedingStation: 'feeding-station', toyBooth: 'toy', friesBooth: 'fries', drinkStand: 'drink', restaurant: 'restaurant', giftShop: 'gift' },
+  storage: { waterTower: 'water', foodStore: 'stock' },
+  decor: { rock: 'rock', bush: 'bush', tree: 'tree', bench: 'bench', bin: 'bin', flowerBed: 'flower-bed', lantern: 'lantern', fountain: 'fountain', treeGroup: 'tree', statue: 'statue', pond: 'pond' },
 };

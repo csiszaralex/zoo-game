@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR_MS, mainBuildingCapMs } from '../data';
 import { createNewGame } from '../game';
+import { testPath } from '../game/testAnimal';
 import { coinMarkers } from './CoinMarkers';
 import { collectLevel, mainFill, shopFill } from './collectLevel';
 
@@ -30,8 +31,8 @@ describe('coinMarkers', () => {
     const shop = (id: number, x: number) => ({ id, kind: 'shop' as const, x, y: 13, defId: 'toyBooth', lastCollectedAt: 0 });
     const state = {
       ...createNewGame(0, 'p1', 1),
-      objects: [{ id: 1, kind: 'path' as const, x: 7, y: 13 }, shop(2, 8), shop(3, 2)],
-      mainBuilding: { lastCollectedAt: 8 * HOUR_MS },
+      objects: [testPath(1, 7, 13), shop(2, 8), shop(3, 2)],
+      mainBuilding: { lastCollectedAt: 8 * HOUR_MS, settledAt: 8 * HOUR_MS, banked: 0 },
     };
     const markers = coinMarkers(state, 8 * HOUR_MS);
     expect(markers.map((m) => [m.key, m.level])).toEqual([['2', 'large']]);

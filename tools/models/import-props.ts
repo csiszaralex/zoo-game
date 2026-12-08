@@ -129,6 +129,86 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     { pack: 'town', file: 'roof-high-gable', at: [-0.5, 1, 0] },
     { pack: 'town', file: 'roof-high-gable', at: [0.5, 1, 0] },
   ],
+  // The food store (2 x 2 tiles): a barn laid out like the main building, two cells along x, with a wide doorway on
+  // the +z side and cross-braced wooden walls, so it is not taken for the main building or the breeding centre.
+  'food-store': [
+    wall('wall-wood-doorway-square-wide', -0.5, -QUARTER),
+    wall('wall-wood-doorway-square-wide', 0.5, -QUARTER),
+    wall('wall-wood-detail-cross', -0.5, Math.PI),
+    wall('wall-wood-detail-cross', -0.5, QUARTER),
+    wall('wall-wood-detail-cross', 0.5, 0),
+    wall('wall-wood-detail-cross', 0.5, QUARTER),
+    { pack: 'town', file: 'roof-gable', at: [-0.5, 1, 0] },
+    { pack: 'town', file: 'roof-gable', at: [0.5, 1, 0] },
+  ],
+  // The water tower: a round wooden tank with a pointed roof on a plank platform, raised on four two-storey wooden legs.
+  'water-tower': [
+    ...[-0.42, 0.42].flatMap((x) =>
+      [-0.42, 0.42].flatMap((z): Part[] => [
+        { pack: 'town', file: 'pillar-wood', at: [x, 0, z] },
+        { pack: 'town', file: 'pillar-wood', at: [x, 1, z] },
+      ]),
+    ),
+    { pack: 'town', file: 'planks', at: [0, 2, 0] },
+    { pack: 'town', file: 'wall-wood-rounded', at: [0, 2.06, 0] },
+    { pack: 'town', file: 'roof-point', at: [0, 3.06, 0] },
+  ],
+  // The restaurant (2 x 2 tiles): laid out like the main building, two cells along x, but stone walls with a round
+  // doorway and round windows under a detailed gable roof, so it reads as a finer house than the wooden booths.
+  restaurant: [
+    wall('wall-doorway-round', -0.5, -QUARTER),
+    wall('wall-window-round', 0.5, -QUARTER),
+    wall('wall-window-round', -0.5, Math.PI),
+    wall('wall-window-round', -0.5, QUARTER),
+    wall('wall-window-round', 0.5, 0),
+    wall('wall-window-round', 0.5, QUARTER),
+    { pack: 'town', file: 'roof-gable-detail', at: [-0.5, 1, 0] },
+    { pack: 'town', file: 'roof-gable-detail', at: [0.5, 1, 0] },
+  ],
+  // The gift shop (2 x 2 tiles): a wooden shop with glass windows and a red and a green banner on its front.
+  'gift-shop': [
+    wall('wall-wood-doorway-round', -0.5, -QUARTER),
+    wall('wall-wood-window-glass', 0.5, -QUARTER),
+    wall('wall-wood-window-glass', -0.5, Math.PI),
+    wall('wall-wood-window-glass', -0.5, QUARTER),
+    wall('wall-wood-window-glass', 0.5, 0),
+    wall('wall-wood-window-glass', 0.5, QUARTER),
+    { pack: 'town', file: 'banner-red', at: [-0.5, 0, 0.09], rotY: -QUARTER },
+    { pack: 'town', file: 'banner-green', at: [0.5, 0, 0.09], rotY: -QUARTER },
+    { pack: 'town', file: 'roof-gable', at: [-0.5, 1, 0] },
+    { pack: 'town', file: 'roof-gable', at: [0.5, 1, 0] },
+  ],
+  // The tree group (2 x 2 tiles): three different trees close together, a small grove.
+  'tree-group': [
+    { pack: 'nature', file: 'tree_default', at: [-0.42, 0, -0.38] },
+    { pack: 'nature', file: 'tree_oak', at: [0.45, 0, -0.25], rotY: 1.3 },
+    { pack: 'nature', file: 'tree_fat', at: [-0.05, 0, 0.45], rotY: 2.6 },
+  ],
+  // The statue (2 x 2 tiles): a stone head on a stone block.
+  statue: [
+    { pack: 'nature', file: 'statue_block' },
+    { pack: 'nature', file: 'statue_head', at: [0, 0.35, 0] },
+  ],
+  // The pond (3 x 3 tiles): a stone-rimmed pool of nine Fantasy Town fountain pieces (four corners, four edges and the
+  // middle), with lily pads on the water.
+  pond: [
+    ...[-1, 0, 1].flatMap((x) =>
+      [-1, 0, 1].map((z): Part => {
+        if (x === 0 && z === 0) return { pack: 'town', file: 'fountain-center' };
+        const corner = x !== 0 && z !== 0;
+        // Turned so the rim runs along the pool's outside. Turning by r takes the direction at angle a (measured as
+        // atan2(x, z)) to a + r. An edge piece has its rim on its +z side (a = 0), a corner piece along its -x and -z
+        // sides (a = -3/4 PI), so each is turned from there to the piece's own direction from the middle.
+        const rotY = Math.atan2(x, z) + (corner ? (3 * Math.PI) / 4 : 0);
+        return { pack: 'town', file: corner ? 'fountain-corner' : 'fountain-edge', at: [x, 0, z], rotY };
+      }),
+    ),
+    { pack: 'nature', file: 'lily_large', at: [-0.4, 0.2, 0.3] },
+    { pack: 'nature', file: 'lily_small', at: [0.45, 0.2, -0.35], rotY: 1.2 },
+    { pack: 'nature', file: 'lily_large', at: [0.25, 0.2, 0.55], rotY: 2.4 },
+  ],
+  // The bin: the Nature Kit's wooden bucket, painted green so it reads as a bin and not as a wooden prop.
+  bin: [{ pack: 'nature', file: 'pot_small', colors: { wood: '#5b8f5f', woodBarkDark: '#3f6b47' } }],
   // The entrance gate: the hedge gate (on the +x cell edge, x from 0.1 to 0.5) turned to run along x and moved so its
   // middle is on the origin: it stands across the entrance approach, which runs along z.
   'entrance-gate': [{ pack: 'town', file: 'hedge-large-gate', at: [0, 0, -0.3], rotY: -QUARTER }],

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ALL_DECORATIONS, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, CARE_TYPES, type StockItem } from '../data';
+import { ALL_DECORATIONS, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ALL_STORAGE, CARE_TYPES, PATH_TYPES, type StockItem } from '../data';
 import type { GameState } from '../game';
 import { assertType } from '../game/typeAssert';
 
@@ -59,8 +59,14 @@ const placedObjectSchema = z.discriminatedUnion('kind', [
       { message: 'pairing names animals not in the habitat' },
     ),
   z.strictObject({ ...base, kind: z.literal('shop'), defId: catalogId(ALL_SHOPS, 'shop'), lastCollectedAt: z.number() }),
-  z.strictObject({ ...base, kind: z.literal('decor'), defId: catalogId(ALL_DECORATIONS, 'decoration') }),
-  z.strictObject({ ...base, kind: z.literal('path') }),
+  z.strictObject({ ...base, kind: z.literal('decor'), defId: catalogId(ALL_DECORATIONS, 'decoration'), fill: z.number().int().min(0).default(0) }),
+  z.strictObject({
+    ...base,
+    kind: z.literal('path'),
+    pathType: z.enum(PATH_TYPES).default('dirt'),
+    trash: z.number().int().min(0).default(0),
+  }),
+  z.strictObject({ ...base, kind: z.literal('storage'), defId: catalogId(ALL_STORAGE, 'storage') }),
   z.strictObject({
     ...base,
     kind: z.literal('centre'),
@@ -85,10 +91,14 @@ export const gameStateSchema = z.strictObject({
   xp: z.number(),
   level: z.number(),
   stock: z.record(z.enum(STOCK_IDS), z.number()),
-  mainBuilding: z.strictObject({ lastCollectedAt: z.number() }),
+  // An older save has no settledAt and banked: nothing banked, and the accrual runs from the last collection.
+  mainBuilding: z
+    .strictObject({ lastCollectedAt: z.number(), settledAt: z.number().optional(), banked: z.number().min(0).default(0) })
+    .transform((m) => ({ lastCollectedAt: m.lastCollectedAt, settledAt: m.settledAt ?? m.lastCollectedAt, banked: m.banked })),
   objects: z.array(placedObjectSchema),
   nextId: z.number(),
   studbook: z.array(animalSchema).default([]),
+  trashAt: z.number().nullable().default(null),
 });
 
 // Strict type identity (not just mutual assignability, which would let an extra optional field slip through).

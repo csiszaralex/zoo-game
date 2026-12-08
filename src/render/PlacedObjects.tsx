@@ -1,8 +1,8 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import type { Object3D } from 'three';
+import type { Color, Object3D } from 'three';
 import { CARE_TYPES, GRID_SIZE, type CareType } from '../data';
 import { connectedObjectIds, footprint } from '../game';
-import type { HabitatObj, PathObj, PlacedObject, ShopObj } from '../game';
+import type { DecorObj, HabitatObj, PathObj, PlacedObject, ShopObj } from '../game';
 import { useGameStore } from '../store/gameStore';
 import { FenceInstances } from './FenceInstances';
 import { cobbleTexture } from './groundTextures';
@@ -11,13 +11,14 @@ import { HabitatView } from './HabitatView';
 import { InstancedPieces, capacityFor } from './InstancedPieces';
 import { NotConnectedMarker } from './NotConnectedMarker';
 import { objectProp, objectPropPieces, type ObjectClickTarget, type ObjectPropPiece } from './objectProps';
-import { PALETTE } from './palette';
+import { PALETTE, PATH_COLORS } from './palette';
 import { pathCurbs, type CurbPiece } from './pathCurbs';
 import { isDragClick, type ClickProps } from './pointer';
 import { PropGroups } from './PropInstances';
 import { propDef } from './props';
 import type { CareCounts } from './reactions';
 import { PATH_HEIGHT, tileCenter, tilesCenter } from './tiles';
+import { Trash } from './Trash';
 import { Visitors } from './Visitors';
 import { walkableTiles } from './wander';
 import { CoinMarkers } from './CoinMarkers';
@@ -78,6 +79,7 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
 
   const paths = useMemo(() => objects.filter((o): o is PathObj => o.kind === 'path'), [objects]);
   const habitats = useMemo(() => objects.filter((o): o is HabitatObj => o.kind === 'habitat'), [objects]);
+  const decorations = useMemo(() => objects.filter((o): o is DecorObj => o.kind === 'decor'), [objects]);
   const models = useMemo(() => objectPropPieces(objects), [objects]);
   const away = useMemo(() => nurseryAnimals(objects), [objects]);
   const onModelClick = useMemo(() => (interactive ? (p: ObjectPropPiece) => onObjectClick(p.target) : undefined), [interactive, onObjectClick]);
@@ -85,6 +87,7 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
   return (
     <group>
       <PathTiles paths={paths} onPathClick={interactive ? onObjectClick : undefined} />
+      <Trash paths={paths} bins={decorations} />
       <FenceInstances habitats={habitats} onHabitatClick={interactive ? onObjectClick : undefined} />
       <HabitatPropInstances habitats={habitats} onHabitatClick={interactive ? onObjectClick : undefined} />
       {objects.map((o) => (
@@ -125,7 +128,8 @@ function ObjectView({ obj, connected, clickProps, careCounts, away }: ObjectView
     case 'decor':
     case 'path':
     case 'centre':
-      // Decorations and the breeding centre are drawn by PropGroups, paths by PathTiles.
+    case 'storage':
+      // Decorations, the breeding centre and the storage buildings are drawn by PropGroups, paths by PathTiles.
       return null;
   }
 }
@@ -133,6 +137,10 @@ function ObjectView({ obj, connected, clickProps, careCounts, away }: ObjectView
 function placePath(p: PathObj, target: Object3D) {
   const [x, , z] = tileCenter(p.x, p.y);
   target.position.set(x, PATH_HEIGHT / 2, z);
+}
+
+function colorPath(p: PathObj, target: Color) {
+  target.set(PATH_COLORS[p.pathType]);
 }
 
 function placeCurb(c: CurbPiece, target: Object3D) {
@@ -151,9 +159,10 @@ function PathTiles({ paths, onPathClick }: { paths: PathObj[]; onPathClick: ((id
   const curbCapacity = capacityFor(curbs.length);
   return (
     <>
-      <InstancedPieces capacity={MAX_PATHS} pieces={paths} place={placePath} onPieceClick={onPieceClick} receiveShadow>
+      <InstancedPieces capacity={MAX_PATHS} pieces={paths} place={placePath} color={colorPath} onPieceClick={onPieceClick} receiveShadow>
         <boxGeometry args={[1, PATH_HEIGHT, 1]} />
-        <meshStandardMaterial color={PALETTE.path} map={cobbleTexture()} />
+        {/* White: each tile's colour is its type's instance colour (colorPath). */}
+        <meshStandardMaterial color="#ffffff" map={cobbleTexture()} />
       </InstancedPieces>
       <InstancedPieces key={curbCapacity} capacity={curbCapacity} pieces={curbs} place={placeCurb} onPieceClick={undefined} receiveShadow>
         <boxGeometry args={[1, 1, 1]} />

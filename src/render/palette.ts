@@ -1,3 +1,5 @@
+import type { PathTypeId } from '../data';
+
 /** Colors of the scene drawn in code (the models bring their own; the import recolors the foliage to these greens). */
 export const PALETTE = {
   /**
@@ -38,8 +40,16 @@ export const PALETTE = {
   /** A car's cabin windows and its tyres. */
   carGlass: '#3d4f5c',
   tyre: '#2a2a2a',
-  /** Path tiles, multiplied by the cobble texture (groundTextures). */
+  /** Path tiles, multiplied by the cobble texture (groundTextures): dirt, and the dearer path types (PATH_COLORS). */
   path: '#e8d5a6',
+  pathGravel: '#d4cfc4',
+  pathStone: '#b4bcc4',
+  pathFancy: '#cf8f72',
+  /** The pieces of trash on a path tile (Trash): paper, a can, a bottle; and the pulsing mark over a full bin. */
+  trashPaper: '#f4f1e8',
+  trashCan: '#d8473a',
+  trashBottle: '#4f8fd6',
+  binFull: '#e5533d',
   /** The curb along a path's edge (pathCurbs). */
   curb: '#b9a27a',
   fence: '#8b6a4a',
@@ -71,3 +81,11 @@ export const PALETTE = {
   skyLight: '#fff6e5',
   sunlight: '#fff1dc',
 } as const;
+
+/** The colour of each path type's tiles. */
+export const PATH_COLORS: Readonly<Record<PathTypeId, string>> = {
+  dirt: PALETTE.path,
+  gravel: PALETTE.pathGravel,
+  stone: PALETTE.pathStone,
+  fancy: PALETTE.pathFancy,
+};

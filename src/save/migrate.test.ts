@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '../game';
 import type { GameState } from '../game';
 import { migrate } from './migrate';
-import { testAnimal } from '../game/testAnimal';
+import { testAnimal, testPath } from '../game/testAnimal';
 
 const T0 = 1_000_000;
 
@@ -27,8 +27,8 @@ function richState(): GameState {
         pairing: null,
       },
       { id: 3, kind: 'shop', x: 8, y: 13, defId: 'feedingStation', lastCollectedAt: T0 },
-      { id: 4, kind: 'decor', x: 6, y: 13, defId: 'bench' },
-      { id: 5, kind: 'path', x: 7, y: 13 },
+      { id: 4, kind: 'decor', x: 7, y: 13, defId: 'bench', fill: 0 },
+      testPath(5, 7, 13),
       { id: 7, kind: 'centre', x: 0, y: 0, defId: 'breedingCentre', slots: [{ kind: 'nursery', job: null }] },
     ],
     nextId: 10,
@@ -97,6 +97,41 @@ describe('migrate', () => {
     expect(h.animals[0]).toMatchObject({ adultAt: 0, genes: {}, restUntil: 0, geneTested: false });
   });
 
+  it('an older path without a type loads as dirt without trash, an unknown type is rejected', () => {
+    const s = richState();
+    const objects = s.objects.map((o) => (o.kind === 'path' ? { id: o.id, kind: o.kind, x: o.x, y: o.y } : o));
+    const path = migrate(JSON.parse(JSON.stringify({ ...s, objects }))).objects.find((o) => o.kind === 'path');
+    expect(path).toMatchObject({ pathType: 'dirt', trash: 0 });
+    const lava = s.objects.map((o) => (o.kind === 'path' ? { ...o, pathType: 'lava' } : o));
+    expect(() => migrate({ ...s, objects: lava })).toThrow();
+  });
+
+  it('a lantern beside a path is refunded at full cost', () => {
+    const s = richState();
+    const loaded = migrate(JSON.parse(JSON.stringify({ ...s, objects: [...s.objects, { id: 8, kind: 'decor', x: 8, y: 12, defId: 'lantern', fill: 0 }] })));
+    expect(loaded.objects.some((o) => o.id === 8)).toBe(false);
+    expect(loaded.coins).toBe(s.coins + 100);
+  });
+
+  it('a bench on a path stays', () => {
+    const s = richState();
+    const onPath = s.objects.map((o) => (o.kind === 'decor' ? { ...o, x: 7, y: 13 } : o));
+    const loaded = migrate(JSON.parse(JSON.stringify({ ...s, objects: onPath })));
+    expect(loaded.objects.find((o) => o.kind === 'decor')).toMatchObject({ defId: 'bench', x: 7, y: 13, fill: 0 });
+    expect(loaded.coins).toBe(s.coins);
+  });
+
+  it('an older main building without settledAt and banked accrues from its last collection, nothing banked', () => {
+    const s = richState();
+    const old = { ...s, mainBuilding: { lastCollectedAt: T0 - 5 } };
+    expect(migrate(JSON.parse(JSON.stringify(old))).mainBuilding).toEqual({ lastCollectedAt: T0 - 5, settledAt: T0 - 5, banked: 0 });
+  });
+
+  it('a save without trashAt loads with none scheduled', () => {
+    const { trashAt: _t, ...old } = richState();
+    expect(migrate(JSON.parse(JSON.stringify(old))).trashAt).toBeNull();
+  });
+
   it('rejects a centre place of an unknown kind', () => {
     const s = richState();
     const objects = s.objects.map((o) => (o.kind === 'centre' ? { ...o, slots: [{ kind: 'sauna', job: null }] } : o));
@@ -113,7 +148,7 @@ describe('migrate', () => {
     ).toThrow();
     expect(() => migrate(withObjects({ ...habitat, defId: 'moon' }, shop, decor, path))).toThrow();
     expect(() => migrate(withObjects(habitat, { ...shop, defId: 'casino' }, decor, path))).toThrow();
-    expect(() => migrate(withObjects(habitat, shop, { ...decor, defId: 'statue' }, path))).toThrow();
+    expect(() => migrate(withObjects(habitat, shop, { ...decor, defId: 'dragon' }, path))).toThrow();
     const mixed = { ...habitat, animals: [...habitat.animals, testAnimal(9, 'donkey', 'm')] };
     expect(() => migrate(withObjects(mixed, shop, decor, path))).toThrow();
   });

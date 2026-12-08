@@ -18,9 +18,9 @@ export interface SpeciesDef {
   feed: FeedType;
   /** Suggested HabitatDef id; any species may live in any habitat. */
   habitat: string;
-  /** Units of stock used per animal per feeding. */
+  /** Units of stock per animal for a feeding from an empty meter; a partial one uses its share (careStockNeed). */
   feedUnits: number;
-  /** Units of water used per animal per watering. */
+  /** Units of water per animal for a watering from an empty meter, like feedUnits. */
   waterUnits: number;
   /** Time from full to empty, per care meter. */
   drainMs: Record<CareType, number>;
@@ -47,7 +47,7 @@ export interface ShopDef {
   resale: number;
   earn: number;
   periodMs: number;
-  size: 1;
+  size: 1 | 2;
 }
 
 export interface DecorationDef {
@@ -56,7 +56,7 @@ export interface DecorationDef {
   cost: number;
   resale: number;
   attractiveness: number;
-  size: 1;
+  size: 1 | 2 | 3;
   pathOnly: boolean;
 }
 
@@ -85,8 +85,33 @@ export interface CentreDef {
 /** A place of the breeding centre: the nursery grows a cub up faster, the gene test shows an animal's genes. */
 export type CentreSlotKind = 'nursery' | 'geneTest';
 
+/** A storage building (spec "Különleges épületek"): each one built adds `capacity` to the stock limits. */
+export interface StorageDef {
+  id: string;
+  unlockLevel: number;
+  cost: number;
+  resale: number;
+  size: 2;
+  capacity: Partial<Record<StockItem, number>>;
+}
+
 export interface StockDef {
   id: StockItem;
   price: number;
   baseCapacity: number;
+}
+
+export const PATH_TYPES = ['dirt', 'gravel', 'stone', 'fancy'] as const;
+export type PathTypeId = (typeof PATH_TYPES)[number];
+
+/** A path type (spec "Úttípusok"): its price per tile and its effects. */
+export interface PathDef {
+  id: PathTypeId;
+  unlockLevel: number;
+  cost: number;
+  resale: number;
+  /** Attractiveness bonus per side-adjacent tile of this type, for the decorations and habitats beside it (0.03 = +3%). */
+  neighbourBonus: number;
+  /** Multiplier of the trash dropped on a tile of this type (0.5 = half). */
+  trashFactor: number;
 }

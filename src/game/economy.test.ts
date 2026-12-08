@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SHOP_ACCRUAL_CAP_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, getShop, getStock, mainBuildingCapMs } from '../data';
 import { applyCommand } from './commands';
-import { attractiveness, pendingMainBuilding, pendingShop, stockCost, visitorsPerHour } from './economy';
+import { attractiveness, attractivenessOf, pathBonusTiles, pendingMainBuilding, pendingShop, stockCost, visitorsPerHour } from './economy';
 import { createNewGame } from './newGame';
-import { testAnimal, testHabitat } from './testAnimal';
-import type { GameState, PlacedObject, ShopObj } from './types';
+import { testAnimal, testHabitat, testPath } from './testAnimal';
+import type { DecorObj, GameState, HabitatObj, PlacedObject, ShopObj } from './types';
 
 const T0 = 1_000_000;
 const HOUR = 3600_000;
@@ -27,7 +27,7 @@ const meadowWithZebras = (x: number, y: number): PlacedObject =>
   testHabitat(1, [testAnimal(2, 'zebra', 'f'), testAnimal(3, 'zebra', 'm')], { x, y, defId: 'meadow', meters });
 
 // Entrance is at (7,14); a path on (7,13) is reachable, and a 2x2 habitat at (7,11) touches it.
-const entrancePath: PlacedObject = { id: 10, kind: 'path', x: 7, y: 13 };
+const entrancePath: PlacedObject = testPath(10, 7, 13);
 const station = (lastCollectedAt: number, x = 8, y = 13): ShopObj => ({
   id: 20,
   kind: 'shop',
@@ -35,6 +35,49 @@ const station = (lastCollectedAt: number, x = 8, y = 13): ShopObj => ({
   y,
   defId: 'feedingStation',
   lastCollectedAt,
+});
+
+/** The tiles along the sides of a 2x2 footprint at (x, y): two on each side, eight in all. */
+const ring2x2 = (x: number, y: number): [number, number][] => [
+  [x, y - 1], [x + 1, y - 1], [x, y + 2], [x + 1, y + 2],
+  [x - 1, y], [x - 1, y + 1], [x + 2, y], [x + 2, y + 1],
+];
+
+describe('path neighbour bonus', () => {
+  const habitat = meadowWithZebras(5, 5) as HabitatObj;
+
+  it('a habitat ringed by stone gets 8 x 3%', () => {
+    const s = zoo([habitat, ...ring2x2(5, 5).map(([x, y], i) => testPath(50 + i, x, y, 'stone'))]);
+    expect(pathBonusTiles(s, habitat)).toBe(8);
+    expect(attractivenessOf(s, habitat, T0).bonusPct).toBeCloseTo(0.24);
+  });
+
+  it('bonus tiles stack per tile, not per type', () => {
+    const s = zoo([habitat, testPath(50, 5, 4, 'stone'), testPath(51, 6, 4, 'stone'), testPath(52, 4, 5, 'fancy')]);
+    expect(attractivenessOf(s, habitat, T0).bonusPct).toBeCloseTo(0.09);
+  });
+
+  it('dirt and gravel give no bonus', () => {
+    const s = zoo([habitat, testPath(50, 5, 4, 'dirt'), testPath(51, 6, 4, 'gravel')]);
+    expect(pathBonusTiles(s, habitat)).toBe(0);
+    expect(attractivenessOf(s, habitat, T0).bonusPct).toBe(0);
+  });
+
+  it("a bench's own tile does not count", () => {
+    const bench: DecorObj = { id: 40, kind: 'decor', x: 3, y: 3, defId: 'bench', fill: 0 };
+    const s = zoo([bench, testPath(50, 3, 3, 'stone'), testPath(51, 2, 3, 'stone'), testPath(52, 4, 3, 'stone')]);
+    expect(pathBonusTiles(s, bench)).toBe(2);
+    expect(attractivenessOf(s, bench, T0).bonusPct).toBeCloseTo(0.06);
+  });
+
+  it('the total attractiveness includes the bonus', () => {
+    // The habitat touches the entrance path at (7,13) from (7,11); a stone tile at (6,11) beside it adds 3%.
+    const s = zoo([meadowWithZebras(7, 11), entrancePath, testPath(11, 6, 11, 'stone')]);
+    const parts = attractivenessOf(s, s.objects[0] as HabitatObj, T0);
+    expect(parts).toMatchObject({ own: 10, animals: 10, bonusPct: 0.03 });
+    expect(parts.total).toBeCloseTo(20 * 1.03);
+    expect(attractiveness(s, T0)).toBeCloseTo(20 * 1.03);
+  });
 });
 
 describe('attractiveness', () => {
@@ -48,7 +91,7 @@ describe('attractiveness', () => {
   });
 
   it('connected decorations count, shops and paths add nothing', () => {
-    const s = zoo([entrancePath, station(T0), { id: 30, kind: 'decor', x: 6, y: 13, defId: 'bush' }]);
+    const s = zoo([entrancePath, station(T0), { id: 30, kind: 'decor', x: 6, y: 13, defId: 'bush', fill: 0 }]);
     expect(attractiveness(s, T0)).toBe(2);
   });
 

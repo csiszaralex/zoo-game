@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BREEDING, getSpecies, namesFor } from '../data';
 import { createNewGame } from './newGame';
-import { testAnimal, testHabitat } from './testAnimal';
+import { testAnimal, testHabitat, testPath } from './testAnimal';
+import { pendingMainBuilding } from './economy';
 import { advanceTime, freeSlots, kinshipFactor, pairSince } from './time';
-import type { Animal, CentreObj, GameState, HabitatObj } from './types';
+import type { Animal, CentreObj, DecorObj, GameState, HabitatObj, PathObj } from './types';
 
 const T0 = 1_000_000_000;
 const HOUR = 60 * 60 * 1000;
@@ -149,5 +150,45 @@ describe('centre jobs', () => {
     const tested = (r.state.objects[0] as HabitatObj).animals.find((a) => a.id === 1)!;
     expect(tested.geneTested).toBe(true);
     expect(run(r.state, T0 + 10 * HOUR).state).toBe(r.state);
+  });
+});
+
+describe('trash over time', () => {
+  // A row of path tiles from the entrance and five fountains touching it: 100 visitors an hour, a piece every 6 minutes.
+  const littered = (): GameState => ({
+    ...createNewGame(T0, 'p1', 3),
+    objects: [
+      ...[7, 6, 5, 4, 3].map((x, i) => testPath(10 + i, x, 13)),
+      ...[[6, 14], [5, 14], [4, 14], [3, 14], [8, 13]].map(([x, y], i): DecorObj => ({ id: 20 + i, kind: 'decor', x: x!, y: y!, defId: 'fountain', fill: 0 })),
+    ],
+    nextId: 100,
+  });
+
+  it('schedules the first piece one interval after now', () => {
+    expect(run(littered(), T0).state.trashAt).toBe(T0 + 6 * 60_000);
+    expect(run({ ...littered(), objects: [] }, T0).state.trashAt).toBeNull();
+  });
+
+  it('three days offline ends and stops at saturation', () => {
+    const s = run(run(littered(), T0).state, T0 + 3 * DAY).state;
+    const paths = s.objects.filter((o): o is PathObj => o.kind === 'path');
+    expect(paths.every((p) => p.trash === 3)).toBe(true);
+    expect(s.trashAt).toBeNull();
+  });
+
+  it('admissions are paid at the visitors each stretch had, not at the trash of the moment of collecting', () => {
+    const start = run(littered(), T0).state;
+    const later = run(start, T0 + HOUR).state;
+    const pieces = later.objects.reduce((sum, o) => sum + (o.kind === 'path' ? o.trash : 0), 0);
+    expect(pieces).toBeGreaterThan(5);
+    const pending = pendingMainBuilding(later, T0 + HOUR);
+    // More than the whole hour at the final penalty, less than the whole hour clean (100 visitors, 5 coins each).
+    expect(pending).toBeGreaterThan(Math.floor(100 * (1 - pieces / 100) * 5));
+    expect(pending).toBeLessThan(500);
+  });
+
+  it('the same now gives the same state', () => {
+    const once = run(run(littered(), T0).state, T0 + 5 * HOUR).state;
+    expect(run(once, T0 + 5 * HOUR).state).toBe(once);
   });
 });

@@ -1,6 +1,7 @@
 import { now, useGameStore } from '../store/gameStore';
 import { PALETTE } from './palette';
 import { pathLinePlan } from './pathLine';
+import type { PathTypeId } from '../data';
 import { placementAllowed, type Placement } from './placement';
 import { tileCenter, type TileXY } from './tiles';
 
@@ -34,12 +35,12 @@ export function PlacementGhost({ placement, tile }: { placement: Placement; tile
 const LINE_GHOST_HEIGHT = 0.08;
 
 /**
- * The path a second click would lay from `anchor` to `tile` (pathLinePlan): the tiles it places in green, the tiles
- * it cannot place in red; tiles that are path already are not drawn.
+ * The path of `type` a second click would lay from `anchor` to `tile` (pathLinePlan): the tiles it places in green
+ * (replaced paths of another type included), the tiles it cannot place in red; tiles already of `type` are not drawn.
  */
-export function PathLineGhost({ anchor, tile }: { anchor: TileXY; tile: TileXY }) {
+export function PathLineGhost({ anchor, tile, type }: { anchor: TileXY; tile: TileXY; type: PathTypeId }) {
   const state = useGameStore((s) => s.state);
-  const plan = pathLinePlan(state, anchor, tile);
+  const plan = pathLinePlan(state, anchor, tile, type);
   const box = (t: TileXY, ok: boolean) => {
     const [x, , z] = tileCenter(t.x, t.y);
     return (

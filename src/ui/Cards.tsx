@@ -3,6 +3,7 @@ import { getHabitat, type SpeciesDef } from '../data';
 import { defName, formatNumber, t } from '../i18n/t';
 import { Icon } from './Icon';
 import { PORTRAIT_PX, portraitUrl, stockIcon } from './icons';
+import { animalInfo } from './valueInfo';
 
 /**
  * A coin amount: the coin icon and the number; screen readers get the full "N érme". `gain` marks money the
@@ -84,6 +85,7 @@ export function SpeciesCard({ species, level, children }: { species: SpeciesDef;
           {locked ? <Locked level={species.unlockLevel} /> : <Price coins={species.cost} className="text-sm" />}
         </div>
       </div>
+      <p className="text-xs font-semibold text-ink-soft">{animalInfo(species)}</p>
       {!locked && children}
     </div>
   );

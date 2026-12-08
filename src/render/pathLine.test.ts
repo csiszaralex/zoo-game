@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { PATH_COST } from '../data';
+import { getPath } from '../data';
 import { createNewGame, type GameState } from '../game';
-import { testHabitat } from '../game/testAnimal';
+import { testHabitat, testPath } from '../game/testAnimal';
 import { pathLine, pathLinePlan } from './pathLine';
 
 const xy = (tiles: { x: number; y: number }[]) => tiles.map((t) => [t.x, t.y]);
@@ -25,11 +25,29 @@ describe('pathLinePlan', () => {
   it('skips the tiles that are already path (free), marks the ones it cannot place, prices the rest', () => {
     const state: GameState = {
       ...createNewGame(0, 'p1', 1),
-      objects: [testHabitat(1, [], { x: 4, y: 0 }), { id: 2, kind: 'path', x: 1, y: 0 }],
+      objects: [testHabitat(1, [], { x: 4, y: 0 }), testPath(2, 1, 0)],
     };
-    const plan = pathLinePlan(state, { x: 0, y: 0 }, { x: 6, y: 0 });
+    const plan = pathLinePlan(state, { x: 0, y: 0 }, { x: 6, y: 0 }, 'dirt');
     expect(xy(plan.tiles)).toEqual([[0, 0], [2, 0], [3, 0], [6, 0]]);
     expect(xy(plan.blocked)).toEqual([[4, 0], [5, 0]]);
-    expect(plan.cost).toBe(4 * PATH_COST);
+    expect(plan.cost).toBe(4 * getPath('dirt').cost);
+  });
+
+  it('a line over existing dirt prices only the tiles of another type', () => {
+    const state: GameState = {
+      ...createNewGame(0, 'p1', 1),
+      objects: [testPath(1, 1, 0, 'dirt'), testPath(2, 2, 0, 'stone')],
+    };
+    const plan = pathLinePlan(state, { x: 0, y: 0 }, { x: 3, y: 0 }, 'stone');
+    expect(xy(plan.tiles)).toEqual([[0, 0], [1, 0], [3, 0]]);
+    expect(plan.cost).toBe(3 * getPath('stone').cost);
+  });
+
+  it('a dirt line from a stone tile leaves the stone tile, a stone line over dirt replaces it', () => {
+    const state: GameState = { ...createNewGame(0, 'p1', 1), objects: [testPath(1, 0, 0, 'stone'), testPath(2, 2, 0, 'dirt')] };
+    const dirt = pathLinePlan(state, { x: 0, y: 0 }, { x: 3, y: 0 }, 'dirt');
+    expect(xy(dirt.tiles)).toEqual([[1, 0], [3, 0]]);
+    expect(dirt.cost).toBe(2 * getPath('dirt').cost);
+    expect(xy(pathLinePlan(state, { x: 0, y: 0 }, { x: 2, y: 0 }, 'stone').tiles)).toEqual([[1, 0], [2, 0]]);
   });
 });

@@ -1,0 +1,115 @@
+import {
+  ALL_STOCK,
+  BIN_CAPACITY,
+  BREEDING,
+  BIN_ID,
+  BIN_RADIUS,
+  HOUR_MS,
+  MINUTE_MS,
+  getDecoration,
+  getHabitat,
+  getPath,
+  getShop,
+  getStock,
+  getStorage,
+  liveGenesOf,
+  type PathTypeId,
+  type SpeciesDef,
+  type StockItem,
+} from '../data';
+import { attractiveness, stockCapacity, trashPenalty, visitorsPerHour, type AttractivenessParts, type GameState } from '../game';
+import { defName, t, type HuKey } from '../i18n/t';
+import { durationText } from './animalInfo';
+
+// Every value a decision depends on, as text (spec "Minden érték látható"): the build menu's bubbles, the species
+// cards, the habitat panel's header, the park summary under the HUD and the stock panel; the bin's fill is
+// binFillLine (src/render/trashLayout.ts), next to the bin's drawing.
+
+/** What the build menu's bubble says about an item: its description, then the numbers that set it apart. */
+export function buildInfo(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'storage' | 'path', id: string): string {
+  if (kind === 'path') return `${t('build.pathHint')} ${pathEffect(id as PathTypeId)}`;
+  const desc = t(`desc.${kind}.${id}` as HuKey);
+  switch (kind) {
+    case 'habitat':
+      return `${desc} ${t('info.attractiveness', { amount: getHabitat(id).attractiveness })}`;
+    case 'decor':
+      if (id === BIN_ID) return `${desc} ${t('info.bin', { capacity: BIN_CAPACITY, radius: BIN_RADIUS })}`;
+      return `${desc} ${t('info.attractiveness', { amount: getDecoration(id).attractiveness })}`;
+    case 'shop': {
+      const shop = getShop(id);
+      return `${desc} ${t('build.earns', { coins: shop.earn, period: durationText(shop.periodMs) })}`;
+    }
+    case 'storage':
+      return `${desc} ${storageRoom(id)}`;
+    case 'centre':
+      return desc;
+  }
+}
+
+/** A path type's effect: its neighbour bonus and how much less trash falls on it, or none. */
+function pathEffect(id: PathTypeId): string {
+  const path = getPath(id);
+  const effects: string[] = [];
+  if (path.neighbourBonus > 0) effects.push(t('info.pathBonus', { pct: Math.round(path.neighbourBonus * 100) }));
+  if (path.trashFactor === 0.5) effects.push(t('info.pathHalfTrash'));
+  else if (path.trashFactor < 1) effects.push(t('info.pathLessTrash', { pct: Math.round((1 - path.trashFactor) * 100) }));
+  return effects.length > 0 ? t('info.pathEffect', { effects: effects.join(', ') }) : t('info.pathNoEffect');
+}
+
+/** The room a storage building adds: "+150 minden ételből." when it adds the same to every feed, else item by item. */
+function storageRoom(id: string): string {
+  const room = Object.entries(getStorage(id).capacity) as [StockItem, number][];
+  const feeds = ALL_STOCK.filter((s) => s.id !== 'water');
+  const first = room[0];
+  if (first && room.length === feeds.length && room.every(([item, amount]) => item !== 'water' && amount === first[1])) {
+    return t('info.storageAllFeed', { amount: first[1] });
+  }
+  return room.map(([item, amount]) => t('info.storageItem', { amount, item: defName('stock', item).toLowerCase() })).join(' ');
+}
+
+/**
+ * A species card's line: the attractiveness an animal brings and how often it eats and drinks, then how much more a
+ * cub brings and, for a species with a colour variant in play (liveGenesOf), a variant.
+ */
+export function animalInfo(species: SpeciesDef): string {
+  const care = t('info.animal', {
+    attractiveness: species.attractiveness,
+    feedEvery: everyText(species.drainMs.feed),
+    feedUnits: species.feedUnits,
+    waterEvery: everyText(species.drainMs.water),
+  });
+  const more = [t('info.cub', { rate: BREEDING.cubAttractivenessRate })];
+  if (liveGenesOf(species.id).length > 0) more.push(t('info.variant', { rate: BREEDING.variantAttractivenessRate }));
+  return `${care}. ${more.join(', ')}.`;
+}
+
+/** How often something comes round: in whole hours when it is a whole number of them, else in minutes. */
+function everyText(ms: number): string {
+  return ms % HOUR_MS === 0 ? t('info.everyHours', { hours: ms / HOUR_MS }) : t('info.everyMinutes', { minutes: Math.round(ms / MINUTE_MS) });
+}
+
+/** A habitat's attractiveness and its parts (attractivenessOf). */
+export function habitatAttractivenessLine(parts: AttractivenessParts): string {
+  return t('info.habitatAttractiveness', {
+    total: Math.round(parts.total),
+    own: parts.own,
+    animals: Math.round(parts.animals),
+    pct: Math.round(parts.bonusPct * 100),
+  });
+}
+
+/** The zoo's attractiveness, its visitors an hour and the share the trash keeps away. */
+export function parkSummary(state: GameState, at: number): string {
+  return t('info.park', {
+    attractiveness: Math.round(attractiveness(state, at)),
+    visitors: Math.round(visitorsPerHour(state, at)),
+    pct: Math.round(trashPenalty(state) * 100),
+  });
+}
+
+/** An item's stock against its room, and where the room comes from. */
+export function stockCapacityLine(state: GameState, item: StockItem): string {
+  const capacity = stockCapacity(state, item);
+  const base = getStock(item).baseCapacity;
+  return t('info.stockCapacity', { amount: state.stock[item], capacity, base, extra: capacity - base });
+}

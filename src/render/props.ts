@@ -31,6 +31,8 @@ function prop(url: string, rawRadius: number, rawHeight: number, scale: number):
  */
 export const PROPS: Record<string, PropDef> = {
   'breeding-centre': prop('/props/breeding-centre.glb', 1.118, 2.112, 0.9),
+  'food-store': prop('/props/food-store.glb', 1.118, 1.571, 0.9),
+  'water-tower': prop('/props/water-tower.glb', 0.686, 3.56, 0.9),
   cactus_short: prop('/props/cactus_short.glb', 0.182, 0.483, 0.7),
   cactus_tall: prop('/props/cactus_tall.glb', 0.212, 0.7, 0.6),
   'cart-high': prop('/props/cart-high.glb', 0.767, 0.861, 0.66),
@@ -44,6 +46,12 @@ export const PROPS: Record<string, PropDef> = {
   flower_yellowA: prop('/props/flower_yellowA.glb', 0.105, 0.142, 1.2),
   'fountain-round': prop('/props/fountain-round.glb', 1, 0.28, 0.46),
   grass: prop('/props/grass.glb', 0.24, 0.204, 0.54),
+  bin: prop('/props/bin.glb', 0.162, 0.218, 1.6),
+  restaurant: prop('/props/restaurant.glb', 1.118, 1.641, 0.9),
+  'gift-shop': prop('/props/gift-shop.glb', 1.118, 1.571, 0.9),
+  'tree-group': prop('/props/tree-group.glb', 0.746, 1.658, 1),
+  statue: prop('/props/statue.glb', 0.283, 1.3, 1.6),
+  pond: prop('/props/pond.glb', 2.121, 0.28, 1),
   lantern: prop('/props/lantern.glb', 0.113, 1.556, 0.7),
   lily_large: prop('/props/lily_large.glb', 0.157, 0.048, 0.8),
   'main-building': prop('/props/main-building.glb', 1.118, 1.571, 0.9),

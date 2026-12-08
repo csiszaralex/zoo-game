@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { CARE_TYPES, SPECIES_WITH_MODEL, getHabitat, getSpecies, hasModel, type CareType, type Sex, type SpeciesDef } from '../data';
-import { applyCommand, careStockNeed, freeSlots, habitatNeeds, inCentre, isAdult, type HabitatObj } from '../game';
+import { applyCommand, attractivenessOf, careStockNeed, freeSlots, habitatNeeds, inCentre, isAdult, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { durationText } from './animalInfo';
@@ -12,6 +12,7 @@ import { careIcon, KIND_ICON, sexIcon, stockIcon } from './icons';
 import { Panel, PanelSection } from './Panel';
 import { careState } from './careState';
 import { useNow } from './useNow';
+import { habitatAttractivenessLine } from './valueInfo';
 
 const SEXES: readonly Sex[] = ['m', 'f'];
 
@@ -55,6 +56,7 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
 
   return (
     <Panel title={defName('habitat', h.defId)} icon={KIND_ICON.habitat} onClose={onClose}>
+      <p className="text-sm font-bold text-ink-soft">{habitatAttractivenessLine(attractivenessOf(state, h, at))}</p>
       {species ? (
         <>
           <section className="flex flex-col gap-2 rounded-card bg-mint/60 p-2.5 ring-1 ring-edge">
@@ -64,7 +66,7 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
           </section>
           <section className="grid grid-cols-2 gap-2.5">
             {CARE_TYPES.map((c) => {
-              const need = careStockNeed(species, h.animals.length, c);
+              const need = careStockNeed(species, h.animals.length, c, needs[c]);
               const cmd = { type: 'care', habitatId: h.id, care: c } as const;
               const result = applyCommand(state, cmd, at);
               const look = careState(result);
@@ -81,8 +83,9 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
                     {t(`care.${c}`)}
                   </span>
                   <span className={`flex h-4 items-center gap-1 truncate text-xs font-semibold ${look === 'short' ? 'text-ink' : 'text-ink-soft'}`}>
-                    {look === 'notNeeded' && !result.ok && t(`error.${result.error}`)}
-                    {look !== 'notNeeded' && need && (
+                    {/* The dose shows in every state; only a care without stock (groom, cuddle) says why it is not needed. */}
+                    {look === 'notNeeded' && !need && !result.ok && t(`error.${result.error}`)}
+                    {need && (
                       <>
                         <Icon name={stockIcon(need.item)} className="size-4 shrink-0" />
                         <span className="truncate">

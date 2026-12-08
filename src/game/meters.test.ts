@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fullness } from './meters';
+import { getSpecies } from '../data';
+import { careStockNeed, fullness } from './meters';
 
 const DRAIN = 1000;
 
@@ -16,5 +17,16 @@ describe('fullness', () => {
 
   it('fullness clamps to 1 when now is before lastFilledAt', () => {
     expect(fullness({ lastFilledAt: 5000 }, DRAIN, 1000)).toBe(1);
+  });
+});
+
+describe('careStockNeed', () => {
+  it('scales with emptiness', () => {
+    const zebra = getSpecies('zebra');
+    expect(careStockNeed(zebra, 2, 'feed', 1)).toEqual({ item: 'grass', units: 2 });
+    expect(careStockNeed(zebra, 2, 'feed', 0.5)).toEqual({ item: 'grass', units: 1 });
+    expect(careStockNeed(zebra, 2, 'feed', 0.2)).toEqual({ item: 'grass', units: 1 });
+    expect(careStockNeed(zebra, 2, 'water', 0.5)).toEqual({ item: 'water', units: 2 });
+    expect(careStockNeed(zebra, 2, 'groom', 1)).toBeNull();
   });
 });

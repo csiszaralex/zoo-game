@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   ALL_DECORATIONS,
   ALL_HABITATS,
+  ALL_PATHS,
   ALL_SHOPS,
+  ALL_STORAGE,
   BREEDING,
   BREEDING_CENTRE,
   CENTRE_SLOTS,
@@ -43,10 +45,17 @@ describe('unlocksAt', () => {
       ...ALL_SHOPS.map((d) => ({ kind: 'shop' as const, id: d.id })),
       ...ALL_DECORATIONS.map((d) => ({ kind: 'decor' as const, id: d.id })),
       { kind: 'centre' as const, id: BREEDING_CENTRE.id },
+      ...ALL_STORAGE.map((d) => ({ kind: 'storage' as const, id: d.id })),
+      ...ALL_PATHS.map((d) => ({ kind: 'path' as const, id: d.id })),
       ...CENTRE_SLOTS.filter((s) => s.cost > 0).map((s) => ({ kind: 'centreSlot' as const, id: s.kind })),
     ];
     expect(all).toHaveLength(expected.length);
     expect(all).toEqual(expect.arrayContaining(expected));
+  });
+
+  it('opens the water tower at 6 and the food store at 8', () => {
+    expect(unlocksAt(6)).toContainEqual({ kind: 'storage', id: 'waterTower' });
+    expect(unlocksAt(8)).toContainEqual({ kind: 'storage', id: 'foodStore' });
   });
 
   it('opens the breeding centre with its first nursery place at 13 and a second nursery place at 14', () => {

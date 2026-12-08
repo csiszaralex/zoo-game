@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { StockItem } from '../data';
-import { xpToNext } from '../game';
+import { attractiveness, xpToNext } from '../game';
 import { defName, formatNumber, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
@@ -8,6 +8,8 @@ import { Icon } from './Icon';
 import { relevantStock } from './relevantStock';
 import { stockIcon, type IconName } from './icons';
 import { setToastClearance } from './Toasts';
+import { useNow } from './useNow';
+import { parkSummary } from './valueInfo';
 
 /** Look of the level details box under the badge. */
 const BOX = 'pointer-events-auto rounded-board bg-board/90 p-1.5 text-ink shadow-board ring-1 ring-edge backdrop-blur';
@@ -29,7 +31,7 @@ export function Hud({ onStockItem }: { onStockItem: (item: StockItem) => void })
     <div ref={ref} className="pointer-events-none grid grid-cols-[1fr_auto_1fr] items-start gap-2 p-2">
       <StockBox onPick={onStockItem} />
       <LevelBadge hud={ref} />
-      <MoneyBox />
+      <MoneyBox hud={ref} />
     </div>
   );
 }
@@ -63,23 +65,13 @@ function StockBox({ onPick }: { onPick: (item: StockItem) => void }) {
   );
 }
 
-/** Radius of the XP ring around the level badge, in its 48x48 viewBox; the stroke stays inside the badge. */
-const RING_R = 21;
-const RING_LENGTH = 2 * Math.PI * RING_R;
-
 /**
- * The level in a round badge ringed by the XP progress; a click shows the level and the XP in a box under it.
- * The box closes on the badge, on Escape (taken before App's Escape, which then leaves the panel and mode alone) and on
- * a press anywhere outside the badge and the box. From the lg breakpoint (1024 px) it is centred under the badge;
- * narrower, it hangs from the badge's right edge and opens to the left, away from the side panel (Panel, at the right
- * edge), so the two stay apart down to 768 px width; below that it paints over the panel (z-10) instead of under it. While it reaches into the area under the HUD (`hud`, which App lays out right
- * above that area), the toasts move down below it (setToastClearance).
+ * A details box under a HUD control: open state, and the refs of the control's wrapper (`root`) and the box (`box`).
+ * The box closes on Escape (taken before App's Escape, which then leaves the panel and mode alone) and on a press
+ * anywhere outside `root`. While it reaches into the area under the HUD (`hud`, which App lays out right above that
+ * area), the toasts move down below it (setToastClearance).
  */
-function LevelBadge({ hud }: { hud: RefObject<HTMLDivElement | null> }) {
-  const level = useGameStore((s) => s.state.level);
-  const xp = useGameStore((s) => s.state.xp);
-  const next = xpToNext(level);
-  const share = Math.min(1, xp / next);
+function useHudBox(hud: RefObject<HTMLDivElement | null>) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -118,6 +110,26 @@ function LevelBadge({ hud }: { hud: RefObject<HTMLDivElement | null> }) {
       setToastClearance(0);
     };
   }, [open, hud]);
+
+  return { open, setOpen, root, box };
+}
+
+/** Radius of the XP ring around the level badge, in its 48x48 viewBox; the stroke stays inside the badge. */
+const RING_R = 21;
+const RING_LENGTH = 2 * Math.PI * RING_R;
+
+/**
+ * The level in a round badge ringed by the XP progress; a click shows the level and the XP in a box under it, which
+ * closes on the badge too (useHudBox). From the lg breakpoint (1024 px) it is centred under the badge;
+ * narrower, it hangs from the badge's right edge and opens to the left, away from the side panel (Panel, at the right
+ * edge), so the two stay apart down to 768 px width; below that it paints over the panel (z-10) instead of under it.
+ */
+function LevelBadge({ hud }: { hud: RefObject<HTMLDivElement | null> }) {
+  const level = useGameStore((s) => s.state.level);
+  const xp = useGameStore((s) => s.state.xp);
+  const next = xpToNext(level);
+  const share = Math.min(1, xp / next);
+  const { open, setOpen, root, box } = useHudBox(hud);
 
   return (
     <div ref={root} className="pointer-events-auto relative flex flex-col items-center">
@@ -163,14 +175,41 @@ function LevelBadge({ hud }: { hud: RefObject<HTMLDivElement | null> }) {
   );
 }
 
-/** Coins and premium, one pill each. */
-function MoneyBox() {
+/** The zoo's attractiveness, then coins and premium, one pill each. */
+function MoneyBox({ hud }: { hud: RefObject<HTMLDivElement | null> }) {
   const coins = useGameStore((s) => s.state.coins);
   const premium = useGameStore((s) => s.state.premium);
   return (
     <div className="flex flex-wrap justify-end gap-1.5 justify-self-end">
+      <AttractivenessPill hud={hud} />
       <Currency icon="coin" label={t('hud.coins')} value={coins} className="bg-sun-soft" />
       <Currency icon="premium" label={t('hud.premium')} value={premium} className="bg-gem-soft" />
+    </div>
+  );
+}
+
+/**
+ * The zoo's attractiveness in a pill; a click shows the park summary (attractiveness, visitors an hour, the trash
+ * penalty) in a box under it, like the level badge's (useHudBox).
+ */
+function AttractivenessPill({ hud }: { hud: RefObject<HTMLDivElement | null> }) {
+  const state = useGameStore((s) => s.state);
+  const at = useNow();
+  const { open, setOpen, root, box } = useHudBox(hud);
+  const value = Math.round(attractiveness(state, at));
+  return (
+    <div ref={root} className="pointer-events-auto relative flex min-h-11 items-center">
+      <Button onClick={() => setOpen((o) => !o)} variant="mint" shape="pill" expanded={open} label={t('hud.attractiveness', { amount: value })}>
+        <span className="flex items-center gap-1 tabular-nums">
+          <Icon name="heart" />
+          {formatNumber(value)}
+        </span>
+      </Button>
+      {open && (
+        <div ref={box} className={`${BOX} absolute right-0 top-full z-10 mt-2 w-56 px-2.5 py-2 text-sm font-semibold`}>
+          {parkSummary(state, at)}
+        </div>
+      )}
     </div>
   );
 }

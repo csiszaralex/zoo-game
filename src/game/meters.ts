@@ -34,9 +34,15 @@ export function arrivalMeters(to: HabitatObj, from: HabitatObj, now: number): Re
 }
 
 /** Stock a care uses for a habitat of `count` animals: feed and water draw from stock, groom and cuddle need none. */
-export function careStockNeed(species: SpeciesDef, count: number, care: CareType): { item: StockItem; units: number } | null {
-  if (care === 'feed') return { item: species.feed, units: species.feedUnits * count };
-  if (care === 'water') return { item: 'water', units: species.waterUnits * count };
+export function careStockNeed(
+  species: SpeciesDef,
+  count: number,
+  care: CareType,
+  emptiness: number,
+): { item: StockItem; units: number } | null {
+  const units = (perAnimal: number) => Math.max(1, Math.ceil(perAnimal * count * emptiness));
+  if (care === 'feed') return { item: species.feed, units: units(species.feedUnits) };
+  if (care === 'water') return { item: 'water', units: units(species.waterUnits) };
   return null;
 }
 

@@ -1,24 +1,27 @@
 import { useState } from 'react';
-import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, BREEDING_CENTRE, PATH_COST, SPECIES_WITH_MODEL, getShop } from '../data';
+import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, SPECIES_WITH_MODEL } from '../data';
 import { defName, t, type HuKey } from '../i18n/t';
 import type { Placement } from '../render/Scene';
 import { useGameStore } from '../store/gameStore';
-import { durationText } from './animalInfo';
 import { Button } from './Button';
 import { Price, SpeciesCard } from './Cards';
 import { Icon } from './Icon';
 import { KIND_ICON, placementIcon, type IconName } from './icons';
 import { Panel } from './Panel';
+import { buildInfo } from './valueInfo';
 
-/** A build-menu tab: one placement kind, or the species catalogue (animals are bought in a habitat, not placed). */
-type Category = Placement['kind'] | 'animal';
+/**
+ * A build-menu tab: one placement kind, or the species catalogue (animals are bought in a habitat, not placed). The
+ * storage buildings have no tab of their own: they share the special tab ('centre') with the breeding centre.
+ */
+type Category = Exclude<Placement['kind'], 'storage'> | 'animal';
 
 /** The tabs in order; each tab's icon is KIND_ICON[kind] (src/ui/icons.ts). */
 const CATEGORIES: ReadonlyArray<{ kind: Category; label: HuKey }> = [
   { kind: 'habitat', label: 'build.cat.habitat' },
   { kind: 'animal', label: 'build.cat.animal' },
   { kind: 'shop', label: 'build.cat.shop' },
-  { kind: 'centre', label: 'build.cat.centre' },
+  { kind: 'centre', label: 'build.cat.special' },
   { kind: 'decor', label: 'build.cat.decor' },
   { kind: 'path', label: 'build.cat.path' },
 ];
@@ -35,15 +38,7 @@ interface Item {
   info: string;
 }
 
-/** The bubble text of a buildable item: its description (`desc.<kind>.<id>`), and a shop's earnings per period. */
-function infoOf(kind: 'habitat' | 'shop' | 'decor' | 'centre', id: string): string {
-  const desc = t(`desc.${kind}.${id}` as HuKey);
-  if (kind !== 'shop') return desc;
-  const shop = getShop(id);
-  return `${desc} ${t('build.earns', { coins: shop.earn, period: durationText(shop.periodMs) })}`;
-}
-
-function itemsOf(kind: Placement['kind']): Item[] {
+function itemsOf(kind: Exclude<Category, 'animal'>): Item[] {
   switch (kind) {
     case 'habitat':
       return ALL_HABITATS.map((d) => ({
@@ -53,18 +48,12 @@ function itemsOf(kind: Placement['kind']): Item[] {
         cost: d.cost,
         unlockLevel: d.unlockLevel,
         tileColor: d.groundColor,
-        info: infoOf(kind, d.id),
+        info: buildInfo(kind, d.id),
       }));
     case 'shop':
     case 'decor':
-      return (kind === 'shop' ? ALL_SHOPS : ALL_DECORATIONS).map((d) => ({
-        key: d.id,
-        placement: { kind, defId: d.id, size: d.size },
-        name: defName(kind, d.id),
-        cost: d.cost,
-        unlockLevel: d.unlockLevel,
-        info: infoOf(kind, d.id),
-      }));
+      // Street furniture (pathOnly) is on the path tab instead.
+      return (kind === 'shop' ? ALL_SHOPS : ALL_DECORATIONS.filter((d) => !d.pathOnly)).map((d) => catalogItem(kind, d));
     case 'centre':
       return [
         {
@@ -73,18 +62,43 @@ function itemsOf(kind: Placement['kind']): Item[] {
           name: defName(kind, BREEDING_CENTRE.id),
           cost: BREEDING_CENTRE.cost,
           unlockLevel: BREEDING_CENTRE.unlockLevel,
-          info: infoOf(kind, BREEDING_CENTRE.id),
+          info: buildInfo(kind, BREEDING_CENTRE.id),
         },
+        ...ALL_STORAGE.map((d) => ({
+          key: d.id,
+          placement: { kind: 'storage' as const, defId: d.id, size: d.size },
+          name: defName('storage', d.id),
+          cost: d.cost,
+          unlockLevel: d.unlockLevel,
+          info: buildInfo('storage', d.id),
+        })),
       ];
     case 'path':
-      // Paths have no unlock level in the game logic (always available).
-      return [{ key: 'path', placement: { kind, size: 1 }, name: t('build.path'), cost: PATH_COST, unlockLevel: 1, info: t('build.pathHint') }];
+      // The path types, then the street furniture that goes on them.
+      return [
+        ...ALL_PATHS.map(
+          (d): Item => ({
+            key: d.id,
+            placement: { kind, defId: d.id, size: 1 },
+            name: defName(kind, d.id),
+            cost: d.cost,
+            unlockLevel: d.unlockLevel,
+            info: buildInfo(kind, d.id),
+          }),
+        ),
+        ...ALL_DECORATIONS.filter((d) => d.pathOnly).map((d) => catalogItem('decor', d)),
+      ];
   }
+}
+
+/** The card of a shop or decoration. */
+function catalogItem(kind: 'shop' | 'decor', d: { id: string; size: number; cost: number; unlockLevel: number }): Item {
+  return { key: d.id, placement: { kind, defId: d.id, size: d.size }, name: defName(kind, d.id), cost: d.cost, unlockLevel: d.unlockLevel, info: buildInfo(kind, d.id) };
 }
 
 /** Display name of what is being placed. */
 export function placementName(p: Placement): string {
-  return p.kind === 'path' ? t('build.path') : defName(p.kind, p.defId);
+  return defName(p.kind, p.defId);
 }
 
 interface BuildMenuProps {

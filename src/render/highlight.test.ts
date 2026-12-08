@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createNewGame, type GameState } from '../game';
-import { testHabitat } from '../game/testAnimal';
+import { testHabitat, testPath } from '../game/testAnimal';
 import { highlightedFootprint, objectAt, setHighlight, useHighlightStore } from './highlight';
 import { MAIN_BUILDING_TILES } from './tiles';
 
@@ -28,7 +28,7 @@ describe('highlight', () => {
 describe('objectAt and the demolish tone', () => {
   const zoo: GameState = {
     ...createNewGame(0, 'p1', 1),
-    objects: [testHabitat(7, [], { x: 4, y: 2 }), { id: 8, kind: 'path', x: 1, y: 1 }, { id: 9, kind: 'decor', defId: 'bench', x: 1, y: 1 }, { id: 10, kind: 'path', x: 2, y: 1 }],
+    objects: [testHabitat(7, [], { x: 4, y: 2 }), testPath(8, 1, 1), { id: 9, kind: 'decor', defId: 'bench', x: 1, y: 1, fill: 0 }, testPath(10, 2, 1)],
   };
 
   it('finds the object on a tile: any tile of a habitat, a bench before the path under it, a path, nothing, the main building', () => {

@@ -140,4 +140,20 @@ describe('habitatNeeds', () => {
     expect(needs.water).toBe(1);
     expect(habitatNeeds({ ...h, animals: [] }, T0 + 1e12)).toEqual({ feed: 0, water: 0, groom: 0, cuddle: 0 });
   });
+
+  it('feeding at half emptiness uses half the stock', () => {
+    const s = setup(2, 10, 0);
+    const r = applyCommand(s, { type: 'care', habitatId: habitat(s).id, care: 'feed' }, T0 + zebra.drainMs.feed / 2);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.stock.grass).toBe(9);
+  });
+
+  it('feeding just above the threshold still uses one unit', () => {
+    const s = setup(1, 10, 0);
+    // One ms past the threshold: exactly at it, floating point leaves the emptiness a hair below.
+    const at = T0 + Math.ceil(zebra.drainMs.feed * CARE_MIN_EMPTINESS) + 1;
+    const r = applyCommand(s, { type: 'care', habitatId: habitat(s).id, care: 'feed' }, at);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.stock.grass).toBe(9);
+  });
 });

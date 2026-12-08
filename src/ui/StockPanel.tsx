@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ALL_STOCK, type StockItem } from '../data';
 import { knownStock } from './relevantStock';
-import { stockCost } from '../game';
+import { stockCapacity, stockCost } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
@@ -10,12 +10,13 @@ import { blockedReason, runCommand } from './command';
 import { Icon } from './Icon';
 import { stockIcon } from './icons';
 import { Panel } from './Panel';
+import { stockCapacityLine } from './valueInfo';
 
 /** Amounts offered per purchase. */
 const BUY_AMOUNTS = [10, 50] as const;
 
 /**
- * Every stock item with icon, fill bar, amount / capacity and buy buttons, disabled with the reason buyStock would give.
+ * Every stock item with icon, fill bar, amount / capacity (and where the capacity comes from) and buy buttons, disabled with the reason buyStock would give.
  * The `focus` item (a HUD stock pill was clicked) is scrolled into view and ringed.
  */
 export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () => void }) {
@@ -31,6 +32,7 @@ export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () 
     <Panel title={t('stockPanel.title')} icon="stock" onClose={onClose}>
       {ALL_STOCK.filter((def) => known.includes(def.id)).map((def) => {
         const amount = state.stock[def.id];
+        const capacity = stockCapacity(state, def.id);
         return (
           <div
             key={def.id}
@@ -42,16 +44,17 @@ export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () 
                 <Icon name={stockIcon(def.id)} className="size-7" />
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <div className="flex items-baseline justify-between gap-2">
+                {/* The capacity line wraps as a whole under the name when the row is too narrow for both. */}
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                   <span className="font-extrabold">{defName('stock', def.id)}</span>
-                  <span className="text-sm font-bold tabular-nums text-ink-soft">
-                    {t('stockPanel.amount', { amount, capacity: def.baseCapacity })}
+                  <span className="text-sm font-bold whitespace-nowrap tabular-nums text-ink-soft">
+                    {stockCapacityLine(state, def.id)}
                   </span>
                 </div>
                 <div className="h-2.5 overflow-hidden rounded-full bg-white ring-1 ring-edge">
                   <div
                     className="h-full rounded-full bg-leaf"
-                    style={{ width: `${Math.min(100, (amount / def.baseCapacity) * 100)}%` }}
+                    style={{ width: `${Math.min(100, (amount / capacity) * 100)}%` }}
                   />
                 </div>
               </div>

@@ -16,6 +16,8 @@ export const SHOP_PROPS: Readonly<Record<string, string>> = {
   toyBooth: 'stall-red',
   friesBooth: 'cart-high',
   drinkStand: 'drink-stand',
+  restaurant: 'restaurant',
+  giftShop: 'gift-shop',
 };
 
 /** Prop kind of each decoration, by DecorationDef.id, like SHOP_PROPS. */
@@ -26,7 +28,17 @@ export const DECOR_PROPS: Readonly<Record<string, string>> = {
   bench: 'stall-bench',
   flowerBed: 'flower-bed',
   lantern: 'lantern',
+  bin: 'bin',
   fountain: 'fountain-round',
+  treeGroup: 'tree-group',
+  statue: 'statue',
+  pond: 'pond',
+};
+
+/** Prop kind of each storage building, by StorageDef.id (COMPOSITES in tools/models/import-props.ts). */
+export const STORAGE_PROPS: Readonly<Record<string, string>> = {
+  waterTower: 'water-tower',
+  foodStore: 'food-store',
 };
 
 /** Prop kind of the breeding centre: a stone house with a high roof (COMPOSITES in tools/models/import-props.ts). */
@@ -39,6 +51,12 @@ export const ENTRANCE_GATE_PROP = 'entrance-gate';
 
 /** Golden angle: successive object ids turn the natural decorations far apart, so neighbours never look alike. */
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+/**
+ * Street furniture pushed from the middle of its path tile into the back (-x, -z) corner by this much, so visitors walk
+ * past it; the bench stays in the middle.
+ */
+const CORNER_OFFSET: Readonly<Record<string, number>> = { lantern: 0.36, bin: 0.22 };
+
 /** Decorations turned by their id; the built ones (bench, lantern, fountain) and the shops stay square to the grid. */
 export const TURNED_DECORATIONS: ReadonlySet<string> = new Set(['rock', 'bush', 'tree', 'flowerBed']);
 
@@ -51,16 +69,17 @@ export interface ObjectPropPiece extends PropPlacement {
   clickSize: readonly [number, number, number];
 }
 
-function piece(kind: string, target: ObjectClickTarget, tiles: readonly TileXY[], lift: number, rotY: number): ObjectPropPiece {
+function piece(kind: string, target: ObjectClickTarget, tiles: readonly TileXY[], lift: number, rotY: number, offset = 0): ObjectPropPiece {
   const def = propDef(kind);
   const center = tilesCenter(tiles);
   const [width, depth] = extent(tiles);
   return {
     target,
-    pos: [center[0], center[1] + lift, center[2]],
+    pos: [center[0] - offset, center[1] + lift, center[2] - offset],
     rotY,
     scale: def.scale,
-    clickSize: [width, def.rawHeight * def.scale, depth],
+    // Narrowed by twice the offset, so the box of a piece in a corner stays on its own tile.
+    clickSize: [width - 2 * offset, def.rawHeight * def.scale, depth - 2 * offset],
   };
 }
 
@@ -69,13 +88,14 @@ export function objectProp(obj: PlacedObject): string | undefined {
   if (obj.kind === 'centre') return CENTRE_PROP;
   if (obj.kind === 'shop') return SHOP_PROPS[obj.defId];
   if (obj.kind === 'decor') return DECOR_PROPS[obj.defId];
+  if (obj.kind === 'storage') return STORAGE_PROPS[obj.defId];
   return undefined;
 }
 
 /**
  * The models of the shops, the decorations, the breeding centre and the main building, grouped by prop kind for
- * PropGroups. A model stands on its footprint's center; a decoration that goes on a path (DecorationDef.pathOnly, the
- * bench) stands on the path tile.
+ * PropGroups. A model stands on its footprint's center; street furniture (DecorationDef.pathOnly) stands on the path
+ * tile, the lantern and the bin in its corner (CORNER_OFFSET).
  */
 export function objectPropPieces(objects: readonly PlacedObject[]): Map<string, ObjectPropPiece[]> {
   const groups = new Map<string, ObjectPropPiece[]>();
@@ -91,7 +111,7 @@ export function objectPropPieces(objects: readonly PlacedObject[]): Map<string, 
     if (obj.kind === 'decor') {
       const lift = getDecoration(obj.defId).pathOnly ? PATH_HEIGHT : 0;
       const rotY = TURNED_DECORATIONS.has(obj.defId) ? (obj.id * GOLDEN_ANGLE) % (2 * Math.PI) : 0;
-      add(kind, piece(kind, obj.id, tiles, lift, rotY));
+      add(kind, piece(kind, obj.id, tiles, lift, rotY, CORNER_OFFSET[obj.defId]));
     } else {
       add(kind, piece(kind, obj.id, tiles, 0, 0));
     }

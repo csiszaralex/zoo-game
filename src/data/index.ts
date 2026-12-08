@@ -1,10 +1,12 @@
-import { ALL_DECORATIONS } from './decorations';
+import { ALL_DECORATIONS, BIN_ID } from './decorations';
 import { ALL_HABITATS } from './habitats';
 import { ALL_SHOPS } from './shops';
 import { ALL_SPECIES } from './species';
 import { ALL_STOCK } from './stock';
 import { BREEDING_CENTRE } from './centre';
-import type { CentreDef, DecorationDef, HabitatDef, ShopDef, SpeciesDef, StockDef, StockItem } from './types';
+import { ALL_STORAGE } from './storage';
+import { ALL_PATHS } from './paths';
+import type { CentreDef, DecorationDef, HabitatDef, PathDef, ShopDef, SpeciesDef, StockDef, StockItem, StorageDef } from './types';
 
 export * from './balance';
 export { PENDING_MODELS, SPECIES_WITH_MODEL, hasModel } from './models';
@@ -14,7 +16,8 @@ export { BREEDING_CENTRE, CENTRE_SLOTS } from './centre';
 export { LAST_CONTENT_LEVEL, unlocksAt, type Unlock } from './unlocks';
 export { expectedXpPerActiveMinute } from './xpIncome';
 export * from './types';
-export { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK };
+export { BIN_ID };
+export { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_PATHS, ALL_STOCK, ALL_STORAGE };
 
 function lookup<T extends { id: string }>(list: readonly T[], kind: string): (id: string) => T {
   const byId = new Map(list.map((d) => [d.id, d]));
@@ -37,3 +40,5 @@ export const getShop = (id: string): ShopDef => shop(id);
 export const getDecoration = (id: string): DecorationDef => decoration(id);
 export const getStock = (id: StockItem): StockDef => stock(id);
 export const getCentre = lookup<CentreDef>([BREEDING_CENTRE], 'centre');
+export const getStorage = lookup<StorageDef>(ALL_STORAGE, 'storage');
+export const getPath = lookup<PathDef>(ALL_PATHS, 'path');

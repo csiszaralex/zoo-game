@@ -1,4 +1,4 @@
-import type { CareType, CentreSlotKind, Sex, StockItem } from '../data';
+import type { CareType, CentreSlotKind, PathTypeId, Sex, StockItem } from '../data';
 
 export interface MeterState {
   lastFilledAt: number;
@@ -46,9 +46,14 @@ export interface ShopObj extends Base {
 export interface DecorObj extends Base {
   kind: 'decor';
   defId: string;
+  /** Pieces of trash in a bin (0..BIN_CAPACITY); always 0 for any other decoration. */
+  fill: number;
 }
 export interface PathObj extends Base {
   kind: 'path';
+  pathType: PathTypeId;
+  /** Pieces of trash lying on the tile. */
+  trash: number;
 }
 /** A place of the breeding centre and the work running in it (an animal of a habitat, until endsAt). */
 export interface CentreSlot {
@@ -61,7 +66,12 @@ export interface CentreObj extends Base {
   /** The places bought so far, in CENTRE_SLOTS order. */
   slots: CentreSlot[];
 }
-export type PlacedObject = HabitatObj | ShopObj | DecorObj | PathObj | CentreObj;
+/** A storage building (src/data/storage.ts): raises the stock limits while it stands (stockCapacity). */
+export interface StorageObj extends Base {
+  kind: 'storage';
+  defId: string;
+}
+export type PlacedObject = HabitatObj | ShopObj | DecorObj | PathObj | CentreObj | StorageObj;
 
 export interface GameState {
   version: 1;
@@ -76,9 +86,15 @@ export interface GameState {
   xp: number;
   level: number;
   stock: Record<StockItem, number>;
-  mainBuilding: { lastCollectedAt: number };
+  /**
+   * The main building's admissions: collected last at `lastCollectedAt`; `banked` coins (a fraction) were earned up to
+   * `settledAt` at the visitors of their own time (settleAdmissions), the rest accrues from `settledAt` at today's.
+   */
+  mainBuilding: { lastCollectedAt: number; settledAt: number; banked: number };
   objects: PlacedObject[];
   nextId: number;
   /** Animals that left the zoo (sold), as they were when they left; keeps the family tree whole (src/game/family.ts). */
   studbook: Animal[];
+  /** When the next piece of trash drops (src/game/trash.ts); null while there are no visitors or no room for it. */
+  trashAt: number | null;
 }

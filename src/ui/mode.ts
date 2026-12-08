@@ -1,3 +1,4 @@
+import { BIN_ID } from '../data';
 import { footprint, type Command, type GameState } from '../game';
 import { movePlacement, type MovePlacement } from '../render/placement';
 import type { ObjectClickTarget, Placement } from '../render/Scene';
@@ -33,7 +34,7 @@ export function toggleMove(mode: Mode): Mode {
  * is a second pick in the build menu); decorations and paths repeat.
  */
 export function placesOnce(p: Placement): boolean {
-  return p.kind === 'habitat' || p.kind === 'shop' || p.kind === 'centre';
+  return p.kind === 'habitat' || p.kind === 'shop' || p.kind === 'centre' || p.kind === 'storage';
 }
 
 /** The placement being made (in move mode the picked object's), or null when there is none. */
@@ -64,15 +65,23 @@ export function isOnPicked(placement: MovePlacement, state: GameState, x: number
 
 /**
  * What a click on an object does outside the map modes: a shop or the main building collects, a habitat or the
- * breeding centre opens its panel, and a path or a decoration closes the open panel, like a click on the bare ground.
+ * breeding centre opens its panel, a littered path is cleaned and a bin with trash emptied, and any other path or
+ * decoration closes the open panel, like a click on the bare ground.
  */
 export function objectClickAction(
   target: ObjectClickTarget,
   state: GameState,
-): { type: 'collect' } | { type: 'open'; panel: { kind: 'habitat' | 'centre'; id: number } } | { type: 'close' } {
+):
+  | { type: 'collect' }
+  | { type: 'open'; panel: { kind: 'habitat' | 'centre'; id: number } }
+  | { type: 'clean' }
+  | { type: 'empty' }
+  | { type: 'close' } {
   if (target === 'main') return { type: 'collect' };
   const obj = state.objects.find((o) => o.id === target);
   if (obj?.kind === 'shop') return { type: 'collect' };
+  if (obj?.kind === 'path' && obj.trash > 0) return { type: 'clean' };
+  if (obj?.kind === 'decor' && obj.defId === BIN_ID && obj.fill > 0) return { type: 'empty' };
   if (obj?.kind === 'habitat' || obj?.kind === 'centre') return { type: 'open', panel: { kind: obj.kind, id: obj.id } };
   return { type: 'close' };
 }
