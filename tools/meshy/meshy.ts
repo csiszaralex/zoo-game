@@ -75,7 +75,20 @@ interface Task {
 interface StepState {
   taskId: string;
   credits: number;
+  /** The image file of an image step, in model-trial/<id>/ (the next step uploads it). */
+  file?: string;
 }
+
+/**
+ * A local file as a data URI. Meshy deletes a task's files after its `expires_at` (a few days), and an
+ * `input_task_id` then returns 404 (2026-12-09: every task of the earlier rounds), so the next step
+ * uploads the saved file instead of naming the task.
+ */
+function dataUri(file: string, mime: string): string {
+  return `data:${mime};base64,${readFileSync(file).toString('base64')}`;
+}
+
+const GLB_MIME = 'application/octet-stream';
 interface RunState {
   image?: StepState;
   model?: StepState;
@@ -160,7 +173,7 @@ async function runAnimal(animal: Animal, modelOnly = false): Promise<void> {
   const state = readJson<RunState>(stateFile, {});
   console.log(`${animal.id} (${animal.rig})`);
 
-  const imageId = await step(state, 'image', stateFile, async () => {
+  await step(state, 'image', stateFile, async () => {
     const id = await createTask('/text-to-image', {
       ai_model: SETTINGS.imageModel,
       prompt: animal.prompt,
@@ -171,10 +184,11 @@ async function runAnimal(animal: Animal, modelOnly = false): Promise<void> {
     await download((task.image_urls as string[])[0] ?? '', join(dir, 'image.png'));
     return task;
   });
+  state.image!.file ??= 'image.png';
 
-  const modelId = await step(state, 'model', stateFile, async () => {
+  await step(state, 'model', stateFile, async () => {
     const id = await createTask('/image-to-3d', {
-      input_task_id: imageId,
+      image_url: dataUri(join(dir, state.image!.file!), 'image/png'),
       ai_model: SETTINGS.modelAi,
       should_remesh: true,
       topology: 'triangle',
@@ -194,7 +208,7 @@ async function runAnimal(animal: Animal, modelOnly = false): Promise<void> {
   }
 
   const rigId = await step(state, 'rig', stateFile, async () => {
-    const id = await createTask('/rigging', { input_task_id: modelId, animation_type: animal.rig });
+    const id = await createTask('/rigging', { model_url: dataUri(join(dir, 'model.glb'), GLB_MIME), animation_type: animal.rig });
     const task = await waitTask('/rigging', id, 'rig');
     const result = task.result as { rigged_character_glb_url: string; basic_animations: { walking_glb_url: string } | null };
     await download(result.rigged_character_glb_url, join(dir, 'rigged.glb'));
@@ -248,7 +262,7 @@ async function imageVariant(animal: Animal, variant: string | undefined): Promis
   const task = await waitTask(spec.endpoint, await createTask(spec.endpoint, body), `image ${variant}`);
   await download((task.image_urls as string[])[0] ?? '', join(dir, `image-${variant}.png`));
   const candidates = readJson<Candidates>(candidatesFile, {});
-  candidates[variant] = { taskId: task.id, credits: task.consumed_credits ?? 0 };
+  candidates[variant] = { taskId: task.id, credits: task.consumed_credits ?? 0, file: `image-${variant}.png` };
   writeFileSync(candidatesFile, JSON.stringify(candidates, null, 2));
 }
 
@@ -259,7 +273,7 @@ function pick(animal: Animal, variant: string | undefined): void {
   if (!chosen) throw new Error(`No generated image variant "${variant}" for ${animal.id} (see ${candidatesFile})`);
   const state = readJson<RunState>(stateFile, {});
   if (state.model) throw new Error(`${animal.id} already has a model; delete ${stateFile} to start over`);
-  state.image = chosen;
+  state.image = { ...chosen, file: `image-${variant}.png` };
   writeFileSync(stateFile, JSON.stringify(state, null, 2));
   console.log(`${animal.id}: run will use image-${variant}`);
 }
@@ -302,7 +316,7 @@ async function library(search: string | undefined): Promise<void> {
 const RETEXTURE = { ai_model: 'meshy-6', texture_resolution: '2k', enable_pbr: false, enable_original_uv: true } as const;
 
 /**
- * Retextures the base animal's Image to 3D model (its `model` step in state.json) and saves the base colour texture as
+ * Retextures the base animal's Image to 3D model (model-trial/<base>/model.glb, uploaded) and saves the base colour texture as
  * model-trial/<base>/<id>.png. The task id goes into model-trial/<base>/retexture.json as soon as the task is created,
  * so a rerun after a timeout or a failed download waits for (and downloads from) the same task instead of paying again;
  * a finished one is skipped.
@@ -311,8 +325,8 @@ async function retexture(id: string | undefined): Promise<void> {
   const row = loadRetextures().find((r) => r.id === id);
   if (!row) throw new Error(`No "<base> → ${id}" prompt in docs/art/meshy-prompts-phase2.md`);
   const dir = join(OUT_DIR, row.base);
-  const model = readJson<RunState>(join(dir, 'state.json'), {}).model;
-  if (!model) throw new Error(`model-trial/${row.base}/state.json has no model step to retexture`);
+  const modelFile = join(dir, 'model.glb');
+  if (!existsSync(modelFile)) throw new Error(`model-trial/${row.base}/model.glb is missing, nothing to retexture`);
   const doneFile = join(dir, 'retexture.json');
   const tasks = readJson<Record<string, StepState & { done?: boolean }>>(doneFile, {});
   const save = () => writeFileSync(doneFile, JSON.stringify(tasks, null, 2));
@@ -325,8 +339,8 @@ async function retexture(id: string | undefined): Promise<void> {
   let taskId = known?.taskId;
   if (taskId) console.log(`${row.id}: resuming task ${taskId}, no new charge`);
   else {
-    console.log(`${row.id}: retexture of ${row.base} (model task ${model.taskId})`);
-    taskId = await createTask('/retexture', { input_task_id: model.taskId, text_style_prompt: row.prompt, ...RETEXTURE });
+    console.log(`${row.id}: retexture of model-trial/${row.base}/model.glb`);
+    taskId = await createTask('/retexture', { model_url: dataUri(modelFile, GLB_MIME), text_style_prompt: row.prompt, ...RETEXTURE });
     tasks[row.id] = { taskId, credits: 0, done: false };
     save();
   }
