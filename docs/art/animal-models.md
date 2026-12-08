@@ -54,8 +54,9 @@ UV-térképe azonos. A kész, animált modellben a csúcsok kicsit szét vannak 
 ugyanazok (a tigrisen mérve 2026-12-05: 3632 és 3638 csúcs, mindkettőben 2855 különböző UV-pont).
 
 1. **Mit színezz át:** a **rig előtti** modellt, vagyis az Image to 3D eredményét. A webes felületen ez
-   a faj első, rig nélküli modellje; az API-n az Image to 3D feladat azonosítója (`input_task_id`) vagy a
-   `model-trial/<id>/model.glb`.
+   a faj első, rig nélküli modellje; az API-n a `model-trial/<id>/model.glb`, feltöltve (`model_url`). A
+   feladat azonosítója (`input_task_id`) nem jó: a Meshy néhány nap után törli a feladat fájljait
+   (`expires_at`), utána 404-et ad (2026-12-09-én az összes korábbi feladat így járt).
 2. **Retexture:** a promptos fájl `<alap> → <új id>` sorához tartozó prompt a stílusleírás
    (`text_style_prompt`). **Az eredeti UV megtartása kötelezően bekapcsolva** (webes felületen „Keep
    original UV”, API-n `enable_original_uv: true`): enélkül új UV-térkép készül, és a textúra nem illik a
@@ -99,7 +100,7 @@ Az 1. kör a próba: öt különböző testalkat. A 2. kör a mostani 6 faj, a 3
 | 8 | 2 | szarvas | `deer` | red deer stag with antlers | erdő | grass | most is a játékban | a játékban |
 | 9 | 2 | róka | `fox` | red fox with a bushy tail | erdő | meat | most is a játékban | a játékban |
 | 10 | 2 | farkas | `wolf` | grey wolf | erdő | meat | most is a játékban | a játékban |
-| 11 | 3 | orrszarvú | `rhino` | rhinoceros with two horns | szavanna | grass |  | modellre vár (`PENDING_MODELS`) |
+| 11 | 3 | orrszarvú | `rhino` | rhinoceros with two horns | szavanna | grass |  | API, 2026-12-09: rig 5 + animáció 9 kredit (a régi modellre új rig); klipek dog_walk, dog_dog_squat, dog_eat |
 | 12 | 3 | víziló | `hippo` | hippopotamus | mocsár | grass |  | a játékban |
 | 13 | 3 | gepárd | `cheetah` | cheetah with black spots | szavanna | meat |  | a játékban |
 | 14 | 3 | tigris | `tiger` | orange tiger with black stripes | dzsungel | meat |  | a játékban |
@@ -112,17 +113,17 @@ Az 1. kör a próba: öt különböző testalkat. A 2. kör a mostani 6 faj, a 3
 | 21 | 3 | mosómedve | `raccoon` | raccoon with a striped tail | erdő | fruit |  | a játékban |
 | 22 | 3 | vörös panda | `red_panda` | red panda with a striped tail | erdő | fruit |  | a játékban |
 | 23 | 3 | vízidisznó | `capybara` | capybara | mocsár | grass |  | a játékban |
-| 24 | 3 | óriásteknős | `tortoise` | giant tortoise with a domed shell | rét | grass | páncél, rövid lábak | modellre vár (`PENDING_MODELS`) |
+| 24 | 3 | óriásteknős | `tortoise` | giant tortoise with a domed shell | rét | grass | páncél, rövid lábak | API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat |
 | 25 | 3 | vaddisznó | `boar` | wild boar with small tusks | erdő | grain |  | a játékban |
 | 26 | 3 | indiai orrszarvú | `indian_rhino` | Indian rhinoceros with a single horn and armor-like skin folds | mocsár | grass | az orrszarvú párja, egy szarv | a játékban |
 | 27 | 3 | ázsiai elefánt | `asian_elephant` | Asian elephant with small ears | dzsungel | grass | az elefánt párja, kis fül | a játékban |
 | 28 | 3 | kétpúpú teve | `bactrian_camel` | Bactrian camel with two humps and shaggy fur | sivatag | grass | a teve párja, két púp | a játékban |
 | 29 | 3 | okapi | `okapi` | okapi with striped legs | dzsungel | fruit | a zsiráf rokona | a játékban |
-| 30 | 3 | leopárd | `leopard` | leopard with rosette spots | dzsungel | meat |  | modellre vár (`PENDING_MODELS`) |
-| 31 | 3 | hiéna | `hyena` | spotted hyena | szavanna | meat |  | modellre vár (`PENDING_MODELS`) |
-| 32 | 3 | rénszarvas | `reindeer` | reindeer with large antlers | sarki | grass |  | modellre vár (`PENDING_MODELS`) |
-| 33 | 3 | bölény | `bison` | American bison with a shaggy hump | rét | grass |  | modellre vár (`PENDING_MODELS`) |
-| 34 | 3 | szurikáta | `meerkat` | meerkat | sivatag | meat | kicsi test | modellre vár (`PENDING_MODELS`) |
+| 30 | 3 | leopárd | `leopard` | leopard with rosette spots | dzsungel | meat |  | API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat |
+| 31 | 3 | hiéna | `hyena` | spotted hyena | szavanna | meat |  | API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat |
+| 32 | 3 | rénszarvas | `reindeer` | reindeer with large antlers | sarki | grass |  | API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat |
+| 33 | 3 | bölény | `bison` | American bison with a shaggy hump | rét | grass |  | API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat |
+| 34 | 3 | szurikáta | `meerkat` | meerkat | sivatag | meat | kicsi test | API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat |
 
 ## B. Kétlábúak (rig: Humanoid, kísérlet), 6 faj
 
