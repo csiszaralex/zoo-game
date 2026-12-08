@@ -18,6 +18,10 @@ const STRESS_HABITAT_TYPES: readonly string[] = ['meadow', 'forest', 'rocky'];
 const STRESS_LEVEL = 10;
 /** The mixed save has STRESS_HABITATS habitats and exactly this many animals in them. */
 export const MIXED_ANIMALS = 120;
+/** The full save: as many habitats as the reference player's layout holds, every one filled to its head count. */
+export const FULL_HABITATS = 35;
+/** The full save takes this many of the model species with the largest head count, one after the other. */
+const FULL_SPECIES = 4;
 /** The mixed save uses at least this many distinct species. */
 const MIXED_MIN_SPECIES = 20;
 /** Enough coins for everything; the remainder stays in the save. */
@@ -50,8 +54,8 @@ const isPathRow = (y: number): boolean => y % ROW_PERIOD === PATH_ROW_OFFSET;
 /**
  * Layout: a path column above the entrance, horizontal path rows crossing it, two-tile habitats touching a
  * path row above or below, and a shop at both ends of every path row. Candidates that do not fit are
- * skipped, so on a different grid it places as many as it can (counts tell how many). `plan(i)` says what
- * the i-th habitat holds; `level` must unlock everything the plan and the shops use.
+ * skipped, so on a different grid it places as many as it can (counts tell how many). It places up to `count`
+ * habitats; `plan(i)` says what the i-th holds; `level` must unlock everything the plan and the shops use.
  */
 function buildLayout(
   now: number,
@@ -60,6 +64,7 @@ function buildLayout(
   level: number,
   habitatTypes: readonly string[],
   plan: (index: number) => HabitatPlan | undefined,
+  count = STRESS_HABITATS,
 ): { state: GameState; counts: StressCounts } {
   let state: GameState = { ...createNewGame(now, playerId, seed), level, coins: STRESS_COINS };
   const run = (cmd: Command): boolean => {
@@ -88,7 +93,7 @@ function buildLayout(
   let placed = 0;
   for (const y of bandRows) {
     for (const x of columns) {
-      if (placed === STRESS_HABITATS) break;
+      if (placed === count) break;
       const p = plan(placed);
       if (!p || !run({ type: 'place', kind: 'habitat', defId: p.habitatId, x, y })) continue;
       const habitatId = state.nextId - 1;
@@ -130,6 +135,29 @@ export function buildStressSave(now: number, playerId: string, seed: number): { 
     const sp = species[i % species.length];
     return def && sp ? { habitatId: def.id, speciesId: sp.id, animals: STRESS_ANIMALS_PER_HABITAT } : undefined;
   });
+}
+
+/**
+ * The fps worst case (spec 2026-12-06-breeding-4 "Teljesítmény": up to 300 animals): FULL_HABITATS habitats, each
+ * filled to its head count with one of the FULL_SPECIES model species that take the most animals (in turn, each in
+ * its own habitat type). The level is the lowest that unlocks them.
+ */
+export function buildFullStressSave(now: number, playerId: string, seed: number): { state: GameState; counts: StressCounts } {
+  const species = [...SPECIES_WITH_MODEL].sort((a, b) => b.maxAdults - a.maxAdults).slice(0, FULL_SPECIES);
+  const types = [...new Set(species.map((s) => s.habitat))];
+  const level = Math.max(...species.flatMap((s) => [s.unlockLevel, getHabitat(s.habitat).unlockLevel]));
+  return buildLayout(
+    now,
+    playerId,
+    seed,
+    level,
+    types,
+    (i) => {
+      const sp = species[i % species.length];
+      return sp && { habitatId: sp.habitat, speciesId: sp.id, animals: sp.maxAdults };
+    },
+    FULL_HABITATS,
+  );
 }
 
 /**
