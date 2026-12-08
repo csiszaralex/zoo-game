@@ -48,6 +48,23 @@ describe('head count', () => {
     expect(habitatOf(run(zoo(tigers), T0).state).birthAt).toBeGreaterThan(T0);
   });
 
+  it('a paid pairing of a 3-head species starts and its cub takes the last place', () => {
+    const tigers = (rng: number): GameState => ({ ...zoo(testHabitat(1, [adult(1, 'm', 'tiger'), adult(2, 'f', 'tiger')])), coins: 1_000_000, rng });
+    const started = (rng: number) => {
+      const r = applyCommand(tigers(rng), { type: 'startPairing', habitatId: 1, maleId: 1, femaleId: 2 }, T0);
+      if (!r.ok) throw new Error(r.error);
+      return r.state;
+    };
+    // The pairing succeeds by chance (pairChance): some seed gives a cub, and every cub fills the third place.
+    const ends = [1, 2, 3, 4, 5, 6, 7, 8].map((rng) => run(started(rng), T0 + Math.max(...BREEDING.pairMs) + 1));
+    const born = ends.filter((r) => r.events.some((e) => e.type === 'born'));
+    expect(born.length).toBeGreaterThan(0);
+    for (const r of born) {
+      expect(habitatOf(r.state).animals).toHaveLength(3);
+      expect(freeSlots(habitatOf(r.state), getSpecies('tiger'))).toBe(0);
+    }
+  });
+
   it('a habitat over the head count keeps its animals and takes no more', () => {
     const zebras = Array.from({ length: 7 }, (_, i) => adult(i + 1, i % 2 ? 'm' : 'f'));
     const crowded = zoo(testHabitat(1, zebras));
