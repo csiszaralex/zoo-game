@@ -1,4 +1,4 @@
-# Mérések: Állatok és látvány (2026-12-04, 2026-12-05, 2026-12-07)
+# Mérések: Állatok és látvány (2026-12-04, 2026-12-05, 2026-12-07, 2026-12-08)
 
 Az „Állatok és látvány” projekt végén mért számok. A kapu és a célok forrása a spec Anti-célok
 része: [2026-12-03-animals-and-visuals-design.md](../superpowers/specs/2026-12-03-animals-and-visuals-design.md).
@@ -101,6 +101,23 @@ kör (egyszerűsített állatmodellek, állatárnyék) adhatja vissza.
 Egy korábbi, kétkörös mérésben B a rögzített mentésen egy körben 39 fps-t mért (a másikban 60-at);
 a fenti háromkörös ismétlésben mind a 9 mérés a plafonon volt, ezért ezt egyszeri zavarnak veszem.
 
+### Legrosszabb eset: 298 állat (2026-12-08)
+
+A spec „akár 300 állat”-ot ír, ezt a teli mentés méri (`pnpm stress-save --full`): 35 kifutó, mindegyik a
+létszámkorlátig töltve a négy legnagyobb létszámú modelles fajjal (vízidisznó 10, mosómedve, róka és vörös
+panda 8), összesen 298 állat. Ugyanaz a módszer, mint fent; B = `e38eec0`.
+
+| Mentés | A: fps / p95 | B: fps / p95 | B az A-hoz |
+| --- | --- | --- | --- |
+| Teli mentés (`--full`, 35 kifutó, 298 állat) | 44,0 / 33,5 ms | 44,0 / 33,5 ms | −0,1% |
+
+A kapu (átlag ≥ 48) itt nem teljesül. Egy előzetes mérés ugyanennyi állattal, de a 30. szintű park
+elrendezésében (14 bolt) 42,9 / 43,9 fps-t adott, tehát az eredmény nem a mentés elrendezésén múlik.
+
+**Döntés (Alex, 2026-12-08):** a létszámok maradnak (kicsi 8/10, közepes 5/6, nagy 3/4). A 298 állatos park
+szélsőséges eset, a referenciajátékos valódi parkja (197 állat) a kapun belül van. A tartalékot a tabletes kör
+állítja vissza (lásd lent), és ennek a mentésnek is a kapun belül kell lennie utána.
+
 ## Hálózati méret
 
 | Eset | Letöltött adat | Ebből |
@@ -118,4 +135,5 @@ előtti hálózati méretet nem mértük.
 Nem mért, későbbi optimalizálás. Alex döntése (2026-12-03): a laptopon legyen szép és élvezhető, a
 tablet másodlagos. A legnagyobb tartalék az állatok háromszögszáma (kb. 720 ezer képkockánként az
 árnyékmenettel): egyszerűsített állatmodellek vagy az állatárnyék elhagyása a tableten. A tabletes kör
-ezzel a plafon alatti méréssel (`tools/fpsAb.ts`) ellenőrizze a javulást.
+ezzel a plafon alatti méréssel (`tools/fpsAb.ts`) ellenőrizze a javulást, és a teli mentésen
+(`pnpm stress-save --full`) a laptopos kaput is.
