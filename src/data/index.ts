@@ -2,6 +2,7 @@ import { ALL_DECORATIONS, BIN_ID } from './decorations';
 import { ALL_HABITATS } from './habitats';
 import { ALL_SHOPS } from './shops';
 import { ALL_SPECIES } from './species';
+export { CARE_XP_DRAIN_REF_MIN } from './species';
 import { ALL_STOCK } from './stock';
 import { BREEDING_CENTRE } from './centre';
 import { ALL_STORAGE } from './storage';

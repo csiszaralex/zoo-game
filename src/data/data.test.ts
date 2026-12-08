@@ -154,9 +154,28 @@ describe('species values', () => {
       expect(Math.abs(s.cost * s.maxAdults - habitatCostAt(s.unlockLevel) * factor), s.id).toBeLessThanOrEqual(s.maxAdults);
       expect(Math.abs(s.attractiveness * s.maxAdults - habitatAttractivenessAt(s.unlockLevel) * factor), s.id).toBeLessThanOrEqual(0.05 * s.maxAdults);
       for (const c of CARE_TYPES) {
-        const expected = (habitatXpPerMinuteAt(s.unlockLevel) * factor * CARE_XP_SHARE[c] * Math.sqrt((s.drainMs[c] / MIN) * CARE_XP_DRAIN_REF_MIN)) / s.maxAdults;
+        const expected = (habitatXpPerMinuteAt(s.unlockLevel) * factor * CARE_XP_SHARE[c] * Math.sqrt((s.drainMs[c] / MIN) * CARE_XP_DRAIN_REF_MIN[c])) / s.maxAdults;
         expect(Math.abs(s.xp[c] - Math.max(1, expected)), `${s.id} ${c}`).toBeLessThanOrEqual(0.5);
       }
+    }
+  });
+
+  // Under steady care each care pays its share of the full habitat's XP a minute at its own median drain, so the
+  // square root weighs species against each other, not cuddling against feeding.
+  it('each care pays its share at the median drain of that care', () => {
+    const median = (xs: number[]) => {
+      const sorted = [...xs].sort((a, b) => a - b);
+      const mid = sorted.length / 2;
+      return sorted.length % 2 ? sorted[Math.floor(mid)]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+    };
+    for (const c of CARE_TYPES) {
+      const paid = median(
+        ALL_SPECIES.filter((s) => s.unlockLevel >= 10).map(
+          (s) => (s.xp[c] * s.maxAdults) / (s.drainMs[c] / MIN) / (habitatXpPerMinuteAt(s.unlockLevel) * s.valueFactor),
+        ),
+      );
+      expect(paid / CARE_XP_SHARE[c], c).toBeGreaterThan(0.85);
+      expect(paid / CARE_XP_SHARE[c], c).toBeLessThan(1.15);
     }
   });
 

@@ -1,5 +1,4 @@
 import {
-  CARE_XP_DRAIN_REF_MIN,
   CARE_XP_SHARE,
   HEADCOUNT,
   MINUTE_MS as MIN,
@@ -196,9 +195,23 @@ const TABLE: readonly SpeciesInput[] = [
 /**
  * A species with its values worked out (spec 2026-12-06-breeding-4 "A elv"): a full habitat costs, attracts and earns
  * what its unlock level's curve says, and the head count shares that out per animal. Care XP is the full habitat's XP
- * a minute times the care's share and the square root of drain times the reference drain (CARE_XP_DRAIN_REF_MIN), per
- * animal: a slow drain pays more per care, damped.
+ * a minute times the care's share and the square root of drain times that care's reference drain
+ * (CARE_XP_DRAIN_REF_MIN), per animal: a slow drain pays more per care, damped.
  */
+/**
+ * Each care's reference drain in minutes: the median drain of that care over the species table. At it a care pays its
+ * CARE_XP_SHARE of the full habitat's XP a minute under steady care, so the square root weighs one species' drain
+ * against the others' and leaves the shares between the cares as they are (a cuddle drains in minutes, a feeding in
+ * hours).
+ */
+export const CARE_XP_DRAIN_REF_MIN: Readonly<Record<CareType, number>> = Object.fromEntries(
+  CARE_TYPES.map((c) => {
+    const drains = TABLE.map((t) => t.drainMs[c] / MIN).sort((a, b) => a - b);
+    const mid = drains.length / 2;
+    return [c, drains.length % 2 ? drains[Math.floor(mid)] : (drains[mid - 1]! + drains[mid]!) / 2];
+  }),
+) as Record<CareType, number>;
+
 export function deriveSpecies(input: SpeciesInput): SpeciesDef {
   const { valueFactor = 1, feedUnits, ...own } = input;
   const level = input.unlockLevel;
@@ -206,7 +219,7 @@ export function deriveSpecies(input: SpeciesInput): SpeciesDef {
   const cost = Math.round((habitatCostAt(level) * valueFactor) / maxAdults);
   const xpPerMinute = habitatXpPerMinuteAt(level) * valueFactor;
   const xp = Object.fromEntries(
-    CARE_TYPES.map((c) => [c, Math.max(1, Math.round((xpPerMinute * CARE_XP_SHARE[c] * Math.sqrt((input.drainMs[c] / MIN) * CARE_XP_DRAIN_REF_MIN)) / maxAdults))]),
+    CARE_TYPES.map((c) => [c, Math.max(1, Math.round((xpPerMinute * CARE_XP_SHARE[c] * Math.sqrt((input.drainMs[c] / MIN) * CARE_XP_DRAIN_REF_MIN[c])) / maxAdults))]),
   ) as Record<CareType, number>;
   return {
     ...own,

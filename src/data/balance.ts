@@ -129,7 +129,7 @@ export const BREEDING = {
 // hand-made species table they replace; the cost grows 7% a level instead of the fitted 4.4% (Alex, 2026-12-07): with
 // the mixed reference player the fitted prices left millions of coins unspent from day 44. The XP curve grows 4% a
 // level (Alex, 2026-12-06), so a newer species always comes to be worth more. `pnpm simulate --calibrate` measures the level curve.
-// A care's XP grows with the square root of its drain (CARE_XP_DRAIN_REF_MIN): a slow drain pays more per care, so a
+// A care's XP grows with the square root of its drain (CARE_XP_DRAIN_REF_MIN, species.ts): a slow drain pays more per care, so a
 // player who comes rarely does well with it, but not so much that it outweighs the newer species.
 
 /** Animals of a size in a habitat: alone, or living in a group (a herd, a pack, a mob). */
@@ -146,7 +146,7 @@ export const PORTIONS: Readonly<Record<SpeciesSize, { feed: number; water: numbe
   large: { feed: 4, water: 3 },
 };
 
-/** Share of a full habitat's XP each care pays (the mean of the hand-made table); sums to 1. */
+/** Share of a full habitat's XP a minute each care pays at its reference drain (the mean of the hand-made table); sums to 1. */
 export const CARE_XP_SHARE: Readonly<Record<CareType, number>> = { feed: 0.16, water: 0.17, groom: 0.09, cuddle: 0.58 };
 
 const curve = (base: number, power: number, growth: number) => (level: number) => base * level ** power * growth ** (level - 1);
@@ -155,11 +155,8 @@ const curve = (base: number, power: number, growth: number) => (level: number) =
 export const habitatCostAt = curve(499.1, 1.329, 1.07);
 /** Attractiveness of a full habitat of a species unlocked at `level` (without the habitat's own). */
 export const habitatAttractivenessAt = curve(37.4, 0.132, 1.0148);
-/** XP a minute a full habitat of a species unlocked at `level` earns at the reference drain (CARE_XP_DRAIN_REF_MIN). */
+/** XP a minute a full habitat of a species unlocked at `level` earns under steady care at the reference drains (CARE_XP_DRAIN_REF_MIN). */
 export const habitatXpPerMinuteAt = curve(13.4, 0, 1.04);
-
-/** The drain, in minutes, at which a care's XP is the habitat's XP a minute times the drain; slower pays less than that, faster more. */
-export const CARE_XP_DRAIN_REF_MIN = 120;
 
 /**
  * Each further connected habitat of the same species attracts this much of the one before it (the second 80%, the
