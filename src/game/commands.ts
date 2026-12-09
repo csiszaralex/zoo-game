@@ -3,6 +3,7 @@ import {
   BREEDING,
   CARE_MIN_EMPTINESS,
   CENTRE_SLOTS,
+  nextCentreSlot,
   MAX_NAME_LENGTH,
   TRASH_XP_BIN,
   TRASH_XP_GROUND,
@@ -43,7 +44,7 @@ export type Command =
   | { type: 'renameAnimal'; habitatId: number; animalId: number; name: string }
   | { type: 'moveAnimal'; fromHabitatId: number; animalId: number; toHabitatId: number }
   | { type: 'startPairing'; habitatId: number; maleId: number; femaleId: number }
-  | { type: 'buyCentreSlot'; centreId: number }
+  | { type: 'buyCentreSlot'; centreId: number; kind: CentreSlotKind }
   | { type: 'startNursery'; habitatId: number; animalId: number }
   | { type: 'startGeneTest'; habitatId: number; animalId: number }
   | { type: 'care'; habitatId: number; care: CareType }
@@ -346,11 +347,11 @@ function startPairing(state: GameState, cmd: Extract<Command, { type: 'startPair
   return success({ ...withHabitat(state, { ...h, pairing }), coins: state.coins - fee });
 }
 
-/** Buys the centre's next place (CENTRE_SLOTS order) once its level is reached. */
+/** Buys the centre's next place of the asked kind (nextCentreSlot) once its level is reached. */
 function buyCentreSlot(state: GameState, cmd: Extract<Command, { type: 'buyCentreSlot' }>): CommandResult {
   const centre = state.objects.find((o): o is CentreObj => o.id === cmd.centreId && o.kind === 'centre');
   if (!centre) return fail('notFound');
-  const next = CENTRE_SLOTS[centre.slots.length];
+  const next = nextCentreSlot(centre.slots, cmd.kind);
   if (!next) return fail('notNeeded');
   if (next.unlockLevel > state.level) return fail('locked');
   if (state.coins < next.cost) return fail('notEnoughCoins');

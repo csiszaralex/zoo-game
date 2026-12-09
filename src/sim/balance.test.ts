@@ -8,6 +8,15 @@ const DAY_H = 24;
 /** One session of the reference player: its active minutes come in whole sessions. */
 const SESSION_MINUTES = Math.max(...REFERENCE_PLAYER.sessions.map((x) => x.minutes));
 const result = simulateDetailed(REFERENCE_PLAYER);
+
+describe('reference player breeding centre', () => {
+  // Measured once when the file loads, like `result` (a 30-day run takes longer than a test's default timeout).
+  const centre = simulateDetailed({ ...REFERENCE_PLAYER, days: 30 }).final.objects.find((o) => o.kind === 'centre');
+
+  it('buys its nursery places on schedule: four of them by day 30, whatever the gene test place costs', () => {
+    expect(centre?.kind === 'centre' && centre.slots.filter((x) => x.kind === 'nursery').length).toBeGreaterThanOrEqual(4);
+  });
+});
 // Three reference runs (CALIBRATION_SEEDS), measured once when the file loads, like `result`.
 const referenceTable = referenceXpTable();
 

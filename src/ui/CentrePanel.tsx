@@ -1,4 +1,4 @@
-import { CENTRE_SLOTS, getCentre } from '../data';
+import { CENTRE_SLOT_KINDS, getCentre, nextCentreSlot } from '../data';
 import { findAnimal, type CentreObj } from '../game';
 import { t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
@@ -22,8 +22,10 @@ export function CentrePanel({ centreId, onClose }: { centreId: number; onClose: 
   // App closes the panel once the centre is gone; until then render nothing.
   if (!centre) return null;
 
-  const next = CENTRE_SLOTS[centre.slots.length];
-  const buyCmd = { type: 'buyCentreSlot', centreId: centre.id } as const;
+  const offers = CENTRE_SLOT_KINDS.flatMap((kind) => {
+    const next = nextCentreSlot(centre.slots, kind);
+    return next ? [{ next, cmd: { type: 'buyCentreSlot', centreId: centre.id, kind } as const }] : [];
+  });
   const sellCmd = { type: 'sell', id: centre.id } as const;
 
   return (
@@ -42,15 +44,15 @@ export function CentrePanel({ centreId, onClose }: { centreId: number; onClose: 
         })}
       </PanelSection>
 
-      {next && (
-        <Button onClick={() => runCommand(buyCmd)} reason={blockedReason(state, buyCmd, at)}>
+      {offers.map(({ next, cmd }) => (
+        <Button key={next.kind} onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd, at)}>
           <span className="flex items-center gap-1.5">
             <Icon name={KIND_ICON.centre} className="size-5" />
             {t('centre.buySlot', { kind: t(`centre.${next.kind}`) })}
             <Price coins={next.cost} />
           </span>
         </Button>
-      )}
+      ))}
 
       <Button variant="danger" onClick={() => runCommand(sellCmd)} reason={blockedReason(state, sellCmd, at)}>
         <span className="flex items-center gap-1.5">
