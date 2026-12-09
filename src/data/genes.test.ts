@@ -12,11 +12,15 @@ describe('genes', () => {
     }
   });
 
-  it('a gene is live only once its texture is ready: the white tiger is, the golden tiger not yet', () => {
-    expect(ALL_GENES.length).toBeGreaterThan(0);
-    expect(liveGenesOf('tiger').map((g) => g.id)).toEqual(['whiteTiger']);
+  it('every gene is in play', () => {
+    expect(ALL_GENES).toHaveLength(21);
+    for (const g of ALL_GENES) expect(g.textureReady, g.id).toBe(true);
+  });
+
+  it('a gene is live once its texture is ready: both tiger genes are', () => {
+    expect(liveGenesOf('tiger').map((g) => g.id)).toEqual(['whiteTiger', 'goldenTiger']);
     expect(getGene('whiteTiger')).toMatchObject({ speciesId: 'tiger', dominant: false, textureReady: true });
-    expect(getGene('goldenTiger').textureReady).toBe(false);
+    expect(getGene('goldenTiger').textureReady).toBe(true);
     expect(getGene('blackWolf').dominant).toBe(true);
   });
 });

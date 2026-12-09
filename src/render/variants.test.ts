@@ -6,8 +6,14 @@ import { testAnimal } from '../game/testAnimal';
 import { VARIANT_TEXTURES, variantTextureUrl } from './variants';
 
 describe('variant textures', () => {
-  it('the white tiger is in play', () => {
-    expect(liveGenesOf('tiger').map((g) => g.id)).toEqual(['whiteTiger']);
+  it('both tiger genes are in play', () => {
+    expect(liveGenesOf('tiger').map((g) => g.id)).toEqual(['whiteTiger', 'goldenTiger']);
+  });
+
+  it('a zebra cub with two golden genes gets the golden zebra texture, a zebra without the gene key none', () => {
+    const zebra = testAnimal(2, 'zebra', 'f');
+    expect(variantTextureUrl({ ...zebra, genes: { goldenZebra: 2 } })).toBe('/textures/zebra_golden.jpg');
+    expect(variantTextureUrl({ ...zebra, genes: {} })).toBeNull();
   });
 
   it('every gene in play has a texture file under public', () => {

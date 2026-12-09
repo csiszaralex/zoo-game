@@ -443,12 +443,18 @@ describe('breeding centre', () => {
     expect(s.coins).toBe(1_000_000 - BREEDING_CENTRE.cost);
   });
 
+  it('sells the gene test place right after the free nursery, to a level 20 player', () => {
+    const r = applyCommand(built(20), { type: 'buyCentreSlot', centreId: centre(built(20)).id }, NOW);
+    if (!r.ok) throw new Error(r.error);
+    expect(centre(r.state).slots.map((x) => x.kind)).toEqual(['nursery', 'geneTest']);
+  });
+
   it('a zoo has one centre', () => {
     expect(build(built(), 5)).toEqual({ ok: false, error: 'alreadyBuilt' });
   });
 
   it('buys the next place in order, from its level, until all are bought', () => {
-    let s = built(14);
+    let s = built(CENTRE_SLOTS[1]!.unlockLevel);
     const buy = () => applyCommand(s, { type: 'buyCentreSlot', centreId: centre(s).id }, NOW);
     const r = buy();
     if (!r.ok) throw new Error(r.error);

@@ -7,12 +7,12 @@ import type { CentreDef, CentreSlotKind } from './types';
 export const BREEDING_CENTRE: CentreDef = { id: 'breedingCentre', unlockLevel: 13, cost: 6000, resale: resaleOf(6000), size: 2 };
 
 /**
- * The first level where a gene test can be of use: a species with a colour gene in play (liveGenesOf) can be bought.
- * Today that is the tiger (the white tiger); it moves earlier on its own as more variant textures are finished.
+ * The first level where a gene test can be of use: the earliest species with a colour gene in play (liveGenesOf) can
+ * be bought, and the centre is built. Today the zebra (level 1), so the centre's level.
  */
 const GENE_TEST_LEVEL = Math.max(
   BREEDING_CENTRE.unlockLevel,
-  ...SPECIES_WITH_MODEL.filter((s) => liveGenesOf(s.id).length > 0).map((s) => s.unlockLevel),
+  Math.min(...SPECIES_WITH_MODEL.filter((s) => liveGenesOf(s.id).length > 0).map((s) => s.unlockLevel)),
 );
 
 /**

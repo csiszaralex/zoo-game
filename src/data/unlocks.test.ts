@@ -70,9 +70,10 @@ describe('unlocksAt', () => {
 });
 
 describe('breeding centre data', () => {
-  it('a gene test place opens only once a species with a gene in play can be bought (the tiger today)', () => {
+  it('a gene test place opens only once a species with a gene in play can be bought (the zebra, so with the centre)', () => {
     const firstGeneSpecies = Math.min(...SPECIES_WITH_MODEL.filter((s) => liveGenesOf(s.id).length > 0).map((s) => s.unlockLevel));
-    expect(firstGeneSpecies).toBe(29);
+    expect(firstGeneSpecies).toBe(1);
+    expect(CENTRE_SLOTS.find((s) => s.kind === 'geneTest')?.unlockLevel).toBe(13);
     for (const slot of CENTRE_SLOTS.filter((s) => s.kind === 'geneTest')) expect(slot.unlockLevel).toBeGreaterThanOrEqual(firstGeneSpecies);
     expect(CENTRE_SLOTS.some((s) => s.kind === 'geneTest')).toBe(true);
   });

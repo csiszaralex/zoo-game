@@ -51,7 +51,7 @@ describe('animalInfo', () => {
   });
 
   it('shows how much more a cub brings, and a colour variant where the species has one', () => {
-    expect(animalInfo(getSpecies('zebra'))).toMatch(/\. Kölyökként ×1,5\.$/);
+    expect(animalInfo(getSpecies('goat'))).toMatch(/\. Kölyökként ×1,5\.$/);
     expect(animalInfo(getSpecies('tiger'))).toMatch(/\. Kölyökként ×1,5, színváltozatként ×2\.$/);
   });
 });
