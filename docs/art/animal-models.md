@@ -75,6 +75,26 @@ Elkészült átszínezések:
 | Új id | Alap | Modell | Kredit | Dátum |
 | --- | --- | --- | --- | --- |
 | `tiger_white` | `tiger` | Meshy 6, 2K, eredeti UV | 10 | 2026-12-05 |
+| `zebra_golden` | `zebra` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `donkey_white` | `donkey` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `alpaca_black` | `alpaca` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `alpaca_brown` | `alpaca` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `alpaca_white` | `alpaca` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `deer_white` | `deer` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `fox_silver` | `fox` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `fox_cross` | `fox` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `wolf_black` | `wolf` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `raccoon_albino` | `raccoon` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `crocodile_albino` | `crocodile` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `camel_white` | `camel` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `reindeer_white` | `reindeer` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `cheetah_king` | `cheetah` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `bison_white` | `bison` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `leopard_black` | `leopard` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `tiger_golden` | `tiger` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `giraffe_white` | `giraffe` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `panda_brown` | `panda` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
+| `lion_white` | `lion` | kézzel, webes felület, Meshy 6, 2K, eredeti UV (Alex) | webes | 2026-12-08 |
 
 ## Szkriptből
 
