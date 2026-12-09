@@ -1,0 +1,502 @@
+# A játék működése
+
+Ez a dokumentum a játékot úgy írja le, ahogy a kód **ma** (2026-12-09, `0d2d125`) működik, a játékos és a fejlesztő
+szemével egyszerre. A tervek története a `docs/superpowers/specs/` mappában van; ahol a kód és egy spec eltér, itt a
+kód számít. Minden számnak egy otthona van a kódban, ezért a hivatkozás a forrás szimbólumát nevezi meg
+(`fájl:szimbólum`); ha egy szám változik, ott kell átírni, és ezt a dokumentumot utána igazítani.
+
+A végén (**Átgondolás**) a mostani működés értékelése áll: mi működik jól, és hol vannak szerkezeti hiányok.
+
+## 1. Mi ez a játék
+
+Böngészőben futó, izometrikus 3D állatkert-építő, a ZooMumba ihletésére, magyar nyelven. A játékos egy 15×15 mezős
+telken kifutókat, ösvényeket, boltokat és díszeket épít, állatokat vásárol és gondoz, tenyészt, és ebből XP-t és
+érmét gyűjt. Nincs szerver: a mentés a böngészőben van, a játék a zoo-game.csalex.dev címen fut. Az elsődleges cél,
+hogy Alex laptopján (Chrome) szép és élvezetes legyen; a tablet későbbi kérdés.
+
+Technika: Vite, React 19, React Three Fiber, Zustand, zod 4, Vitest. A játékszabályok tiszta függvények
+(`src/game`), az adatok táblák (`src/data`), a megjelenítés (`src/render`) és a felület (`src/ui`) ezekre épül.
+
+## 2. A játék magja (a hurok)
+
+1. **Épít:** ösvényt húz a bejárattól, mellé kifutót, boltot, díszt tesz.
+2. **Benépesít:** a kifutóba állatot vesz (hímet és nőstényt külön).
+3. **Gondoz:** etet, itat, ápol, simogat; ez adja az XP nagy részét.
+4. **Begyűjt:** a főépület a látogatók belépőjét, a boltok a saját bevételüket gyűjtik, kattintásra fizetnek.
+5. **Fejlődik:** az XP szintet lép, a szint új fajokat, kifutókat, boltokat, díszeket nyit.
+6. **Tenyészt (13. szinttől teljesen):** párosít, kölyköt nevel, színváltozatokat keres génteszttel.
+
+A pénz az építésre és az állatokra megy, az XP a szintlépésre. A kettő csak a szintlépés érmejutalmán és az árakon
+keresztül hat egymásra.
+
+## 3. A telek és az építés
+
+### 3.1 A telek
+
+- 15×15 mező (`src/data/balance.ts:GRID_SIZE`), a bejárat a (7, 14) mezőn, az alsó sorban (`ENTRANCE`); arra
+  építeni nem lehet.
+- Az új játék üres telekkel indul: 1000 érme, 10 prémium, 1. szint, üres készlet
+  (`src/game/newGame.ts:createNewGame`, `START_COINS`, `START_PREMIUM`).
+- A főépület, a bejárati kapu, a bekötőút, a parkoló és az autók a telken kívül, csak díszletként vannak
+  (`src/render/tiles.ts:MAIN_BUILDING_TILES`, `src/render/EntranceRoad.tsx`); a főépület nem játékbeli objektum, nem
+  adható el és nem mozdítható.
+
+### 3.2 Bekötés
+
+Egy objektum akkor számít bekötöttnek, ha a bejárattól ösvényen elérhető (`src/game/grid.ts:connectedObjectIds`):
+
+- egy ösvénymező bekötött, ha a bejárattól oldalszomszédos ösvényeken elérhető;
+- egy ösvényre tett dísz (kuka, pad, lámpa) akkor, ha bekötött ösvényen áll;
+- minden más (kifutó, bolt, dísz, tároló, centrum) akkor, ha a területének valamelyik mezője oldalról bekötött
+  ösvénnyel **vagy magával a bejárati mezővel** szomszédos.
+
+Csak a bekötött kifutók és díszek adnak vonzerőt, és csak a bekötött bolt termel. A be nem kötött kifutó vagy bolt
+fölött piros forgó rombusz jelzi a hiányt (`src/render/NotConnectedMarker.tsx`).
+
+### 3.3 Építhető dolgok
+
+Minden eladás az ár 20%-át adja vissza (`src/data/balance.ts:RESALE_RATE`, `resaleOf`). Az áthelyezés ingyenes.
+
+**Kifutók** (`src/data/habitats.ts`), mind 2×2:
+
+| Kifutó | Szint | Ár | Saját vonzerő |
+| --- | --- | --- | --- |
+| rét (`meadow`) | 1 | 100 | 10 |
+| szavanna (`savanna`) | 1 | 100 | 10 |
+| sziklás (`rocky`) | 3 | 800 | 20 |
+| erdő (`forest`) | 4 | 2 000 | 25 |
+| mocsár (`swamp`) | 10 | 5 000 | 32 |
+| sivatag (`desert`) | 11 | 7 000 | 36 |
+| dzsungel (`jungle`) | 16 | 15 000 | 45 |
+| sarki (`arctic`) | 18 | 20 000 | 50 |
+
+Egy kifutóban egy faj él. A faj „javasolt kifutója” csak ajánlás: bármely faj bármely kifutóba kerülhet, a kifutó
+típusa csak a saját vonzerőjén és a kinézeten múlik (`src/data/types.ts:SpeciesDef.habitat`).
+
+**Boltok** (`src/data/shops.ts`). A bolt fix összeget termel ciklusonként, a látogatóktól, a vonzerőtől és a
+szeméttől függetlenül, legfeljebb 12 órányit halmoz fel (`src/game/economy.ts:pendingShop`, `SHOP_ACCRUAL_CAP_MS`):
+
+| Bolt | Szint | Ár | Bevétel | Ciklus | Méret | Érme/óra |
+| --- | --- | --- | --- | --- | --- | --- |
+| etetőállomás (`feedingStation`) | 2 | 500 | 50 | 30 perc | 1×1 | 100 |
+| játékbódé (`toyBooth`) | 4 | 200 | 65 | 45 perc | 1×1 | 87 |
+| sültkrumplis (`friesBooth`) | 7 | 350 | 80 | 50 perc | 1×1 | 96 |
+| italos (`drinkStand`) | 9 | 1 000 | 95 | 65 perc | 1×1 | 88 |
+| étterem (`restaurant`) | 12 | 3 000 | 300 | 120 perc | 2×2 | 150 |
+| ajándékbolt (`giftShop`) | 16 | 5 000 | 420 | 150 perc | 2×2 | 168 |
+
+**Díszek** (`src/data/decorations.ts`). A „csak ösvényre” díszek ösvénymezőre kerülnek:
+
+| Dísz | Szint | Ár | Vonzerő | Méret | Csak ösvényre |
+| --- | --- | --- | --- | --- | --- |
+| szikla | 1 | 20 | 1 | 1 | nem |
+| bokor | 1 | 40 | 2 | 1 | nem |
+| virágágy | 2 | 60 | 3 | 1 | nem |
+| fa | 2 | 80 | 4 | 1 | nem |
+| kuka (`bin`) | 3 | 30 | 0 | 1 | igen |
+| pad | 3 | 150 | 7 | 1 | igen |
+| lámpa | 4 | 100 | 5 | 1 | igen |
+| szökőkút | 6 | 400 | 20 | 1 | nem |
+| facsoport | 8 | 500 | 25 | 2 | nem |
+| szobor | 11 | 900 | 45 | 2 | nem |
+| tó | 18 | 2 500 | 120 | 3 | nem |
+
+**Ösvények** (`src/data/paths.ts`), 1×1. Másik típusú ösvény lerakása a meglévőre a teljes új árba kerül, a régiért
+nincs visszatérítés (`src/game/commands.ts:replacePath`):
+
+| Ösvény | Szint | Ár | Hatás |
+| --- | --- | --- | --- |
+| földút (`dirt`) | 1 | 5 | nincs |
+| kavicsos (`gravel`) | 5 | 15 | fele annyi szemét |
+| kőburkolat (`stone`) | 8 | 25 | +3% vonzerő minden oldalszomszédos kifutónak és dísznek |
+| díszburkolat (`fancy`) | 14 | 80 | +3% vonzerő és fele annyi szemét |
+
+**Tárolók** (`src/data/storage.ts`), 2×2, darabszám-korlát nélkül: víztorony (6. szint, 800, +300 víz),
+élelmiszer-tároló (8. szint, 1 200, minden ételből +150).
+
+**Tenyészközpont** (`src/data/centre.ts:BREEDING_CENTRE`): 13. szint, 6 000, 2×2, állatkertenként egy (lásd 8.4).
+
+### 3.4 Lerakás, áthelyezés, eladás
+
+- A lerakás ellenőrzései sorban: létezik-e, elérte-e a szintet, második centrum, ösvénycsere, a telek szabályai
+  (`outOfBounds`, `entranceBlocked`, `occupied`, `needsPath`), végül az érme (`src/game/commands.ts:place`).
+- Az áthelyezés ingyenes, ösvényre és a főépületre nem vonatkozik.
+- Eladás: a kifutót csak üresen, a centrumot csak futó feladat nélkül, a tárolót csak akkor, ha a készlet utána is
+  elfér; ösvény alól előbb a rajta álló díszt kell eladni. Egy ösvény eladása szétvághatja a bekötést, erre nincs
+  figyelmeztetés. Megerősítés és visszavonás nincs.
+
+## 4. Látogatók és bevétel
+
+### 4.1 Vonzerő
+
+Egy kifutó vagy dísz vonzereje (`src/game/economy.ts:attractivenessOf`):
+
+`(saját vonzerő + az állatok vonzereje) × (1 + útbónusz) × 0,8^(rang − 1)`
+
+- **Az állat vonzereje** a faj értéke, kölyökként ×1,5, látható színváltozatként ×2
+  (`src/game/genetics.ts:animalAttractiveness`).
+- **Útbónusz:** az oldalszomszédos kő- és díszburkolat mezők +3%-ai összeadva.
+- **Rang:** az azonos fajú bekötött kifutók sorrendje (a régebbi az első); minden további azonos fajú kifutó az
+  előző 80%-át vonzza (`REPEAT_ATTRACTIVENESS`). A kifutópanel ki is írja: „3. kifutó ebből a fajból: ×0,64”.
+
+A park vonzereje a bekötött kifutók és díszek összege (`attractiveness`).
+
+### 4.2 Látogatók és a főépület
+
+- Látogató óránként = vonzerő × (1 − szemétbüntetés); a büntetés földön heverő szemetenként 1%, legfeljebb 30%
+  (`visitorsPerHour`, `trashPenalty`).
+- A főépület a belépőt gyűjti: látogatónként 5 érme (`TICKET_PRICE`), vagyis **vonzerőpontonként óránként 5 érme**.
+- A felhalmozás a szinttől függ: `min(12 óra, 1 óra + 0,11 óra × szint)` (`mainBuildingCapMs`). Az 1. szinten
+  1,1 óra, a 10.-en 2,1, a 34.-en 4,7 óra; a 12 órát a 100. szint érné el.
+- A szemét változása előtt a gyűjtött összeg addigi értéke rögzül (`settleAdmissions`), így a büntetés nem hat
+  visszafelé.
+
+### 4.3 Begyűjtés
+
+Kattintás a főépületre vagy egy boltra. Az érme forog a fölött, ahol van mit begyűjteni: kicsi 20%-tól, nagy
+60%-tól, lüktet, ha tele (`src/render/CoinMarkers.tsx`, `src/render/collectLevel.ts`).
+
+## 5. Állatok és gondozás
+
+### 5.1 Fajok
+
+34 faj, mindegyiknek van modellje és vásárolható (`src/data/species.ts`, `src/data/models.ts:PENDING_MODELS` üres).
+Az értékeket egy szintgörbe adja: egy **teli kifutó** a faj nyitó szintjéhez illő árat, vonzerőt és XP-t ér, a
+létszám ezt osztja szét (`deriveSpecies`):
+
+- létszámkorlát (`HEADCOUNT`): kicsi 8, csoportos 10; közepes 5, csoportos 6; nagy 3, csoportos 4. A kölyök és egy
+  futó párosítás leendő kölyke is beleszámít (`src/game/time.ts:freeSlots`);
+- ár = `499,1 × L^1,329 × 1,07^(L−1) / létszám` (`habitatCostAt`);
+- vonzerő = `37,4 × L^0,132 × 1,0148^(L−1) / létszám` (`habitatAttractivenessAt`);
+- gondozási XP a fogyási idő gyökével nő (`CARE_XP_SHARE`, `CARE_XP_DRAIN_REF_MIN`);
+- eladási ár az ár 20%-a, színváltozatként háromszorosa.
+
+| Faj | Javasolt kifutó | Szint | Méret | Csoport | Ritkaság | Étel | Létszám | Ár | Vonzerő |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| zebra | szavanna | 1 | közepes | igen | 1 | fű | 6 | 83 | 6,2 |
+| szamár | rét | 2 | közepes | nem | 1 | fű | 5 | 268 | 8,3 |
+| alpaka | sziklás | 3 | közepes | igen | 1 | fű | 6 | 410 | 7,4 |
+| mosómedve | erdő | 4 | kicsi | nem | 1 | gyümölcs | 8 | 482 | 5,9 |
+| szarvas | erdő | 5 | közepes | nem | 1 | fű | 5 | 1 111 | 9,8 |
+| kecske | sziklás | 6 | közepes | igen | 1 | fű | 6 | 1 262 | 8,5 |
+| róka | erdő | 7 | kicsi | nem | 1 | hús | 8 | 1 243 | 6,6 |
+| vaddisznó | erdő | 8 | közepes | nem | 1 | gabona | 5 | 2 542 | 10,9 |
+| farkas | erdő | 9 | közepes | igen | 2 | hús | 6 | 2 650 | 9,4 |
+| vízidisznó | mocsár | 10 | kicsi | igen | 1 | fű | 10 | 1 957 | 5,8 |
+| szurikáta | sivatag | 11 | kicsi | igen | 1 | hús | 10 | 2 377 | 5,9 |
+| vörös panda | erdő | 12 | kicsi | nem | 3 | gyümölcs | 8 | 3 569 | 7,6 |
+| óriásteknős | rét | 13 | közepes | nem | 3 | fű | 5 | 6 796 | 12,5 |
+| hiéna | szavanna | 14 | közepes | igen | 2 | hús | 6 | 6 687 | 10,7 |
+| krokodil | mocsár | 15 | közepes | nem | 2 | hús | 5 | 9 411 | 13,1 |
+| okapi | dzsungel | 16 | közepes | nem | 3 | gyümölcs | 5 | 10 971 | 13,4 |
+| teve | sivatag | 17 | nagy | nem | 2 | fű | 3 | 21 207 | 22,9 |
+| rénszarvas | sarki | 18 | közepes | igen | 1 | fű | 6 | 12 241 | 11,7 |
+| gepárd | szavanna | 19 | közepes | nem | 4 | hús | 5 | 16 888 | 14,4 |
+| hópárduc | sziklás | 20 | közepes | nem | 3 | hús | 5 | 19 345 | 14,7 |
+| bölény | rét | 21 | nagy | igen | 1 | fű | 4 | 27 608 | 18,7 |
+| barnamedve | erdő | 22 | nagy | nem | 2 | hal | 3 | 41 899 | 25,5 |
+| víziló | mocsár | 23 | nagy | nem | 2 | fű | 3 | 47 560 | 26,1 |
+| leopárd | dzsungel | 24 | közepes | nem | 3 | hús | 5 | 32 311 | 16,0 |
+| kétpúpú teve | sivatag | 25 | nagy | nem | 2 | fű | 3 | 60 833 | 27,1 |
+| indiai orrszarvú | mocsár | 26 | nagy | nem | 4 | fű | 3 | 68 574 | 27,7 |
+| jegesmedve | sarki | 27 | nagy | nem | 4 | hal | 3 | 77 148 | 28,2 |
+| orrszarvú | szavanna | 28 | nagy | nem | 4 | fű | 3 | 86 637 | 28,8 |
+| tigris | dzsungel | 29 | nagy | nem | 2 | hús | 3 | 97 127 | 29,3 |
+| ázsiai elefánt | dzsungel | 30 | nagy | igen | 4 | fű | 4 | 81 536 | 22,4 |
+| zsiráf | szavanna | 31 | nagy | igen | 2 | fű | 4 | 91 130 | 22,9 |
+| óriáspanda | erdő | 32 | nagy | nem | 4 | fű | 3 | 135 615 | 31,1 |
+| afrikai elefánt | szavanna | 33 | nagy | igen | 4 | fű | 4 | 113 374 | 23,7 |
+| oroszlán | szavanna | 34 | nagy | igen | 2 | hús | 4 | 126 220 | 24,2 |
+
+### 5.2 Vásárlás és az állat adatai
+
+- Állatot a kifutó paneljén lehet venni, hímet vagy nőstényt választva (`src/game/commands.ts:buyAnimal`); a vett
+  állat azonnal felnőtt, nevet kap a javasolt kifutója névlistájából (`src/data/names.ts`, `src/game/zoo.ts:pickName`),
+  és minden élő génjére 10% eséllyel hordozó (lásd 8.2).
+- Az állat átnevezhető (legfeljebb 20 karakter), másik azonos fajú kifutóba ingyen áthelyezhető, eladható. Az eladott
+  állat a törzskönyvbe kerül (`GameState.studbook`), így a családfa megmarad.
+
+### 5.3 Gondozás
+
+- Kifutónként négy mérő: étel, víz, ápoltság, kedv (`src/data/types.ts:CARE_TYPES`); mindegyik a faj saját idejével
+  fogy lineárisan teliből üresbe (`src/game/meters.ts:fullness`). Például a zebránál 90/45/120/5 perc, az
+  oroszlánnál 420/150/480/8 perc.
+- Gondozni akkor lehet, ha a mérő legalább 10%-ban üres (`CARE_MIN_EMPTINESS`); a gondozás teljesen feltölti.
+- Az etetés és az itatás készletet fogyaszt: `max(1, ⌈adag × létszám × üresség⌉)` egység a faj ételéből vagy vízből
+  (`careStockNeed`); az ápolás és a simogatás ingyenes.
+- XP = `faj XP-je × létszám × üresség`, kerekítve (`src/game/commands.ts:care`).
+- **Az üres mérőnek nincs következménye:** a vonzerő, a látogatók és a bevétel nem olvassa a mérőket. A mérő 0-nál
+  megáll, ezért a hanyagság csak elvesztett XP: egy kattintás többet ad, de óránként ugyanannyi jár, és a teljesen
+  üres mérő utáni idő nem számít.
+
+### 5.4 Készlet
+
+| Tétel | Ár/egység | Alapkapacitás |
+| --- | --- | --- |
+| víz | 1 | 400 |
+| fű | 3 | 200 |
+| hús | 6 | 200 |
+| gabona | 4 | 200 |
+| hal | 5 | 200 |
+| gyümölcs | 5 | 200 |
+
+(`src/data/stock.ts`.) A felület +10 és +50 egységet kínál (`src/ui/StockPanel.tsx:BUY_AMOUNTS`); ami nem fér el,
+az elutasít (`stockFull`), nem tölt a plafonig.
+
+## 6. Szemét és kukák
+
+- A látogatók szemetelnek: óránként 10 látogatónként egy darab (`TRASH_VISITORS_PER_PIECE`), egy véletlen bekötött
+  ösvénymezőre, a boltok 2 mezős körzetében kétszeres eséllyel. A kavicsos és a díszburkolat a húzások felét elnyeli.
+- A darab a 3 mezőn belüli legközelebbi, nem teli kukába kerül (20 darab fér bele), különben a mezőre (legfeljebb 3
+  darab mezőnként); ami teli mezőre esne, elvész (`src/game/trash.ts`).
+- Takarítás kattintással: földről darabonként 1 XP, kukából 2 XP. A szemét a látogatókat csökkenti (4.2).
+- A szemét nem jön, ha nincs látogató, vagy minden bekötött mező és kuka tele van.
+
+## 7. Fejlődés
+
+### 7.1 XP és szintek
+
+- XP-forrás három van: gondozás, születés (a faj etetési XP-jének háromszorosa), takarítás.
+- A szintlépéshez kellő XP = a referenciajátékos mért XP/aktív perce × a célidő
+  (`src/game/progression.ts:xpToNext`, `src/data/xpTable.ts`, `src/data/balance.ts:targetMinutes`).
+- Célidő: 1–9. szint `2 + szint` perc (3–11); 10–15. szint 30 perc; utána szintenként +1, a 30. szinttől 45 perc.
+- A táblát a szimulátor méri (`pnpm simulate --calibrate`, lásd 11.), a balance tesztek őrzik.
+- Szintlépéskor `50 + 25 × szint` érme (a most elhagyott szinttel számolva) és 3 prémium jár, és felugrik a szintlépés ablak a nyitásokkal.
+
+### 7.2 Mit nyit a szint
+
+Minden szint 2-től 34-ig nyit valamit (`src/data/unlocks.ts:unlocksAt`, a teszt őrzi). Röviden:
+
+| Szint | Nyílik |
+| --- | --- |
+| 1 | zebra; rét, szavanna; szikla, bokor; földút |
+| 2–9 | szamár, alpaka, mosómedve, szarvas, kecske, róka, vaddisznó, farkas; sziklás, erdő; boltok sorban; díszek; kavics (5), kő (8); víztorony (6), élelmiszer-tároló (8) |
+| 10–12 | vízidisznó, szurikáta, vörös panda; mocsár, sivatag; szobor; étterem |
+| 13 | óriásteknős; Tenyészközpont; génteszthely |
+| 14–20 | hiéna, krokodil, okapi, teve, rénszarvas, gepárd, hópárduc; díszburkolat (14); dzsungel és ajándékbolt (16); sarki és tó (18); 2. bölcsődehely (14) |
+| 21–34 | egy-egy nagy faj szintenként, a bölénytől az oroszlánig; bölcsődehelyek a 21., 24., 28. szinten |
+| 35+ | semmi |
+
+### 7.3 Prémium
+
+10-zel indul, szintenként +3. **Jelenleg semmire nem költhető**, csak a felső sávban látszik.
+
+## 8. Tenyésztés
+
+### 8.1 Párosítás és születés
+
+- **Fizetős párosítás** egy felnőtt hím és nőstény között (`src/game/commands.ts:startPairing`): díja a faj árának
+  fele, ideje ritkaságtól függően 1/2/3/4 óra, esélye 0,9/0,8/0,65/0,5, szorozva a rokonsági tényezővel
+  (`max(0, 1 − 2 × rokonsági együttható)`: szülő és kölyök vagy testvérek fele, féltestvérek háromnegyede). A
+  párosítás idejére egy hely foglalt a kölyöknek. Sikertelenség után mindkét állat 2 órát pihen.
+- **Magától születés:** ha egy kifutóban van szabad felnőtt hím és nőstény és szabad hely, átlagosan 24/48/96 óránként
+  (ritkaság szerint, exponenciális várakozással) születik kölyök, díj nélkül; a 4-es ritkaságú fajok magától nem
+  szaporodnak (`src/game/time.ts:spontaneousBirth`, `BREEDING.spontaneousMeanMs`).
+- Születésenként egy kölyök, 50% eséllyel hím; a kölyök 12/24/36/48 óra alatt nő fel (`growMs`), addig kisebb
+  (0,55-ös méret) és ×1,5 vonzerőt ér, de nem párosítható.
+- A rokonság a teljes családfán számol, a törzskönyvben lévő eladott ősökkel együtt (`src/game/family.ts:kinship`).
+
+### 8.2 Színváltozatok (gének)
+
+- 21 gén 17 fajban (`src/data/genes.ts:ALL_GENES`); mind élő, mindhez van textúra (`src/render/variants.ts`). Csak a
+  fekete farkas domináns, a többi recesszív.
+- A vett állat génenként 10% eséllyel egy példányt hordoz, két példányt soha; recesszív változat csak két hordozó
+  utódjaként jelenhet meg. Öröklés: Mendel szerint, génenként szülőnként egy példány (`inheritGenes`).
+- A látható változat (domináns egy példánnyal, recesszív kettővel) más textúrát kap, ×2 vonzerőt és ×3 eladási árat
+  ér (`src/data/balance.ts:BREEDING`). Az eladási ár így is csak a vételár 60%-a.
+
+### 8.3 Génteszt
+
+A génteszt 1 óra alatt megmutatja egy állat minden génjének állapotát (látszik, hordozó, nincs); díja az ár 20%-a,
+a centrum génteszthelye kell hozzá (`startGeneTest`). A gének a mentésben mindig ott vannak, a teszt csak a
+kijelzést nyitja; a látható változat teszt nélkül is látszik.
+
+### 8.4 Tenyészközpont
+
+| Hely | Szint | Ár |
+| --- | --- | --- |
+| bölcsőde | 13 | 0 (az épülettel jár) |
+| génteszt | 13 | 30 000 |
+| bölcsőde | 14 | 2 000 |
+| bölcsőde | 21 | 15 000 |
+| bölcsőde | 24 | 25 000 |
+| bölcsőde | 28 | 40 000 |
+
+- A helyek fajtánként, a saját sorrendjükben vehetők, a két fajta nem vár egymásra
+  (`src/data/centre.ts:nextCentreSlot`). A génteszthely szintje a legkorábbi génes faj szintje, de legalább a
+  centrumé (`GENE_TEST_LEVEL`).
+- **Bölcsőde:** a kölyök 1/2/3/4 óra alatt felnő a 12–48 helyett, a díj az ár 10%-a (`startNursery`). A kölyök közben a
+  kifutó létszámában marad, de nem látszik és nem adható el.
+- A centrum eladása 1 200 érmét ad, a megvett helyek elvesznek.
+
+## 9. Idő és távollét
+
+- Minden időbélyeg alapú: a mérők, a boltok és a belépő számolás nélkül „utolérik” a zárt órákat. A véletlen
+  események (születés, párosítás vége, centrum feladat vége, szemét) a mentett véletlenszám-állapotból, időrendben
+  dolgozódnak fel (`src/game/time.ts:advanceTime`); az eredmény nem függ attól, milyen gyakran fut.
+- A játék nyitva 5 másodpercenként és minden parancs előtt és után lép (`src/App.tsx:TICK_MS`).
+- Távollétre plafonok: belépő a szint szerinti 1,1–4,7 óra, boltok 12 óra, szemét a telítettségig; a születéseknek
+  és párosításoknak nincs plafonja.
+
+## 10. A felület
+
+### 10.1 Képernyő
+
+- **Felső sáv** (`src/ui/Hud.tsx`): balra a használt készletek (kattintásra a Készlet panel arra a tételre), középen
+  a szint körgyűrűvel (kattintásra „{szint}. szint, {xp} / {kell} XP”), jobbra a vonzerő szív ikonnal (kattintásra
+  „Vonzerő …, … látogató/óra, szemét −…%”), az érme és a prémium.
+- **Bal oldali gombsor:** Építés, Bontás, Áthelyezés, Készlet, Beállítások.
+- **Jobb oldali panel**, egyszerre egy: Építés, Kifutó, Állat, Tenyészközpont, Készlet, Beállítások.
+- **Alsó módsáv** lerakás, áthelyezés, bontás közben, súgóval és „Kész” gombbal.
+- **Értesítések** felül középen, 3 másodpercig; **szintlépés ablak** a jutalommal és a „Megnyílt” rácsával.
+
+### 10.2 Panelek
+
+- **Építés:** hat fül (Kifutók, Állatok, Boltok, Különleges, Díszek, Ösvény), képes kártyák méret-, ár- és
+  szintjelzéssel; az Állatok fül csak katalógus (állatot a kifutóban lehet venni). Részletek egérrel fölé állva
+  vagy billentyűfókusszal (`src/ui/valueInfo.ts:buildInfo`). A pénzhiány a menüben nem látszik, csak lerakáskor.
+- **Kifutó:** vonzerő bontásban, négy mérő (30% alatt piros) és négy gondozógomb (az etetés és itatás adagjával),
+  állatlista kölyök-, bölcsőde- és párosításjelzéssel, állatvásárlás (hím/nőstény), kifutó eladása.
+- **Állat:** név (szerkeszthető), nem, kor, származás, család (eladottak szürkén), párosítás (partnerenként díj,
+  esély, idő, rokonsági címke), bölcsőde, gének (génes fajoknál), áthelyezés (a célt a pályán kiemeli), eladás
+  (figyelmeztet, ha nem marad pár).
+- **Tenyészközpont:** a helyek és a bennük lévő állat hátralévő ideje, fajtánként egy „Új hely” gomb, eladás.
+- **Készlet:** tételenként mennyiség / kapacitás, sáv, +10 és +50.
+- **Beállítások:** mentés exportálása és importálása (megerősítéssel), készítők.
+
+Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a parancs is használ
+(`src/ui/command.ts:blockedReason`).
+
+### 10.3 Irányítás
+
+- **Kattintás** a pályán: főépület vagy bolt begyűjt, kifutó vagy centrum panelt nyit, szemetes ösvény takarít,
+  nem üres kuka ürít; minden más bezárja a panelt.
+- **Lerakás:** a szellemkép zöld vagy piros (ok nélkül; az ok a kattintás után értesítésként jön). Kifutó, bolt,
+  centrum, tároló egyszer rakódik le; dísz és ösvény után a mód marad. Ösvény: kattintás a kezdő- és a végpontra
+  (árral), vagy húzás; érintésen koppintásonként egy mező.
+- **Kamera:** rögzített izometrikus nézet (45°, 35°), forgatás nincs; mozgatás bal húzással vagy nyilakkal,
+  nagyítás görgővel vagy csippentéssel; a jobb kattintás kilép a módból; Escape sorban bezár (szintdoboz, mód,
+  panel).
+- Nincs bemutató, nincs hang, nincs visszavonás, nincs gyorsbillentyű az építéshez.
+
+## 11. A 3D jelenet
+
+- Füves telek, a kifutók saját színű talajjal, kerítéssel és típusukhoz illő kellékekkel (`src/render/habitatProps.ts`);
+  mocsár és sarki kifutónál vízcsík.
+- Az állatok rigelt modellek három animációval (állás, járás, evés), a kerítésen belül véletlen pontokra sétálnak;
+  a kölyök kisebb, az bölcsődében lévő nem látszik; a színváltozat saját textúrát kap. Gondozásra reagálnak: evés,
+  ugrás szívecskékkel, csillogás.
+- Látogatók: 10 látogató/óránként egy alak, legfeljebb 40, a bekötött ösvényeken sétálnak.
+- Szemét kupacokban az ösvényen, a teli kuka fölött piros jel.
+- Erdő a telek körül, bekötőút és parkoló a látogatók számához igazodó autókkal, köd.
+- Teljesítmény: példányosítás (ösvény, kerítés, kellékek, erdő, szemét, látogatók), egy árnyékot vető fény,
+  legfeljebb 2-es pixelsűrűség, a képen kívüli vagy kicsiben látszó állatok animációja ritkábban frissül. A laptopon
+  a 30. szintű park (185 állat) 48 fps-t ad, a teli (316 állat) 38-at (`docs/perf/2026-12-animals-and-visuals.md`).
+
+## 12. Mentés
+
+- Egyetlen JSON a böngésző IndexedDB-jében (`zoo-save`), 1 másodperces késleltetéssel és a lap elrejtésekor mentve
+  (`src/store/gameStore.ts`, `src/save/storage.ts`).
+- Egyszerre egy lapon fut (Web Lock); a második lap figyelmeztet.
+- Betöltéskor a zod séma ellenőriz (`src/save/schema.ts`, ismeretlen mező hiba); a sérült mentés félrementődik
+  (`save-corrupt-<idő>`), és új játék indul figyelmeztetéssel. A verzió 1, migráció még nincs (tesztfázis).
+- Export és import a Beállításokban; az import felülírja a játékot, az előzőről nem készül másolat.
+
+## 13. Szimulátor és egyensúly
+
+- A referenciajátékos (`src/sim/referencePlayer.ts`) 60 napot játszik, naponta 3 × 12 percet: begyűjt, takarít,
+  gondoz, tenyészt (a teli kifutóból felnőttet ad el), új kifutót épít a legjobb XP/perc fajjal (az ismétlést 0,8-del
+  büntetve), boltot épít, a teli telken a leggyengébb kifutót cseréli.
+- Mai eredménye (`pnpm simulate`): 10. szint a 2,3., 13. a 4,8., 20. a 11,3., 30. a 22,5., 40. a 34,8. napon; a
+  60. nap végén 60. szint. 3 204 születés, 3 530 párosítás, 600 bölcsődehasználat, 81 génteszt, 3 144 eladott felnőtt.
+- A balance tesztek (`src/sim/balance.test.ts`) őrzik: egy szint legfeljebb 2 naptári nap; az 1–9. legfeljebb 15
+  aktív perc; a 10. szinttől a célidő ± egy munkamenet (12 perc); a telek a 8. szintnél nem előbb telik meg; a
+  farkas a 21. napig megjelenik; tenyésztés, bölcsőde és génteszt történik; a 30. napra legalább 4 bölcsődehely; az
+  XP-tábla 2%-on belül friss.
+
+## 14. Átgondolás
+
+### 14.1 Ami jól működik
+
+- **Átlátható, tesztelt szabályrendszer:** minden szabály tiszta függvény, a felület ugyanazt a próbafuttatást
+  használja, amit a parancs, így a letiltott gombok oka mindig igaz. Az időkezelés determinisztikus.
+- **Kiegyensúlyozott tempó:** a szintgörbe mért, a 10. szinttől egy szint egy-másfél munkamenet, és ezt teszt őrzi.
+- **Gazdag tartalom:** 34 faj modellel, 21 színváltozat, 8 kifutótípus, tenyésztés családfával.
+- **Szép, nyugodt látvány:** a stílus egységes, az állatok élnek, a park „lakott”.
+
+### 14.2 Szerkezeti hiányok (fontossági sorrendben)
+
+1. **A gondozás láthatatlan és tét nélküli.** Az üres mérő semmit nem ront. A várakozás nem jutalmaz: a mérő 0-nál
+   megáll (`src/game/meters.ts:fullness`), így egy kattintás több XP-t ad, de óránként ugyanannyi jár, a teljesen
+   üres mérő utáni órák XP-je pedig elvész. A 3 × 12 perces játékos 4,8, 6,8 és 11,8 órás szünetei alatt a legtöbb
+   mérő kiürül, ezért egy büntetés minden belépéskor sújtaná, állandó adó lenne, nem tét. A pályán semmi nem
+   mutatja, melyik kifutó vár gondozásra; a 20. nap körül egy kör 35 kifutón kb. 175 kattintás, panelenként
+   nyitogatva. A gondozás adja az XP kb. 89%-át (mérés: átnéző, instrumentált szimulátor, 30. nap).
+2. **A pénz és az XP lazán kapcsolódik.** A boltok a látogatóktól függetlenül termelnek; a szintlépés érmejutalma
+   (75–875 a 34. szintig, `levelUpCoins` a most elhagyott szinttel számol) jelentéktelen az árakhoz képest. Az
+   egyetlen erős kapocs a fizetős párosítás: a szimulátor a 30. napon kb. 249 ezer bevételből 202 ezret párosításra
+   költ, ez adja az XP 12%-át. A legnagyobb bevétel a főépület, de a felhalmozási plafonja (1,1–4,7 óra) mindhárom
+   napi szünetnél rövidebb. A szemétbüntetés a 2. naptól minden reggel a 30%-os plafonon áll; a kuka és a burkolat
+   csak perceket nyer.
+   **Következmény a kalibrációra:** a referenciajátékos a párosítások miatt soha nem építi meg a 23–34. szint
+   fajait (az utolsó új faj a barnamedve az 51. napon), így a 22. szint feletti XP-tábla ezek nélkül mért.
+3. **A prémiumnak nincs célja.** Gyűlik, de nem költhető, ami félkész érzést kelt.
+4. **A kifutó típusa nem számít.** A „javasolt kifutó” csak ajánlás, hatása nincs; a drága kifutótípusok csak
+   saját vonzerőjükért érnek többet.
+5. **Nincs bevezetés.** Az új játékos üres telket és 1000 érmét kap magyarázat nélkül; a bekötés szabályát csak egy
+   piros rombusz jelzi, a piros szellemkép nem mondja meg, miért nem lehet lerakni (a pénzhiányra is piros, ok
+   nélkül). A be nem kötött bolt kattintásra „Még nincs mit begyűjteni.” üzenetet ad, ami félrevezet. Az üres
+   kifutó állatlistája az 1. szinten 33 szürke kártyát mutat.
+6. **Kockázatos műveletek megerősítés nélkül:** az eladás és a bontás azonnali és visszavonhatatlan, 20%-os
+   visszatérítéssel, és a bontó mód nem írja ki az összeget; egy ösvény eladása csendben leválaszthat egy egész
+   részt; a bolt eladásakor a be nem gyűjtött bevétele (akár 12 óra) elvész (`src/game/commands.ts:sell`). Az
+   importnak van megerősítése, de az előző játékról nem készül másolat.
+7. **Kevés visszajelzés.** Az eladás, lerakás, állat- és készletvásárlás sikerét semmi nem jelzi (a `GameEvent`-nek
+   nincs `sold` eseménye, a parancsfuttató csak a hibát írja ki); a pályán a kurzor sosem változik; a CSS-ben nincs
+   animáció; hang nincs. A fehér szöveg a zöld és a piros gombon kb. 4,1:1 és 4,0:1 kontrasztú (a WCAG AA 4,5:1).
+8. **A tenyésztés jutalma homályos.** A ritkaság és a magától születés üteme sehol nem látszik; a bölcsőde olyankor is
+   fizettet, amikor nem gyorsít; a színváltozat eladva veszteséges és ritka (a szimulátor 60 nap 3 204 születéséből
+   2 látható változatot kapott); a hordozók célzott keresését semmi nem segíti.
+9. **A tartalom a 34. szintnél véget ér,** a szintlépés utána nem nyit semmit; a telek a 19. szint körül megtelik.
+10. **Stabilitás** (a 2–9. szakasz kódja alapján, a tesztek 549/549 zöldek):
+    - egy induláskori hiba (például nem nyitható IndexedDB) és bármely megjelenítési hiba üres képernyőt hagy, mert
+      nincs általános hibahatár (`src/App.tsx`, csak a modellek körül van `ModelErrorBoundary`);
+    - a nem betölthető mentés helyére 1 másodperc múlva új játék mentődik; a régi csak `save-corrupt-<idő>` kulcson
+      él, letöltő vagy visszaállító gomb nélkül. Egy visszaállított (régebbi) build az új mezők miatt minden újabb
+      mentést sérültnek vesz, mert a verziószám nem nő;
+    - a mentés előtt nincs ellenőrzés: egy NaN `null`-ként íródik ki, és a következő betöltés bukik;
+    - a mentési hiba csak a konzolba kerül, a játékos nem tud róla; tartós tárolást a játék nem kér
+      (`navigator.storage.persist`), és nincs biztonsági másolat;
+    - nincs WebGL-hiány és elvesztett grafikus környezet kezelés;
+    - kisebbek: a színváltozat textúrájának hibája kezeletlen ígéret, a törzskönyv korlát nélkül nő, az óra
+      előre-majd-vissza állítása a bevételt befagyasztja;
+    - nem gond (mérve): a több hét távollét utáni felzárkózás 150–170 ms, korlátos; a deploy után nincs elavult
+      darab (egyetlen hash-elt csomag, `must-revalidate`); a második lapot a Web Lock kezeli.
+11. **Elavult szöveg:** a beállítások stábszövege még a régi CC BY 4.0 licencet írja az oroszlánra; néhány súgó
+    „Koppints”-ot ír „Kattints” helyett; a felület „Elefánt” néven mutatja az afrikai elefántot.
+
+### 14.3 Javasolt sorrend
+
+Az átnézés (2026-12-09: játékélmény, stabilitás, UI/UX, a döntő pontok a kódban ellenőrizve) alapján:
+
+1. **Gondozás a pályán:** jelölő a gondozásra váró kifutók fölött (a `CoinMarkers` mintájára, pirosan, ha egy mérő
+   30% alatt van vagy kevés a készlet), és „Mindet” gomb a kifutópanelen. Csak felület, kalibráció nem kell (a
+   szimulátor már tökéletesen gondoz). Minden belépést érint.
+2. **Biztonságos mentés** valódi játékosok előtt: általános hibahatár és induláskori hibaképernyő mentésletöltéssel,
+   a hibás mentés nem íródik felül, verziószám minden sémaváltozásnál, ellenőrzés írás előtt, napi másolatok és
+   másolat import előtt, látható mentési hiba, `navigator.storage.persist`, WebGL-ellenőrzés.
+3. **Első óra:** a piros szellemkép kiírja az okát, „nincs bekötve” figyelmeztetés lerakáskor, a félrevezető
+   boltüzenet javítása, első lépések lista az állapotból (mentésváltozás nélkül), „Koppints” helyett „Kattints”.
+4. **Biztonságos bontás és visszajelzés:** a bontó mód kiírja az összeget és a leválasztott objektumokat, a bolt
+   eladás előtt begyűjt, sikerüzenet és lebegő „+érme / +XP” a helyszínen, mutató kurzor, gyorsbillentyűk.
+5. **A szimulátor költségvetése:** a referenciajátékos tartalékot hagy az új fajokra, és csak utána jöhet bármilyen
+   egyensúlyi változás (pénzügyi kapcsolat, prémium, kifutótípus, szemét).
+6. **Rövid célok:** küldetések (3 nyitott feladat 4 óránként, érme és prémium jutalommal, XP nélkül), gyűjtőalbum a
+   fajokra és színváltozatokra, prémium költése (főépület plafonja, azonnali befejezés).
+
+### 14.4 Döntést igénylő kérdések
+
+- Kapjon-e a gondozás pozitív tétet (például 6 órás vonzerőbónusz a jól tartott kifutónak), büntetés helyett?
+- Kösse-e a pénzt a park minősége (boltbevétel a látogatóktól), és mire legyen a prémium?
+- Kapjon-e szerepet a kifutó típusa (bónusz a javasolt kifutóban)?
+- Mi legyen a 34. szint után (új fajok a 19-es listából, kifutóbővítés, kihívások)?
