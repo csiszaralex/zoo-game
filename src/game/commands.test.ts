@@ -234,6 +234,14 @@ describe('applyCommand', () => {
   });
 });
 
+describe('buyAnimal of a species whose model arrived last', () => {
+  it('a level 21 player buys a bison for an empty meadow', () => {
+    const s = ok({ ...fresh(), coins: 100_000, level: 21 }, { type: 'place', kind: 'habitat', defId: 'meadow', x: 0, y: 0 });
+    const bought = ok(s, { type: 'buyAnimal', habitatId: 1, speciesId: 'bison', sex: 'f' });
+    expect((bought.objects[0] as HabitatObj).animals.map((a) => a.speciesId)).toEqual(['bison']);
+  });
+});
+
 describe('animal identity', () => {
   const withHabitat = (): GameState => ok({ ...fresh(), coins: 10_000 }, { type: 'place', kind: 'habitat', defId: 'savanna', x: 0, y: 0 });
   const buy = (s: GameState, sex: 'm' | 'f' = 'f') => ok(s, { type: 'buyAnimal', habitatId: 1, speciesId: 'zebra', sex });

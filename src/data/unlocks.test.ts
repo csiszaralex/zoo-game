@@ -29,8 +29,8 @@ describe('unlocksAt', () => {
     expect(at2[0]).toEqual({ kind: 'species', id: 'donkey' });
   });
 
-  it('leaves out species still waiting for a model', () => {
-    expect(unlocksAt(13)).not.toContainEqual({ kind: 'species', id: 'tortoise' });
+  it('lists a species whose model arrived last at its own unlock level', () => {
+    expect(unlocksAt(13)).toContainEqual({ kind: 'species', id: 'tortoise' });
   });
 
   it('is empty past the last unlock', () => {

@@ -60,10 +60,7 @@ describe('reference player balance (spec: Előrehaladás)', () => {
 describe('reference player balance with only the species that have a model (same per-level bounds)', () => {
   const playable = simulateDetailed({ ...REFERENCE_PLAYER, species: SPECIES_WITH_MODEL });
 
-  // Two sessions instead of one until the missing models arrive (#17): without the species that have no model the
-  // late levels run slower than the table measured on all of them (level 40 took 59 minutes against 45; Alex,
-  // 2026-12-08). Back to one session once every species has a model.
-  levelBounds(playable, 2 * SESSION_MINUTES);
+  levelBounds(playable);
 
   it('buys only species that have a model', () => {
     expect(playable.milestones.firstFielded.size).toBeGreaterThan(0);

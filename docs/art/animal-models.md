@@ -100,7 +100,7 @@ Az 1. kör a próba: öt különböző testalkat. A 2. kör a mostani 6 faj, a 3
 | 8 | 2 | szarvas | `deer` | red deer stag with antlers | erdő | grass | most is a játékban | a játékban |
 | 9 | 2 | róka | `fox` | red fox with a bushy tail | erdő | meat | most is a játékban | a játékban |
 | 10 | 2 | farkas | `wolf` | grey wolf | erdő | meat | most is a játékban | a játékban |
-| 11 | 3 | orrszarvú | `rhino` | rhinoceros with two horns | szavanna | grass |  | API, 2026-12-09: rig 5 + animáció 9 kredit (a régi modellre új rig); klipek dog_walk, dog_dog_squat, dog_eat |
+| 11 | 3 | orrszarvú | `rhino` | rhinoceros with two horns | szavanna | grass |  | a játékban (API, 2026-12-09: rig 5 + animáció 9 kredit (a régi modellre új rig); klipek dog_walk, dog_dog_squat, dog_eat) |
 | 12 | 3 | víziló | `hippo` | hippopotamus | mocsár | grass |  | a játékban |
 | 13 | 3 | gepárd | `cheetah` | cheetah with black spots | szavanna | meat |  | a játékban |
 | 14 | 3 | tigris | `tiger` | orange tiger with black stripes | dzsungel | meat |  | a játékban |
@@ -113,17 +113,17 @@ Az 1. kör a próba: öt különböző testalkat. A 2. kör a mostani 6 faj, a 3
 | 21 | 3 | mosómedve | `raccoon` | raccoon with a striped tail | erdő | fruit |  | a játékban |
 | 22 | 3 | vörös panda | `red_panda` | red panda with a striped tail | erdő | fruit |  | a játékban |
 | 23 | 3 | vízidisznó | `capybara` | capybara | mocsár | grass |  | a játékban |
-| 24 | 3 | óriásteknős | `tortoise` | giant tortoise with a domed shell | rét | grass | páncél, rövid lábak | API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat |
+| 24 | 3 | óriásteknős | `tortoise` | giant tortoise with a domed shell | rét | grass | páncél, rövid lábak | a játékban (API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
 | 25 | 3 | vaddisznó | `boar` | wild boar with small tusks | erdő | grain |  | a játékban |
 | 26 | 3 | indiai orrszarvú | `indian_rhino` | Indian rhinoceros with a single horn and armor-like skin folds | mocsár | grass | az orrszarvú párja, egy szarv | a játékban |
 | 27 | 3 | ázsiai elefánt | `asian_elephant` | Asian elephant with small ears | dzsungel | grass | az elefánt párja, kis fül | a játékban |
 | 28 | 3 | kétpúpú teve | `bactrian_camel` | Bactrian camel with two humps and shaggy fur | sivatag | grass | a teve párja, két púp | a játékban |
 | 29 | 3 | okapi | `okapi` | okapi with striped legs | dzsungel | fruit | a zsiráf rokona | a játékban |
-| 30 | 3 | leopárd | `leopard` | leopard with rosette spots | dzsungel | meat |  | API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat |
-| 31 | 3 | hiéna | `hyena` | spotted hyena | szavanna | meat |  | API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat |
-| 32 | 3 | rénszarvas | `reindeer` | reindeer with large antlers | sarki | grass |  | API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat |
-| 33 | 3 | bölény | `bison` | American bison with a shaggy hump | rét | grass |  | API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat |
-| 34 | 3 | szurikáta | `meerkat` | meerkat | sivatag | meat | kicsi test | API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat |
+| 30 | 3 | leopárd | `leopard` | leopard with rosette spots | dzsungel | meat |  | a játékban (API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
+| 31 | 3 | hiéna | `hyena` | spotted hyena | szavanna | meat |  | a játékban (API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
+| 32 | 3 | rénszarvas | `reindeer` | reindeer with large antlers | sarki | grass |  | a játékban (API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
+| 33 | 3 | bölény | `bison` | American bison with a shaggy hump | rét | grass |  | a játékban (API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
+| 34 | 3 | szurikáta | `meerkat` | meerkat | sivatag | meat | kicsi test | a játékban (API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
 
 ## B. Kétlábúak (rig: Humanoid, kísérlet), 6 faj
 
@@ -143,4 +143,4 @@ A Meshy humanoid rigje emberre készült. Majomnál jól illhet, madárnál és 
 ## Nyitott pontok
 
 - **Élőhelyek:** a játékban most rét, erdő és sziklás kifutó van. A szavanna, dzsungel, sarki, sivatag és mocsár javaslat, a phase 2 tervében dől el.
-- **Licenc:** a Pro csomagban készült modell a miénk, a Meshyt nem kell feltüntetni. Az ingyenes csomagban készült modellre CC BY 4.0 vonatkozik. Az oroszlánt ingyenes csomagban generáltuk: vagy feltüntetjük a Meshyt a `public/models/LICENSES.md` fájlban, vagy Pro alatt újragenerálunk egyet.
+- **Licenc (lezárva, 2026-12-08):** a fizetős csomagban készült modell a miénk, a Meshyt nem kell feltüntetni. Az ingyenes csomagban készült oroszlánt Alex privát licenccel töltötte le újra; a fájl bájtra azonos a játékbelivel, a licenc a Meshy-fiókhoz tartozik, a fájl nem hordozza (`public/models/LICENSES.md`).

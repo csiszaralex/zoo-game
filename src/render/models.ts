@@ -68,6 +68,14 @@ export const MODELS: Record<string, ModelDef> = {
   giraffe: model('/models/giraffe.glb', 1.39, -0.976, 1.25, 0.85),
   panda: model('/models/panda.glb', 1.897, -0.73, 0.85, 0.55),
   elephant: model('/models/elephant.glb', 1.901, -0.688, 1.5, 1),
+  rhino: model('/models/rhino.glb', 1.898, -0.635, 1.15, 0.75),
+  bison: model('/models/bison.glb', 1.901, -0.726, 1.1, 0.75),
+  reindeer: model('/models/reindeer.glb', 1.528, -0.961, 0.75, 0.5),
+  leopard: model('/models/leopard.glb', 1.898, -0.654, 0.75, 0.5),
+  hyena: model('/models/hyena.glb', 1.899, -0.645, 0.7, 0.5),
+  meerkat: model('/models/meerkat.glb', 1.901, -0.718, 0.35, 0.25),
+  // Short legs under a heavy shell: a slow, short stride.
+  tortoise: model('/models/tortoise.glb', 1.899, -0.506, 0.6, 0.25),
   // Made by hand in the Meshy web app, with its own eating clip.
   lion: model('/models/lion.glb', 1.899, -0.697, 1, 0.65, { ...MESHY_DOG_CLIPS, eat: 'dog_chigouliang' }),
 };
