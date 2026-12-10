@@ -133,8 +133,9 @@ export const AnimalModel = memo(function AnimalModel({
       if (o instanceof Mesh) {
         o.castShadow = true;
         // A skinned-mesh raycast applies the bone transforms to every vertex, and the habitat group's
-        // click handler makes r3f raycast the animals on every pointer event except moves (down, up,
-        // click, wheel). Without it the click lands on the habitat ground below, which opens the same habitat.
+        // pointer handlers (click, and the hover handlers of the hand pointer) make r3f raycast the animals on
+        // every pointer event, moves included. Without it the click lands on the habitat ground below, which
+        // opens the same habitat.
         o.raycast = () => {};
       }
     });

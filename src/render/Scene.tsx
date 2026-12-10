@@ -31,7 +31,7 @@ interface SceneProps {
   onObjectClick: (target: ObjectClickTarget) => void;
   /** Non-null puts the scene in placement mode: a ghost follows the hovered tile and objects ignore clicks. */
   placement: Placement | null;
-  /** A right click on the map that did not drag the camera (isCancelClick): leaves a map mode. */
+  /** A right click on the map that did not drag the camera (isCancelClick): steps back in build mode (stepBack). */
   onCancel: () => void;
   /** Path placement: what a second click would lay now (pathLinePlan), or null without a first click or hover. */
   onPathPreview: (preview: { cost: number; blocked: number } | null) => void;
@@ -244,8 +244,8 @@ export function Scene({
 }
 
 /**
- * A hand pointer over an object whose click does something (hasClickEffect), checked each frame against the objects
- * under the pointer (hoveredTargets): a shop fills up or a path gets trash while the pointer rests on it.
+ * A hand pointer over an object whose click does something (hasClickEffect), checked each frame against the object
+ * under the pointer (hoveredTargets): a path gets trash or a bin fills up while the pointer rests on it.
  */
 function HoverCursor({ hasClickEffect }: { hasClickEffect: (target: ObjectClickTarget) => boolean }) {
   const get = useThree((s) => s.get);

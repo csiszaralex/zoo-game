@@ -104,7 +104,7 @@ export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePoin
       {/*
         Apron: the non-playable row below the bottom edge, where the main building and the gate stand. A flat meadow
         plane just above the ground around the grid (Scenery), with the same Lambert material and color, so it shows no
-        seam, but it receives the shadows of the main building and the gate, which that ground does not.
+        seam; like that ground, it receives the shadows of the main building and the gate.
       */}
       <mesh position={[0, APRON_Y, APRON_Z]} rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[GRID_SIZE, APRON_DEPTH]} />

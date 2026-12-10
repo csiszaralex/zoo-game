@@ -9,8 +9,8 @@ export function isDragClick(e: ThreeEvent<MouseEvent>): boolean {
 }
 
 /**
- * A right click that leaves a map mode: the right button, not dragged further than a click may move (the right button
- * pans the camera in path placement, and a drag must not cancel anything).
+ * A right click that steps back in build mode (stepBack): the right button, not dragged further than a click may move
+ * (the right button pans the camera in path placement, and a drag must not cancel anything).
  */
 export function isCancelClick(e: { button: number; movedPx: number }): boolean {
   return e.button === 2 && e.movedPx <= CLICK_DRAG_TOLERANCE_PX;
