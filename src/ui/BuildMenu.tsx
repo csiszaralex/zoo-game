@@ -271,18 +271,33 @@ export function PlacementBar({
   placement: Placement;
   /** A path line's price before its second click, and how many of its tiles cannot be laid. */
   preview: { cost: number; blocked: number } | null;
-  /** What a click on the hovered tile would do (Scene); a path line's preview takes its place. */
+  /** What a click on the hovered tile would do (Scene); not shown for a path (placementBarHint). */
   verdict: PlacementVerdict | null;
   onExit: () => void;
 }) {
   const title = t('build.placing', { name: placementName(placement) });
-  if (placement.kind === 'path' && preview) {
+  const hint = placementBarHint(placement, preview, verdict);
+  return <ModeBar icon={placementIcon(placement)} title={title} hint={hint.hint} tone={hint.tone} onExit={onExit} />;
+}
+
+/**
+ * The hint of the placement bar. A path shows its line's price once the line has a start, and its usage before: the
+ * verdict on the hovered tile does not fit a path, since the first click only marks where the line starts (valid on
+ * any tile, an existing path included) and the line skips the tiles it cannot take (preview.blocked says how many).
+ * Anything else shows why it cannot go on the tile, or that it would earn nothing there (verdictHint).
+ */
+export function placementBarHint(
+  placement: Placement,
+  preview: { cost: number; blocked: number } | null,
+  verdict: PlacementVerdict | null,
+): { hint: string; tone: HintTone } {
+  if (placement.kind === 'path') {
+    if (!preview) return { hint: t('build.pathHint'), tone: 'plain' };
     let hint = t('build.pathLine', { coins: preview.cost });
     if (preview.blocked > 0) hint += ` ${t('build.pathBlocked', { count: preview.blocked })}`;
-    return <ModeBar icon={placementIcon(placement)} title={title} hint={hint} onExit={onExit} />;
+    return { hint, tone: 'plain' };
   }
-  const hint = verdictHint(verdict) ?? { hint: placement.kind === 'path' ? t('build.pathHint') : t('build.placeHint'), tone: 'plain' };
-  return <ModeBar icon={placementIcon(placement)} title={title} hint={hint.hint} tone={hint.tone} onExit={onExit} />;
+  return verdictHint(verdict) ?? { hint: t('build.placeHint'), tone: 'plain' };
 }
 
 /** Bar shown in move mode: first asks for the object to move, then for its new tile, naming the picked object. */

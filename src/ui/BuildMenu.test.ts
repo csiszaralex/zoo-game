@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest';
+import type { Placement } from '../render/placement';
+import { placementBarHint } from './BuildMenu';
+
+const path: Placement = { kind: 'path', defId: 'dirt', size: 1 };
+const meadow: Placement = { kind: 'habitat', defId: 'meadow', size: 2 };
+const occupied = { ok: false, error: 'occupied' } as const;
+
+describe('placementBarHint', () => {
+  it('keeps the path hint over a refused tile: the first click only marks where the line starts', () => {
+    expect(placementBarHint(path, null, occupied)).toEqual({ hint: 'Kattints a kezdőpontra, majd a végpontra; húzással is rakhatsz ösvényt.', tone: 'plain' });
+  });
+
+  it('shows the price of a path line once it has a start', () => {
+    expect(placementBarHint(path, { cost: 20, blocked: 0 }, occupied)).toEqual({ hint: 'Ez a szakasz 20 érme.', tone: 'plain' });
+  });
+
+  it('says why another object cannot go on the tile, or that it would earn nothing there', () => {
+    expect(placementBarHint(meadow, null, occupied)).toEqual({ hint: 'Ez a hely foglalt.', tone: 'bad' });
+    expect(placementBarHint(meadow, null, { ok: true, unconnected: true })?.tone).toBe('warn');
+    expect(placementBarHint(meadow, null, { ok: true, unconnected: false })).toEqual({ hint: 'Kattints egy mezőre a lerakáshoz.', tone: 'plain' });
+  });
+});
