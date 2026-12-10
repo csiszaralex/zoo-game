@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, SPECIES_WITH_MODEL } from '../data';
 import { defName, t, type HuKey } from '../i18n/t';
-import type { Placement } from '../render/Scene';
+import type { Placement, PlacementVerdict } from '../render/Scene';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { Price, SpeciesCard } from './Cards';
@@ -195,8 +195,39 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
   );
 }
 
+/** How a mode bar's hint reads: a plain hint, a warning (the click works but the object will not count), or a refusal. */
+type HintTone = 'plain' | 'warn' | 'bad';
+
+const HINT_CLASS: Record<HintTone, string> = {
+  plain: 'text-ink-soft',
+  warn: 'rounded-md bg-sun-soft px-1.5 font-bold text-ink',
+  bad: 'font-bold text-berry',
+};
+
+/**
+ * The hint of the hovered tile in placement or move mode (placementVerdict): the error a click would get there, or a
+ * warning that the object would stand off the paths to the entrance; null when the click is fine or nothing is hovered.
+ */
+function verdictHint(verdict: PlacementVerdict | null): { hint: string; tone: HintTone } | null {
+  if (!verdict) return null;
+  if (!verdict.ok) return { hint: t(`error.${verdict.error}`), tone: 'bad' };
+  return verdict.unconnected ? { hint: t('build.unconnected'), tone: 'warn' } : null;
+}
+
 /** Bottom bar of a map mode: its icon and title, a hint, and the exit button (Escape also exits). */
-function ModeBar({ icon, title, hint, onExit }: { icon: IconName; title: string; hint: string; onExit: () => void }) {
+function ModeBar({
+  icon,
+  title,
+  hint,
+  tone = 'plain',
+  onExit,
+}: {
+  icon: IconName;
+  title: string;
+  hint: string;
+  tone?: HintTone;
+  onExit: () => void;
+}) {
   return (
     <div className="pointer-events-auto absolute inset-x-2 bottom-2 mx-auto flex max-w-xl items-center gap-3 rounded-board border-4 border-leaf bg-board p-2 text-ink shadow-board">
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-mint">
@@ -204,7 +235,7 @@ function ModeBar({ icon, title, hint, onExit }: { icon: IconName; title: string;
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-extrabold">{title}</span>
-        <span className="text-xs font-semibold text-ink-soft">{hint}</span>
+        <span className={`self-start text-xs font-semibold ${HINT_CLASS[tone]}`}>{hint}</span>
       </div>
       <Button onClick={onExit} variant="primary" shape="wide">
         {t('build.done')}
@@ -217,31 +248,42 @@ function ModeBar({ icon, title, hint, onExit }: { icon: IconName; title: string;
 export function PlacementBar({
   placement,
   preview,
+  verdict,
   onExit,
 }: {
   placement: Placement;
   /** A path line's price before its second click, and how many of its tiles cannot be laid. */
   preview: { cost: number; blocked: number } | null;
+  /** What a click on the hovered tile would do (Scene); a path line's preview takes its place. */
+  verdict: PlacementVerdict | null;
   onExit: () => void;
 }) {
-  let hint = placement.kind === 'path' ? t('build.pathHint') : t('build.placeHint');
+  const title = t('build.placing', { name: placementName(placement) });
   if (placement.kind === 'path' && preview) {
-    hint = t('build.pathLine', { coins: preview.cost });
+    let hint = t('build.pathLine', { coins: preview.cost });
     if (preview.blocked > 0) hint += ` ${t('build.pathBlocked', { count: preview.blocked })}`;
+    return <ModeBar icon={placementIcon(placement)} title={title} hint={hint} onExit={onExit} />;
   }
-  return <ModeBar icon={placementIcon(placement)} title={t('build.placing', { name: placementName(placement) })} hint={hint} onExit={onExit} />;
+  const hint = verdictHint(verdict) ?? { hint: placement.kind === 'path' ? t('build.pathHint') : t('build.placeHint'), tone: 'plain' };
+  return <ModeBar icon={placementIcon(placement)} title={title} hint={hint.hint} tone={hint.tone} onExit={onExit} />;
 }
 
 /** Bar shown in move mode: first asks for the object to move, then for its new tile, naming the picked object. */
-export function MoveBar({ picked, onExit }: { picked: Placement | null; onExit: () => void }) {
-  return (
-    <ModeBar
-      icon="move"
-      title={t('move.title')}
-      hint={picked ? t('move.placeHint', { name: placementName(picked) }) : t('move.pickHint')}
-      onExit={onExit}
-    />
-  );
+export function MoveBar({
+  picked,
+  verdict,
+  onExit,
+}: {
+  picked: Placement | null;
+  /** What a click on the hovered tile would do with the picked object (Scene). */
+  verdict: PlacementVerdict | null;
+  onExit: () => void;
+}) {
+  const hint = (picked && verdictHint(verdict)) || {
+    hint: picked ? t('move.placeHint', { name: placementName(picked) }) : t('move.pickHint'),
+    tone: 'plain' as const,
+  };
+  return <ModeBar icon="move" title={t('move.title')} hint={hint.hint} tone={hint.tone} onExit={onExit} />;
 }
 
 /** Bar shown in demolish mode, so the player sees that a click sells. */

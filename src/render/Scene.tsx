@@ -1,17 +1,17 @@
 import { Stats } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FOG_FAR, FOG_NEAR, installSquareFog } from './fog';
 import { Ground } from './Ground';
 import { IsoCamera } from './IsoCamera';
 import { ObjectHighlight } from './ObjectHighlight';
 import { PALETTE } from './palette';
 import { PlacedObjects, type ObjectClickTarget } from './PlacedObjects';
-import type { Placement } from './placement';
+import { placementVerdict, type Placement, type PlacementVerdict } from './placement';
 import { PathLineGhost, PlacementGhost } from './PlacementGhost';
 import { objectAt, setHighlight } from './highlight';
 import { pathLinePlan } from './pathLine';
-import { useGameStore } from '../store/gameStore';
+import { now, useGameStore } from '../store/gameStore';
 import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
 import { isCancelClick, isMissClick } from './pointer';
 import { Scenery } from './Scenery';
@@ -19,7 +19,7 @@ import { BinFillLabel } from './Trash';
 import { GRID_HALF, type TileXY } from './tiles';
 
 export type { ObjectClickTarget } from './PlacedObjects';
-export type { Placement } from './placement';
+export type { Placement, PlacementVerdict } from './placement';
 
 interface SceneProps {
   /** Not called while placing a path: path placement paints on drag (onTilePaint) instead. */
@@ -34,6 +34,8 @@ interface SceneProps {
   onCancel: () => void;
   /** Path placement: what a second click would lay now (pathLinePlan), or null without a first click or hover. */
   onPathPreview: (preview: { cost: number; blocked: number } | null) => void;
+  /** Placement (and move) mode: what a click on the hovered tile would do (placementVerdict), or null without a hover. */
+  onPlacementVerdict: (verdict: PlacementVerdict | null) => void;
   /** Path placement: the first end of the line being laid (set by the last click), or null. */
   pathAnchor: TileXY | null;
   /** Path placement: a click (not a drag) on a tile; App lays the line from the anchor and moves the anchor there. */
@@ -87,6 +89,7 @@ export function Scene({
   placement,
   onCancel,
   onPathPreview,
+  onPlacementVerdict,
   pathAnchor,
   onPathClick,
   onPathDrag,
@@ -134,6 +137,9 @@ export function Scene({
       onPathPreview({ cost: plan.cost, blocked: plan.blocked.length });
     }
   }, [anchor, hover, state, pathType, onPathPreview]);
+  // One dry run per hovered tile and state: it colours the ghost and tells the mode bar why a tile is red.
+  const verdict = useMemo(() => (placement && hover ? placementVerdict(state, placement, hover, now()) : null), [placement, hover, state]);
+  useEffect(() => onPlacementVerdict(verdict), [verdict, onPlacementVerdict]);
   // A stroke in progress is dropped only when path placement starts or ends. Not when `step` changes: a drag that
   // drops the line anchor (onPathDrag) changes the mode and so `step`, and the drag must go on painting.
   useEffect(() => {
@@ -223,7 +229,7 @@ export function Scene({
           same thing the red highlight shows, not whatever model is nearest to the eye. */}
       <PlacedObjects onObjectClick={onObjectClick} interactive={placement === null && !demolishing} />
       {placement === null && !demolishing && hover && <BinFillLabel state={state} tile={hover} />}
-      {placement && hover && !(paintMode && anchor) && <PlacementGhost placement={placement} tile={hover} />}
+      {placement && hover && !(paintMode && anchor) && <PlacementGhost placement={placement} tile={hover} ok={verdict?.ok ?? false} />}
       {pathType && anchor && <PathLineGhost anchor={anchor} tile={hover ?? anchor} type={pathType} />}
       <ObjectHighlight />
       {DEBUG && <Stats className={STATS_CLASS} />}

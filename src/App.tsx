@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Scene, type ObjectClickTarget, type Placement } from './render/Scene';
+import { Scene, type ObjectClickTarget, type Placement, type PlacementVerdict } from './render/Scene';
 import { keepsPath, pathLinePlan } from './render/pathLine';
 import { placeCommand } from './render/placement';
 import type { TileXY } from './render/tiles';
@@ -51,6 +51,13 @@ export function App() {
   const [panel, setPanel] = useState<OpenPanel>(null);
   // What the second click of a path line would lay (Scene); shown in the placement bar.
   const [pathPreview, setPathPreview] = useState<{ cost: number; blocked: number } | null>(null);
+  // What a click on the hovered tile would do in placement or move mode (Scene); the mode bar says why a tile is red.
+  const [verdict, setVerdict] = useState<PlacementVerdict | null>(null);
+  // The game ticks re-run the dry run with the same answer; keep the old object then, so App does not re-render.
+  const onPlacementVerdict = useCallback(
+    (v: PlacementVerdict | null) => setVerdict((prev) => (JSON.stringify(prev) === JSON.stringify(v) ? prev : v)),
+    [],
+  );
 
   useEffect(() => {
     let active = true;
@@ -210,6 +217,7 @@ export function App() {
         placement={placement}
         onCancel={cancelMode}
         onPathPreview={setPathPreview}
+        onPlacementVerdict={onPlacementVerdict}
         pathAnchor={mode.kind === 'place' ? (mode.anchor ?? null) : null}
         onPathClick={onPathClick}
         onPathDrag={onPathDrag}
@@ -248,8 +256,8 @@ export function App() {
               onClose={closePanel}
             />
           )}
-          {mode.kind === 'place' && <PlacementBar placement={mode.placement} preview={pathPreview} onExit={exitMode} />}
-          {mode.kind === 'move' && <MoveBar picked={mode.placement} onExit={exitMode} />}
+          {mode.kind === 'place' && <PlacementBar placement={mode.placement} preview={pathPreview} verdict={verdict} onExit={exitMode} />}
+          {mode.kind === 'move' && <MoveBar picked={mode.placement} verdict={verdict} onExit={exitMode} />}
           {mode.kind === 'demolish' && <DemolishBar onExit={exitMode} />}
           <Toasts />
           {corruptKey && <CorruptSaveNotice backupKey={corruptKey} onDismiss={() => setCorruptKey(null)} />}

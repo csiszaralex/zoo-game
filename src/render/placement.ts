@@ -1,4 +1,4 @@
-import { applyCommand, objectSize, type Command, type GameState, type PlacedObject } from '../game';
+import { applyCommand, connectedObjectIds, objectSize, type Command, type CommandError, type GameState, type PlacedObject } from '../game';
 import type { PathTypeId } from '../data';
 import type { TileXY } from './tiles';
 
@@ -26,11 +26,22 @@ export function movePlacement(obj: PlacedObject): MovePlacement | null {
   return { kind: obj.kind, defId: obj.defId, size: objectSize(obj), moveId: obj.id };
 }
 
+/** Kinds that count only when connected to the entrance: habitats and decorations add attractiveness, shops earn. */
+const NEEDS_CONNECTION: ReadonlySet<PlacedObject['kind']> = new Set(['habitat', 'shop', 'decor']);
+
 /**
- * Whether placing (or moving) at `tile` would succeed at time `at`: a dry run of the command the click sends
- * (placeCommand), so every rule it checks counts, exactly as on the click: grid, unlock level and coins for a place,
- * the grid alone for a move.
+ * What a click at `tile` would do at time `at`: a dry run of the command it sends (placeCommand), so every rule it
+ * checks counts, exactly as on the click (grid, unlock level and coins for a place, the grid alone for a move). Refused,
+ * it carries the command's error; allowed, `unconnected` says that the habitat, shop or decoration would stand off the
+ * paths reaching the entrance (connectedObjectIds), where it neither counts nor earns. A path is never flagged.
  */
-export function placementAllowed(state: GameState, placement: Placement, tile: TileXY, at: number): boolean {
-  return applyCommand(state, placeCommand(placement, tile.x, tile.y), at).ok;
+export type PlacementVerdict = { ok: true; unconnected: boolean } | { ok: false; error: CommandError };
+
+export function placementVerdict(state: GameState, placement: Placement, tile: TileXY, at: number): PlacementVerdict {
+  const result = applyCommand(state, placeCommand(placement, tile.x, tile.y), at);
+  if (!result.ok) return { ok: false, error: result.error };
+  if (placement.kind === 'path' || !NEEDS_CONNECTION.has(placement.kind)) return { ok: true, unconnected: false };
+  // A placed object gets the next id (place: newObject); a moved one keeps its own.
+  const id = placement.moveId ?? state.nextId;
+  return { ok: true, unconnected: !connectedObjectIds(result.state).has(id) };
 }
