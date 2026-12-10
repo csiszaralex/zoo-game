@@ -67,6 +67,7 @@ export const COMMAND_ERRORS = [
   'notNeeded',
   'notEnoughStock',
   'nothingToCollect',
+  'notConnected',
   'invalidName',
   'wrongSex',
   'notAdult',
@@ -460,7 +461,9 @@ function collect(state: GameState, cmd: Extract<Command, { type: 'collect' }>, n
   }
   const shop = state.objects.find((o) => o.id === cmd.target);
   if (shop?.kind !== 'shop') return fail('notFound');
-  const coins = pendingShop(shop, connectedObjectIds(state).has(shop.id), now);
+  // A shop off the path earns nothing; say so instead of "nothing to collect", which reads as "wait".
+  if (!connectedObjectIds(state).has(shop.id)) return fail('notConnected');
+  const coins = pendingShop(shop, true, now);
   if (coins === 0) return fail('nothingToCollect');
   const lastCollectedAt = shopCollectedAt(shop, now);
   return success(

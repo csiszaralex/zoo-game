@@ -164,10 +164,10 @@ describe('pendingShop', () => {
     expect((r.state.objects.find((o) => o.id === 20) as ShopObj).lastCollectedAt).toBe(now);
   });
 
-  it('unconnected shop has 0 pending and cannot be collected', () => {
+  it('unconnected shop has 0 pending and cannot be collected, saying it is not connected', () => {
     expect(pendingShop(station(T0), false, T0 + DAY)).toBe(0);
     const s = zoo([station(T0, 0, 0)]);
-    expect(applyCommand(s, { type: 'collect', target: 20 }, T0 + DAY)).toEqual({ ok: false, error: 'nothingToCollect' });
+    expect(applyCommand(s, { type: 'collect', target: 20 }, T0 + DAY)).toEqual({ ok: false, error: 'notConnected' });
   });
 });
 
