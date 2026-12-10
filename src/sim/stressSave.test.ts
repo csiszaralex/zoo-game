@@ -104,8 +104,10 @@ describe('buildMixedStressSave', () => {
     }
   });
 
-  it('varies the animals per habitat', () => {
-    expect(new Set(habitats.map((h) => h.animals.length)).size).toBeGreaterThan(1);
+  it('deals the animals round-robin: habitats below their maxAdults differ by at most one animal', () => {
+    const uncapped = habitats.filter((h) => h.animals.length < getSpecies(h.animals[0]?.speciesId ?? '').maxAdults);
+    const counts = (uncapped.length ? uncapped : habitats).map((h) => h.animals.length);
+    expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
   });
 
   it('connects every object to the entrance by paths', () => {

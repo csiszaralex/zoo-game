@@ -118,6 +118,30 @@ elrendezésében (14 bolt) 42,9 / 43,9 fps-t adott, tehát az eredmény nem a me
 szélsőséges eset, a referenciajátékos valódi parkja (197 állat) a kapun belül van. A tartalékot a tabletes kör
 állítja vissza (lásd lent), és ennek a mentésnek is a kapun belül kell lennie utána.
 
+### Minden faj modellel (2026-12-09)
+
+A hét addig modellre váró faj (teknős, szurikáta, bölény, rénszarvas, hiéna, leopárd, orrszarvú) és a 21
+színváltozat bekerült a játékba, ezért a mentések parkja megváltozott. Mindkét mentés ezen az ágon készült:
+
+- `pnpm stress-save --level 30`: a referenciajátékos a 23. napon, 35 kifutó, 185 állat 18 fajból, ebből 50 az
+  új fajokból; látható színváltozat nincs benne.
+- `pnpm stress-save --full`: 35 kifutó, 316 állat 4 fajból (a négy legnagyobb létszámú modelles faj most a
+  szurikátát is tartalmazza), ebből 90 az új fajokból.
+
+Ugyanaz a módszer, mint fent (1707×842 CSS px, DPR 1,5, buildenként 3 kör × 3 × 10 s, felváltva, minden körről
+képernyőkép). A = `main` (`53a1a7f`), B = `8ad536f`. A `main` az új fajok állatait nem rajzolja ki (náluk még
+nincs modell), ezért A kevesebb állatot mutat: a különbség az új állatok ára, nem a kódé.
+
+| Mentés | A: fps / p95 | B: fps / p95 | B az A-hoz |
+| --- | --- | --- | --- |
+| 30. szintű mentés (185 állat; A ebből 135-öt rajzol) | 59,9 / 16,9 ms | 48,0 / 33,4 ms | −19,9% |
+| Teli mentés (316 állat; A ebből 226-ot rajzol) | 48,8 / 33,4 ms | 38,0 / 33,5 ms | −22,1% |
+
+**Értelmezés:** a 30. szintű park a kaput (átlag ≥ 48) épp csak tartja: a B 9 méréséből 5 48 alatt volt
+(46,7–49,6). A 2026-12-07-i 197 állatos park 49,2-t adott; most kevesebb állat van, de 18 különböző faj. Hogy a
+több külön modell okozza-e a lassulást, nem mértük. A teli park 316 állattal 38 fps, a 2026-12-08-i 298 állatos 44-gyel
+szemben. A tartalékot a tabletes kör állíthatja vissza (lásd lent).
+
 ## Hálózati méret
 
 | Eset | Letöltött adat | Ebből |

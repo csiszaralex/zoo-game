@@ -234,6 +234,14 @@ describe('applyCommand', () => {
   });
 });
 
+describe('buyAnimal of a species whose model arrived last', () => {
+  it('a level 21 player buys a bison for an empty meadow', () => {
+    const s = ok({ ...fresh(), coins: 100_000, level: 21 }, { type: 'place', kind: 'habitat', defId: 'meadow', x: 0, y: 0 });
+    const bought = ok(s, { type: 'buyAnimal', habitatId: 1, speciesId: 'bison', sex: 'f' });
+    expect((bought.objects[0] as HabitatObj).animals.map((a) => a.speciesId)).toEqual(['bison']);
+  });
+});
+
 describe('animal identity', () => {
   const withHabitat = (): GameState => ok({ ...fresh(), coins: 10_000 }, { type: 'place', kind: 'habitat', defId: 'savanna', x: 0, y: 0 });
   const buy = (s: GameState, sex: 'm' | 'f' = 'f') => ok(s, { type: 'buyAnimal', habitatId: 1, speciesId: 'zebra', sex });
@@ -439,19 +447,28 @@ describe('breeding centre', () => {
     expect(build(built(), 5)).toEqual({ ok: false, error: 'alreadyBuilt' });
   });
 
-  it('buys the next place in order, from its level, until all are bought', () => {
-    let s = built(14);
-    const buy = () => applyCommand(s, { type: 'buyCentreSlot', centreId: centre(s).id }, NOW);
-    const r = buy();
+  it('buys the next place of the asked kind from its level, until all of that kind are bought', () => {
+    let s = built(13);
+    const buy = (kind: 'nursery' | 'geneTest') => applyCommand(s, { type: 'buyCentreSlot', centreId: centre(s).id, kind }, NOW);
+    expect(buy('nursery')).toEqual({ ok: false, error: 'locked' });
+    s = { ...s, level: 14 };
+    const r = buy('nursery');
     if (!r.ok) throw new Error(r.error);
-    expect(centre(r.state).slots.map((x) => x.kind)).toEqual(['nursery', CENTRE_SLOTS[1]!.kind]);
-    expect(r.state.coins).toBe(s.coins - CENTRE_SLOTS[1]!.cost);
-    s = r.state;
-    expect(buy()).toEqual({ ok: false, error: 'locked' });
+    expect(centre(r.state).slots.map((x) => x.kind)).toEqual(['nursery', 'nursery']);
+    expect(r.state.coins).toBe(s.coins - 2000);
     s = { ...s, level: 30 };
-    for (let i = 2; i < CENTRE_SLOTS.length; i++) s = ok(s, { type: 'buyCentreSlot', centreId: centre(s).id });
-    expect(buy()).toEqual({ ok: false, error: 'notNeeded' });
-    expect(applyCommand({ ...s, coins: 0 }, { type: 'buyCentreSlot', centreId: 999 }, NOW)).toEqual({ ok: false, error: 'notFound' });
+    for (let n = 1; n < CENTRE_SLOTS.filter((x) => x.kind === 'nursery').length; n++) s = ok(s, { type: 'buyCentreSlot', centreId: centre(s).id, kind: 'nursery' });
+    expect(buy('nursery')).toEqual({ ok: false, error: 'notNeeded' });
+    expect(applyCommand({ ...s, coins: 0 }, { type: 'buyCentreSlot', centreId: 999, kind: 'nursery' }, NOW)).toEqual({ ok: false, error: 'notFound' });
+  });
+
+  it('sells the gene test place from level 13 without waiting for the nurseries, once', () => {
+    let s = built(13);
+    s = ok(s, { type: 'buyCentreSlot', centreId: centre(s).id, kind: 'geneTest' });
+    expect(centre(s).slots.map((x) => x.kind)).toEqual(['nursery', 'geneTest']);
+    expect(applyCommand(s, { type: 'buyCentreSlot', centreId: centre(s).id, kind: 'geneTest' }, NOW)).toEqual({ ok: false, error: 'notNeeded' });
+    s = ok({ ...s, level: 14 }, { type: 'buyCentreSlot', centreId: centre(s).id, kind: 'nursery' });
+    expect(centre(s).slots.map((x) => x.kind)).toEqual(['nursery', 'geneTest', 'nursery']);
   });
 
   it('sells for its resale unless an animal is in one of its places', () => {

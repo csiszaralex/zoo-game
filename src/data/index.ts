@@ -13,7 +13,7 @@ export * from './balance';
 export { PENDING_MODELS, SPECIES_WITH_MODEL, hasModel } from './models';
 export { ALL_GENES, getGene, liveGenesOf } from './genes';
 export { MAX_NAME_LENGTH, NAMES, namesFor } from './names';
-export { BREEDING_CENTRE, CENTRE_SLOTS } from './centre';
+export { BREEDING_CENTRE, CENTRE_SLOTS, CENTRE_SLOT_KINDS, nextCentreSlot } from './centre';
 export { LAST_CONTENT_LEVEL, unlocksAt, type Unlock } from './unlocks';
 export { expectedXpPerActiveMinute } from './xpIncome';
 export * from './types';

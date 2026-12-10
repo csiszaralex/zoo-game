@@ -9,6 +9,7 @@ import {
   BREEDING_CENTRE,
   CENTRE_SLOTS,
   LAST_CONTENT_LEVEL,
+  nextCentreSlot,
   liveGenesOf,
   SPECIES_WITH_MODEL,
   unlocksAt,
@@ -29,8 +30,8 @@ describe('unlocksAt', () => {
     expect(at2[0]).toEqual({ kind: 'species', id: 'donkey' });
   });
 
-  it('leaves out species still waiting for a model', () => {
-    expect(unlocksAt(13)).not.toContainEqual({ kind: 'species', id: 'tortoise' });
+  it('lists a species whose model arrived last at its own unlock level', () => {
+    expect(unlocksAt(13)).toContainEqual({ kind: 'species', id: 'tortoise' });
   });
 
   it('is empty past the last unlock', () => {
@@ -70,9 +71,10 @@ describe('unlocksAt', () => {
 });
 
 describe('breeding centre data', () => {
-  it('a gene test place opens only once a species with a gene in play can be bought (the tiger today)', () => {
+  it('a gene test place opens only once a species with a gene in play can be bought (the zebra, so with the centre)', () => {
     const firstGeneSpecies = Math.min(...SPECIES_WITH_MODEL.filter((s) => liveGenesOf(s.id).length > 0).map((s) => s.unlockLevel));
-    expect(firstGeneSpecies).toBe(29);
+    expect(firstGeneSpecies).toBe(1);
+    expect(CENTRE_SLOTS.find((s) => s.kind === 'geneTest')?.unlockLevel).toBe(13);
     for (const slot of CENTRE_SLOTS.filter((s) => s.kind === 'geneTest')) expect(slot.unlockLevel).toBeGreaterThanOrEqual(firstGeneSpecies);
     expect(CENTRE_SLOTS.some((s) => s.kind === 'geneTest')).toBe(true);
   });
@@ -81,5 +83,15 @@ describe('breeding centre data', () => {
     expect(CENTRE_SLOTS[0]).toEqual({ kind: 'nursery', unlockLevel: BREEDING_CENTRE.unlockLevel, cost: 0 });
     for (let i = 1; i < CENTRE_SLOTS.length; i++) expect(CENTRE_SLOTS[i]!.unlockLevel).toBeGreaterThanOrEqual(CENTRE_SLOTS[i - 1]!.unlockLevel);
     expect(BREEDING.nurseryMs[3]).toBeLessThanOrEqual(4 * 60 * 60 * 1000);
+  });
+
+  it('offers the next place of each kind on its own: the gene test place never holds back a nursery', () => {
+    const nursery = { kind: 'nursery' as const };
+    expect(nextCentreSlot([nursery], 'nursery')).toEqual({ kind: 'nursery', unlockLevel: 14, cost: 2000 });
+    expect(nextCentreSlot([nursery], 'geneTest')).toEqual({ kind: 'geneTest', unlockLevel: 13, cost: 30000 });
+    expect(nextCentreSlot([nursery, { kind: 'geneTest' }], 'nursery')).toEqual({ kind: 'nursery', unlockLevel: 14, cost: 2000 });
+    expect(nextCentreSlot([nursery, { kind: 'geneTest' }], 'geneTest')).toBeUndefined();
+    const allNurseries = CENTRE_SLOTS.filter((s) => s.kind === 'nursery').map(() => nursery);
+    expect(nextCentreSlot(allNurseries, 'nursery')).toBeUndefined();
   });
 });

@@ -8,7 +8,8 @@ const animal = (speciesId: string): Animal => testAnimal(nextId++, speciesId, 'f
 
 describe('renderableAnimals', () => {
   it('renderableAnimals drops animals whose species has no model', () => {
-    expect(renderableAnimals([animal('zebra'), animal('tortoise')], new Set()).map((a) => a.speciesId)).toEqual(['zebra']);
+    // Every species has a model now (PENDING_MODELS is empty), so an unknown id stands in for one without.
+    expect(renderableAnimals([animal('zebra'), animal('no_such_species')], new Set()).map((a) => a.speciesId)).toEqual(['zebra']);
   });
 
   it('leaves out a cub that is in the nursery', () => {

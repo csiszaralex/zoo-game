@@ -9,7 +9,7 @@ import type { SpeciesDef } from './types';
  * Model keys (SpeciesDef.model) of species whose model has not arrived yet. When a model arrives its key moves from
  * here to MODELS in src/render/models.ts; models.test.ts there checks every species is in exactly one of the two.
  */
-export const PENDING_MODELS: ReadonlySet<string> = new Set(['tortoise', 'meerkat', 'bison', 'reindeer', 'hyena', 'leopard', 'rhino']);
+export const PENDING_MODELS: ReadonlySet<string> = new Set<string>();
 
 /**
  * Species the player can buy and the scene can draw: those whose model has arrived. The build menu, the habitat

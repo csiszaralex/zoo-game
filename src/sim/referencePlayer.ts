@@ -6,7 +6,7 @@ import {
   BIN_RADIUS,
   BREEDING_CENTRE,
   CARE_TYPES,
-  CENTRE_SLOTS,
+  CENTRE_SLOT_KINDS,
   REPEAT_ATTRACTIVENESS,
   ENTRANCE,
   GRID_SIZE,
@@ -15,6 +15,7 @@ import {
   getPath,
   getSpecies,
   liveGenesOf,
+  nextCentreSlot,
   type HabitatDef,
   type ShopDef,
   type SpeciesDef,
@@ -296,9 +297,12 @@ class Player {
       this.run({ type: 'place', kind: 'centre', defId: BREEDING_CENTRE.id, x: CENTRE_SLOT.x, y: CENTRE_SLOT.y }, now);
       centre = this.state.objects.find((o): o is CentreObj => o.kind === 'centre');
     }
-    const next = centre && CENTRE_SLOTS[centre.slots.length];
-    if (centre && next && next.unlockLevel <= this.state.level && this.state.coins >= 2 * next.cost) {
-      this.run({ type: 'buyCentreSlot', centreId: centre.id }, now);
+    for (const kind of CENTRE_SLOT_KINDS) {
+      const current = this.state.objects.find((o): o is CentreObj => o.kind === 'centre');
+      const next = current && nextCentreSlot(current.slots, kind);
+      if (current && next && next.unlockLevel <= this.state.level && this.state.coins >= 2 * next.cost) {
+        this.run({ type: 'buyCentreSlot', centreId: current.id, kind }, now);
+      }
     }
     for (const h of this.habitats()) {
       const first = h.animals[0];

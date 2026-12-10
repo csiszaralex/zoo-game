@@ -63,7 +63,7 @@ export interface CentreSlot {
 export interface CentreObj extends Base {
   kind: 'centre';
   defId: string;
-  /** The places bought so far, in CENTRE_SLOTS order. */
+  /** The places bought so far, in the order they were bought (each kind in its CENTRE_SLOTS order, nextCentreSlot). */
   slots: CentreSlot[];
 }
 /** A storage building (src/data/storage.ts): raises the stock limits while it stands (stockCapacity). */

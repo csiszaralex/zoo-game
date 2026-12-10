@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BREEDING, getSpecies, type GeneDef } from '../data';
+import { BREEDING, getSpecies, liveGenesOf, type GeneDef } from '../data';
 import { animalAttractiveness, animalResale, inheritGenes, visibleVariant } from './genetics';
 import { createNewGame } from './newGame';
 import { testAnimal } from './testAnimal';
@@ -45,6 +45,11 @@ describe('visibleVariant', () => {
     expect(visibleVariant(zebra(1, 'f', { gold: 2 }), [GOLD])).toBe(GOLD);
     expect(visibleVariant(zebra(1, 'f', { black: 1 }), [GOLD, black])).toBe(black);
     expect(visibleVariant(zebra(1, 'f', { gold: 2, black: 1 }), [GOLD, black])).toBe(GOLD);
+  });
+
+  it('a zebra bought before its gene was in play (no goldenZebra key) shows no variant', () => {
+    expect(liveGenesOf('zebra').map((g) => g.id)).toEqual(['goldenZebra']);
+    expect(visibleVariant(zebra(1, 'f', {}), liveGenesOf('zebra'))).toBeNull();
   });
 });
 

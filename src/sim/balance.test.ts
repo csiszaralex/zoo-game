@@ -8,6 +8,15 @@ const DAY_H = 24;
 /** One session of the reference player: its active minutes come in whole sessions. */
 const SESSION_MINUTES = Math.max(...REFERENCE_PLAYER.sessions.map((x) => x.minutes));
 const result = simulateDetailed(REFERENCE_PLAYER);
+
+describe('reference player breeding centre', () => {
+  // Measured once when the file loads, like `result` (a 30-day run takes longer than a test's default timeout).
+  const centre = simulateDetailed({ ...REFERENCE_PLAYER, days: 30 }).final.objects.find((o) => o.kind === 'centre');
+
+  it('buys its nursery places on schedule: four of them by day 30, whatever the gene test place costs', () => {
+    expect(centre?.kind === 'centre' && centre.slots.filter((x) => x.kind === 'nursery').length).toBeGreaterThanOrEqual(4);
+  });
+});
 // Three reference runs (CALIBRATION_SEEDS), measured once when the file loads, like `result`.
 const referenceTable = referenceXpTable();
 
@@ -60,10 +69,7 @@ describe('reference player balance (spec: Előrehaladás)', () => {
 describe('reference player balance with only the species that have a model (same per-level bounds)', () => {
   const playable = simulateDetailed({ ...REFERENCE_PLAYER, species: SPECIES_WITH_MODEL });
 
-  // Two sessions instead of one until the missing models arrive (#17): without the species that have no model the
-  // late levels run slower than the table measured on all of them (level 40 took 59 minutes against 45; Alex,
-  // 2026-12-08). Back to one session once every species has a model.
-  levelBounds(playable, 2 * SESSION_MINUTES);
+  levelBounds(playable);
 
   it('buys only species that have a model', () => {
     expect(playable.milestones.firstFielded.size).toBeGreaterThan(0);

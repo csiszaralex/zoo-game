@@ -37,7 +37,12 @@ describe('models', () => {
   it('hasModel and SPECIES_WITH_MODEL (src/data/models.ts) agree with MODELS', () => {
     for (const s of ALL_SPECIES) expect(hasModel(s.id), s.id).toBe(s.model in MODELS);
     expect(SPECIES_WITH_MODEL.map((s) => s.model).sort()).toEqual(Object.keys(MODELS).sort());
-    expect(hasModel('tortoise')).toBe(false);
+  });
+
+  it('every species has a model', () => {
+    expect(PENDING_MODELS.size).toBe(0);
+    expect(SPECIES_WITH_MODEL).toHaveLength(ALL_SPECIES.length);
+    for (const id of ['tortoise', 'meerkat', 'bison', 'reindeer', 'hyena', 'leopard', 'rhino']) expect(hasModel(id), id).toBe(true);
   });
 
   it('every model file exists under public/models', () => {
