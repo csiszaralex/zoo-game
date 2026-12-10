@@ -9,10 +9,15 @@ const TOAST_MS = 3000;
 
 type Tone = 'info' | 'error';
 
+/** A gain that adds up while its toast is on screen: coins collected, XP earned. */
+type TallyKey = 'coins' | 'xp';
+
 interface Toast {
   id: number;
   text: string;
   tone: Tone;
+  /** Set on a gain toast: what it counts and the sum shown. */
+  tally?: { key: TallyKey; total: number };
 }
 
 interface ToastStore {
@@ -34,8 +39,28 @@ let nextToastId = 1;
 
 /** Shows a short message. A text that is already on screen is replaced, so repeated errors do not pile up. */
 export function pushToast(text: string, tone: Tone = 'info'): void {
+  show({ text, tone }, (x) => x.text === text);
+}
+
+/** The sum a gain toast shows: `amount` plus the total of the same kind's toast still on screen. */
+export function tallyTotal(toasts: readonly Toast[], key: TallyKey, amount: number): number {
+  return amount + (toasts.find((x) => x.tally?.key === key)?.tally?.total ?? 0);
+}
+
+/**
+ * Shows a gain. Gains of one kind in quick succession (two shops collected, two cares) add up in one toast that stays
+ * for TOAST_MS from the last one; replacing it with the same text would look as if the second click did nothing.
+ */
+function pushTally(key: TallyKey, amount: number): void {
+  const total = tallyTotal(useToastStore.getState().toasts, key, amount);
+  const text = key === 'coins' ? t('toast.collected', { coins: total }) : t('toast.xpGained', { amount: total });
+  show({ text, tone: 'info', tally: { key, total } }, (x) => x.tally?.key === key);
+}
+
+/** Adds a toast for TOAST_MS, first taking off the ones it replaces. */
+function show(toast: Omit<Toast, 'id'>, replaces: (x: Toast) => boolean): void {
   const id = nextToastId++;
-  useToastStore.setState((s) => ({ toasts: [...s.toasts.filter((x) => x.text !== text), { id, text, tone }] }));
+  useToastStore.setState((s) => ({ toasts: [...s.toasts.filter((x) => !replaces(x)), { ...toast, id }] }));
   setTimeout(() => {
     useToastStore.setState((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) }));
   }, TOAST_MS);
@@ -50,7 +75,7 @@ export function birthToasts(births: readonly Extract<GameEvent, { type: 'born' }
   return births.map((e) => t('toast.born', { name: e.name, species: defName('species', e.speciesId) }));
 }
 
-/** A toast's text for a game event, or null for an event with no toast (levelUp has LevelUpDialog). */
+/** A toast's text for a game event, or null for an event with no toast here (levelUp has LevelUpDialog; gains are tallied). */
 function eventText(e: GameEvent): string | null {
   switch (e.type) {
     case 'levelUp':
@@ -65,13 +90,20 @@ function eventText(e: GameEvent): string | null {
       const name = findAnimal(useGameStore.getState().state, e.animalId)?.animal.name ?? '';
       return t(e.type === 'grownUp' ? 'toast.grownUp' : 'toast.geneTested', { name });
     }
+    // Gains add up in one toast (gainOf, pushTally).
     case 'collected':
-      return t('toast.collected', { coins: e.coins });
     case 'xpGained':
-      return t('toast.xpGained', { amount: e.amount });
     case 'cleaned':
-      return t('toast.xpGained', { amount: e.xp });
+      return null;
   }
+}
+
+/** The gain a game event brings, or null for an event that brings none. */
+function gainOf(e: GameEvent): { key: TallyKey; amount: number } | null {
+  if (e.type === 'collected') return { key: 'coins', amount: e.coins };
+  if (e.type === 'xpGained') return { key: 'xp', amount: e.amount };
+  if (e.type === 'cleaned') return { key: 'xp', amount: e.xp };
+  return null;
 }
 
 /**
@@ -97,6 +129,8 @@ export function Toasts() {
         births.push(e);
         return;
       }
+      const gain = gainOf(e);
+      if (gain) pushTally(gain.key, gain.amount);
       const text = eventText(e);
       if (text) pushToast(text);
     });
