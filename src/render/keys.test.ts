@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cameraKeyOf, isFreeKey, ZOOM_KEY_FACTOR } from './keys';
+import { cameraKeyOf, isFreeKey, isTypingTarget, ZOOM_KEY_FACTOR } from './keys';
 
 const key = (k: string, over: Partial<Parameters<typeof isFreeKey>[0]> = {}) => ({
   key: k,
@@ -12,7 +12,7 @@ const key = (k: string, over: Partial<Parameters<typeof isFreeKey>[0]> = {}) => 
 });
 
 describe('isFreeKey', () => {
-  it('takes a plain key, Shift included (a Hungarian keyboard types + with Shift)', () => {
+  it('takes a plain key, + included (a Hungarian keyboard types it with Shift, which KeyLike does not even read)', () => {
     expect(isFreeKey(key('e'))).toBe(true);
     expect(isFreeKey(key('+'))).toBe(true);
   });
@@ -22,6 +22,39 @@ describe('isFreeKey', () => {
     expect(isFreeKey(key('e', { metaKey: true }))).toBe(false);
     expect(isFreeKey(key('e', { altKey: true }))).toBe(false);
     expect(isFreeKey(key('e', { defaultPrevented: true }))).toBe(false);
+  });
+});
+
+/**
+ * A stand-in for the DOM elements isTypingTarget reads (Vitest runs in node, without a DOM): `inField` stands for an
+ * element inside an input, textarea or select (Element.closest finds one).
+ */
+class FakeElement {
+  constructor(
+    readonly isContentEditable: boolean,
+    private readonly inField: boolean,
+  ) {}
+  closest(selector: string): object | null {
+    return this.inField && selector === 'input, textarea, select' ? {} : null;
+  }
+}
+
+describe('isTypingTarget', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('is true in a form field and in editable text, so a letter typed there is no shortcut', () => {
+    vi.stubGlobal('HTMLElement', FakeElement);
+    expect(isTypingTarget(new FakeElement(false, true) as unknown as EventTarget)).toBe(true);
+    expect(isTypingTarget(new FakeElement(true, false) as unknown as EventTarget)).toBe(true);
+    expect(isFreeKey(key('e', { target: new FakeElement(false, true) as unknown as EventTarget }))).toBe(false);
+  });
+
+  it('is false on any other element and on no element', () => {
+    vi.stubGlobal('HTMLElement', FakeElement);
+    expect(isTypingTarget(new FakeElement(false, false) as unknown as EventTarget)).toBe(false);
+    expect(isTypingTarget(null)).toBe(false);
   });
 });
 

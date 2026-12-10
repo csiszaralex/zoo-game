@@ -61,6 +61,8 @@ describe('placementVerdict reasons', () => {
     expect(placementVerdict(zoo(1_000_000), meadow, { x: 2, y: 2 }, T0)).toEqual({ ok: true, unconnected: true });
     const shop: Placement = { kind: 'shop', defId: 'feedingStation', size: 1 };
     expect(placementVerdict({ ...zoo(1_000_000), level: 2 }, shop, { x: 2, y: 2 }, T0)).toEqual({ ok: true, unconnected: true });
+    const rock: Placement = { kind: 'decor', defId: 'rock', size: 1 };
+    expect(placementVerdict(zoo(1_000_000), rock, { x: 2, y: 2 }, T0)).toEqual({ ok: true, unconnected: true });
   });
 
   it('does not flag a habitat that touches a path reaching the entrance', () => {
