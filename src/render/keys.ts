@@ -19,11 +19,20 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 /**
+ * Whether a modal dialog (aria-modal, e.g. LevelUpDialog) is open. Checked on the document, not on the key's target:
+ * a click on the dialog's backdrop moves the focus to the body, and the map behind must still not react.
+ */
+function modalOpen(): boolean {
+  return typeof document !== 'undefined' && document.querySelector('[aria-modal="true"]') !== null;
+}
+
+/**
  * Whether a key press is the game's to take as a shortcut: no Ctrl, Cmd or Alt (those belong to the browser), not taken
- * by another handler, not typed into a text field. Shift is allowed: a Hungarian keyboard types + with it.
+ * by another handler, not typed into a text field, no modal dialog open. Shift is allowed: a Hungarian keyboard types +
+ * with it.
  */
 export function isFreeKey(e: KeyLike): boolean {
-  return !e.ctrlKey && !e.metaKey && !e.altKey && !e.defaultPrevented && !isTypingTarget(e.target);
+  return !e.ctrlKey && !e.metaKey && !e.altKey && !e.defaultPrevented && !isTypingTarget(e.target) && !modalOpen();
 }
 
 /** What a camera key does (IsoCamera): zoom by `factor` (dollyOut), or pan back to the grid's center. */

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cameraKeyOf, isFreeKey, ZOOM_KEY_FACTOR } from './keys';
 
 const key = (k: string, over: Partial<Parameters<typeof isFreeKey>[0]> = {}) => ({
@@ -22,6 +22,23 @@ describe('isFreeKey', () => {
     expect(isFreeKey(key('e', { metaKey: true }))).toBe(false);
     expect(isFreeKey(key('e', { altKey: true }))).toBe(false);
     expect(isFreeKey(key('e', { defaultPrevented: true }))).toBe(false);
+  });
+});
+
+describe('isFreeKey with a modal dialog', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('takes no shortcut while a modal dialog is open, wherever the focus is', () => {
+    vi.stubGlobal('document', { querySelector: (sel: string) => (sel === '[aria-modal="true"]' ? {} : null) });
+    expect(isFreeKey(key('e'))).toBe(false);
+    expect(isFreeKey(key('+'))).toBe(false);
+  });
+
+  it('takes it again once the dialog is gone', () => {
+    vi.stubGlobal('document', { querySelector: () => null });
+    expect(isFreeKey(key('e'))).toBe(true);
   });
 });
 
