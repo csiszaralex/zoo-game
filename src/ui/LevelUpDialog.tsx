@@ -75,8 +75,10 @@ export function LevelUpDialog() {
       aria-labelledby="level-up-title"
       {...{ [ARROW_KEYS_UI_ATTR]: '' }}
     >
-      {/* The card pops in, and the confetti flies over it (outside its overflow-hidden, so the burst is not cut off). */}
-      <div className="relative flex max-h-full w-full max-w-md animate-pop-in flex-col motion-reduce:animate-none">
+      {/* The card pops in, and the confetti flies over it (outside its overflow-hidden, so the burst is not cut off).
+          min-h-0: as the grid item this wrapper would otherwise grow to its content, and a long unlock list would push
+          the button off screen instead of scrolling. */}
+      <div className="relative flex max-h-full min-h-0 w-full max-w-md animate-pop-in flex-col motion-reduce:animate-none">
         <div className="flex max-h-full min-h-0 w-full flex-col overflow-hidden rounded-board border-4 border-leaf bg-board text-ink shadow-board">
           <div className="flex flex-col items-center gap-1 bg-leaf px-4 py-3 text-white">
             <h2 id="level-up-title" className="text-2xl font-extrabold">
