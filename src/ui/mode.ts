@@ -41,8 +41,8 @@ export function chooseTool(tool: BuildTool): { mode: Mode; menu: boolean } {
 }
 
 /**
- * Whether a placement ends after one success: a habitat, a shop or the breeding centre is placed once (a second one
- * is a second pick in the build menu); decorations and paths repeat.
+ * Whether a placement ends after one success: a habitat, a shop, a centre or a storage building is placed once (a
+ * second one is a second pick in the build menu); decorations and paths repeat.
  */
 export function placesOnce(p: Placement): boolean {
   return p.kind === 'habitat' || p.kind === 'shop' || p.kind === 'centre' || p.kind === 'storage';
