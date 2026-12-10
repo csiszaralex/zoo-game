@@ -215,8 +215,12 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
 /** How a mode bar's hint reads: a plain hint, a warning (the click works but the object will not count), or a refusal. */
 type HintTone = 'plain' | 'warn' | 'bad';
 
+/**
+ * The look of each hint tone, its font weight included: a weight on the hint's own span as well would be two classes for
+ * one property, and Tailwind's stylesheet order, not the class order, would pick one (semibold won over bold).
+ */
 const HINT_CLASS: Record<HintTone, string> = {
-  plain: 'text-ink-soft',
+  plain: 'font-semibold text-ink-soft',
   warn: 'rounded-md bg-sun-soft px-1.5 font-bold text-ink',
   bad: 'font-bold text-berry',
 };
@@ -252,7 +256,7 @@ function ModeBar({
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-extrabold">{title}</span>
-        <span className={`self-start text-xs font-semibold ${HINT_CLASS[tone]}`}>{hint}</span>
+        <span className={`self-start text-xs ${HINT_CLASS[tone]}`}>{hint}</span>
       </div>
       <Button onClick={onExit} variant="primary" shape="wide">
         {t('build.done')}
