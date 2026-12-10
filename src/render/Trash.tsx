@@ -11,6 +11,7 @@ import { PALETTE } from './palette';
 import { propDef } from './props';
 import type { TileXY } from './tiles';
 import { binFillLine, trashPieces, type TrashPiece } from './trashLayout';
+import { MAP_LABEL_Z_RANGE } from './view';
 
 /** Every path tile full of trash: the most pieces there can be, so the mesh never needs rebuilding. */
 const MAX_PIECES = GRID_SIZE * GRID_SIZE * TRASH_MAX_PER_TILE;
@@ -81,7 +82,7 @@ export function BinFillLabel({ state, tile }: { state: GameState; tile: TileXY }
   const bin = state.objects.find((o): o is DecorObj => o.id === id && o.kind === 'decor' && o.defId === BIN_ID);
   if (!bin) return null;
   return (
-    <Html position={overBin(bin, CLEARANCE)} center pointerEvents="none">
+    <Html position={overBin(bin, CLEARANCE)} center pointerEvents="none" zIndexRange={MAP_LABEL_Z_RANGE}>
       <span className="rounded-full bg-board/90 px-2 py-0.5 text-xs font-extrabold whitespace-nowrap text-ink shadow-board ring-1 ring-edge">
         {binFillLine(bin.fill)}
       </span>

@@ -164,3 +164,10 @@ export function wheelZoomFactor(deltaY: number, deltaMode: number, ctrlKey = fal
   const factor = ctrlKey ? Math.exp(-px / 100) : WHEEL_NOTCH_ZOOM ** (px / WHEEL_NOTCH_PX);
   return Math.min(1 / WHEEL_MAX_STEP, Math.max(WHEEL_MAX_STEP, factor));
 }
+
+/**
+ * The z-index range of a drei Html label on the map (FloatingGains, BinFillLabel): all of them at 0. drei's default puts
+ * them at up to ~16.7 million by distance, above every panel and the level-up dialog; at 0 the interface, painted after
+ * the canvas, stays on top.
+ */
+export const MAP_LABEL_Z_RANGE: [number, number] = [0, 0];

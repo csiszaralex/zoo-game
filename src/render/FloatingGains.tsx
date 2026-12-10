@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { gainAnchor, type GainAnchor } from './gainAnchor';
+import { MAP_LABEL_Z_RANGE } from './view';
 
 /** How long a gain floats before it is gone; the float-gain animation (src/index.css) is stretched to this. */
 const FLOAT_MS = 1400;
@@ -35,7 +36,7 @@ export function FloatingGains() {
   return (
     <>
       {gains.map((g) => (
-        <Html key={g.id} position={g.pos} center pointerEvents="none">
+        <Html key={g.id} position={g.pos} center pointerEvents="none" zIndexRange={MAP_LABEL_Z_RANGE}>
           <span
             className={`block animate-float-gain rounded-full px-2 py-0.5 text-sm font-extrabold whitespace-nowrap shadow-board ring-2 ring-white motion-reduce:animate-none ${
               g.kind === 'coins' ? 'bg-sun text-ink' : 'bg-xp text-white'
