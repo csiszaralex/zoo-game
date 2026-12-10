@@ -15,7 +15,7 @@
   --color-ink-soft: #5c7363;
 
   /* Leaf green: frames, title plates, primary and selected buttons. */
-  --color-leaf: #2f8f46;
+  --color-leaf: #2c8642;
   --color-leaf-dark: #1f6b33;
   --color-leaf-soft: #e4f4dd;
 
@@ -31,10 +31,10 @@
 
   /* Premium and XP. */
   --color-gem-soft: #e6eaff;
-  --color-xp: #8e63d9;
+  --color-xp: #885fd0;
 
   /* Danger (selling a habitat, errors, low meters). */
-  --color-berry: #e0475b;
+  --color-berry: #d04255;
   --color-berry-dark: #b02a3d;
   --color-berry-soft: #fde4e7;
 
