@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { StockItem } from '../data';
 import { attractiveness, xpToNext } from '../game';
 import { defName, formatNumber, t } from '../i18n/t';
@@ -7,6 +7,7 @@ import { Button } from './Button';
 import { Icon } from './Icon';
 import { relevantStock } from './relevantStock';
 import { stockIcon, type IconName } from './icons';
+import type { BuildTool } from './mode';
 import { setToastClearance } from './Toasts';
 import { useNow } from './useNow';
 import { parkSummary } from './valueInfo';
@@ -20,18 +21,63 @@ const BOX = 'pointer-events-auto rounded-board bg-board/90 p-1.5 text-ink shadow
  */
 const MONEY_PILL = 'pointer-events-auto flex items-center rounded-full text-ink shadow-board ring-1 ring-edge';
 
+interface HudProps {
+  onStockItem: (item: StockItem) => void;
+  onSettings: () => void;
+  /** The build mode's tool in use (buildToolOf), or null when build mode is off: then no tool picker shows. */
+  tool: BuildTool | null;
+  onTool: (tool: BuildTool) => void;
+}
+
 /**
- * Top row floating over the scene: the feed stock pills on the left, the level badge in the middle, the coin and
- * premium pills and the settings button on the right. The gaps between them let clicks through to the scene. The pills
- * wrap inside their column on narrow screens.
+ * Top row floating over the scene: the feed stock pills on the left, the level badge in the middle (in build mode with
+ * the tool picker under it), the coin and premium pills and the settings button on the right. The gaps between them
+ * let clicks through to the scene. The pills wrap inside their column on narrow screens.
  */
-export function Hud({ onStockItem, onSettings }: { onStockItem: (item: StockItem) => void; onSettings: () => void }) {
+export function Hud({ onStockItem, onSettings, tool, onTool }: HudProps) {
   const ref = useRef<HTMLDivElement>(null);
   return (
     <div ref={ref} className="pointer-events-none grid grid-cols-[1fr_auto_1fr] items-start gap-2 p-2">
       <StockBox onPick={onStockItem} />
-      <LevelBadge hud={ref} />
+      {/* The tool picker hangs under the badge without growing the HUD, so the dock under the HUD does not move. */}
+      <div className="relative flex flex-col items-center">
+        <LevelBadge hud={ref} />
+        {tool && <ToolPicker hud={ref} tool={tool} onTool={onTool} />}
+      </div>
       <MoneyBox hud={ref} onSettings={onSettings} />
+    </div>
+  );
+}
+
+const TOOLS: ReadonlyArray<{ tool: BuildTool; icon: IconName; label: 'hud.build' | 'hud.demolish' | 'hud.move' }> = [
+  { tool: 'build', icon: 'build', label: 'hud.build' },
+  { tool: 'demolish', icon: 'demolish', label: 'hud.demolish' },
+  { tool: 'move', icon: 'move', label: 'hud.move' },
+];
+
+/**
+ * Build mode's tools side by side under the level badge; the one in use is pressed (demolish in red). The toasts move
+ * below it (useToastClearance); the level details box opens over it (z-10).
+ */
+function ToolPicker({ hud, tool, onTool }: { hud: RefObject<HTMLDivElement | null>; tool: BuildTool; onTool: (tool: BuildTool) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useToastClearance(true, hud, box);
+  return (
+    <div ref={box} role="group" aria-label={t('hud.buildMode')} className={`${BOX} absolute top-full left-1/2 mt-2 flex -translate-x-1/2 gap-1`}>
+      {TOOLS.map((x) => (
+        <Button
+          key={x.tool}
+          onClick={() => onTool(x.tool)}
+          pressed={x.tool === tool}
+          variant={x.tool !== tool ? 'plain' : x.tool === 'demolish' ? 'danger' : 'primary'}
+          shape="dock"
+        >
+          <span className="flex items-center gap-1.5">
+            <Icon name={x.icon} className="size-5" />
+            <span className="text-xs">{t(x.label)}</span>
+          </span>
+        </Button>
+      ))}
     </div>
   );
 }
@@ -96,22 +142,30 @@ function useHudBox(hud: RefObject<HTMLDivElement | null>) {
     };
   }, [open]);
 
+  useToastClearance(open, hud, box);
+  return { open, setOpen, root, box };
+}
+
+/**
+ * While `active`, keeps the toasts below `box`, a box hanging from the HUD (`hud`) into the area under it
+ * (setToastClearance), measured again whenever either changes size.
+ */
+function useToastClearance(active: boolean, hud: RefObject<HTMLDivElement | null>, box: RefObject<HTMLDivElement | null>) {
+  const source = useId();
   useLayoutEffect(() => {
     const hudEl = hud.current;
     const boxEl = box.current;
-    if (!open || !hudEl || !boxEl) return;
-    const measure = () => setToastClearance(boxEl.getBoundingClientRect().bottom - hudEl.getBoundingClientRect().bottom);
+    if (!active || !hudEl || !boxEl) return;
+    const measure = () => setToastClearance(source, boxEl.getBoundingClientRect().bottom - hudEl.getBoundingClientRect().bottom);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(hudEl);
     observer.observe(boxEl);
     return () => {
       observer.disconnect();
-      setToastClearance(0);
+      setToastClearance(source, 0);
     };
-  }, [open, hud]);
-
-  return { open, setOpen, root, box };
+  }, [active, hud, box, source]);
 }
 
 /** Radius of the XP ring around the level badge, in its 48x48 viewBox; the stroke stays inside the badge. */
@@ -229,39 +283,15 @@ function Currency({ icon, label, value, className }: { icon: IconName; label: st
   );
 }
 
-interface ActionDockProps {
-  onBuild: () => void;
-  /** Toggles demolish mode; `demolishing` highlights the button while it is on. */
-  onDemolish: () => void;
-  demolishing: boolean;
-  /** Toggles move mode; `moving` highlights the button while it is on. */
-  onMove: () => void;
-  moving: boolean;
-}
-
 /**
- * Column of the main actions at the left edge, under the stock box: build, demolish, move. The column is as wide as its
- * widest button and the others stretch to it. The stock panel opens from the HUD's stock pills, the settings from the
- * button next to the money (Hud).
+ * The build mode button at the left edge, under the stock box: switches build mode on and off (`building` highlights
+ * it while on). Its tools (build, demolish, move) are picked under the level badge (Hud). The stock panel opens from
+ * the HUD's stock pills, the settings from the button next to the money.
  */
-export function ActionDock({ onBuild, onDemolish, demolishing, onMove, moving }: ActionDockProps) {
+export function ActionDock({ building, onBuildMode }: { building: boolean; onBuildMode: () => void }) {
   return (
     <nav className="pointer-events-auto absolute left-2 top-0 flex flex-col items-stretch gap-2">
-      <DockButton icon="build" label={t('hud.build')} onClick={onBuild} />
-      <DockButton
-        icon="demolish"
-        label={t('hud.demolish')}
-        onClick={onDemolish}
-        variant={demolishing ? 'danger' : 'plain'}
-        pressed={demolishing}
-      />
-      <DockButton
-        icon="move"
-        label={t('hud.move')}
-        onClick={onMove}
-        variant={moving ? 'primary' : 'plain'}
-        pressed={moving}
-      />
+      <DockButton icon="build" label={t('hud.buildMode')} onClick={onBuildMode} variant={building ? 'primary' : 'plain'} pressed={building} />
     </nav>
   );
 }
@@ -277,7 +307,7 @@ function DockButton({
   label: string;
   onClick: () => void;
   variant?: 'plain' | 'primary' | 'danger';
-  /** Set only on a toggle (demolish, move). */
+  /** Set only on a toggle (build mode). */
   pressed?: boolean;
 }): ReactNode {
   return (

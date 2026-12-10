@@ -167,7 +167,7 @@ export function Scene({
 
   return (
     // The map has no browser context menu: in path placement the right button pans the camera, and a right click (not
-    // a drag) leaves a mode or drops a path line's anchor (cancelStep).
+    // a drag) steps back in build mode: drops a path line's anchor, or leaves the map mode (stepBack).
     <div
       className="h-full w-full"
       onContextMenu={(e) => e.preventDefault()}

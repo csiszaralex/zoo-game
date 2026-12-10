@@ -101,6 +101,12 @@ export function placementName(p: Placement): string {
   return defName(p.kind, p.defId);
 }
 
+/**
+ * The tab last open, kept for the session: build mode returns to the menu after each placement (stepBack), and the
+ * menu should open where the player was.
+ */
+let lastCategory: Category = 'habitat';
+
 interface BuildMenuProps {
   onPick: (p: Placement) => void;
   onClose: () => void;
@@ -114,7 +120,11 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
   const level = useGameStore((s) => s.state.level);
   // A zoo has one breeding centre (place refuses a second with alreadyBuilt); its card says so up front.
   const hasCentre = useGameStore((s) => s.state.objects.some((o) => o.kind === 'centre'));
-  const [category, setCategory] = useState<Category>('habitat');
+  const [category, setCategoryState] = useState<Category>(lastCategory);
+  const setCategory = (c: Category) => {
+    lastCategory = c;
+    setCategoryState(c);
+  };
 
   return (
     <Panel title={t('build.title')} icon="build" onClose={onClose}>

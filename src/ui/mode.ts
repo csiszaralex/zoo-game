@@ -19,14 +19,25 @@ export type Mode =
 
 export const NO_MODE: Mode = { kind: 'none' };
 
-/** The demolish button: enters demolish mode (leaving any other mode), or leaves it when it is on. */
-export function toggleDemolish(mode: Mode): Mode {
-  return mode.kind === 'demolish' ? NO_MODE : { kind: 'demolish' };
+/** The tools of build mode, picked under the level badge: build (the build menu and placing), demolish, move. */
+export type BuildTool = 'build' | 'demolish' | 'move';
+
+/**
+ * The build mode's tool in use, or null when build mode is off. Build mode is on while the build menu is open
+ * (`menuOpen`) or a map mode runs, so it needs no state of its own.
+ */
+export function buildToolOf(mode: Mode, menuOpen: boolean): BuildTool | null {
+  if (mode.kind === 'demolish') return 'demolish';
+  if (mode.kind === 'move') return 'move';
+  if (mode.kind === 'place' || menuOpen) return 'build';
+  return null;
 }
 
-/** The move button: enters move mode with nothing picked (leaving any other mode), or leaves it when it is on. */
-export function toggleMove(mode: Mode): Mode {
-  return mode.kind === 'move' ? NO_MODE : { kind: 'move', placement: null };
+/** Picking a tool: build opens the build menu (no map mode), demolish and move start their map mode with no menu. */
+export function chooseTool(tool: BuildTool): { mode: Mode; menu: boolean } {
+  if (tool === 'demolish') return { mode: { kind: 'demolish' }, menu: false };
+  if (tool === 'move') return { mode: { kind: 'move', placement: null }, menu: false };
+  return { mode: NO_MODE, menu: true };
 }
 
 /**
@@ -87,12 +98,12 @@ export function objectClickAction(
 }
 
 /**
- * Right click or Escape on the map: a path line's anchor is dropped first (so a separate line can be started), any
- * other mode is left.
+ * Right click or Escape on the map: a path line's anchor is dropped first (so a separate line can be started), placing
+ * returns to the build menu (`menu`: build mode stays on), demolish and move leave build mode.
  */
-export function cancelStep(mode: Mode): Mode {
-  if (mode.kind === 'place' && mode.anchor) return { ...mode, anchor: null };
-  return NO_MODE;
+export function stepBack(mode: Mode): { mode: Mode; menu: boolean } {
+  if (mode.kind === 'place' && mode.anchor) return { mode: { ...mode, anchor: null }, menu: false };
+  return { mode: NO_MODE, menu: mode.kind === 'place' };
 }
 
 /**

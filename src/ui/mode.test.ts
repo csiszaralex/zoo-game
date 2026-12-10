@@ -6,7 +6,7 @@ import { testHabitat, testPath } from '../game/testAnimal';
 import { runCommand } from './command';
 import { placeCommand } from '../render/placement';
 import { MAIN_BUILDING_TILES } from '../render/tiles';
-import { NO_MODE, cancelStep, demolishAt, demolishCommand, isOnPicked, moveTarget, objectClickAction, placementOf, placesOnce, toggleDemolish, toggleMove, type Mode } from './mode';
+import { NO_MODE, buildToolOf, chooseTool, demolishAt, demolishCommand, isOnPicked, moveTarget, objectClickAction, placementOf, placesOnce, stepBack, type Mode } from './mode';
 
 const DIRT = getPath('dirt');
 
@@ -23,17 +23,20 @@ afterEach(() => {
 describe('mode', () => {
   const placing: Mode = { kind: 'place', placement: { kind: 'path', defId: 'dirt', size: 1 } };
 
-  it('the demolish button enters demolish mode and leaves it when pressed again', () => {
-    const on = toggleDemolish(NO_MODE);
-    expect(on).toEqual({ kind: 'demolish' });
-    expect(toggleDemolish(on)).toEqual(NO_MODE);
+  it('the build tool picker: build opens the menu, demolish and move start their map mode', () => {
+    expect(chooseTool('build')).toEqual({ mode: NO_MODE, menu: true });
+    expect(chooseTool('demolish')).toEqual({ mode: { kind: 'demolish' }, menu: false });
+    expect(chooseTool('move')).toEqual({ mode: { kind: 'move', placement: null }, menu: false });
+    expect(placementOf(chooseTool('demolish').mode)).toBeNull();
+    expect(placementOf(placing)).toEqual({ kind: 'path', defId: 'dirt', size: 1 });
   });
 
-  it('demolish mode replaces placement mode', () => {
-    const on = toggleDemolish(placing);
-    expect(on).toEqual({ kind: 'demolish' });
-    expect(placementOf(on)).toBeNull();
-    expect(placementOf(placing)).toEqual({ kind: 'path', defId: 'dirt', size: 1 });
+  it('build mode is on while the build menu is open or a map mode runs, and names the tool in use', () => {
+    expect(buildToolOf(NO_MODE, false)).toBeNull();
+    expect(buildToolOf(NO_MODE, true)).toBe('build');
+    expect(buildToolOf(placing, false)).toBe('build');
+    expect(buildToolOf({ kind: 'demolish' }, false)).toBe('demolish');
+    expect(buildToolOf({ kind: 'move', placement: null }, false)).toBe('move');
   });
 
   it('a click in demolish mode sells the object, the main building gives no command', () => {
@@ -58,15 +61,6 @@ describe('mode', () => {
     const after = useGameStore.getState().state;
     expect(after.objects).toEqual([]);
     expect(after.coins).toBe(start.coins + DIRT.resale);
-  });
-
-  it('the move button enters move mode with nothing picked and leaves it when pressed again', () => {
-    const on = toggleMove(NO_MODE);
-    expect(on).toEqual({ kind: 'move', placement: null });
-    expect(toggleMove(on)).toEqual(NO_MODE);
-    expect(toggleMove(placing)).toEqual(on);
-    expect(toggleDemolish(on)).toEqual({ kind: 'demolish' });
-    expect(toggleMove({ kind: 'demolish' })).toEqual(on);
   });
 
   it('placementOf gives the picked object of move mode', () => {
@@ -166,13 +160,20 @@ describe('objectClickAction', () => {
   });
 });
 
-describe('cancelStep', () => {
-  it('right click or Escape first drops a path line anchor, then leaves the mode', () => {
+describe('stepBack', () => {
+  it('right click or Escape drops a path line anchor first, then returns from placing to the build menu', () => {
     const path = { kind: 'path' as const, defId: 'dirt' as const, size: 1 as const };
-    expect(cancelStep({ kind: 'place', placement: path, anchor: { x: 1, y: 2 } })).toEqual({ kind: 'place', placement: path, anchor: null });
-    expect(cancelStep({ kind: 'place', placement: path, anchor: null })).toEqual(NO_MODE);
-    expect(cancelStep({ kind: 'demolish' })).toEqual(NO_MODE);
-    expect(cancelStep(NO_MODE)).toEqual(NO_MODE);
+    expect(stepBack({ kind: 'place', placement: path, anchor: { x: 1, y: 2 } })).toEqual({
+      mode: { kind: 'place', placement: path, anchor: null },
+      menu: false,
+    });
+    expect(stepBack({ kind: 'place', placement: path, anchor: null })).toEqual({ mode: NO_MODE, menu: true });
+  });
+
+  it('leaves build mode from demolish and move', () => {
+    expect(stepBack({ kind: 'demolish' })).toEqual({ mode: NO_MODE, menu: false });
+    expect(stepBack({ kind: 'move', placement: null })).toEqual({ mode: NO_MODE, menu: false });
+    expect(stepBack(NO_MODE)).toEqual({ mode: NO_MODE, menu: false });
   });
 });
 

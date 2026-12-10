@@ -123,6 +123,7 @@ export const hu = {
   'hud.attractiveness': 'Vonzerő: {amount}, részletek',
   'hud.xp': '{xp} / {next} XP',
   'hud.build': 'Építés',
+  'hud.buildMode': 'Építési mód',
   'hud.demolish': 'Bontás',
   'hud.move': 'Áthelyezés',
   'hud.settings': 'Beállítások',

@@ -22,18 +22,21 @@ interface Toast {
 
 interface ToastStore {
   toasts: Toast[];
-  /** How far the stack moves down so that a box hanging from the HUD (the level details) stays uncovered, in px. */
-  clearance: number;
+  /**
+   * How far each box hanging from the HUD (the level details, the build tool picker) reaches into the area under the
+   * HUD, in px, by the box's own key; the stack moves down below the lowest.
+   */
+  clearances: Readonly<Record<string, number>>;
 }
 
-const useToastStore = create<ToastStore>()(() => ({ toasts: [], clearance: 0 }));
+const useToastStore = create<ToastStore>()(() => ({ toasts: [], clearances: {} }));
 
 /**
- * Moves the toast stack down by `px` (0 puts it back). The HUD sets it while its level details box reaches into the
- * area under the HUD, where the stack sits.
+ * Moves the toast stack down below the HUD box `source` by `px` (0 puts it back for that box). The HUD sets it while a
+ * box of its reaches into the area under the HUD, where the stack sits.
  */
-export function setToastClearance(px: number): void {
-  useToastStore.setState({ clearance: Math.max(0, px) });
+export function setToastClearance(source: string, px: number): void {
+  useToastStore.setState((s) => ({ clearances: { ...s.clearances, [source]: Math.max(0, px) } }));
 }
 let nextToastId = 1;
 
@@ -113,7 +116,7 @@ function gainOf(e: GameEvent): { key: TallyKey; amount: number } | null {
  */
 export function Toasts() {
   const toasts = useToastStore((s) => s.toasts);
-  const clearance = useToastStore((s) => s.clearance);
+  const clearance = useToastStore((s) => Math.max(0, ...Object.values(s.clearances)));
   useEffect(() => {
     // The store hands over one batch of events synchronously, so births gathered until the next microtask came
     // together (e.g. a closed game catching up).

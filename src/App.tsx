@@ -17,15 +17,16 @@ import { LevelUpDialog } from './ui/LevelUpDialog';
 import { ActionDock, Hud } from './ui/Hud';
 import {
   NO_MODE,
-  cancelStep,
+  buildToolOf,
+  chooseTool,
   demolishAt,
   isOnPicked,
   moveTarget,
   objectClickAction,
   placementOf,
   placesOnce,
-  toggleDemolish,
-  toggleMove,
+  stepBack,
+  type BuildTool,
   type Mode,
 } from './ui/mode';
 import { SettingsPanel } from './ui/SettingsPanel';
@@ -84,21 +85,34 @@ export function App() {
 
   useEffect(() => useGameStore.subscribe(({ state }) => setPanel((p) => followState(p, state))), []);
 
-  // Escape leaves placement, demolish or move mode (a path line's anchor first, cancelStep), otherwise closes the open
-  // panel. An Escape already taken (the HUD level details box closing, LevelBadge) does neither.
+  // Build mode (buildToolOf) is on while the build menu is open or a map mode runs.
+  const tool = buildToolOf(mode, panel?.kind === 'build');
+  // One step back in build mode (stepBack): a path line's anchor first, then from placing to the build menu; demolish
+  // and move leave build mode.
+  const back = useCallback((m: Mode) => {
+    const r = stepBack(m);
+    setMode(r.mode);
+    if (r.menu) setPanel({ kind: 'build' });
+  }, []);
+  // A click on bare ground (or on nothing) closes the open panel, but not the build menu: build mode stays on until
+  // it is switched off.
+  const closeUnlessBuilding = useCallback(() => setPanel((p) => (p?.kind === 'build' ? p : null)), []);
+
+  // Escape steps back in a map mode (back), otherwise closes the open panel, the build menu too (which leaves build
+  // mode). An Escape already taken (the HUD level details box closing, LevelBadge) does neither.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (mode.kind !== 'none') setMode(cancelStep(mode));
+      if (mode.kind !== 'none') back(mode);
       else setPanel(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mode]);
+  }, [mode, back]);
 
-  // A habitat, shop or breeding centre placement ends after one success (placesOnce); decorations stay on, so several
-  // can be placed in a row. A successful move drops the picked object and move mode waits for the next one, as does a
-  // tap on the picked object itself. Scene never calls this while
+  // A habitat, shop, storage or breeding centre placement ends after one success (placesOnce) and returns to the build
+  // menu; decorations and paths stay on, so several can be placed in a row. A successful move drops the picked object
+  // and move mode waits for the next one, as does a tap on the picked object itself. Scene never calls this while
   // placing a path: paths are painted through onTilePaint.
   const onTileClick = useCallback(
     (x: number, y: number) => {
@@ -108,15 +122,15 @@ export function App() {
         return;
       }
       const picked = mode.kind === 'move' ? mode.placement : null;
-      if (!placement) setPanel(null);
+      if (!placement) closeUnlessBuilding();
       else if (picked && isOnPicked(picked, useGameStore.getState().state, x, y)) {
         setMode({ kind: 'move', placement: null });
       } else if (runCommand(placeCommand(placement, x, y))) {
         if (mode.kind === 'move') setMode({ kind: 'move', placement: null });
-        else if (placesOnce(placement)) setMode(NO_MODE);
+        else if (placesOnce(placement)) back({ kind: 'place', placement });
       }
     },
-    [placement, mode],
+    [placement, mode, closeUnlessBuilding, back],
   );
   // Path painting skips tiles whose path stays (keepsPath: the same type or a dearer one): dragging along it is not an error.
   const pathType = placement?.kind === 'path' ? placement.defId : null;
@@ -156,31 +170,34 @@ export function App() {
       else if (action.type === 'clean' && target !== 'main') runCommand({ type: 'cleanTrash', pathId: target });
       else if (action.type === 'empty' && target !== 'main') runCommand({ type: 'emptyBin', binId: target });
       else if (action.type === 'open') setPanel(action.panel);
-      else setPanel(null);
+      else closeUnlessBuilding();
     },
-    [mode],
+    [mode, closeUnlessBuilding],
   );
 
   const closePanel = useCallback(() => setPanel(null), []);
   // A click on the forest or anything else that takes no clicks closes the panel like bare ground; in a map mode the
   // panel is already closed and the mode stays.
   const onMissClick = useCallback(() => {
-    if (mode.kind === 'none') setPanel(null);
-  }, [mode]);
+    if (mode.kind === 'none') closeUnlessBuilding();
+  }, [mode, closeUnlessBuilding]);
   const pick = useCallback((p: Placement) => {
     setPanel(null);
     setMode({ kind: 'place', placement: p });
   }, []);
-  const onDemolish = useCallback(() => {
-    setPanel(null);
-    setMode(toggleDemolish);
+  // The build mode button switches build mode on (the build menu) or off (any map mode and panel closed).
+  const onBuildMode = useCallback(() => {
+    setMode(NO_MODE);
+    setPanel(tool ? null : { kind: 'build' });
+  }, [tool]);
+  const onTool = useCallback((t: BuildTool) => {
+    const r = chooseTool(t);
+    setMode(r.mode);
+    setPanel(r.menu ? { kind: 'build' } : null);
   }, []);
-  const onMove = useCallback(() => {
-    setPanel(null);
-    setMode(toggleMove);
-  }, []);
-  const exitMode = useCallback(() => setMode(NO_MODE), []);
-  const cancelMode = useCallback(() => setMode(cancelStep), []);
+  // The mode bar's Done: placing returns to the build menu, demolish and move leave build mode.
+  const exitMode = useCallback(() => back(mode.kind === 'place' ? { ...mode, anchor: null } : mode), [mode, back]);
+  const cancelMode = useCallback(() => back(mode), [mode, back]);
 
   if (booted?.kind === 'locked') return <LockedScreen />;
   if (!booted) return <div className="h-screen w-screen" />;
@@ -201,15 +218,14 @@ export function App() {
       />
       {/* The HUD sits in the flow, so when it wraps on a narrow screen the area under it (panels, dock, toasts) shrinks with it. */}
       <div className="pointer-events-none absolute inset-0 flex flex-col">
-        <Hud onStockItem={(item) => setPanel({ kind: 'stock', focus: item })} onSettings={() => setPanel({ kind: 'settings' })} />
+        <Hud
+          onStockItem={(item) => setPanel({ kind: 'stock', focus: item })}
+          onSettings={() => setPanel({ kind: 'settings' })}
+          tool={tool}
+          onTool={onTool}
+        />
         <div className="relative min-h-0 flex-1">
-          <ActionDock
-            onBuild={() => setPanel({ kind: 'build' })}
-            onDemolish={onDemolish}
-            demolishing={mode.kind === 'demolish'}
-            onMove={onMove}
-            moving={mode.kind === 'move'}
-          />
+          <ActionDock building={tool !== null} onBuildMode={onBuildMode} />
           {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}
           {panel?.kind === 'stock' && <StockPanel focus={panel.focus} onClose={closePanel} />}
           {panel?.kind === 'settings' && <SettingsPanel onClose={closePanel} />}
