@@ -46,8 +46,11 @@ interface SceneProps {
   onMissClick: () => void;
 }
 
-/** Half-size of the directional light's shadow camera: covers the grid plus the apron row. */
-const SHADOW_EXTENT = GRID_HALF + 2;
+/**
+ * Half-size of the directional light's shadow camera: the grid plus a 4-tile margin, so a tall building at the grid's
+ * edge (the water tower, about 3 tiles high) still casts its whole shadow onto the land and the forest outside.
+ */
+const SHADOW_EXTENT = GRID_HALF + 4;
 
 const ignoreTileClick = () => {};
 

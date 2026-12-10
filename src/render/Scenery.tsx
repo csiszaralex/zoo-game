@@ -29,7 +29,9 @@ const GROUND_RENDER_ORDER = 1;
  * (sceneryLayout), and behind them the forest canopy (forestLayout) that fills every view the camera allows: a few instanced meshes of crowns, one per chunk (forestChunks), so the chunks out of view
  * are culled. The chunks share one geometry and one material: three sorts opaque meshes by material before depth, so
  * with one material it draws the chunks nearest first, as the crowns within each chunk are. Nothing here is clickable
- * (no handlers, so R3F does not raycast it) or casts shadows; the fog fades the farthest forest a little.
+ * (no handlers, so R3F does not raycast it) or casts shadows; only the ground receives the zoo's shadows (a water
+ * tower at the grid's edge shades the grass beside it; the props and crowns would cost more than they show). The fog
+ * fades the farthest forest a little.
  */
 export function Scenery() {
   const props = useMemo(() => sceneryLayout(), []);
@@ -40,7 +42,7 @@ export function Scenery() {
   return (
     <group>
       {/* Lambert, not standard: flat matte ground needs no PBR, and it covers much of the screen. */}
-      <mesh geometry={ground} position={[0, GROUND_Y, 0]} renderOrder={GROUND_RENDER_ORDER}>
+      <mesh geometry={ground} position={[0, GROUND_Y, 0]} renderOrder={GROUND_RENDER_ORDER} receiveShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
       <EntranceRoad />
