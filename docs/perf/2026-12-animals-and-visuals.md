@@ -142,6 +142,21 @@ nincs modell), ezért A kevesebb állatot mutat: a különbség az új állatok 
 több külön modell okozza-e a lassulást, nem mértük. A teli park 316 állattal 38 fps, a 2026-12-08-i 298 állatos 44-gyel
 szemben. A tartalékot a tabletes kör állíthatja vissza (lásd lent).
 
+### Árnyék a telken kívül (2026-12-10)
+
+A telek szélén álló víztorony árnyéka a rács szélén elvágódott (#27): az árnyékkamera csak a rácsot és 2 sort
+fedett le, és a telken kívül semmi nem fogadott árnyékot. Két változatot mértünk a 30. szintű mentésen
+(`pnpm stress-save --level 30`: 35 kifutó, 185 állat), ugyanazzal a módszerrel, mint fent. A = `b9c78c1`.
+
+| Változat | A: fps / p95 | B: fps / p95 | B az A-hoz |
+| --- | --- | --- | --- |
+| B: kamera +4 mező, a talaj, a díszletek és a fák koronái is fogadnak árnyékot | 47,1 / 33,4 ms | 45,5 / 33,4 ms | −3,4% |
+| C: kamera +4 mező, csak a talaj fogad árnyékot | 46,5 / 33,4 ms | 47,9 / 33,4 ms | +3,1% |
+
+**Értelmezés:** a koronák árnyékfogadása mérhetően drága, a talajé a szóráson belül van, ezért a C került be. Az
+A két mérése (47,1 és 46,5) a 2026-12-09-i 48,0 alatt van ugyanazzal a kóddal és mentéssel: a laptop állapota
+ennyit szór, a kapu tartaléka nulla.
+
 ## Hálózati méret
 
 | Eset | Letöltött adat | Ebből |
