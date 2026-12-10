@@ -5,6 +5,8 @@ import { defName, formatNumber, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { KeyHint } from './KeyHint';
+import { STOCK_KEY, TOOL_KEYS } from './shortcuts';
 import { relevantStock } from './relevantStock';
 import { stockIcon, type IconName } from './icons';
 import type { BuildTool } from './mode';
@@ -71,7 +73,9 @@ function ToolPicker({ hud, tool, onTool }: { hud: RefObject<HTMLDivElement | nul
           pressed={x.tool === tool}
           variant={x.tool !== tool ? 'plain' : x.tool === 'demolish' ? 'danger' : 'primary'}
           shape="dock"
+          className="relative pr-4"
         >
+          <KeyHint k={TOOL_KEYS[x.tool]} />
           <span className="flex items-center gap-1.5">
             <Icon name={x.icon} className="size-5" />
             <span className="text-xs">{t(x.label)}</span>
@@ -98,7 +102,7 @@ function StockBox({ onPick }: { onPick: (item: StockItem) => void }) {
             onClick={() => onPick(id)}
             variant="mint"
             shape="pill"
-            label={t('hud.stockItem', { item: defName('stock', id), amount: formatNumber(stock[id]) })}
+            label={t('hud.stockItem', { item: defName('stock', id), amount: formatNumber(stock[id]), key: STOCK_KEY })}
           >
             <span className="flex items-center gap-1 tabular-nums">
               <Icon name={stockIcon(id)} />
@@ -291,7 +295,14 @@ function Currency({ icon, label, value, className }: { icon: IconName; label: st
 export function ActionDock({ building, onBuildMode }: { building: boolean; onBuildMode: () => void }) {
   return (
     <nav className="pointer-events-auto absolute left-2 top-0 flex flex-col items-stretch gap-2">
-      <DockButton icon="build" label={t('hud.buildMode')} onClick={onBuildMode} variant={building ? 'primary' : 'plain'} pressed={building} />
+      <DockButton
+        icon="build"
+        label={t('hud.buildMode')}
+        shortcut={TOOL_KEYS.build}
+        onClick={onBuildMode}
+        variant={building ? 'primary' : 'plain'}
+        pressed={building}
+      />
     </nav>
   );
 }
@@ -299,19 +310,23 @@ export function ActionDock({ building, onBuildMode }: { building: boolean; onBui
 function DockButton({
   icon,
   label,
+  shortcut,
   onClick,
   variant = 'plain',
   pressed,
 }: {
   icon: IconName;
   label: string;
+  /** The key that does the same (KeyHint). */
+  shortcut: string;
   onClick: () => void;
   variant?: 'plain' | 'primary' | 'danger';
   /** Set only on a toggle (build mode). */
   pressed?: boolean;
 }): ReactNode {
   return (
-    <Button onClick={onClick} variant={variant} pressed={pressed} shape="dock">
+    <Button onClick={onClick} variant={variant} pressed={pressed} shape="dock" className="relative">
+      <KeyHint k={shortcut} />
       <span className={`grid size-8 place-items-center rounded-full ${variant === 'plain' ? 'bg-mint' : 'bg-white'}`}>
         <Icon name={icon} className="size-6" />
       </span>

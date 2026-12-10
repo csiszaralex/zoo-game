@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, SPECIES_WITH_MODEL } from '../data';
 import { defName, t, type HuKey } from '../i18n/t';
 import type { Placement, PlacementVerdict } from '../render/Scene';
@@ -6,6 +6,9 @@ import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { Price, SpeciesCard } from './Cards';
 import { Icon } from './Icon';
+import { KeyHint } from './KeyHint';
+import { isFreeKey } from '../render/keys';
+import { appShortcutOf } from './shortcuts';
 import { KIND_ICON, placementIcon, type IconName } from './icons';
 import { Panel } from './Panel';
 import { buildInfo } from './valueInfo';
@@ -125,17 +128,31 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
     lastCategory = c;
     setCategoryState(c);
   };
+  // The digit keys pick the tabs in order (appShortcutOf), as the digit on each tab shows.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const shortcut = isFreeKey(e) ? appShortcutOf(e.key) : null;
+      const tab = shortcut?.type === 'tab' ? CATEGORIES[shortcut.index] : undefined;
+      if (!tab) return;
+      lastCategory = tab.kind;
+      setCategoryState(tab.kind);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   return (
     <Panel title={t('build.title')} icon="build" onClose={onClose}>
       <div className="grid grid-cols-3 gap-1.5">
-        {CATEGORIES.map((c) => (
+        {CATEGORIES.map((c, i) => (
           <Button
             key={c.kind}
             onClick={() => setCategory(c.kind)}
             pressed={c.kind === category}
             shape="tab"
+            className="relative"
           >
+            <KeyHint k={String(i + 1)} />
             <Icon name={KIND_ICON[c.kind]} className="size-6" />
             <span className="max-w-full text-center text-xs leading-tight break-words">{t(c.label)}</span>
           </Button>

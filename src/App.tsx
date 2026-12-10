@@ -13,6 +13,8 @@ import { runCommand } from './ui/command';
 import { AnimalPanel } from './ui/AnimalPanel';
 import { HabitatPanel } from './ui/HabitatPanel';
 import { followState, type OpenPanel } from './ui/panels';
+import { appShortcutOf, toolAfterKey } from './ui/shortcuts';
+import { isFreeKey } from './render/keys';
 import { LevelUpDialog } from './ui/LevelUpDialog';
 import { ActionDock, Hud } from './ui/Hud';
 import {
@@ -205,6 +207,23 @@ export function App() {
     setMode(r.mode);
     setPanel(r.menu ? { kind: 'build' } : null);
   }, []);
+  // Keyboard shortcuts (src/ui/shortcuts.ts): a tool's letter switches to it or, when active, leaves build mode, as the
+  // buttons do; K opens the stock panel like a HUD stock pill, or closes it. The build menu takes its tab digits itself.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isFreeKey(e)) return;
+      const shortcut = appShortcutOf(e.key);
+      if (shortcut?.type === 'tool') {
+        const next = toolAfterKey(tool, shortcut.tool);
+        if (next) onTool(next);
+        else onBuildMode();
+      } else if (shortcut?.type === 'stock') {
+        setPanel((p) => (p?.kind === 'stock' ? null : { kind: 'stock' }));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tool, onTool, onBuildMode]);
   // The mode bar's Done: placing returns to the build menu, demolish and move leave build mode.
   const exitMode = useCallback(() => back(mode.kind === 'place' ? { ...mode, anchor: null } : mode), [mode, back]);
   const cancelMode = useCallback(() => back(mode), [mode, back]);

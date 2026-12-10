@@ -127,7 +127,7 @@ export const hu = {
   'hud.demolish': 'Bontás',
   'hud.move': 'Áthelyezés',
   'hud.settings': 'Beállítások',
-  'hud.stockItem': '{item}: {amount}, vásárlás',
+  'hud.stockItem': '{item}: {amount}, vásárlás ({key})',
 
   'build.title': 'Építés',
   'desc.habitat.meadow': 'Füves legelő a szelíd növényevőknek.',
