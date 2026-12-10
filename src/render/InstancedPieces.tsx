@@ -1,5 +1,7 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Color, Object3D, type InstancedMesh } from 'three';
+import { hoverHandlers } from './hoverCursor';
+import type { ObjectClickTarget } from './objectProps';
 import { isDragClick } from './pointer';
 
 /**
@@ -25,6 +27,8 @@ interface InstancedPiecesProps<T> {
   color?: (piece: T, target: Color) => void;
   /** Called with the clicked piece; undefined lets clicks through (the mesh is then not raycast). */
   onPieceClick: ((piece: T) => void) | undefined;
+  /** The object a clickable piece belongs to, so the pointer shows a hand over it (hoverCursor); none by default. */
+  pieceTarget?: (piece: T) => ObjectClickTarget;
   castShadow?: boolean;
   receiveShadow?: boolean;
   /** Geometry and material of the mesh. */
@@ -35,8 +39,28 @@ interface InstancedPiecesProps<T> {
  * Many copies of one geometry and material in one InstancedMesh: one draw call per render pass. A click
  * resolves the hit instance back to its piece, ignoring a pan drag (isDragClick).
  */
-export function InstancedPieces<T>({ capacity, pieces, place, color, onPieceClick, castShadow = false, receiveShadow = false, children }: InstancedPiecesProps<T>) {
+export function InstancedPieces<T>({
+  capacity,
+  pieces,
+  place,
+  color,
+  onPieceClick,
+  pieceTarget,
+  castShadow = false,
+  receiveShadow = false,
+  children,
+}: InstancedPiecesProps<T>) {
   const ref = useRef<InstancedMesh>(null);
+  const hover = useMemo(
+    () =>
+      onPieceClick && pieceTarget
+        ? hoverHandlers((e) => {
+            const piece = e.instanceId === undefined ? undefined : pieces[e.instanceId];
+            return piece === undefined ? undefined : pieceTarget(piece);
+          })
+        : undefined,
+    [onPieceClick, pieceTarget, pieces],
+  );
 
   useLayoutEffect(() => {
     const mesh = ref.current;
@@ -67,6 +91,7 @@ export function InstancedPieces<T>({ capacity, pieces, place, color, onPieceClic
       args={[undefined, undefined, capacity]}
       castShadow={castShadow}
       receiveShadow={receiveShadow}
+      {...hover}
       onClick={
         onPieceClick &&
         ((e) => {

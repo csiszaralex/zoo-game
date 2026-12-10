@@ -63,12 +63,14 @@ function WaterInstances({ pieces, onPieceClick }: { pieces: readonly WaterPiece[
   });
   const capacity = capacityFor(pieces.length);
   return (
-    <InstancedPieces key={capacity} capacity={capacity} pieces={pieces} place={placeWater} color={waterTint} onPieceClick={onPieceClick} receiveShadow>
+    <InstancedPieces key={capacity} capacity={capacity} pieces={pieces} place={placeWater} color={waterTint} onPieceClick={onPieceClick} pieceTarget={habitatOf} receiveShadow>
       <planeGeometry args={[1, 1]} />
       <meshStandardMaterial map={texture} metalness={0} roughness={0.35} />
     </InstancedPieces>
   );
 }
+
+const habitatOf = (p: { habitatId: number }) => p.habitatId;
 
 interface HabitatPropInstancesProps {
   habitats: readonly HabitatObj[];
@@ -85,7 +87,7 @@ export function HabitatPropInstances({ habitats, onHabitatClick }: HabitatPropIn
   const onPieceClick = useMemo(() => onHabitatClick && ((p: { habitatId: number }) => onHabitatClick(p.habitatId)), [onHabitatClick]);
   return (
     <>
-      <PropGroups groups={props} onPieceClick={onPieceClick} />
+      <PropGroups groups={props} onPieceClick={onPieceClick} pieceTarget={habitatOf} />
       {water.length > 0 && <WaterInstances pieces={water} onPieceClick={onPieceClick} />}
     </>
   );

@@ -24,5 +24,12 @@ export function isMissClick(e: { button: number; movedPx: number }): boolean {
   return e.button === 0 && e.movedPx <= CLICK_DRAG_TOLERANCE_PX;
 }
 
-/** Click handler props spread onto a clickable object's group; empty when the object is not interactive. */
-export type ClickProps = { onClick?: (e: ThreeEvent<MouseEvent>) => void };
+/**
+ * Click handler props spread onto a clickable object's group, with the pointer handlers that track it for the hand
+ * pointer (hoverHandlers); empty when the object is not interactive.
+ */
+export type ClickProps = {
+  onClick?: (e: ThreeEvent<MouseEvent>) => void;
+  onPointerOver?: (e: ThreeEvent<PointerEvent>) => void;
+  onPointerOut?: (e: ThreeEvent<PointerEvent>) => void;
+};

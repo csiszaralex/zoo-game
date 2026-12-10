@@ -6,7 +6,7 @@ import { testHabitat, testPath } from '../game/testAnimal';
 import { runCommand } from './command';
 import { placeCommand } from '../render/placement';
 import { MAIN_BUILDING_TILES } from '../render/tiles';
-import { NO_MODE, buildToolOf, chooseTool, demolishAt, demolishCommand, isOnPicked, moveTarget, objectClickAction, placementOf, placesOnce, stepBack, type Mode } from './mode';
+import { NO_MODE, buildToolOf, chooseTool, clickHasEffect, demolishAt, demolishCommand, isOnPicked, moveTarget, objectClickAction, placementOf, placesOnce, stepBack, type Mode } from './mode';
 
 const DIRT = getPath('dirt');
 
@@ -111,6 +111,41 @@ describe('placesOnce', () => {
     expect(placesOnce({ kind: 'centre', defId: 'breedingCentre', size: 2 })).toBe(true);
     expect(placesOnce({ kind: 'decor', defId: 'bench', size: 1 })).toBe(false);
     expect(placesOnce({ kind: 'path', defId: 'dirt', size: 1 })).toBe(false);
+  });
+});
+
+describe('clickHasEffect', () => {
+  const state = {
+    ...createNewGame(0, 'p1', 1),
+    objects: [
+      testHabitat(1, []),
+      { id: 2, kind: 'shop' as const, x: 3, y: 3, defId: 'toyBooth', lastCollectedAt: 0 },
+      testPath(3, 4, 4),
+      { ...testPath(6, 5, 4), trash: 2 },
+      { id: 4, kind: 'decor' as const, x: 5, y: 5, defId: 'rock', fill: 0 },
+    ],
+  };
+
+  it('without a mode: true where a click collects, opens or cleans, false where it only closes the panel', () => {
+    expect(clickHasEffect(NO_MODE, 'main', state)).toBe(true);
+    expect(clickHasEffect(NO_MODE, 2, state)).toBe(true);
+    expect(clickHasEffect(NO_MODE, 1, state)).toBe(true);
+    expect(clickHasEffect(NO_MODE, 6, state)).toBe(true);
+    expect(clickHasEffect(NO_MODE, 3, state)).toBe(false);
+    expect(clickHasEffect(NO_MODE, 4, state)).toBe(false);
+  });
+
+  it('in move mode before a pick: true on what can be moved, false on the main building and a path', () => {
+    const picking: Mode = { kind: 'move', placement: null };
+    expect(clickHasEffect(picking, 4, state)).toBe(true);
+    expect(clickHasEffect(picking, 1, state)).toBe(true);
+    expect(clickHasEffect(picking, 'main', state)).toBe(false);
+    expect(clickHasEffect(picking, 3, state)).toBe(false);
+  });
+
+  it('false in the modes where objects take no clicks', () => {
+    expect(clickHasEffect({ kind: 'demolish' }, 2, state)).toBe(false);
+    expect(clickHasEffect({ kind: 'place', placement: { kind: 'path', defId: 'dirt', size: 1 } }, 2, state)).toBe(false);
   });
 });
 

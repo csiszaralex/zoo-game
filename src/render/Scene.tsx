@@ -1,5 +1,5 @@
 import { Stats } from '@react-three/drei';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FOG_FAR, FOG_NEAR, installSquareFog } from './fog';
 import { Ground } from './Ground';
@@ -10,6 +10,7 @@ import { PlacedObjects, type ObjectClickTarget } from './PlacedObjects';
 import { placementVerdict, type Placement, type PlacementVerdict } from './placement';
 import { PathLineGhost, PlacementGhost } from './PlacementGhost';
 import { objectAt, setHighlight } from './highlight';
+import { hoveredTargets } from './hoverCursor';
 import { pathLinePlan } from './pathLine';
 import { now, useGameStore } from '../store/gameStore';
 import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
@@ -46,6 +47,8 @@ interface SceneProps {
   demolishing: boolean;
   /** A left click (not a drag) that hit nothing clickable, e.g. the forest around the grid (isMissClick). */
   onMissClick: () => void;
+  /** Whether a click on an object does something now (clickHasEffect): the pointer shows a hand over it. */
+  hasClickEffect: (target: ObjectClickTarget) => boolean;
 }
 
 /**
@@ -95,6 +98,7 @@ export function Scene({
   onPathDrag,
   demolishing,
   onMissClick,
+  hasClickEffect,
 }: SceneProps) {
   // Where the right button went down, to tell a right click from a camera drag (isCancelClick).
   const rightDown = useRef<{ x: number; y: number } | null>(null);
@@ -228,6 +232,7 @@ export function Scene({
       {/* In demolish mode the ground takes the clicks too: a click sells what stands on the tile (demolishAt), the
           same thing the red highlight shows, not whatever model is nearest to the eye. */}
       <PlacedObjects onObjectClick={onObjectClick} interactive={placement === null && !demolishing} />
+      <HoverCursor hasClickEffect={hasClickEffect} />
       {placement === null && !demolishing && hover && <BinFillLabel state={state} tile={hover} />}
       {placement && hover && !(paintMode && anchor) && <PlacementGhost placement={placement} tile={hover} ok={verdict?.ok ?? false} />}
       {pathType && anchor && <PathLineGhost anchor={anchor} tile={hover ?? anchor} type={pathType} />}
@@ -236,4 +241,26 @@ export function Scene({
     </Canvas>
     </div>
   );
+}
+
+/**
+ * A hand pointer over an object whose click does something (hasClickEffect), checked each frame against the objects
+ * under the pointer (hoveredTargets): a shop fills up or a path gets trash while the pointer rests on it.
+ */
+function HoverCursor({ hasClickEffect }: { hasClickEffect: (target: ObjectClickTarget) => boolean }) {
+  const get = useThree((s) => s.get);
+  const shown = useRef(false);
+  useFrame(({ gl }) => {
+    const hand = hoveredTargets().some(hasClickEffect);
+    if (hand === shown.current) return;
+    shown.current = hand;
+    gl.domElement.style.cursor = hand ? 'pointer' : '';
+  });
+  useEffect(
+    () => () => {
+      get().gl.domElement.style.cursor = '';
+    },
+    [get],
+  );
+  return null;
 }

@@ -19,6 +19,7 @@ import {
   NO_MODE,
   buildToolOf,
   chooseTool,
+  clickHasEffect,
   demolishAt,
   isOnPicked,
   moveTarget,
@@ -182,6 +183,8 @@ export function App() {
     [mode, closeUnlessBuilding],
   );
 
+  // Whether a click on an object does something now, so the scene shows a hand over it.
+  const hasClickEffect = useCallback((target: ObjectClickTarget) => clickHasEffect(mode, target, useGameStore.getState().state), [mode]);
   const closePanel = useCallback(() => setPanel(null), []);
   // A click on the forest or anything else that takes no clicks closes the panel like bare ground; in a map mode the
   // panel is already closed and the mode stays.
@@ -223,6 +226,7 @@ export function App() {
         onPathDrag={onPathDrag}
         demolishing={mode.kind === 'demolish'}
         onMissClick={onMissClick}
+        hasClickEffect={hasClickEffect}
       />
       {/* The HUD sits in the flow, so when it wraps on a narrow screen the area under it (panels, dock, toasts) shrinks with it. */}
       <div className="pointer-events-none absolute inset-0 flex flex-col">

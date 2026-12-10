@@ -98,6 +98,17 @@ export function objectClickAction(
 }
 
 /**
+ * Whether a click on `target` does something in `mode`, so the pointer shows a hand over it: without a mode when it
+ * collects, opens or cleans (objectClickAction, not a mere close), in move mode before a pick when the object can be
+ * moved (moveTarget). Objects take no clicks while placing, moving a picked object or demolishing (Scene).
+ */
+export function clickHasEffect(mode: Mode, target: ObjectClickTarget, state: GameState): boolean {
+  if (mode.kind === 'none') return objectClickAction(target, state).type !== 'close';
+  if (mode.kind === 'move' && mode.placement === null) return moveTarget(target, state) !== null;
+  return false;
+}
+
+/**
  * Right click or Escape on the map: a path line's anchor is dropped first (so a separate line can be started), placing
  * returns to the build menu (`menu`: build mode stays on), demolish and move leave build mode.
  */

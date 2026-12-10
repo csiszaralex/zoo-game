@@ -59,6 +59,8 @@ interface FenceInstancesProps {
   onHabitatClick: ((id: number) => void) | undefined;
 }
 
+const habitatOf = (p: FencePiece) => p.habitatId;
+
 /**
  * The fences of every habitat in two InstancedMeshes, so two draw calls per render pass (the main pass
  * and the shadow pass each draw both): all posts in one (a pointed six-sided log), all rails in the other (a slim
@@ -78,6 +80,7 @@ export function FenceInstances({ habitats, onHabitatClick }: FenceInstancesProps
         pieces={posts}
         place={placePiece}
         onPieceClick={onPieceClick}
+        pieceTarget={habitatOf}
         castShadow
       >
         <primitive object={sharedPost()} attach="geometry" />
@@ -89,6 +92,7 @@ export function FenceInstances({ habitats, onHabitatClick }: FenceInstancesProps
         pieces={rails}
         place={placeRail}
         onPieceClick={onPieceClick}
+        pieceTarget={habitatOf}
         castShadow
       >
         <primitive object={sharedRail()} attach="geometry" />
