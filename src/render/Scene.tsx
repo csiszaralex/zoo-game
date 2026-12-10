@@ -13,7 +13,7 @@ import { objectAt, setHighlight } from './highlight';
 import { pathLinePlan } from './pathLine';
 import { useGameStore } from '../store/gameStore';
 import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
-import { isCancelClick } from './pointer';
+import { isCancelClick, isMissClick } from './pointer';
 import { Scenery } from './Scenery';
 import { BinFillLabel } from './Trash';
 import { GRID_HALF, type TileXY } from './tiles';
@@ -42,6 +42,8 @@ interface SceneProps {
   onPathDrag: () => void;
   /** Demolish mode: the object under the pointer is highlighted red (what a click would sell). */
   demolishing: boolean;
+  /** A left click (not a drag) that hit nothing clickable, e.g. the forest around the grid (isMissClick). */
+  onMissClick: () => void;
 }
 
 /** Half-size of the directional light's shadow camera: covers the grid plus the apron row. */
@@ -86,9 +88,12 @@ export function Scene({
   onPathClick,
   onPathDrag,
   demolishing,
+  onMissClick,
 }: SceneProps) {
   // Where the right button went down, to tell a right click from a camera drag (isCancelClick).
   const rightDown = useRef<{ x: number; y: number } | null>(null);
+  // Where the left button went down, to tell a missed click from a camera drag (isMissClick).
+  const leftDown = useRef<{ x: number; y: number } | null>(null);
   const [hover, setHover] = useState<TileXY | null>(null);
   // Bail out of re-rendering when the hovered tile did not change (pointermove fires every pixel).
   const onTileHover = useCallback((t: TileXY | null) => {
@@ -165,6 +170,7 @@ export function Scene({
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         if (e.button === 2) rightDown.current = { x: e.clientX, y: e.clientY };
+        if (e.button === 0) leftDown.current = { x: e.clientX, y: e.clientY };
       }}
       onPointerUp={(e) => {
         const down = rightDown.current;
@@ -173,7 +179,15 @@ export function Scene({
         if (isCancelClick({ button: e.button, movedPx: Math.hypot(e.clientX - down.x, e.clientY - down.y) })) onCancel();
       }}
     >
-    <Canvas shadows="percentage" dpr={[1, 2]} style={{ background: BACKDROP }}>
+    <Canvas
+      shadows="percentage"
+      dpr={[1, 2]}
+      style={{ background: BACKDROP }}
+      onPointerMissed={(e) => {
+        const down = leftDown.current;
+        if (down && isMissClick({ button: e.button, movedPx: Math.hypot(e.clientX - down.x, e.clientY - down.y) })) onMissClick();
+      }}
+    >
       <fog attach="fog" args={[PALETTE.haze, FOG_NEAR, FOG_FAR]} />
       <IsoCamera paintMode={paintMode} />
       {/*

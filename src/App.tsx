@@ -162,6 +162,11 @@ export function App() {
   );
 
   const closePanel = useCallback(() => setPanel(null), []);
+  // A click on the forest or anything else that takes no clicks closes the panel like bare ground; in a map mode the
+  // panel is already closed and the mode stays.
+  const onMissClick = useCallback(() => {
+    if (mode.kind === 'none') setPanel(null);
+  }, [mode]);
   const pick = useCallback((p: Placement) => {
     setPanel(null);
     setMode({ kind: 'place', placement: p });
@@ -192,6 +197,7 @@ export function App() {
         onPathClick={onPathClick}
         onPathDrag={onPathDrag}
         demolishing={mode.kind === 'demolish'}
+        onMissClick={onMissClick}
       />
       {/* The HUD sits in the flow, so when it wraps on a narrow screen the area under it (panels, dock, toasts) shrinks with it. */}
       <div className="pointer-events-none absolute inset-0 flex flex-col">

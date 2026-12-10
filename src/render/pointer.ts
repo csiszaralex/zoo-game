@@ -16,5 +16,13 @@ export function isCancelClick(e: { button: number; movedPx: number }): boolean {
   return e.button === 2 && e.movedPx <= CLICK_DRAG_TOLERANCE_PX;
 }
 
+/**
+ * A left click on the map that hit nothing clickable (the forest, the road): closes the open panel like a click on bare
+ * ground. Not dragged further than a click may move, since a left drag pans the camera.
+ */
+export function isMissClick(e: { button: number; movedPx: number }): boolean {
+  return e.button === 0 && e.movedPx <= CLICK_DRAG_TOLERANCE_PX;
+}
+
 /** Click handler props spread onto a clickable object's group; empty when the object is not interactive. */
 export type ClickProps = { onClick?: (e: ThreeEvent<MouseEvent>) => void };
