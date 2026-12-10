@@ -4,8 +4,10 @@ import { findAnimal, type GameEvent } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 
-/** How long a toast stays on screen. */
-const TOAST_MS = 3000;
+/** How long a toast stays on screen, its exit animation included. */
+export const TOAST_MS = 3000;
+/** How long the exit animation of a toast plays (animate-toast-out, src/index.css), at the end of TOAST_MS. */
+export const TOAST_OUT_MS = 250;
 
 type Tone = 'info' | 'error';
 
@@ -21,6 +23,10 @@ interface Toast {
   tone: Tone;
   /** Set on a gain toast: what it counts and the sum shown. */
   tally?: { key: TallyKey; total: number };
+  /** It took the place of a toast on screen (a repeated text, a growing tally): it pulses instead of sliding in. */
+  replaced?: boolean;
+  /** Its exit animation plays (the last TOAST_OUT_MS of TOAST_MS). */
+  leaving?: boolean;
 }
 
 interface ToastStore {
@@ -42,6 +48,11 @@ export function setToastClearance(source: string, px: number): void {
   useToastStore.setState((s) => ({ clearances: { ...s.clearances, [source]: Math.max(0, px) } }));
 }
 let nextToastId = 1;
+
+/** The toasts on screen, oldest first. */
+export function shownToasts(): readonly Toast[] {
+  return useToastStore.getState().toasts;
+}
 
 /** Shows a short message. A text that is already on screen is replaced, so repeated errors do not pile up. */
 export function pushToast(text: string, tone: Tone = 'info'): void {
@@ -70,13 +81,25 @@ function pushTally({ key, amount, text }: Tally): void {
   show({ text: text(total), tone: 'info', tally: { key, total } }, (x) => x.tally?.key === key);
 }
 
-/** Adds a toast for TOAST_MS, first taking off the ones it replaces. */
+/** Adds a toast for TOAST_MS, first taking off the ones it replaces; it starts leaving TOAST_OUT_MS before the end. */
 function show(toast: Omit<Toast, 'id'>, replaces: (x: Toast) => boolean): void {
   const id = nextToastId++;
-  useToastStore.setState((s) => ({ toasts: [...s.toasts.filter((x) => !replaces(x)), { ...toast, id }] }));
+  useToastStore.setState((s) => {
+    const kept = s.toasts.filter((x) => !replaces(x));
+    return { toasts: [...kept, { ...toast, id, replaced: kept.length < s.toasts.length }] };
+  });
+  setTimeout(() => {
+    useToastStore.setState((s) => ({ toasts: s.toasts.map((x) => (x.id === id ? { ...x, leaving: true } : x)) }));
+  }, TOAST_MS - TOAST_OUT_MS);
   setTimeout(() => {
     useToastStore.setState((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) }));
   }, TOAST_MS);
+}
+
+/** The animation of a toast: sliding in, a pulse when it replaced one, sliding out; none with reduced motion. */
+function toastAnimation(toast: Toast): string {
+  if (toast.leaving) return 'animate-toast-out';
+  return toast.replaced ? 'animate-toast-bump' : 'animate-toast-in';
 }
 
 /** More births than this at once (a long closed period) are summed up in one toast instead of one toast each. */
@@ -183,9 +206,10 @@ export function Toasts() {
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className={`max-w-md rounded-full px-4 py-2 text-center text-sm font-bold text-white shadow-board ring-2 ring-white ${
+          className={`max-w-md rounded-full px-4 py-2 text-center text-sm font-bold text-white shadow-board ring-2 ring-white motion-reduce:animate-none ${
             toast.tone === 'error' ? 'bg-berry' : 'bg-leaf'
-          }`}
+          } ${toastAnimation(toast)}`}
+          style={toast.leaving ? { animationDuration: `${TOAST_OUT_MS}ms` } : undefined}
         >
           {toast.text}
         </div>

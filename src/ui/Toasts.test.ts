@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameEvent } from '../game';
-import { birthToasts, tallyOf, tallyTotal } from './Toasts';
+import { birthToasts, pushToast, shownToasts, tallyOf, tallyTotal, TOAST_MS, TOAST_OUT_MS } from './Toasts';
 
 const born = (animalId: number): Extract<GameEvent, { type: 'born' }> => ({ type: 'born', habitatId: 1, animalId, speciesId: 'zebra', name: `Z${animalId}`, xp: 0 });
 
@@ -46,5 +46,33 @@ describe('tallyOf', () => {
     expect(tallyOf({ type: 'collected', target: 'main', coins: 300 })?.text(600)).toBe('+600 érme begyűjtve.');
     expect(tallyOf({ type: 'cleaned', id: 1, xp: 2 })?.key).toBe('xp');
     expect(tallyOf({ type: 'pairingFailed', habitatId: 1 })).toBeNull();
+  });
+});
+
+describe('toast lifetime', () => {
+  afterEach(() => {
+    vi.runOnlyPendingTimers();
+    vi.useRealTimers();
+  });
+
+  it('starts leaving TOAST_OUT_MS before it is taken off, so the exit animation has time to play', () => {
+    vi.useFakeTimers();
+    pushToast('Első');
+    const first = () => shownToasts().find((x) => x.text === 'Első');
+    expect(first()?.leaving).toBeFalsy();
+    vi.advanceTimersByTime(TOAST_MS - TOAST_OUT_MS);
+    expect(first()?.leaving).toBe(true);
+    vi.advanceTimersByTime(TOAST_OUT_MS);
+    expect(first()).toBeUndefined();
+  });
+
+  it('marks a toast that replaced one on screen, so it does not slide in again', () => {
+    vi.useFakeTimers();
+    pushToast('Ugyanaz');
+    expect(shownToasts().find((x) => x.text === 'Ugyanaz')?.replaced).toBeFalsy();
+    pushToast('Ugyanaz');
+    const shown = shownToasts().filter((x) => x.text === 'Ugyanaz');
+    expect(shown).toHaveLength(1);
+    expect(shown[0]?.replaced).toBe(true);
   });
 });
