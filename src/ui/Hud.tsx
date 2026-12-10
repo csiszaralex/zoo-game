@@ -232,15 +232,14 @@ interface ActionDockProps {
   /** Toggles move mode; `moving` highlights the button while it is on. */
   onMove: () => void;
   moving: boolean;
-  onStock: () => void;
   onSettings: () => void;
 }
 
 /**
- * Column of the main actions at the left edge, under the stock box: build, demolish, move, stock, settings. The column is as
- * wide as its widest button and the others stretch to it.
+ * Column of the main actions at the left edge, under the stock box: build, demolish, move, settings. The column is as
+ * wide as its widest button and the others stretch to it. The stock panel opens from the HUD's stock pills.
  */
-export function ActionDock({ onBuild, onDemolish, demolishing, onMove, moving, onStock, onSettings }: ActionDockProps) {
+export function ActionDock({ onBuild, onDemolish, demolishing, onMove, moving, onSettings }: ActionDockProps) {
   return (
     <nav className="pointer-events-auto absolute left-2 top-0 flex flex-col items-stretch gap-2">
       <DockButton icon="build" label={t('hud.build')} onClick={onBuild} />
@@ -258,7 +257,6 @@ export function ActionDock({ onBuild, onDemolish, demolishing, onMove, moving, o
         variant={moving ? 'primary' : 'plain'}
         pressed={moving}
       />
-      <DockButton icon="stock" label={t('hud.stock')} onClick={onStock} />
       <DockButton icon="settings" label={t('hud.settings')} onClick={onSettings} />
     </nav>
   );

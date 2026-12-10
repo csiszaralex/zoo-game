@@ -203,7 +203,6 @@ export function App() {
             demolishing={mode.kind === 'demolish'}
             onMove={onMove}
             moving={mode.kind === 'move'}
-            onStock={() => setPanel({ kind: 'stock' })}
             onSettings={() => setPanel({ kind: 'settings' })}
           />
           {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}

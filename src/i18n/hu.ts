@@ -124,7 +124,6 @@ export const hu = {
   'hud.build': 'Építés',
   'hud.demolish': 'Bontás',
   'hud.move': 'Áthelyezés',
-  'hud.stock': 'Készlet',
   'hud.settings': 'Beállítások',
   'hud.stockItem': '{item}: {amount}, vásárlás',
 
