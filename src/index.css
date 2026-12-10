@@ -54,6 +54,25 @@
   --shadow-press: 0 3px 0 var(--color-edge);
   --shadow-press-leaf: 0 3px 0 var(--color-leaf-dark);
   --shadow-press-berry: 0 3px 0 var(--color-berry-dark);
+
+  /* A gain over the map (FloatingGains): fades in, rises and fades out; its duration is set by FloatingGains. */
+  --animate-float-gain: float-gain 1s ease-out forwards;
+  @keyframes float-gain {
+    0% {
+      opacity: 0;
+      translate: 0 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    70% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      translate: 0 -48px;
+    }
+  }
 }
 
 @layer base {

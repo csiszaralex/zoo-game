@@ -22,6 +22,7 @@ import { Trash } from './Trash';
 import { Visitors } from './Visitors';
 import { walkableTiles } from './wander';
 import { CoinMarkers } from './CoinMarkers';
+import { FloatingGains } from './FloatingGains';
 
 export type { ObjectClickTarget } from './objectProps';
 
@@ -95,6 +96,7 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
       ))}
       <PropGroups groups={models} onPieceClick={onModelClick} />
       <CoinMarkers />
+      <FloatingGains />
       <Visitors tiles={walkable} />
     </group>
   );

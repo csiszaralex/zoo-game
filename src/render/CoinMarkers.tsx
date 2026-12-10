@@ -6,7 +6,7 @@ import { now, useGameStore } from '../store/gameStore';
 import { collectLevel, mainFill, shopFill, type CollectLevel } from './collectLevel';
 import { MAIN_BUILDING_PROP, objectProp } from './objectProps';
 import { PALETTE } from './palette';
-import { propDef } from './props';
+import { propHeight } from './props';
 import { MAIN_BUILDING_TILES, tilesCenter } from './tiles';
 
 /** How often the markers are worked out again: coins pile up slowly, so not every frame. */
@@ -24,11 +24,6 @@ interface Marker {
   level: Exclude<CollectLevel, 'none'>;
 }
 
-const heightOf = (kind: string | undefined): number => {
-  const def = kind === undefined ? undefined : propDef(kind);
-  return def ? def.rawHeight * def.scale : 0;
-};
-
 /** A coin over the main building and every shop whose coins are worth collecting (collectLevel). */
 export function coinMarkers(state: GameState, at: number): Marker[] {
   const markers: Marker[] = [];
@@ -37,11 +32,11 @@ export function coinMarkers(state: GameState, at: number): Marker[] {
     const [x, , z] = tilesCenter(tiles);
     markers.push({ key, pos: [x, height + CLEARANCE, z], level });
   };
-  add('main', MAIN_BUILDING_TILES, heightOf(MAIN_BUILDING_PROP), collectLevel(mainFill(state, at), pendingMainBuilding(state, at)));
+  add('main', MAIN_BUILDING_TILES, propHeight(MAIN_BUILDING_PROP), collectLevel(mainFill(state, at), pendingMainBuilding(state, at)));
   const connected = connectedObjectIds(state);
   for (const o of state.objects) {
     if (o.kind !== 'shop') continue;
-    add(String(o.id), footprint(o), heightOf(objectProp(o)), collectLevel(shopFill(o, at), pendingShop(o, connected.has(o.id), at)));
+    add(String(o.id), footprint(o), propHeight(objectProp(o)), collectLevel(shopFill(o, at), pendingShop(o, connected.has(o.id), at)));
   }
   return markers;
 }

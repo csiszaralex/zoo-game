@@ -326,6 +326,8 @@ export const hu = {
   'levelUp.ok': 'Szuper',
   'toast.collected': '+{coins} érme begyűjtve.',
   'toast.xpGained': '+{amount} XP',
+  'float.coins': '+{coins} érme',
+  'float.xp': '+{amount} XP',
   'toast.sold': 'Eladva: +{coins} érme.',
   'toast.stockBought': '+{amount} {item} a készletben.',
   'toast.animalBought': '{name} megérkezett ({species}).',

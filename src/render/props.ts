@@ -111,6 +111,13 @@ export function propDef(kind: string): PropDef {
   return def;
 }
 
+/** Height of a prop kind's model at its base scale, in world units; 0 for no kind (a path or a habitat). */
+export function propHeight(kind: string | undefined): number {
+  if (kind === undefined) return 0;
+  const def = propDef(kind);
+  return def.rawHeight * def.scale;
+}
+
 /**
  * Props at least this tall (world units, at their base scale) cast shadows: the trees, the bamboo, the shops, the
  * buildings, the entrance gate and the lantern. Each casting
