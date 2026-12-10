@@ -4,6 +4,7 @@ import { attractiveness, xpToNext } from '../game';
 import { defName, formatNumber, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
+import { useCountUp } from './countUp';
 import { Icon } from './Icon';
 import { KeyHint } from './KeyHint';
 import { STOCK_KEY, TOOL_KEYS } from './shortcuts';
@@ -277,12 +278,22 @@ function AttractivenessPill({ hud }: { hud: RefObject<HTMLDivElement | null> }) 
   );
 }
 
+/** A money pill: on a change the number runs to the new value and the pill pulses (useCountUp). */
 function Currency({ icon, label, value, className }: { icon: IconName; label: string; value: number; className: string }) {
+  const { shown, changes } = useCountUp(value);
   return (
-    <div title={label} className={`${MONEY_PILL} gap-1.5 py-1 pl-1 pr-3 ${className}`}>
+    <div
+      key={changes}
+      title={label}
+      className={`${MONEY_PILL} gap-1.5 py-1 pl-1 pr-3 motion-reduce:animate-none ${changes > 0 ? 'animate-bump' : ''} ${className}`}
+    >
       <Icon name={icon} className="size-7" />
       <span className="sr-only">{label}:</span>
-      <span className="text-xl font-extrabold tabular-nums">{formatNumber(value)}</span>
+      {/* Screen readers get the final value at once, not every step of the run. */}
+      <span className="text-xl font-extrabold tabular-nums" aria-hidden>
+        {formatNumber(shown)}
+      </span>
+      <span className="sr-only">{formatNumber(value)}</span>
     </div>
   );
 }

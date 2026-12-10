@@ -99,7 +99,7 @@ function show(toast: Omit<Toast, 'id'>, replaces: (x: Toast) => boolean): void {
 /** The animation of a toast: sliding in, a pulse when it replaced one, sliding out; none with reduced motion. */
 function toastAnimation(toast: Toast): string {
   if (toast.leaving) return 'animate-toast-out';
-  return toast.replaced ? 'animate-toast-bump' : 'animate-toast-in';
+  return toast.replaced ? 'animate-bump' : 'animate-toast-in';
 }
 
 /** More births than this at once (a long closed period) are summed up in one toast instead of one toast each. */
