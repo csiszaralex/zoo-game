@@ -22,16 +22,16 @@ const MONEY_PILL = 'pointer-events-auto flex items-center rounded-full text-ink 
 
 /**
  * Top row floating over the scene: the feed stock pills on the left, the level badge in the middle, the coin and
- * premium pills on the right. The gaps between them let clicks through to the scene. The pills wrap inside their
- * column on narrow screens.
+ * premium pills and the settings button on the right. The gaps between them let clicks through to the scene. The pills
+ * wrap inside their column on narrow screens.
  */
-export function Hud({ onStockItem }: { onStockItem: (item: StockItem) => void }) {
+export function Hud({ onStockItem, onSettings }: { onStockItem: (item: StockItem) => void; onSettings: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   return (
     <div ref={ref} className="pointer-events-none grid grid-cols-[1fr_auto_1fr] items-start gap-2 p-2">
       <StockBox onPick={onStockItem} />
       <LevelBadge hud={ref} />
-      <MoneyBox hud={ref} />
+      <MoneyBox hud={ref} onSettings={onSettings} />
     </div>
   );
 }
@@ -175,8 +175,8 @@ function LevelBadge({ hud }: { hud: RefObject<HTMLDivElement | null> }) {
   );
 }
 
-/** The zoo's attractiveness, then coins and premium, one pill each. */
-function MoneyBox({ hud }: { hud: RefObject<HTMLDivElement | null> }) {
+/** The zoo's attractiveness, then coins and premium, one pill each, then the round settings button. */
+function MoneyBox({ hud, onSettings }: { hud: RefObject<HTMLDivElement | null>; onSettings: () => void }) {
   const coins = useGameStore((s) => s.state.coins);
   const premium = useGameStore((s) => s.state.premium);
   return (
@@ -184,6 +184,11 @@ function MoneyBox({ hud }: { hud: RefObject<HTMLDivElement | null> }) {
       <AttractivenessPill hud={hud} />
       <Currency icon="coin" label={t('hud.coins')} value={coins} className="bg-sun-soft" />
       <Currency icon="premium" label={t('hud.premium')} value={premium} className="bg-gem-soft" />
+      <div className="pointer-events-auto flex min-h-11 items-center">
+        <Button onClick={onSettings} variant="mint" shape="badge" label={t('hud.settings')} className="size-11">
+          <Icon name="settings" className="size-6" />
+        </Button>
+      </div>
     </div>
   );
 }
@@ -232,14 +237,14 @@ interface ActionDockProps {
   /** Toggles move mode; `moving` highlights the button while it is on. */
   onMove: () => void;
   moving: boolean;
-  onSettings: () => void;
 }
 
 /**
- * Column of the main actions at the left edge, under the stock box: build, demolish, move, settings. The column is as
- * wide as its widest button and the others stretch to it. The stock panel opens from the HUD's stock pills.
+ * Column of the main actions at the left edge, under the stock box: build, demolish, move. The column is as wide as its
+ * widest button and the others stretch to it. The stock panel opens from the HUD's stock pills, the settings from the
+ * button next to the money (Hud).
  */
-export function ActionDock({ onBuild, onDemolish, demolishing, onMove, moving, onSettings }: ActionDockProps) {
+export function ActionDock({ onBuild, onDemolish, demolishing, onMove, moving }: ActionDockProps) {
   return (
     <nav className="pointer-events-auto absolute left-2 top-0 flex flex-col items-stretch gap-2">
       <DockButton icon="build" label={t('hud.build')} onClick={onBuild} />
@@ -257,7 +262,6 @@ export function ActionDock({ onBuild, onDemolish, demolishing, onMove, moving, o
         variant={moving ? 'primary' : 'plain'}
         pressed={moving}
       />
-      <DockButton icon="settings" label={t('hud.settings')} onClick={onSettings} />
     </nav>
   );
 }

@@ -195,7 +195,7 @@ export function App() {
       />
       {/* The HUD sits in the flow, so when it wraps on a narrow screen the area under it (panels, dock, toasts) shrinks with it. */}
       <div className="pointer-events-none absolute inset-0 flex flex-col">
-        <Hud onStockItem={(item) => setPanel({ kind: 'stock', focus: item })} />
+        <Hud onStockItem={(item) => setPanel({ kind: 'stock', focus: item })} onSettings={() => setPanel({ kind: 'settings' })} />
         <div className="relative min-h-0 flex-1">
           <ActionDock
             onBuild={() => setPanel({ kind: 'build' })}
@@ -203,7 +203,6 @@ export function App() {
             demolishing={mode.kind === 'demolish'}
             onMove={onMove}
             moving={mode.kind === 'move'}
-            onSettings={() => setPanel({ kind: 'settings' })}
           />
           {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}
           {panel?.kind === 'stock' && <StockPanel focus={panel.focus} onClose={closePanel} />}
