@@ -212,7 +212,7 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!isFreeKey(e)) return;
-      const shortcut = appShortcutOf(e.key);
+      const shortcut = appShortcutOf(e);
       if (shortcut?.type === 'tool') {
         const next = toolAfterKey(tool, shortcut.tool);
         if (next) onTool(next);

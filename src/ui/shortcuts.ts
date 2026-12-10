@@ -11,8 +11,13 @@ export const STOCK_KEY = 'K';
  */
 export type AppShortcut = { type: 'tool'; tool: BuildTool } | { type: 'stock' } | { type: 'tab'; index: number };
 
-/** The interface shortcut of KeyboardEvent.key `key` (letters in either case), or null. Check isFreeKey first. */
-export function appShortcutOf(key: string): AppShortcut | null {
+/**
+ * The interface shortcut of a key press (KeyboardEvent.key, letters in either case), or null. Check isFreeKey first.
+ * The repeats of a held key are ignored: every shortcut here switches something on or off or picks a tab, so a held E
+ * would switch build mode on and off as fast as the key repeats (the camera's zoom, which should repeat, is not here).
+ */
+export function appShortcutOf({ key, repeat }: { key: string; repeat: boolean }): AppShortcut | null {
+  if (repeat) return null;
   const letter = key.toUpperCase();
   for (const [tool, k] of Object.entries(TOOL_KEYS) as [BuildTool, string][]) if (letter === k) return { type: 'tool', tool };
   if (letter === STOCK_KEY) return { type: 'stock' };

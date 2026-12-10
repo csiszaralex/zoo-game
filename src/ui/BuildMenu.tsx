@@ -131,7 +131,7 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
   // The digit keys pick the tabs in order (appShortcutOf), as the digit on each tab shows.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const shortcut = isFreeKey(e) ? appShortcutOf(e.key) : null;
+      const shortcut = isFreeKey(e) ? appShortcutOf(e) : null;
       const tab = shortcut?.type === 'tab' ? CATEGORIES[shortcut.index] : undefined;
       if (!tab) return;
       lastCategory = tab.kind;

@@ -1,20 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { appShortcutOf, toolAfterKey } from './shortcuts';
 
+/** A key press as appShortcutOf reads it, not held down. */
+const press = (key: string, repeat = false) => appShortcutOf({ key, repeat });
+
 describe('appShortcutOf', () => {
   it('maps E, B and A to the build tools in either case, K to the stock, 1 to 9 to the build tabs', () => {
-    expect(appShortcutOf('e')).toEqual({ type: 'tool', tool: 'build' });
-    expect(appShortcutOf('B')).toEqual({ type: 'tool', tool: 'demolish' });
-    expect(appShortcutOf('a')).toEqual({ type: 'tool', tool: 'move' });
-    expect(appShortcutOf('k')).toEqual({ type: 'stock' });
-    expect(appShortcutOf('1')).toEqual({ type: 'tab', index: 0 });
-    expect(appShortcutOf('6')).toEqual({ type: 'tab', index: 5 });
+    expect(press('e')).toEqual({ type: 'tool', tool: 'build' });
+    expect(press('B')).toEqual({ type: 'tool', tool: 'demolish' });
+    expect(press('a')).toEqual({ type: 'tool', tool: 'move' });
+    expect(press('k')).toEqual({ type: 'stock' });
+    expect(press('1')).toEqual({ type: 'tab', index: 0 });
+    expect(press('6')).toEqual({ type: 'tab', index: 5 });
+  });
+
+  it('ignores the repeats of a held key, so holding E does not switch build mode on and off', () => {
+    expect(press('e', true)).toBeNull();
+    expect(press('k', true)).toBeNull();
+    expect(press('3', true)).toBeNull();
   });
 
   it('ignores other keys, 0 included (it centres the view)', () => {
-    expect(appShortcutOf('0')).toBeNull();
-    expect(appShortcutOf('x')).toBeNull();
-    expect(appShortcutOf('Enter')).toBeNull();
+    expect(press('0')).toBeNull();
+    expect(press('x')).toBeNull();
+    expect(press('Enter')).toBeNull();
   });
 });
 
