@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '../game';
-import { birthToasts, tallyTotal } from './Toasts';
+import { birthToasts, tallyOf, tallyTotal } from './Toasts';
 
 const born = (animalId: number): Extract<GameEvent, { type: 'born' }> => ({ type: 'born', habitatId: 1, animalId, speciesId: 'zebra', name: `Z${animalId}`, xp: 0 });
 
@@ -24,5 +24,27 @@ describe('tallyTotal', () => {
 
   it('starts from the gain when no tally of that kind is on screen', () => {
     expect(tallyTotal([{ id: 1, text: 'Hiba', tone: 'error' }], 'coins', 50)).toBe(50);
+  });
+});
+
+describe('tallyOf', () => {
+  it('adds up sales in one toast', () => {
+    const sold = tallyOf({ type: 'sold', coins: 20 });
+    expect(sold?.key).toBe('sold');
+    expect(sold?.text(45)).toBe('Eladva: +45 érme.');
+  });
+
+  it('adds up stock purchases per item', () => {
+    const meat = tallyOf({ type: 'stockBought', item: 'meat', amount: 10 });
+    const fish = tallyOf({ type: 'stockBought', item: 'fish', amount: 10 });
+    expect(meat?.amount).toBe(10);
+    expect(meat?.key).not.toBe(fish?.key);
+    expect(meat?.text(20)).toBe('+20 hús a készletben.');
+  });
+
+  it('keeps collected coins and XP as before', () => {
+    expect(tallyOf({ type: 'collected', target: 'main', coins: 300 })?.text(600)).toBe('+600 érme begyűjtve.');
+    expect(tallyOf({ type: 'cleaned', id: 1, xp: 2 })?.key).toBe('xp');
+    expect(tallyOf({ type: 'pairingFailed', habitatId: 1 })).toBeNull();
   });
 });

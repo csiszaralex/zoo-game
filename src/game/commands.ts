@@ -95,7 +95,11 @@ export type GameEvent =
   | { type: 'grownUp'; habitatId: number; animalId: number }
   | { type: 'geneTested'; habitatId: number; animalId: number }
   /** Trash picked up from path `id` or emptied from bin `id`, for `xp`. */
-  | { type: 'cleaned'; id: number; xp: number };
+  | { type: 'cleaned'; id: number; xp: number }
+  /** A placed object or an animal was sold for `coins`. */
+  | { type: 'sold'; coins: number }
+  | { type: 'animalBought'; habitatId: number; animalId: number; speciesId: string; name: string }
+  | { type: 'stockBought'; item: StockItem; amount: number };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: GameEvent[] }
@@ -236,11 +240,14 @@ function sell(state: GameState, cmd: Extract<Command, { type: 'sell' }>): Comman
   } else {
     resale = getDecoration(obj.defId).resale;
   }
-  return success({
-    ...state,
-    coins: state.coins + resale,
-    objects: state.objects.filter((o) => o.id !== obj.id),
-  });
+  return success(
+    {
+      ...state,
+      coins: state.coins + resale,
+      objects: state.objects.filter((o) => o.id !== obj.id),
+    },
+    [{ type: 'sold', coins: resale }],
+  );
 }
 
 function buyStock(state: GameState, cmd: Extract<Command, { type: 'buyStock' }>): CommandResult {
@@ -250,11 +257,14 @@ function buyStock(state: GameState, cmd: Extract<Command, { type: 'buyStock' }>)
   if (state.stock[cmd.item] + cmd.amount > stockCapacity(state, cmd.item)) return fail('stockFull');
   const total = stockCost(cmd.item, cmd.amount);
   if (state.coins < total) return fail('notEnoughCoins');
-  return success({
-    ...state,
-    coins: state.coins - total,
-    stock: { ...state.stock, [cmd.item]: state.stock[cmd.item] + cmd.amount },
-  });
+  return success(
+    {
+      ...state,
+      coins: state.coins - total,
+      stock: { ...state.stock, [cmd.item]: state.stock[cmd.item] + cmd.amount },
+    },
+    [{ type: 'stockBought', item: cmd.item, amount: cmd.amount }],
+  );
 }
 
 
@@ -289,11 +299,14 @@ function buyAnimal(state: GameState, cmd: Extract<Command, { type: 'buyAnimal' }
     geneTested: false,
   };
   const meters = first ? h.meters : fullMeters(now);
-  return success({
-    ...withHabitat(drawn.state, { ...h, animals: [...h.animals, animal], meters }),
-    coins: state.coins - species.cost,
-    nextId: state.nextId + 1,
-  });
+  return success(
+    {
+      ...withHabitat(drawn.state, { ...h, animals: [...h.animals, animal], meters }),
+      coins: state.coins - species.cost,
+      nextId: state.nextId + 1,
+    },
+    [{ type: 'animalBought', habitatId: h.id, animalId: animal.id, speciesId: species.id, name: animal.name }],
+  );
 }
 
 
@@ -419,11 +432,15 @@ function sellAnimal(state: GameState, cmd: Extract<Command, { type: 'sellAnimal'
   if (!h || !animal) return fail('notFound');
   if (inPairing(h, animal.id)) return fail('busy');
   if (inCentre(state, animal.id)) return fail('inCentre');
-  return success({
-    ...withHabitat(state, { ...h, animals: h.animals.filter((a) => a.id !== animal.id) }),
-    coins: state.coins + animalResale(animal, liveGenesOf(animal.speciesId)),
-    studbook: [...state.studbook, animal],
-  });
+  const coins = animalResale(animal, liveGenesOf(animal.speciesId));
+  return success(
+    {
+      ...withHabitat(state, { ...h, animals: h.animals.filter((a) => a.id !== animal.id) }),
+      coins: state.coins + coins,
+      studbook: [...state.studbook, animal],
+    },
+    [{ type: 'sold', coins }],
+  );
 }
 
 function care(state: GameState, cmd: Extract<Command, { type: 'care' }>, now: number): CommandResult {

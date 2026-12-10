@@ -9,8 +9,11 @@ const TOAST_MS = 3000;
 
 type Tone = 'info' | 'error';
 
-/** A gain that adds up while its toast is on screen: coins collected, XP earned. */
-type TallyKey = 'coins' | 'xp';
+/**
+ * What a tally toast counts: 'coins' collected, 'xp' earned, coins from sales ('sold'), or one stock item bought
+ * (`stock:<item>`).
+ */
+type TallyKey = string;
 
 interface Toast {
   id: number;
@@ -50,14 +53,21 @@ export function tallyTotal(toasts: readonly Toast[], key: TallyKey, amount: numb
   return amount + (toasts.find((x) => x.tally?.key === key)?.tally?.total ?? 0);
 }
 
+/** A game event that adds up in one toast: what it counts, how much this event brings, and the text of a total. */
+export interface Tally {
+  key: TallyKey;
+  amount: number;
+  text: (total: number) => string;
+}
+
 /**
- * Shows a gain. Gains of one kind in quick succession (two shops collected, two cares) add up in one toast that stays
- * for TOAST_MS from the last one; replacing it with the same text would look as if the second click did nothing.
+ * Shows a tally. Events of one kind in quick succession (two shops collected, two cares, a row of paths sold) add up
+ * in one toast that stays for TOAST_MS from the last one; replacing it with the same text would look as if the second
+ * click did nothing.
  */
-function pushTally(key: TallyKey, amount: number): void {
+function pushTally({ key, amount, text }: Tally): void {
   const total = tallyTotal(useToastStore.getState().toasts, key, amount);
-  const text = key === 'coins' ? t('toast.collected', { coins: total }) : t('toast.xpGained', { amount: total });
-  show({ text, tone: 'info', tally: { key, total } }, (x) => x.tally?.key === key);
+  show({ text: text(total), tone: 'info', tally: { key, total } }, (x) => x.tally?.key === key);
 }
 
 /** Adds a toast for TOAST_MS, first taking off the ones it replaces. */
@@ -78,7 +88,7 @@ export function birthToasts(births: readonly Extract<GameEvent, { type: 'born' }
   return births.map((e) => t('toast.born', { name: e.name, species: defName('species', e.speciesId) }));
 }
 
-/** A toast's text for a game event, or null for an event with no toast here (levelUp has LevelUpDialog; gains are tallied). */
+/** A toast's text for a game event, or null for an event with no toast here (levelUp has LevelUpDialog; tallyOf adds up the rest). */
 function eventText(e: GameEvent): string | null {
   switch (e.type) {
     case 'levelUp':
@@ -93,26 +103,51 @@ function eventText(e: GameEvent): string | null {
       const name = findAnimal(useGameStore.getState().state, e.animalId)?.animal.name ?? '';
       return t(e.type === 'grownUp' ? 'toast.grownUp' : 'toast.geneTested', { name });
     }
-    // Gains add up in one toast (gainOf, pushTally).
+    case 'animalBought':
+      return t('toast.animalBought', { name: e.name, species: defName('species', e.speciesId) });
+    // These add up in one toast (tallyOf, pushTally).
     case 'collected':
     case 'xpGained':
     case 'cleaned':
+    case 'sold':
+    case 'stockBought':
       return null;
   }
 }
 
-/** The gain a game event brings, or null for an event that brings none. */
-function gainOf(e: GameEvent): { key: TallyKey; amount: number } | null {
-  if (e.type === 'collected') return { key: 'coins', amount: e.coins };
-  if (e.type === 'xpGained') return { key: 'xp', amount: e.amount };
-  if (e.type === 'cleaned') return { key: 'xp', amount: e.xp };
-  return null;
+const coinsText = (total: number) => t('toast.collected', { coins: total });
+const xpText = (total: number) => t('toast.xpGained', { amount: total });
+const soldText = (total: number) => t('toast.sold', { coins: total });
+
+/** The tally a game event adds to, or null for an event that is not added up. */
+export function tallyOf(e: GameEvent): Tally | null {
+  switch (e.type) {
+    case 'collected':
+      return { key: 'coins', amount: e.coins, text: coinsText };
+    case 'xpGained':
+      return { key: 'xp', amount: e.amount, text: xpText };
+    case 'cleaned':
+      return { key: 'xp', amount: e.xp, text: xpText };
+    case 'sold':
+      return { key: 'sold', amount: e.coins, text: soldText };
+    case 'stockBought': {
+      const item = defName('stock', e.item).toLocaleLowerCase('hu');
+      return { key: `stock:${e.item}`, amount: e.amount, text: (total) => t('toast.stockBought', { amount: total, item }) };
+    }
+    case 'levelUp':
+    case 'born':
+    case 'pairingFailed':
+    case 'grownUp':
+    case 'geneTested':
+    case 'animalBought':
+      return null;
+  }
 }
 
 /**
  * Toast stack at the top of the area under the HUD (below the level details box while it is open, see
- * setToastClearance): command errors (via pushToast) and the game events collected, xpGained, cleaned, born,
- * pairingFailed, grownUp and geneTested.
+ * setToastClearance): command errors (via pushToast) and the game events collected, xpGained, cleaned, sold,
+ * stockBought, animalBought, born, pairingFailed, grownUp and geneTested.
  */
 export function Toasts() {
   const toasts = useToastStore((s) => s.toasts);
@@ -132,8 +167,8 @@ export function Toasts() {
         births.push(e);
         return;
       }
-      const gain = gainOf(e);
-      if (gain) pushTally(gain.key, gain.amount);
+      const tally = tallyOf(e);
+      if (tally) pushTally(tally);
       const text = eventText(e);
       if (text) pushToast(text);
     });
