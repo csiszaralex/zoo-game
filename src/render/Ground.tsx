@@ -2,9 +2,11 @@ import type { ThreeEvent } from '@react-three/fiber';
 import { useLayoutEffect, useRef } from 'react';
 import { Object3D, PlaneGeometry, type InstancedMesh } from 'three';
 import { ENTRANCE, GRID_SIZE } from '../data';
+import { useGameStore } from '../store/gameStore';
+import { entrancePathType } from './entrancePath';
 import { cobbleTexture, grassTexture } from './groundTextures';
 import { ENTRANCE_GATE_PROP } from './objectProps';
-import { PALETTE } from './palette';
+import { PALETTE, PATH_COLORS } from './palette';
 import { isDragClick } from './pointer';
 import { PropGroups, type PropPlacement } from './PropInstances';
 import { propDef } from './props';
@@ -50,6 +52,7 @@ const GATE: ReadonlyMap<string, readonly PropPlacement[]> = new Map([
  */
 export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePointerMove }: GroundProps) {
   const tiles = useRef<InstancedMesh>(null);
+  const approachType = useGameStore((s) => entrancePathType(s.state));
 
   useLayoutEffect(() => {
     const mesh = tiles.current;
@@ -108,10 +111,11 @@ export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePoin
         <meshLambertMaterial color={PALETTE.meadow} />
       </mesh>
 
-      {/* The entrance tile and the approach in front of it look like path: two cobbled tiles. */}
+      {/* The entrance tile and the approach in front of it look like path: two cobbled tiles of the best path type
+          leading from the entrance (entrancePathType). */}
       <mesh position={[GATE_X, OVERLAY_LIFT, GATE_Z + 0.5]} rotation-x={-Math.PI / 2} receiveShadow>
         <primitive object={APPROACH} attach="geometry" />
-        <meshStandardMaterial color={PALETTE.path} map={cobbleTexture()} />
+        <meshStandardMaterial color={PATH_COLORS[approachType]} map={cobbleTexture()} />
       </mesh>
 
       <PropGroups groups={GATE} onPieceClick={undefined} />
