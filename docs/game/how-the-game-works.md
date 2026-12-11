@@ -219,8 +219,8 @@ létszám ezt osztja szét (`deriveSpecies`):
 ### 5.3 Gondozás
 
 - Kifutónként négy mérő: étel, víz, ápoltság, kedv (`src/data/types.ts:CARE_TYPES`); mindegyik a faj saját idejével
-  fogy lineárisan teliből üresbe (`src/game/meters.ts:fullness`). Például a zebránál 90/45/120/5 perc, az
-  oroszlánnál 420/150/480/8 perc.
+  fogy lineárisan teliből üresbe (`src/game/meters.ts:fullness`). Például a zebránál 90/45/120/50 perc, az
+  oroszlánnál 420/150/480/80 perc. A kedv minden fajnál 50 és 80 perc között fogy el.
 - Gondozni akkor lehet, ha a mérő legalább 10%-ban üres (`CARE_MIN_EMPTINESS`); a gondozás teljesen feltölti.
 - Az etetés és az itatás készletet fogyaszt: `max(1, ⌈adag × létszám × üresség⌉)` egység a faj ételéből vagy vízből
   (`careStockNeed`); az ápolás és a simogatás ingyenes.
