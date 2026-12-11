@@ -58,13 +58,13 @@ describe('animalInfo', () => {
 
 describe('habitatAttractivenessLine', () => {
   it('splits the total into habitat, animals and path bonus', () => {
-    expect(habitatAttractivenessLine({ own: 10, animals: 12, bonusPct: 0.09, rank: 1, repeat: 1, total: 22 * 1.09 })).toBe(
+    expect(habitatAttractivenessLine({ own: 10, animals: 12, bonusPct: 0.09, rank: 1, repeat: 1, careBonus: 1, total: 22 * 1.09 })).toBe(
       'Vonzerő 24 (kifutó 10, állatok 12, útbónusz +9%)',
     );
   });
 
   it('names a repeated species habitat and its factor', () => {
-    expect(habitatAttractivenessLine({ own: 10, animals: 12, bonusPct: 0, rank: 3, repeat: 0.64, total: 22 * 0.64 })).toBe(
+    expect(habitatAttractivenessLine({ own: 10, animals: 12, bonusPct: 0, rank: 3, repeat: 0.64, careBonus: 1, total: 22 * 0.64 })).toBe(
       'Vonzerő 14 (kifutó 10, állatok 12, útbónusz +0%, 3. kifutó ebből a fajból: ×0,64)',
     );
   });

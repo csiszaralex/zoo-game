@@ -25,6 +25,7 @@ function richState(): GameState {
         },
         birthAt: T0 + 5,
         pairing: null,
+        careBonusUntil: T0 + 6,
       },
       { id: 3, kind: 'shop', x: 8, y: 13, defId: 'feedingStation', lastCollectedAt: T0 },
       { id: 4, kind: 'decor', x: 7, y: 13, defId: 'bench', fill: 0 },
@@ -125,6 +126,17 @@ describe('migrate', () => {
     const s = richState();
     const old = { ...s, mainBuilding: { lastCollectedAt: T0 - 5 } };
     expect(migrate(JSON.parse(JSON.stringify(old))).mainBuilding).toEqual({ lastCollectedAt: T0 - 5, settledAt: T0 - 5, banked: 0 });
+  });
+
+  it('a habitat without careBonusUntil loads with no care bonus', () => {
+    const s = richState();
+    const objects = s.objects.map((o) => {
+      if (o.kind !== 'habitat') return o;
+      const { careBonusUntil: _c, ...old } = o;
+      return old;
+    });
+    const h = migrate(JSON.parse(JSON.stringify({ ...s, objects }))).objects.find((o) => o.kind === 'habitat');
+    expect(h).toMatchObject({ careBonusUntil: 0 });
   });
 
   it('a save without trashAt loads with none scheduled', () => {

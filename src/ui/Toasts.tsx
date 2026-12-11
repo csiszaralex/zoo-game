@@ -135,6 +135,8 @@ function eventText(e: GameEvent): string | null {
     case 'sold':
     case 'stockBought':
       return null;
+    case 'careBonus':
+      return null;
   }
 }
 
@@ -163,6 +165,7 @@ export function tallyOf(e: GameEvent): Tally | null {
     case 'grownUp':
     case 'geneTested':
     case 'animalBought':
+    case 'careBonus':
       return null;
   }
 }

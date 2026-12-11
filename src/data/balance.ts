@@ -15,6 +15,12 @@ export const CARE_MIN_EMPTINESS = 0.1;
 export const CARE_SCALE_STEPS = 5;
 /** A meter at this step or below (under 40% with 5 steps) is drawn as urgent. */
 export const CARE_URGENT_STEP = 2;
+/** A care leaving every meter of a habitat at least this full (0..1) starts its care bonus (src/game/careBonus.ts). */
+export const CARE_BONUS_THRESHOLD = 0.9;
+/** How long a care bonus lasts from the care that started or last extended it. */
+export const CARE_BONUS_MS = 6 * HOUR_MS;
+/** The care bonus multiplies the habitat's whole attractiveness by this (attractivenessOf). */
+export const CARE_BONUS_FACTOR = 1.2;
 export const SHOP_ACCRUAL_CAP_MS = 12 * HOUR_MS;
 export const LEVEL_UP_PREMIUM = 3;
 
