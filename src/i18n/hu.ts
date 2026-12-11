@@ -109,6 +109,7 @@ export const hu = {
   'meter.water': 'Víz',
   'meter.groom': 'Ápoltság',
   'meter.cuddle': 'Kedv',
+  'meter.steps': '{step}/{max}',
 
   'sex.m': 'Hím',
   'sex.f': 'Nőstény',

@@ -1,6 +1,6 @@
 import { useRef } from 'react';
-import { CARE_TYPES, SPECIES_WITH_MODEL, getHabitat, getSpecies, hasModel, type CareType, type Sex, type SpeciesDef } from '../data';
-import { applyCommand, attractivenessOf, careStockNeed, freeSlots, habitatNeeds, inCentre, isAdult, type HabitatObj } from '../game';
+import { CARE_SCALE_STEPS, CARE_TYPES, SPECIES_WITH_MODEL, getHabitat, getSpecies, hasModel, type CareType, type Sex, type SpeciesDef } from '../data';
+import { applyCommand, attractivenessOf, careStockNeed, freeSlots, habitatNeeds, inCentre, isAdult, isUrgentStep, meterStep, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { durationText } from './animalInfo';
@@ -9,23 +9,13 @@ import { Portrait, Price, SpeciesCard } from './Cards';
 import { blockedReason, runCommand } from './command';
 import { Icon } from './Icon';
 import { careIcon, KIND_ICON, sexIcon, stockIcon } from './icons';
+import { MeterSteps } from './MeterSteps';
 import { Panel, PanelSection } from './Panel';
 import { careState } from './careState';
 import { useNow } from './useNow';
 import { habitatAttractivenessLine } from './valueInfo';
 
 const SEXES: readonly Sex[] = ['m', 'f'];
-
-/** Bar colour of each care meter; the same hues as the care icons (--color-care-*, src/index.css). */
-const METER_FILL: Record<CareType, string> = {
-  feed: 'bg-care-feed',
-  water: 'bg-care-water',
-  groom: 'bg-care-groom',
-  cuddle: 'bg-care-cuddle',
-};
-
-/** Below this fullness a meter is drawn as urgent (red track and percentage). */
-const LOW_FULLNESS = 0.3;
 
 interface HabitatPanelProps {
   habitatId: number;
@@ -177,16 +167,15 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
 }
 
 function Meter({ care, fullness }: { care: CareType; fullness: number }) {
-  const pct = Math.round(fullness * 100);
-  const low = fullness < LOW_FULLNESS;
+  const step = meterStep(fullness);
   return (
     <div className="flex items-center gap-2 text-sm font-bold">
       <Icon name={careIcon(care)} className="size-6" />
       <span className="w-20">{t(`meter.${care}`)}</span>
-      <div className={`h-3.5 flex-1 overflow-hidden rounded-full ${low ? 'bg-berry-soft' : 'bg-white ring-1 ring-edge'}`}>
-        <div className={`h-full rounded-full ${METER_FILL[care]}`} style={{ width: `${pct}%` }} />
-      </div>
-      <span className={`w-10 text-right tabular-nums ${low ? 'text-berry' : ''}`}>{pct}%</span>
+      <MeterSteps care={care} step={step} />
+      <span aria-hidden className={`w-10 text-right tabular-nums ${isUrgentStep(step) ? 'text-berry' : ''}`}>
+        {t('meter.steps', { step, max: CARE_SCALE_STEPS })}
+      </span>
     </div>
   );
 }

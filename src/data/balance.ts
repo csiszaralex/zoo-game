@@ -11,6 +11,10 @@ export const GRID_SIZE = 15;
 export const ENTRANCE = { x: 7, y: 14 } as const;
 /** A care action is only available when the meter is at least this empty (0..1). */
 export const CARE_MIN_EMPTINESS = 0.1;
+/** The care meters are shown on this many steps: a step is ceil(fullness * CARE_SCALE_STEPS). */
+export const CARE_SCALE_STEPS = 5;
+/** A meter at this step or below (under 40% with 5 steps) is drawn as urgent. */
+export const CARE_URGENT_STEP = 2;
 export const SHOP_ACCRUAL_CAP_MS = 12 * HOUR_MS;
 export const LEVEL_UP_PREMIUM = 3;
 

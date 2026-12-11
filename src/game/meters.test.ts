@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getSpecies } from '../data';
-import { careStockNeed, fullness } from './meters';
+import { careStockNeed, fullness, isUrgentStep, meterStep } from './meters';
 
 const DRAIN = 1000;
 
@@ -29,5 +29,14 @@ describe('careStockNeed', () => {
     expect(careStockNeed(zebra, 2, 'feed', 0.2)).toEqual({ item: 'grass', units: 1 });
     expect(careStockNeed(zebra, 2, 'water', 0.5)).toEqual({ item: 'water', units: 2 });
     expect(careStockNeed(zebra, 2, 'groom', 1)).toBeNull();
+  });
+});
+
+describe('meterStep', () => {
+  it('rounds the fullness up to fifths: 0 only when empty, 5 only above 80%', () => {
+    expect([0, 0.01, 0.2, 0.21, 0.4, 0.41, 0.8, 0.81, 1].map(meterStep)).toEqual([0, 1, 1, 2, 2, 3, 4, 5, 5]);
+  });
+  it('calls steps 0 to 2 urgent: below 40%', () => {
+    expect([0, 1, 2, 3, 5].map(isUrgentStep)).toEqual([true, true, true, false, false]);
   });
 });

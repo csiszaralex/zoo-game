@@ -6,7 +6,7 @@ export { NEIGHBOUR_DIRS, canPlace, connectedObjectIds, footprint, sizeOf as obje
 export type { GridError } from './grid';
 export { xpToNext, addXp } from './progression';
 export { drawRandom, mulberry32, pickRandom } from './random';
-export { careStockNeed, fullness, habitatNeeds } from './meters';
+export { careStockNeed, fullness, habitatNeeds, isUrgentStep, meterStep } from './meters';
 export { childrenOf, findAnimal, isAdult, kinship, relation, siblingsOf, type Relation } from './family';
 export { animalAttractiveness, animalResale, drawBoughtGenes, inheritGenes, visibleVariant } from './genetics';
 export { advanceTime, freeSlots, geneTestFee, giveBirth, kinshipFactor, nurseryFee, pairChance, pairFee, pairSince } from './time';
