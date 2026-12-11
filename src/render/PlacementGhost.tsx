@@ -1,19 +1,17 @@
-import { now, useGameStore } from '../store/gameStore';
+import { useGameStore } from '../store/gameStore';
 import { PALETTE } from './palette';
 import { pathLinePlan } from './pathLine';
 import type { PathTypeId } from '../data';
-import { placementAllowed, type Placement } from './placement';
+import type { Placement } from './placement';
 import { tileCenter, type TileXY } from './tiles';
 
 const GHOST_HEIGHT = 0.3;
 
 /**
  * Translucent box over the footprint anchored at the hovered tile: green when the click's place or move command
- * would succeed there (placementAllowed), red otherwise.
+ * would succeed there (`ok`, from placementVerdict in Scene), red otherwise.
  */
-export function PlacementGhost({ placement, tile }: { placement: Placement; tile: TileXY }) {
-  const state = useGameStore((s) => s.state);
-  const ok = placementAllowed(state, placement, tile, now());
+export function PlacementGhost({ placement, tile, ok }: { placement: Placement; tile: TileXY; ok: boolean }) {
   // The anchor tile is the footprint's minimum corner (as in footprint), so the box extends toward +x and +z.
   const [ax, , az] = tileCenter(tile.x, tile.y);
   const offset = (placement.size - 1) / 2;

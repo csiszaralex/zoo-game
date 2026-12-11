@@ -26,8 +26,10 @@ describe('hu', () => {
     for (const e of COMMAND_ERRORS) expect(dict[`error.${e}`], e).toBeTruthy();
   });
 
-  it('settings.credits names the lion model and its licence', () => {
-    expect(hu['settings.credits']).toBe('Oroszlán modell: Meshy, CC BY 4.0');
+  // The models' sources and licences are in public/models/LICENSES.md; none of them requires attribution any more.
+  it('settings.credits names the sources of the models', () => {
+    expect(hu['settings.credits']).toContain('Meshy');
+    expect(hu['settings.credits']).toContain('Kenney (CC0)');
   });
 
   it('t replaces {vars}', () => {

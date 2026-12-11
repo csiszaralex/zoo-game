@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getHabitat, getPath } from '../data';
 import { applyCommand, createNewGame, type GameState } from '../game';
 import { testPath } from '../game/testAnimal';
-import { movePlacement, placeCommand, placementAllowed, type Placement } from './placement';
+import { movePlacement, placeCommand, placementVerdict, type Placement } from './placement';
 
 const DIRT = getPath('dirt');
 
@@ -21,32 +21,66 @@ describe('placeCommand', () => {
   });
 });
 
-describe('placementAllowed', () => {
+describe('placementVerdict', () => {
   it('is true on a free tile the player can afford', () => {
-    expect(placementAllowed(zoo(getHabitat('meadow').cost), meadow, { x: 2, y: 2 }, T0)).toBe(true);
-    expect(placementAllowed(zoo(DIRT.cost), path, { x: 2, y: 2 }, T0)).toBe(true);
+    expect(placementVerdict(zoo(getHabitat('meadow').cost), meadow, { x: 2, y: 2 }, T0).ok).toBe(true);
+    expect(placementVerdict(zoo(DIRT.cost), path, { x: 2, y: 2 }, T0).ok).toBe(true);
   });
 
   it('is false on a free tile when the coins are short (the grid alone would allow it)', () => {
-    expect(placementAllowed(zoo(getHabitat('meadow').cost - 1), meadow, { x: 2, y: 2 }, T0)).toBe(false);
-    expect(placementAllowed(zoo(DIRT.cost - 1), path, { x: 2, y: 2 }, T0)).toBe(false);
+    expect(placementVerdict(zoo(getHabitat('meadow').cost - 1), meadow, { x: 2, y: 2 }, T0).ok).toBe(false);
+    expect(placementVerdict(zoo(DIRT.cost - 1), path, { x: 2, y: 2 }, T0).ok).toBe(false);
   });
 
   it('is false for a definition above the player level', () => {
     const forest: Placement = { kind: 'habitat', defId: 'forest', size: 2 };
-    expect(placementAllowed(zoo(1_000_000), forest, { x: 2, y: 2 }, T0)).toBe(false);
+    expect(placementVerdict(zoo(1_000_000), forest, { x: 2, y: 2 }, T0).ok).toBe(false);
   });
 
   it('is false on an occupied tile', () => {
     const state: GameState = { ...zoo(1000), objects: [testPath(1, 2, 2)], nextId: 2 };
-    expect(placementAllowed(state, path, { x: 2, y: 2 }, T0)).toBe(false);
+    expect(placementVerdict(state, path, { x: 2, y: 2 }, T0).ok).toBe(false);
   });
 
   it('is true over a path of another type (it replaces it), false over the same type', () => {
     const gravel: Placement = { kind: 'path', defId: 'gravel', size: 1 };
     const state: GameState = { ...zoo(1000), level: 5, objects: [testPath(1, 2, 2)], nextId: 2 };
-    expect(placementAllowed(state, gravel, { x: 2, y: 2 }, T0)).toBe(true);
-    expect(placementAllowed({ ...state, objects: [testPath(1, 2, 2, 'gravel')] }, gravel, { x: 2, y: 2 }, T0)).toBe(false);
+    expect(placementVerdict(state, gravel, { x: 2, y: 2 }, T0).ok).toBe(true);
+    expect(placementVerdict({ ...state, objects: [testPath(1, 2, 2, 'gravel')] }, gravel, { x: 2, y: 2 }, T0).ok).toBe(false);
+  });
+});
+
+describe('placementVerdict reasons', () => {
+  it('names why a placement is refused, with the error the click would get', () => {
+    const forest: Placement = { kind: 'habitat', defId: 'forest', size: 2 };
+    expect(placementVerdict(zoo(0), meadow, { x: 2, y: 2 }, T0)).toEqual({ ok: false, error: 'notEnoughCoins' });
+    expect(placementVerdict(zoo(1_000_000), forest, { x: 2, y: 2 }, T0)).toEqual({ ok: false, error: 'locked' });
+  });
+
+  it('flags a habitat, shop or decoration that would stand off the path network', () => {
+    expect(placementVerdict(zoo(1_000_000), meadow, { x: 2, y: 2 }, T0)).toEqual({ ok: true, unconnected: true });
+    const shop: Placement = { kind: 'shop', defId: 'feedingStation', size: 1 };
+    expect(placementVerdict({ ...zoo(1_000_000), level: 2 }, shop, { x: 2, y: 2 }, T0)).toEqual({ ok: true, unconnected: true });
+    const rock: Placement = { kind: 'decor', defId: 'rock', size: 1 };
+    expect(placementVerdict(zoo(1_000_000), rock, { x: 2, y: 2 }, T0)).toEqual({ ok: true, unconnected: true });
+  });
+
+  it('does not flag a habitat that touches a path reaching the entrance', () => {
+    // ENTRANCE is (7, 14): the path at (7, 13) is connected, and a meadow at (7, 11) covers (7, 12) beside it.
+    const state: GameState = { ...zoo(1_000_000), objects: [testPath(1, 7, 13)], nextId: 2 };
+    expect(placementVerdict(state, meadow, { x: 7, y: 11 }, T0)).toEqual({ ok: true, unconnected: false });
+  });
+
+  it('never flags a path', () => {
+    expect(placementVerdict(zoo(DIRT.cost), path, { x: 2, y: 2 }, T0)).toEqual({ ok: true, unconnected: false });
+  });
+
+  it('checks the moved object at its new place', () => {
+    const placed = applyCommand({ ...zoo(1_000_000), objects: [testPath(1, 7, 13)], nextId: 2 }, { type: 'place', kind: 'habitat', defId: 'meadow', x: 2, y: 2 }, T0);
+    if (!placed.ok) throw new Error(placed.error);
+    const moving = movePlacement(placed.state.objects[1]!)!;
+    expect(placementVerdict(placed.state, moving, { x: 7, y: 11 }, T0)).toEqual({ ok: true, unconnected: false });
+    expect(placementVerdict(placed.state, moving, { x: 3, y: 2 }, T0)).toEqual({ ok: true, unconnected: true });
   });
 });
 
@@ -77,8 +111,8 @@ describe('move placement', () => {
       s = r.state;
     }
     const [habitat, , bench] = s.objects;
-    expect(placementAllowed(s, movePlacement(habitat!)!, { x: 3, y: 2 }, T0)).toBe(true);
-    expect(placementAllowed(s, movePlacement(bench!)!, { x: 9, y: 8 }, T0)).toBe(false);
+    expect(placementVerdict(s, movePlacement(habitat!)!, { x: 3, y: 2 }, T0).ok).toBe(true);
+    expect(placementVerdict(s, movePlacement(bench!)!, { x: 9, y: 8 }, T0).ok).toBe(false);
     expect(applyCommand(s, placeCommand(movePlacement(bench!)!, 9, 8), T0)).toEqual({ ok: false, error: 'needsPath' });
   });
 });

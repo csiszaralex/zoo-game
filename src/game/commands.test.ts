@@ -163,6 +163,34 @@ describe('sell', () => {
   });
 });
 
+describe('sale and purchase events', () => {
+  const events = (state: GameState, cmd: Command) => {
+    const r = applyCommand(state, cmd, NOW);
+    if (!r.ok) throw new Error(r.error);
+    return r.events;
+  };
+
+  it('selling an object or an animal reports the coins it brought', () => {
+    const placed = ok(fresh(), { type: 'place', kind: 'habitat', defId: 'meadow', x: 0, y: 0 });
+    expect(events(placed, { type: 'sell', id: 1 })).toEqual([{ type: 'sold', coins: 20 }]);
+    const stocked = ok({ ...placed, coins: 100_000 }, { type: 'buyAnimal', habitatId: 1, speciesId: 'zebra', sex: 'm' });
+    const before = stocked.coins;
+    const animalId = (stocked.objects[0] as HabitatObj).animals[0]!.id;
+    const after = applyCommand(stocked, { type: 'sellAnimal', habitatId: 1, animalId }, NOW);
+    if (!after.ok) throw new Error(after.error);
+    expect(after.events).toEqual([{ type: 'sold', coins: after.state.coins - before }]);
+  });
+
+  it('buying an animal names it; buying stock reports the item and the amount', () => {
+    const placed = ok({ ...fresh(), coins: 100_000 }, { type: 'place', kind: 'habitat', defId: 'meadow', x: 0, y: 0 });
+    const r = applyCommand(placed, { type: 'buyAnimal', habitatId: 1, speciesId: 'zebra', sex: 'f' }, NOW);
+    if (!r.ok) throw new Error(r.error);
+    const animal = (r.state.objects[0] as HabitatObj).animals[0]!;
+    expect(r.events).toEqual([{ type: 'animalBought', habitatId: 1, animalId: animal.id, speciesId: 'zebra', name: animal.name }]);
+    expect(events(fresh(), { type: 'buyStock', item: 'meat', amount: 10 })).toEqual([{ type: 'stockBought', item: 'meat', amount: 10 }]);
+  });
+});
+
 describe('big decorations', () => {
   it('a 3x3 pond needs nine free tiles', () => {
     const s = { ...fresh(), level: 18, coins: 10_000 };

@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, SPECIES_WITH_MODEL } from '../data';
 import { defName, t, type HuKey } from '../i18n/t';
-import type { Placement } from '../render/Scene';
+import type { Placement, PlacementVerdict } from '../render/Scene';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { Price, SpeciesCard } from './Cards';
 import { Icon } from './Icon';
+import { KeyHint } from './KeyHint';
+import { isFreeKey } from '../render/keys';
+import { appShortcutOf } from './shortcuts';
 import { KIND_ICON, placementIcon, type IconName } from './icons';
 import { Panel } from './Panel';
 import { buildInfo } from './valueInfo';
@@ -101,6 +104,12 @@ export function placementName(p: Placement): string {
   return defName(p.kind, p.defId);
 }
 
+/**
+ * The tab last open, kept for the session: build mode returns to the menu after each placement (stepBack), and the
+ * menu should open where the player was.
+ */
+let lastCategory: Category = 'habitat';
+
 interface BuildMenuProps {
   onPick: (p: Placement) => void;
   onClose: () => void;
@@ -114,18 +123,36 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
   const level = useGameStore((s) => s.state.level);
   // A zoo has one breeding centre (place refuses a second with alreadyBuilt); its card says so up front.
   const hasCentre = useGameStore((s) => s.state.objects.some((o) => o.kind === 'centre'));
-  const [category, setCategory] = useState<Category>('habitat');
+  const [category, setCategoryState] = useState<Category>(lastCategory);
+  const setCategory = (c: Category) => {
+    lastCategory = c;
+    setCategoryState(c);
+  };
+  // The digit keys pick the tabs in order (appShortcutOf), as the digit on each tab shows.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const shortcut = isFreeKey(e) ? appShortcutOf(e) : null;
+      const tab = shortcut?.type === 'tab' ? CATEGORIES[shortcut.index] : undefined;
+      if (!tab) return;
+      lastCategory = tab.kind;
+      setCategoryState(tab.kind);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   return (
     <Panel title={t('build.title')} icon="build" onClose={onClose}>
       <div className="grid grid-cols-3 gap-1.5">
-        {CATEGORIES.map((c) => (
+        {CATEGORIES.map((c, i) => (
           <Button
             key={c.kind}
             onClick={() => setCategory(c.kind)}
             pressed={c.kind === category}
             shape="tab"
+            className="relative"
           >
+            <KeyHint k={String(i + 1)} />
             <Icon name={KIND_ICON[c.kind]} className="size-6" />
             <span className="max-w-full text-center text-xs leading-tight break-words">{t(c.label)}</span>
           </Button>
@@ -185,8 +212,43 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
   );
 }
 
+/** How a mode bar's hint reads: a plain hint, a warning (the click works but the object will not count), or a refusal. */
+type HintTone = 'plain' | 'warn' | 'bad';
+
+/**
+ * The look of each hint tone, its font weight included: a weight on the hint's own span as well would be two classes for
+ * one property, and Tailwind's stylesheet order, not the class order, would pick one (semibold won over bold).
+ */
+const HINT_CLASS: Record<HintTone, string> = {
+  plain: 'font-semibold text-ink-soft',
+  warn: 'rounded-md bg-sun-soft px-1.5 font-bold text-ink',
+  bad: 'font-bold text-berry',
+};
+
+/**
+ * The hint of the hovered tile in placement or move mode (placementVerdict): the error a click would get there, or a
+ * warning that the object would stand off the paths to the entrance; null when the click is fine or nothing is hovered.
+ */
+function verdictHint(verdict: PlacementVerdict | null): { hint: string; tone: HintTone } | null {
+  if (!verdict) return null;
+  if (!verdict.ok) return { hint: t(`error.${verdict.error}`), tone: 'bad' };
+  return verdict.unconnected ? { hint: t('build.unconnected'), tone: 'warn' } : null;
+}
+
 /** Bottom bar of a map mode: its icon and title, a hint, and the exit button (Escape also exits). */
-function ModeBar({ icon, title, hint, onExit }: { icon: IconName; title: string; hint: string; onExit: () => void }) {
+function ModeBar({
+  icon,
+  title,
+  hint,
+  tone = 'plain',
+  onExit,
+}: {
+  icon: IconName;
+  title: string;
+  hint: string;
+  tone?: HintTone;
+  onExit: () => void;
+}) {
   return (
     <div className="pointer-events-auto absolute inset-x-2 bottom-2 mx-auto flex max-w-xl items-center gap-3 rounded-board border-4 border-leaf bg-board p-2 text-ink shadow-board">
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-mint">
@@ -194,7 +256,7 @@ function ModeBar({ icon, title, hint, onExit }: { icon: IconName; title: string;
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-extrabold">{title}</span>
-        <span className="text-xs font-semibold text-ink-soft">{hint}</span>
+        <span className={`self-start text-xs ${HINT_CLASS[tone]}`}>{hint}</span>
       </div>
       <Button onClick={onExit} variant="primary" shape="wide">
         {t('build.done')}
@@ -207,31 +269,57 @@ function ModeBar({ icon, title, hint, onExit }: { icon: IconName; title: string;
 export function PlacementBar({
   placement,
   preview,
+  verdict,
   onExit,
 }: {
   placement: Placement;
   /** A path line's price before its second click, and how many of its tiles cannot be laid. */
   preview: { cost: number; blocked: number } | null;
+  /** What a click on the hovered tile would do (Scene); not shown for a path (placementBarHint). */
+  verdict: PlacementVerdict | null;
   onExit: () => void;
 }) {
-  let hint = placement.kind === 'path' ? t('build.pathHint') : t('build.placeHint');
-  if (placement.kind === 'path' && preview) {
-    hint = t('build.pathLine', { coins: preview.cost });
+  const title = t('build.placing', { name: placementName(placement) });
+  const hint = placementBarHint(placement, preview, verdict);
+  return <ModeBar icon={placementIcon(placement)} title={title} hint={hint.hint} tone={hint.tone} onExit={onExit} />;
+}
+
+/**
+ * The hint of the placement bar. A path shows its line's price once the line has a start, and its usage before: the
+ * verdict on the hovered tile does not fit a path, since the first click only marks where the line starts (valid on
+ * any tile, an existing path included) and the line skips the tiles it cannot take (preview.blocked says how many).
+ * Anything else shows why it cannot go on the tile, or that it would earn nothing there (verdictHint).
+ */
+export function placementBarHint(
+  placement: Placement,
+  preview: { cost: number; blocked: number } | null,
+  verdict: PlacementVerdict | null,
+): { hint: string; tone: HintTone } {
+  if (placement.kind === 'path') {
+    if (!preview) return { hint: t('build.pathHint'), tone: 'plain' };
+    let hint = t('build.pathLine', { coins: preview.cost });
     if (preview.blocked > 0) hint += ` ${t('build.pathBlocked', { count: preview.blocked })}`;
+    return { hint, tone: 'plain' };
   }
-  return <ModeBar icon={placementIcon(placement)} title={t('build.placing', { name: placementName(placement) })} hint={hint} onExit={onExit} />;
+  return verdictHint(verdict) ?? { hint: t('build.placeHint'), tone: 'plain' };
 }
 
 /** Bar shown in move mode: first asks for the object to move, then for its new tile, naming the picked object. */
-export function MoveBar({ picked, onExit }: { picked: Placement | null; onExit: () => void }) {
-  return (
-    <ModeBar
-      icon="move"
-      title={t('move.title')}
-      hint={picked ? t('move.placeHint', { name: placementName(picked) }) : t('move.pickHint')}
-      onExit={onExit}
-    />
-  );
+export function MoveBar({
+  picked,
+  verdict,
+  onExit,
+}: {
+  picked: Placement | null;
+  /** What a click on the hovered tile would do with the picked object (Scene). */
+  verdict: PlacementVerdict | null;
+  onExit: () => void;
+}) {
+  const hint = (picked && verdictHint(verdict)) || {
+    hint: picked ? t('move.placeHint', { name: placementName(picked) }) : t('move.pickHint'),
+    tone: 'plain' as const,
+  };
+  return <ModeBar icon="move" title={t('move.title')} hint={hint.hint} tone={hint.tone} onExit={onExit} />;
 }
 
 /** Bar shown in demolish mode, so the player sees that a click sells. */

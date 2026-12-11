@@ -3,6 +3,7 @@ import { MeshStandardMaterial, type AnimationClip, type BufferGeometry, type Obj
 import { clickBoxes, type ClickBox } from './clickBoxes';
 import { InstancedPieces, capacityFor } from './InstancedPieces';
 import { ModelErrorBoundary } from './ModelErrorBoundary';
+import type { ObjectClickTarget } from './objectProps';
 import { useModelFile } from './modelFile';
 import { PALETTE } from './palette';
 import { mergedProp } from './propGeometry';
@@ -53,12 +54,14 @@ interface PropKindProps<T extends PropPlacement> {
   pieces: readonly T[];
   /** Called with the clicked piece; undefined lets clicks through (the mesh is then not raycast). */
   onPieceClick: ((piece: T) => void) | undefined;
+  /** The object a clickable piece belongs to, for the hand pointer (InstancedPieces). */
+  pieceTarget?: (piece: T) => ObjectClickTarget;
   /** Whether the kind casts shadows; by default the tall kinds do (castsShadow). */
   castShadow?: boolean;
   receiveShadow?: boolean;
 }
 
-function PropKindInstances<T extends PropPlacement>({ kind, pieces, onPieceClick, castShadow, receiveShadow = true }: PropKindProps<T>) {
+function PropKindInstances<T extends PropPlacement>({ kind, pieces, onPieceClick, pieceTarget, castShadow, receiveShadow = true }: PropKindProps<T>) {
   const def = propDef(kind);
   const geometry = usePropGeometry(kind);
   const capacity = capacityFor(pieces.length);
@@ -69,6 +72,7 @@ function PropKindInstances<T extends PropPlacement>({ kind, pieces, onPieceClick
       pieces={pieces}
       place={placeProp}
       onPieceClick={onPieceClick}
+      pieceTarget={pieceTarget}
       castShadow={castShadow ?? castsShadow(def)}
       receiveShadow={receiveShadow}
     >
@@ -86,6 +90,7 @@ function placeClickBox(b: ClickBox<unknown>, target: Object3D) {
 interface PropClickBoxesProps<T extends PropPlacement> {
   pieces: readonly T[];
   onPieceClick: (piece: T) => void;
+  pieceTarget: ((piece: T) => ObjectClickTarget) | undefined;
   /** False while the kind's file loads (nothing is seen, only clicks land), true once it failed. */
   visible: boolean;
 }
@@ -94,13 +99,14 @@ interface PropClickBoxesProps<T extends PropPlacement> {
  * The click boxes of a kind's pieces (clickBoxes) in one InstancedMesh, in place of the kind's model: invisible while
  * its file loads, a plain wall-coloured box once it failed to load, so the object is still seen and can be clicked.
  */
-function PropClickBoxes<T extends PropPlacement>({ pieces, onPieceClick, visible }: PropClickBoxesProps<T>) {
+function PropClickBoxes<T extends PropPlacement>({ pieces, onPieceClick, pieceTarget, visible }: PropClickBoxesProps<T>) {
   const boxes = useMemo(() => clickBoxes(pieces), [pieces]);
   const onBoxClick = useMemo(() => (b: ClickBox<T>) => onPieceClick(b.piece), [onPieceClick]);
+  const boxTarget = useMemo(() => pieceTarget && ((b: ClickBox<T>) => pieceTarget(b.piece)), [pieceTarget]);
   if (boxes.length === 0) return null;
   const capacity = capacityFor(boxes.length);
   return (
-    <InstancedPieces key={capacity} capacity={capacity} pieces={boxes} place={placeClickBox} onPieceClick={onBoxClick} receiveShadow={visible}>
+    <InstancedPieces key={capacity} capacity={capacity} pieces={boxes} place={placeClickBox} onPieceClick={onBoxClick} pieceTarget={boxTarget} receiveShadow={visible}>
       <boxGeometry args={[1, 1, 1]} />
       <meshStandardMaterial color={PALETTE.wall} visible={visible} />
     </InstancedPieces>
@@ -119,9 +125,9 @@ interface PropGroupsProps<T extends PropPlacement> extends Omit<PropKindProps<T>
  * pieces are clickable; the others draw nothing then. The other kinds keep theirs.
  */
 export function PropGroups<T extends PropPlacement>({ groups, ...rest }: PropGroupsProps<T>) {
-  const { onPieceClick } = rest;
+  const { onPieceClick, pieceTarget } = rest;
   const clickTarget = (pieces: readonly T[], failed: boolean) =>
-    onPieceClick ? <PropClickBoxes pieces={pieces} onPieceClick={onPieceClick} visible={failed} /> : null;
+    onPieceClick ? <PropClickBoxes pieces={pieces} onPieceClick={onPieceClick} pieceTarget={pieceTarget} visible={failed} /> : null;
   return (
     <>
       {[...groups].map(([kind, pieces]) => (

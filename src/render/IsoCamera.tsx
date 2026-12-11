@@ -12,6 +12,7 @@ import {
   wheelZoomFactor,
   zoomRange,
 } from './view';
+import { cameraKeyOf, isFreeKey, isTypingTarget } from './keys';
 
 /**
  * Pointer mapping. Normal: MapControls' defaults (left drag / one finger pans, wheel / pinch zooms; the
@@ -29,9 +30,8 @@ const PAINT_TOUCHES = { TWO: TOUCH.DOLLY_PAN };
  * element, or pressed while the focus is inside UI marked with ARROW_KEYS_UI_ATTR (the side panel's scrolling list).
  */
 function keyBelongsToUi(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
-  return target.closest(`input, textarea, select, [${ARROW_KEYS_UI_ATTR}]`) !== null;
+  if (isTypingTarget(target)) return true;
+  return target instanceof HTMLElement && target.closest(`[${ARROW_KEYS_UI_ATTR}]`) !== null;
 }
 
 /**
@@ -70,11 +70,29 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
   // which runs onChange (keepOverGrid) and drei's invalidate. The handler reads the controls from the ref on every key,
   // so it follows whichever controls object drei currently has (MapControls makes a new one for a new default camera),
   // and it does not depend on the controls' own key handling or on when drei reconnects them.
+  // The camera keys (cameraKeyOf: + and - zoom like the wheel, dollyOut clamping to the range; 0 pans back to the
+  // grid's center) work wherever a shortcut may (isFreeKey), Shift allowed, since + needs it on a Hungarian keyboard.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       const c = controls.current;
-      if (!c || !c.enabled || !c.enablePan || keyBelongsToUi(e.target)) return;
+      if (!c || !c.enabled) return;
+      const camKey = isFreeKey(e) ? cameraKeyOf(e.key) : null;
+      if (camKey?.type === 'zoom' && c.enableZoom) {
+        e.preventDefault();
+        c.dollyOut(camKey.factor);
+        return;
+      }
+      if (camKey?.type === 'center' && c.enablePan) {
+        e.preventDefault();
+        c.object.position.x -= c.target.x;
+        c.object.position.z -= c.target.z;
+        c.target.x = 0;
+        c.target.z = 0;
+        c.update();
+        return;
+      }
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (!c.enablePan || keyBelongsToUi(e.target)) return;
       const offset = arrowPanOffset(e.key, c.object.zoom);
       if (!offset) return;
       e.preventDefault();

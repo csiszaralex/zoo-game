@@ -1,25 +1,26 @@
 import { Stats } from '@react-three/drei';
-import { Canvas } from '@react-three/fiber';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FOG_FAR, FOG_NEAR, installSquareFog } from './fog';
 import { Ground } from './Ground';
 import { IsoCamera } from './IsoCamera';
 import { ObjectHighlight } from './ObjectHighlight';
 import { PALETTE } from './palette';
 import { PlacedObjects, type ObjectClickTarget } from './PlacedObjects';
-import type { Placement } from './placement';
+import { placementVerdict, type Placement, type PlacementVerdict } from './placement';
 import { PathLineGhost, PlacementGhost } from './PlacementGhost';
 import { objectAt, setHighlight } from './highlight';
+import { hoveredTargets } from './hoverCursor';
 import { pathLinePlan } from './pathLine';
-import { useGameStore } from '../store/gameStore';
+import { now, useGameStore } from '../store/gameStore';
 import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
-import { isCancelClick } from './pointer';
+import { isCancelClick, isMissClick } from './pointer';
 import { Scenery } from './Scenery';
 import { BinFillLabel } from './Trash';
 import { GRID_HALF, type TileXY } from './tiles';
 
 export type { ObjectClickTarget } from './PlacedObjects';
-export type { Placement } from './placement';
+export type { Placement, PlacementVerdict } from './placement';
 
 interface SceneProps {
   /** Not called while placing a path: path placement paints on drag (onTilePaint) instead. */
@@ -30,10 +31,12 @@ interface SceneProps {
   onObjectClick: (target: ObjectClickTarget) => void;
   /** Non-null puts the scene in placement mode: a ghost follows the hovered tile and objects ignore clicks. */
   placement: Placement | null;
-  /** A right click on the map that did not drag the camera (isCancelClick): leaves a map mode. */
+  /** A right click on the map that did not drag the camera (isCancelClick): steps back in build mode (stepBack). */
   onCancel: () => void;
   /** Path placement: what a second click would lay now (pathLinePlan), or null without a first click or hover. */
   onPathPreview: (preview: { cost: number; blocked: number } | null) => void;
+  /** Placement (and move) mode: what a click on the hovered tile would do (placementVerdict), or null without a hover. */
+  onPlacementVerdict: (verdict: PlacementVerdict | null) => void;
   /** Path placement: the first end of the line being laid (set by the last click), or null. */
   pathAnchor: TileXY | null;
   /** Path placement: a click (not a drag) on a tile; App lays the line from the anchor and moves the anchor there. */
@@ -42,10 +45,17 @@ interface SceneProps {
   onPathDrag: () => void;
   /** Demolish mode: the object under the pointer is highlighted red (what a click would sell). */
   demolishing: boolean;
+  /** A left click (not a drag) that hit nothing clickable, e.g. the forest around the grid (isMissClick). */
+  onMissClick: () => void;
+  /** Whether a click on an object does something now (clickHasEffect): the pointer shows a hand over it. */
+  hasClickEffect: (target: ObjectClickTarget) => boolean;
 }
 
-/** Half-size of the directional light's shadow camera: covers the grid plus the apron row. */
-const SHADOW_EXTENT = GRID_HALF + 2;
+/**
+ * Half-size of the directional light's shadow camera: the grid plus a 4-tile margin, so a tall building at the grid's
+ * edge (the water tower, about 3 tiles high) still casts its whole shadow onto the land and the forest outside.
+ */
+const SHADOW_EXTENT = GRID_HALF + 4;
 
 const ignoreTileClick = () => {};
 
@@ -82,13 +92,18 @@ export function Scene({
   placement,
   onCancel,
   onPathPreview,
+  onPlacementVerdict,
   pathAnchor,
   onPathClick,
   onPathDrag,
   demolishing,
+  onMissClick,
+  hasClickEffect,
 }: SceneProps) {
   // Where the right button went down, to tell a right click from a camera drag (isCancelClick).
   const rightDown = useRef<{ x: number; y: number } | null>(null);
+  // Where the left button went down, to tell a missed click from a camera drag (isMissClick).
+  const leftDown = useRef<{ x: number; y: number } | null>(null);
   const [hover, setHover] = useState<TileXY | null>(null);
   // Bail out of re-rendering when the hovered tile did not change (pointermove fires every pixel).
   const onTileHover = useCallback((t: TileXY | null) => {
@@ -126,6 +141,9 @@ export function Scene({
       onPathPreview({ cost: plan.cost, blocked: plan.blocked.length });
     }
   }, [anchor, hover, state, pathType, onPathPreview]);
+  // One dry run per hovered tile and state: it colours the ghost and tells the mode bar why a tile is red.
+  const verdict = useMemo(() => (placement && hover ? placementVerdict(state, placement, hover, now()) : null), [placement, hover, state]);
+  useEffect(() => onPlacementVerdict(verdict), [verdict, onPlacementVerdict]);
   // A stroke in progress is dropped only when path placement starts or ends. Not when `step` changes: a drag that
   // drops the line anchor (onPathDrag) changes the mode and so `step`, and the drag must go on painting.
   useEffect(() => {
@@ -159,12 +177,13 @@ export function Scene({
 
   return (
     // The map has no browser context menu: in path placement the right button pans the camera, and a right click (not
-    // a drag) leaves a mode or drops a path line's anchor (cancelStep).
+    // a drag) steps back in build mode: drops a path line's anchor, or leaves the map mode (stepBack).
     <div
       className="h-full w-full"
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         if (e.button === 2) rightDown.current = { x: e.clientX, y: e.clientY };
+        if (e.button === 0) leftDown.current = { x: e.clientX, y: e.clientY };
       }}
       onPointerUp={(e) => {
         const down = rightDown.current;
@@ -173,7 +192,15 @@ export function Scene({
         if (isCancelClick({ button: e.button, movedPx: Math.hypot(e.clientX - down.x, e.clientY - down.y) })) onCancel();
       }}
     >
-    <Canvas shadows="percentage" dpr={[1, 2]} style={{ background: BACKDROP }}>
+    <Canvas
+      shadows="percentage"
+      dpr={[1, 2]}
+      style={{ background: BACKDROP }}
+      onPointerMissed={(e) => {
+        const down = leftDown.current;
+        if (down && isMissClick({ button: e.button, movedPx: Math.hypot(e.clientX - down.x, e.clientY - down.y) })) onMissClick();
+      }}
+    >
       <fog attach="fog" args={[PALETTE.haze, FOG_NEAR, FOG_FAR]} />
       <IsoCamera paintMode={paintMode} />
       {/*
@@ -205,12 +232,35 @@ export function Scene({
       {/* In demolish mode the ground takes the clicks too: a click sells what stands on the tile (demolishAt), the
           same thing the red highlight shows, not whatever model is nearest to the eye. */}
       <PlacedObjects onObjectClick={onObjectClick} interactive={placement === null && !demolishing} />
+      <HoverCursor hasClickEffect={hasClickEffect} />
       {placement === null && !demolishing && hover && <BinFillLabel state={state} tile={hover} />}
-      {placement && hover && !(paintMode && anchor) && <PlacementGhost placement={placement} tile={hover} />}
+      {placement && hover && !(paintMode && anchor) && <PlacementGhost placement={placement} tile={hover} ok={verdict?.ok ?? false} />}
       {pathType && anchor && <PathLineGhost anchor={anchor} tile={hover ?? anchor} type={pathType} />}
       <ObjectHighlight />
       {DEBUG && <Stats className={STATS_CLASS} />}
     </Canvas>
     </div>
   );
+}
+
+/**
+ * A hand pointer over an object whose click does something (hasClickEffect), checked each frame against the object
+ * under the pointer (hoveredTargets): a path gets trash or a bin fills up while the pointer rests on it.
+ */
+function HoverCursor({ hasClickEffect }: { hasClickEffect: (target: ObjectClickTarget) => boolean }) {
+  const get = useThree((s) => s.get);
+  const shown = useRef(false);
+  useFrame(({ gl }) => {
+    const hand = hoveredTargets().some(hasClickEffect);
+    if (hand === shown.current) return;
+    shown.current = hand;
+    gl.domElement.style.cursor = hand ? 'pointer' : '';
+  });
+  useEffect(
+    () => () => {
+      get().gl.domElement.style.cursor = '';
+    },
+    [get],
+  );
+  return null;
 }

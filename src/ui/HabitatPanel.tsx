@@ -163,12 +163,15 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
         </div>
       )}
 
-      <Button variant="danger" onClick={() => runCommand(sellCmd)} reason={blockedReason(state, sellCmd, at)}>
-        <span className="flex items-center gap-1.5">
-          {t('habitatPanel.sellHabitat')}
-          <Price coins={def.resale} gain />
-        </span>
-      </Button>
+      {/* Only an empty habitat can be sold (sell: habitatNotEmpty), so the button shows only then. */}
+      {h.animals.length === 0 && (
+        <Button variant="danger" onClick={() => runCommand(sellCmd)} reason={blockedReason(state, sellCmd, at)}>
+          <span className="flex items-center gap-1.5">
+            {t('habitatPanel.sellHabitat')}
+            <Price coins={def.resale} gain />
+          </span>
+        </Button>
+      )}
     </Panel>
   );
 }

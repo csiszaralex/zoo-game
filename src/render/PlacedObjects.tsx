@@ -22,6 +22,8 @@ import { Trash } from './Trash';
 import { Visitors } from './Visitors';
 import { walkableTiles } from './wander';
 import { CoinMarkers } from './CoinMarkers';
+import { FloatingGains } from './FloatingGains';
+import { clearHovered, hoverHandlers } from './hoverCursor';
 
 export type { ObjectClickTarget } from './objectProps';
 
@@ -67,9 +69,12 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
     }
   }, [objects, careCounts]);
 
+  // The objects' pointer handlers come and go with `interactive`, so no pointerout clears what was hovered then.
+  useEffect(() => clearHovered(), [interactive]);
   const clickProps = (target: ObjectClickTarget): ClickProps =>
     interactive
       ? {
+          ...hoverHandlers(() => target),
           onClick: (e) => {
             e.stopPropagation();
             if (!isDragClick(e)) onObjectClick(target);
@@ -93,8 +98,9 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
       {objects.map((o) => (
         <ObjectView key={o.id} obj={o} connected={connected.has(o.id)} clickProps={clickProps(o.id)} careCounts={careCounts} away={away} />
       ))}
-      <PropGroups groups={models} onPieceClick={onModelClick} />
+      <PropGroups groups={models} onPieceClick={onModelClick} pieceTarget={propTarget} />
       <CoinMarkers />
+      <FloatingGains />
       <Visitors tiles={walkable} />
     </group>
   );
@@ -153,13 +159,16 @@ function placeCurb(c: CurbPiece, target: Object3D) {
  * along the path network's edges in another (pathCurbs); the curbs are not clickable, a click goes through to the
  * path tile they stand on.
  */
+const pathTarget = (p: PathObj) => p.id;
+const propTarget = (p: ObjectPropPiece) => p.target;
+
 function PathTiles({ paths, onPathClick }: { paths: PathObj[]; onPathClick: ((id: number) => void) | undefined }) {
   const onPieceClick = useMemo(() => onPathClick && ((p: PathObj) => onPathClick(p.id)), [onPathClick]);
   const curbs = useMemo(() => pathCurbs(paths), [paths]);
   const curbCapacity = capacityFor(curbs.length);
   return (
     <>
-      <InstancedPieces capacity={MAX_PATHS} pieces={paths} place={placePath} color={colorPath} onPieceClick={onPieceClick} receiveShadow>
+      <InstancedPieces capacity={MAX_PATHS} pieces={paths} place={placePath} color={colorPath} onPieceClick={onPieceClick} pieceTarget={pathTarget} receiveShadow>
         <boxGeometry args={[1, PATH_HEIGHT, 1]} />
         {/* White: each tile's colour is its type's instance colour (colorPath). */}
         <meshStandardMaterial color="#ffffff" map={cobbleTexture()} />

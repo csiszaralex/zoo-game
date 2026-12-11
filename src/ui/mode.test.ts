@@ -6,7 +6,7 @@ import { testHabitat, testPath } from '../game/testAnimal';
 import { runCommand } from './command';
 import { placeCommand } from '../render/placement';
 import { MAIN_BUILDING_TILES } from '../render/tiles';
-import { NO_MODE, cancelStep, demolishAt, demolishCommand, isOnPicked, moveTarget, objectClickAction, placementOf, placesOnce, toggleDemolish, toggleMove, type Mode } from './mode';
+import { NO_MODE, buildToolOf, chooseTool, clickHasEffect, demolishAt, demolishCommand, isOnPicked, moveTarget, objectClickAction, placementOf, placesOnce, stepBack, type Mode } from './mode';
 
 const DIRT = getPath('dirt');
 
@@ -23,17 +23,20 @@ afterEach(() => {
 describe('mode', () => {
   const placing: Mode = { kind: 'place', placement: { kind: 'path', defId: 'dirt', size: 1 } };
 
-  it('the demolish button enters demolish mode and leaves it when pressed again', () => {
-    const on = toggleDemolish(NO_MODE);
-    expect(on).toEqual({ kind: 'demolish' });
-    expect(toggleDemolish(on)).toEqual(NO_MODE);
+  it('the build tool picker: build opens the menu, demolish and move start their map mode', () => {
+    expect(chooseTool('build')).toEqual({ mode: NO_MODE, menu: true });
+    expect(chooseTool('demolish')).toEqual({ mode: { kind: 'demolish' }, menu: false });
+    expect(chooseTool('move')).toEqual({ mode: { kind: 'move', placement: null }, menu: false });
+    expect(placementOf(chooseTool('demolish').mode)).toBeNull();
+    expect(placementOf(placing)).toEqual({ kind: 'path', defId: 'dirt', size: 1 });
   });
 
-  it('demolish mode replaces placement mode', () => {
-    const on = toggleDemolish(placing);
-    expect(on).toEqual({ kind: 'demolish' });
-    expect(placementOf(on)).toBeNull();
-    expect(placementOf(placing)).toEqual({ kind: 'path', defId: 'dirt', size: 1 });
+  it('build mode is on while the build menu is open or a map mode runs, and names the tool in use', () => {
+    expect(buildToolOf(NO_MODE, false)).toBeNull();
+    expect(buildToolOf(NO_MODE, true)).toBe('build');
+    expect(buildToolOf(placing, false)).toBe('build');
+    expect(buildToolOf({ kind: 'demolish' }, false)).toBe('demolish');
+    expect(buildToolOf({ kind: 'move', placement: null }, false)).toBe('move');
   });
 
   it('a click in demolish mode sells the object, the main building gives no command', () => {
@@ -58,15 +61,6 @@ describe('mode', () => {
     const after = useGameStore.getState().state;
     expect(after.objects).toEqual([]);
     expect(after.coins).toBe(start.coins + DIRT.resale);
-  });
-
-  it('the move button enters move mode with nothing picked and leaves it when pressed again', () => {
-    const on = toggleMove(NO_MODE);
-    expect(on).toEqual({ kind: 'move', placement: null });
-    expect(toggleMove(on)).toEqual(NO_MODE);
-    expect(toggleMove(placing)).toEqual(on);
-    expect(toggleDemolish(on)).toEqual({ kind: 'demolish' });
-    expect(toggleMove({ kind: 'demolish' })).toEqual(on);
   });
 
   it('placementOf gives the picked object of move mode', () => {
@@ -120,6 +114,41 @@ describe('placesOnce', () => {
   });
 });
 
+describe('clickHasEffect', () => {
+  const state = {
+    ...createNewGame(0, 'p1', 1),
+    objects: [
+      testHabitat(1, []),
+      { id: 2, kind: 'shop' as const, x: 3, y: 3, defId: 'toyBooth', lastCollectedAt: 0 },
+      testPath(3, 4, 4),
+      { ...testPath(6, 5, 4), trash: 2 },
+      { id: 4, kind: 'decor' as const, x: 5, y: 5, defId: 'rock', fill: 0 },
+    ],
+  };
+
+  it('without a mode: true where a click collects, opens or cleans, false where it only closes the panel', () => {
+    expect(clickHasEffect(NO_MODE, 'main', state)).toBe(true);
+    expect(clickHasEffect(NO_MODE, 2, state)).toBe(true);
+    expect(clickHasEffect(NO_MODE, 1, state)).toBe(true);
+    expect(clickHasEffect(NO_MODE, 6, state)).toBe(true);
+    expect(clickHasEffect(NO_MODE, 3, state)).toBe(false);
+    expect(clickHasEffect(NO_MODE, 4, state)).toBe(false);
+  });
+
+  it('in move mode before a pick: true on what can be moved, false on the main building and a path', () => {
+    const picking: Mode = { kind: 'move', placement: null };
+    expect(clickHasEffect(picking, 4, state)).toBe(true);
+    expect(clickHasEffect(picking, 1, state)).toBe(true);
+    expect(clickHasEffect(picking, 'main', state)).toBe(false);
+    expect(clickHasEffect(picking, 3, state)).toBe(false);
+  });
+
+  it('false in the modes where objects take no clicks', () => {
+    expect(clickHasEffect({ kind: 'demolish' }, 2, state)).toBe(false);
+    expect(clickHasEffect({ kind: 'place', placement: { kind: 'path', defId: 'dirt', size: 1 } }, 2, state)).toBe(false);
+  });
+});
+
 describe('objectClickAction', () => {
   it('collects at a shop and the main building, opens a habitat or the centre, and closes the panel on a path or a decoration', () => {
     const state = {
@@ -166,13 +195,20 @@ describe('objectClickAction', () => {
   });
 });
 
-describe('cancelStep', () => {
-  it('right click or Escape first drops a path line anchor, then leaves the mode', () => {
+describe('stepBack', () => {
+  it('right click or Escape drops a path line anchor first, then returns from placing to the build menu', () => {
     const path = { kind: 'path' as const, defId: 'dirt' as const, size: 1 as const };
-    expect(cancelStep({ kind: 'place', placement: path, anchor: { x: 1, y: 2 } })).toEqual({ kind: 'place', placement: path, anchor: null });
-    expect(cancelStep({ kind: 'place', placement: path, anchor: null })).toEqual(NO_MODE);
-    expect(cancelStep({ kind: 'demolish' })).toEqual(NO_MODE);
-    expect(cancelStep(NO_MODE)).toEqual(NO_MODE);
+    expect(stepBack({ kind: 'place', placement: path, anchor: { x: 1, y: 2 } })).toEqual({
+      mode: { kind: 'place', placement: path, anchor: null },
+      menu: false,
+    });
+    expect(stepBack({ kind: 'place', placement: path, anchor: null })).toEqual({ mode: NO_MODE, menu: true });
+  });
+
+  it('leaves build mode from demolish and move', () => {
+    expect(stepBack({ kind: 'demolish' })).toEqual({ mode: NO_MODE, menu: false });
+    expect(stepBack({ kind: 'move', placement: null })).toEqual({ mode: NO_MODE, menu: false });
+    expect(stepBack(NO_MODE)).toEqual({ mode: NO_MODE, menu: false });
   });
 });
 
