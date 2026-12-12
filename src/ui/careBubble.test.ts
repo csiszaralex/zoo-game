@@ -16,7 +16,7 @@ function metersAt(at: number, rest: number, fullness: Partial<Record<CareType, n
 const zebras = [testAnimal(2, 'zebra', 'f'), testAnimal(3, 'zebra', 'f')];
 
 describe('careBubbleOf', () => {
-  it('no bubble while every meter is at 40% or more', () => {
+  it('no bubble while every meter is above 40%', () => {
     const h = testHabitat(1, zebras, { meters: metersAt(T0, 0.41) });
     expect(careBubbleOf(h, T0)).toBeNull();
   });
