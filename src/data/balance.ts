@@ -156,7 +156,7 @@ export const PORTIONS: Readonly<Record<SpeciesSize, { feed: number; water: numbe
   large: { feed: 4, water: 3 },
 };
 
-/** Share of a full habitat's XP a minute each care pays at its reference drain (the mean of the hand-made table); sums to 1. */
+/** Share of a full habitat's XP a minute each care pays at its reference drain (CARE_XP_DRAIN_REF_MIN, the median of the species table); sums to 1. */
 export const CARE_XP_SHARE: Readonly<Record<CareType, number>> = { feed: 0.16, water: 0.17, groom: 0.09, cuddle: 0.58 };
 
 const curve = (base: number, power: number, growth: number) => (level: number) => base * level ** power * growth ** (level - 1);
