@@ -1,17 +1,17 @@
 import { useRef } from 'react';
 import { CARE_SCALE_STEPS, CARE_TYPES, SPECIES_WITH_MODEL, getHabitat, getSpecies, hasModel, type CareType, type Sex, type SpeciesDef } from '../data';
-import { applyCommand, attractivenessOf, careBonusActive, careStockNeed, freeSlots, habitatNeeds, inCentre, isAdult, isUrgentStep, meterStep, type HabitatObj } from '../game';
+import { attractivenessOf, careBonusActive, freeSlots, habitatNeeds, inCentre, isAdult, isUrgentStep, meterStep, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { durationText } from './animalInfo';
 import { Button } from './Button';
 import { Portrait, Price, SpeciesCard } from './Cards';
+import { CareButton } from './CareButton';
 import { blockedReason, runCommand } from './command';
 import { Icon } from './Icon';
-import { careIcon, KIND_ICON, sexIcon, stockIcon } from './icons';
+import { careIcon, KIND_ICON, sexIcon } from './icons';
 import { MeterSteps } from './MeterSteps';
 import { Panel, PanelSection } from './Panel';
-import { careState } from './careState';
 import { useNow } from './useNow';
 import { habitatAttractivenessLine } from './valueInfo';
 
@@ -56,40 +56,9 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
             ))}
           </section>
           <section className="grid grid-cols-2 gap-2.5">
-            {CARE_TYPES.map((c) => {
-              const need = careStockNeed(species, h.animals.length, c, needs[c]);
-              const cmd = { type: 'care', habitatId: h.id, care: c } as const;
-              const result = applyCommand(state, cmd, at);
-              const look = careState(result);
-              // Always two lines (the second one cut to one line), so a button keeps its height in every state.
-              return (
-                <Button
-                  key={c}
-                  onClick={() => runCommand(cmd)}
-                  disabled={look !== 'ready'}
-                  className={look === 'short' ? 'ring-2 ring-sun disabled:opacity-90' : ''}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <Icon name={careIcon(c)} className="size-7" />
-                    {t(`care.${c}`)}
-                  </span>
-                  <span className={`flex h-4 items-center gap-1 truncate text-xs font-semibold ${look === 'short' ? 'text-ink' : 'text-ink-soft'}`}>
-                    {/* The dose shows in every state; only a care without stock (groom, cuddle) says why it is not needed. */}
-                    {look === 'notNeeded' && !need && !result.ok && t(`error.${result.error}`)}
-                    {need && (
-                      <>
-                        <Icon name={stockIcon(need.item)} className="size-4 shrink-0" />
-                        <span className="truncate">
-                          {look === 'short' && !result.ok
-                            ? t('habitatPanel.careShort', { amount: need.units, item: defName('stock', need.item) })
-                            : t('common.amount', { amount: need.units, item: defName('stock', need.item) })}
-                        </span>
-                      </>
-                    )}
-                  </span>
-                </Button>
-              );
-            })}
+            {CARE_TYPES.map((c) => (
+              <CareButton key={c} state={state} habitat={h} species={species} care={c} emptiness={needs[c]} at={at} />
+            ))}
           </section>
         </>
       ) : (

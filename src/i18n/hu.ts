@@ -111,6 +111,10 @@ export const hu = {
   'meter.cuddle': 'Kedv',
   'meter.steps': '{step}/{max}',
 
+  'careBubble.label': '{habitat}: {care} kell',
+  'careBubble.labelBonus': '{habitat}: {care} kell, gondozási bónusz fut',
+  'careRing.label': '{habitat} gondozása',
+
   'sex.m': 'Hím',
   'sex.f': 'Nőstény',
 

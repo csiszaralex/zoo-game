@@ -12,7 +12,8 @@ export type OpenPanel =
   | { kind: 'centre'; id: number }
   | null;
 
-const hasHabitat = (state: GameState, id: number) => state.objects.some((o) => o.id === id && o.kind === 'habitat');
+/** Whether habitat `id` still stands in `state`. */
+export const hasHabitat = (state: GameState, id: number) => state.objects.some((o) => o.id === id && o.kind === 'habitat');
 
 /**
  * The panel after the game state changed: a habitat or centre panel closes once its object is gone. An animal sheet follows

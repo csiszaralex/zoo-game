@@ -366,8 +366,10 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 - **Építés:** hat fül (Kifutók, Állatok, Boltok, Különleges, Díszek, Ösvény), képes kártyák méret-, ár- és
   szintjelzéssel; az Állatok fül csak katalógus (állatot a kifutóban lehet venni). Részletek egérrel fölé állva
   vagy billentyűfókusszal (`src/ui/valueInfo.ts:buildInfo`). A pénzhiány a menüben nem látszik, csak lerakáskor.
-- **Kifutó:** vonzerő bontásban, négy mérő (30% alatt piros) és négy gondozógomb (az etetés és itatás adagjával),
-  állatlista kölyök-, bölcsőde- és párosításjelzéssel, állatvásárlás (hím/nőstény), kifutó eladása.
+- **Kifutó:** vonzerő bontásban (futó gondozási bónusznál a hátralévő idővel), négy mérő 5 fokú skálán (a fok a
+  telítettség felfelé kerekítve, `src/game/meters.ts:meterStep`; a 0–2. fok, azaz 40% és alatta, piros) és négy
+  gondozógomb (az etetés és itatás adagjával), állatlista kölyök-, bölcsőde- és párosításjelzéssel, állatvásárlás
+  (hím/nőstény), kifutó eladása. A gondozógomb ugyanaz, mint a pálya körmenüjében (`src/ui/CareButton.tsx`).
 - **Állat:** név (szerkeszthető), nem, kor, származás, család (eladottak szürkén), párosítás (partnerenként díj,
   esély, idő, rokonsági címke), bölcsőde, gének (génes fajoknál), áthelyezés (a célt a pályán kiemeli), eladás
   (figyelmeztet, ha nem marad pár).
@@ -382,12 +384,20 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 
 - **Kattintás** a pályán: főépület vagy bolt begyűjt, kifutó vagy centrum panelt nyit, szemetes ösvény takarít,
   nem üres kuka ürít; minden más bezárja a panelt.
+- **Gondozás a pályán** (`src/render/CareBubbles.tsx`): ha egy állattal rendelkező kifutó valamelyik mérője a 0–2.
+  fokon van, a kifutó közepe fölött buborék jelenik meg a legalacsonyabb fokú mérő ikonjával (egyenlőségnél a
+  `CARE_TYPES` sorrendje dönt, `src/ui/careBubble.ts:careBubbleOf`); futó gondozási bónusznál kis csillag van rajta.
+  Buborék csak alap módban látszik, építés közben nem. A buborékra kattintva körmenü nyílik a kifutó négy
+  gondozásával (ikon, a mérő 5 fokú skálája, az etetés és itatás adagja); a kattintás a pályát nem éri el, így panelt
+  sem nyit és nem zár be. A körmenü gondozás után nyitva marad, akkor is, ha közben a buborék eltűnik. Bezárja az
+  Escape, a kattintás a pályára (talajra, objektumra vagy a semmibe), bármely panel megnyitása, az építési mód és a
+  kifutó megszűnése. A buborék és a körmenü a panelek és a szintlépés ablak alatt marad (`MAP_LABEL_Z_RANGE`).
 - **Lerakás:** a szellemkép zöld vagy piros (ok nélkül; az ok a kattintás után értesítésként jön). Kifutó, bolt,
   centrum, tároló egyszer rakódik le; dísz és ösvény után a mód marad. Ösvény: kattintás a kezdő- és a végpontra
   (árral), vagy húzás; érintésen koppintásonként egy mező.
 - **Kamera:** rögzített izometrikus nézet (45°, 35°), forgatás nincs; mozgatás bal húzással vagy nyilakkal,
-  nagyítás görgővel vagy csippentéssel; a jobb kattintás kilép a módból; Escape sorban bezár (szintdoboz, mód,
-  panel).
+  nagyítás görgővel vagy csippentéssel; a jobb kattintás kilép a módból; Escape sorban bezár (szintdoboz,
+  körmenü, mód, panel), egyszerre csak egyet.
 - Nincs bemutató, nincs hang, nincs visszavonás, nincs gyorsbillentyű az építéshez.
 
 ## 11. A 3D jelenet
@@ -438,12 +448,13 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 
 ### 14.2 Szerkezeti hiányok (fontossági sorrendben)
 
-1. **A gondozás láthatatlan és tét nélküli.** Az üres mérő semmit nem ront. A várakozás nem jutalmaz: a mérő 0-nál
-   megáll (`src/game/meters.ts:fullness`), így egy kattintás több XP-t ad, de óránként ugyanannyi jár, a teljesen
-   üres mérő utáni órák XP-je pedig elvész. A 3 × 12 perces játékos 4,8, 6,8 és 11,8 órás szünetei alatt a legtöbb
-   mérő kiürül, ezért egy büntetés minden belépéskor sújtaná, állandó adó lenne, nem tét. A pályán semmi nem
-   mutatja, melyik kifutó vár gondozásra; a 20. nap körül egy kör 35 kifutón kb. 175 kattintás, panelenként
-   nyitogatva. A gondozás adja az XP kb. 89%-át (mérés: átnéző, instrumentált szimulátor, 30. nap).
+1. **A gondozásnak kevés a tétje.** Az üres mérő semmit nem ront, csak a gondozási bónusz marad el (5.3). A
+   várakozás nem jutalmaz: a mérő 0-nál megáll (`src/game/meters.ts:fullness`), így egy kattintás több XP-t ad, de
+   óránként ugyanannyi jár, a teljesen üres mérő utáni órák XP-je pedig elvész. A 3 × 12 perces játékos 4,8, 6,8 és
+   11,8 órás szünetei alatt a legtöbb mérő kiürül, ezért egy büntetés minden belépéskor sújtaná, állandó adó lenne,
+   nem tét. A gondozásra váró kifutót a pályán buborék jelzi, és a körmenüből panel nyitása nélkül lehet gondozni
+   (10.3), de kifutónként mérőnként egy kattintás marad: „Mindet” gomb nincs. A gondozás adja az XP kb. 89%-át
+   (mérés: átnéző, instrumentált szimulátor, 30. nap).
 2. **A pénz és az XP lazán kapcsolódik.** A boltok a látogatóktól függetlenül termelnek; a szintlépés érmejutalma
    (75–875 a 34. szintig, `levelUpCoins` a most elhagyott szinttel számol) jelentéktelen az árakhoz képest. Az
    egyetlen erős kapocs a fizetős párosítás: a szimulátor a 30. napon kb. 249 ezer bevételből 202 ezret párosításra
@@ -494,7 +505,8 @@ Az átnézés (2026-12-09: játékélmény, stabilitás, UI/UX, a döntő pontok
 
 1. **Gondozás a pályán:** jelölő a gondozásra váró kifutók fölött (a `CoinMarkers` mintájára, pirosan, ha egy mérő
    30% alatt van vagy kevés a készlet), és „Mindet” gomb a kifutópanelen. Csak felület, kalibráció nem kell (a
-   szimulátor már tökéletesen gondoz). Minden belépést érint.
+   szimulátor már tökéletesen gondoz). Minden belépést érint. A jelölő buborékként, körmenüvel elkészült (10.3), a
+   „Mindet” gomb nem.
 2. **Biztonságos mentés** valódi játékosok előtt: általános hibahatár és induláskori hibaképernyő mentésletöltéssel,
    a hibás mentés nem íródik felül, verziószám minden sémaváltozásnál, ellenőrzés írás előtt, napi másolatok és
    másolat import előtt, látható mentési hiba, `navigator.storage.persist`, WebGL-ellenőrzés.
