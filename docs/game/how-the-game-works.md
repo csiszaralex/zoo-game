@@ -521,7 +521,6 @@ Az átnézés (2026-12-09: játékélmény, stabilitás, UI/UX, a döntő pontok
 
 ### 14.4 Döntést igénylő kérdések
 
-- Kapjon-e a gondozás pozitív tétet (például 6 órás vonzerőbónusz a jól tartott kifutónak), büntetés helyett?
 - Kösse-e a pénzt a park minősége (boltbevétel a látogatóktól), és mire legyen a prémium?
 - Kapjon-e szerepet a kifutó típusa (bónusz a javasolt kifutóban)?
 - Mi legyen a 34. szint után (új fajok a 19-es listából, kifutóbővítés, kihívások)?
