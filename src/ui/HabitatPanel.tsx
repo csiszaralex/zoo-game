@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { CARE_SCALE_STEPS, CARE_TYPES, SPECIES_WITH_MODEL, getHabitat, getSpecies, hasModel, type CareType, type Sex, type SpeciesDef } from '../data';
-import { applyCommand, attractivenessOf, careStockNeed, freeSlots, habitatNeeds, inCentre, isAdult, isUrgentStep, meterStep, type HabitatObj } from '../game';
+import { applyCommand, attractivenessOf, careBonusActive, careStockNeed, freeSlots, habitatNeeds, inCentre, isAdult, isUrgentStep, meterStep, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { durationText } from './animalInfo';
@@ -43,10 +43,11 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
   const full = species !== null && freeSlots(h, species) <= 0;
   const buyable: readonly SpeciesDef[] = full ? [] : species ? (hasModel(species.id) ? [species] : []) : SPECIES_WITH_MODEL;
   const sellCmd = { type: 'sell', id: h.id } as const;
+  const bonusLeftMs = careBonusActive(h, at) ? h.careBonusUntil - at : 0;
 
   return (
     <Panel title={defName('habitat', h.defId)} icon={KIND_ICON.habitat} onClose={onClose}>
-      <p className="text-sm font-bold text-ink-soft">{habitatAttractivenessLine(attractivenessOf(state, h, at))}</p>
+      <p className="text-sm font-bold text-ink-soft">{habitatAttractivenessLine(attractivenessOf(state, h, at), bonusLeftMs)}</p>
       {species ? (
         <>
           <section className="flex flex-col gap-2 rounded-card bg-mint/60 p-2.5 ring-1 ring-edge">

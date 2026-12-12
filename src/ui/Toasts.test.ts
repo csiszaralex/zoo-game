@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { GameEvent } from '../game';
-import { birthToasts, pushToast, shownToasts, tallyOf, tallyTotal, TOAST_MS, TOAST_OUT_MS } from './Toasts';
+import { CARE_BONUS_FACTOR, CARE_BONUS_MS, HOUR_MS } from '../data';
+import { createNewGame, type GameEvent } from '../game';
+import { testHabitat } from '../game/testAnimal';
+import { defName, t } from '../i18n/t';
+import { useGameStore } from '../store/gameStore';
+import { birthToasts, eventText, pushToast, shownToasts, tallyOf, tallyTotal, TOAST_MS, TOAST_OUT_MS } from './Toasts';
 
 const born = (animalId: number): Extract<GameEvent, { type: 'born' }> => ({ type: 'born', habitatId: 1, animalId, speciesId: 'zebra', name: `Z${animalId}`, xp: 0 });
 
@@ -74,5 +78,25 @@ describe('toast lifetime', () => {
     const shown = shownToasts().filter((x) => x.text === 'Ugyanaz');
     expect(shown).toHaveLength(1);
     expect(shown[0]?.replaced).toBe(true);
+  });
+});
+
+describe('careBonus event', () => {
+  const event: GameEvent = { type: 'careBonus', habitatId: 7, until: 1_000 };
+
+  it('names the habitat, the hours and the percentage from the balance constants', () => {
+    const habitat = testHabitat(7);
+    useGameStore.setState({ state: { ...createNewGame(0, 'test', 1), objects: [habitat] } });
+    expect(eventText(event)).toBe(
+      t('toast.careBonus', {
+        habitat: defName('habitat', habitat.defId),
+        hours: CARE_BONUS_MS / HOUR_MS,
+        pct: Math.round((CARE_BONUS_FACTOR - 1) * 100),
+      }),
+    );
+  });
+
+  it('is not added up in a tally', () => {
+    expect(tallyOf(event)).toBeNull();
   });
 });
