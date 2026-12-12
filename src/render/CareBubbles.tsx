@@ -64,8 +64,10 @@ export function CareBubbles({ show, ringHabitatId, onBubbleClick }: CareBubblesP
   const state = useGameStore((s) => s.state);
   const at = useNow();
   // drei Html mounts into events.connected, falling back to the canvas's parent; R3F connects the events only after
-  // the Canvas's first render (onCreated). A label mounted before that moves to the new target, and the old root's
-  // deferred unmount empties the new one, so a bubble due at page load stayed blank. Render nothing until connected.
+  // the Canvas's first render (onCreated). Measured on a production build: without this guard a bubble due at page
+  // load stayed blank, with it the bubble shows. The presumed cause (not traced in React): a label mounted before
+  // that moves to the new target, and the old root's deferred unmount empties the new one. Known limit: under the dev
+  // server's StrictMode a bubble due at page load is still blank. Render nothing until connected.
   const connected = useThree((s) => s.events.connected);
   if (!connected) return null;
   const habitats = state.objects.filter((o): o is HabitatObj => o.kind === 'habitat');
