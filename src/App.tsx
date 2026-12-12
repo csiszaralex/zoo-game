@@ -12,7 +12,7 @@ import { CentrePanel } from './ui/CentrePanel';
 import { runCommand } from './ui/command';
 import { AnimalPanel } from './ui/AnimalPanel';
 import { HabitatPanel } from './ui/HabitatPanel';
-import { followState, hasHabitat, type OpenPanel } from './ui/panels';
+import { escapeStep, followState, ringAfter, ringFollowState, type OpenPanel } from './ui/panels';
 import { appShortcutOf, toolAfterKey } from './ui/shortcuts';
 import { isFreeKey } from './render/keys';
 import { LevelUpDialog } from './ui/LevelUpDialog';
@@ -97,25 +97,23 @@ export function App() {
     };
   }, []);
 
-  // The ring menu closes with its habitat, as a panel does (followState).
+  // The ring menu closes with its habitat (ringFollowState), as a panel does (followState).
   useEffect(
     () =>
       useGameStore.subscribe(({ state }) => {
         setPanel((p) => followState(p, state));
-        setRing((r) => (r !== null && !hasHabitat(state, r) ? null : r));
+        setRing((r) => ringFollowState(r, state));
       }),
     [],
   );
 
   // Build mode (buildToolOf) is on while the build menu is open or a map mode runs.
   const tool = buildToolOf(mode, panel?.kind === 'build');
-  // The ring menu closes when a panel opens (any change to a non-null panel) and when build mode comes on; closing a
-  // panel leaves it open. Adjusting state during render, as React recommends for state that follows other state.
-  if (ringPanel !== panel) {
-    setRingPanel(panel);
-    if (panel !== null && ring !== null) setRing(null);
-  }
-  if (tool !== null && ring !== null) setRing(null);
+  // The ring menu closes when a panel opens and when build mode comes on (ringAfter). Adjusting state during render, as
+  // React recommends for state that follows other state.
+  if (ringPanel !== panel) setRingPanel(panel);
+  const ringNext = ringAfter(ring, ringPanel, panel, tool !== null);
+  if (ringNext !== ring) setRing(ringNext);
   // The care bubbles show in the default mode only, as objects take clicks only there.
   const showBubbles = tool === null && mode.kind === 'none';
   // One step back in build mode (stepBack): a path line's anchor first, then from placing to the build menu; demolish
@@ -129,17 +127,15 @@ export function App() {
   // it is switched off.
   const closeUnlessBuilding = useCallback(() => setPanel((p) => (p?.kind === 'build' ? p : null)), []);
 
-  // Escape closes the care ring menu first and does nothing else (an open panel stays for the next Escape); otherwise
-  // it steps back in a map mode (back), or closes the open panel, the build menu too (which leaves build mode). An
-  // Escape already taken (the HUD level details box closing, LevelBadge) does none of these.
+  // Escape takes one step (escapeStep): it closes the care ring menu first, else it steps back in a map mode (back),
+  // else it closes the open panel, the build menu too (which leaves build mode). An Escape already taken (the HUD level
+  // details box closing, LevelBadge) does none of these.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (ring !== null) {
-        setRing(null);
-        return;
-      }
-      if (mode.kind !== 'none') back(mode);
+      const step = escapeStep(ring, mode);
+      if (step === 'ring') setRing(null);
+      else if (step === 'mode') back(mode);
       else setPanel(null);
     };
     window.addEventListener('keydown', onKey);

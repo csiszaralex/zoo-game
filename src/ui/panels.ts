@@ -1,6 +1,7 @@
 import type { StockItem } from '../data';
 import type { GameState } from '../game';
 import { animalHome } from './animalInfo';
+import type { Mode } from './mode';
 
 /** The side panel on screen; at most one at a time. The stock panel's `focus` is the item it scrolls to and rings. */
 export type OpenPanel =
@@ -28,3 +29,28 @@ export function followState(p: OpenPanel, state: GameState): OpenPanel {
   if (home) return home.id === p.habitatId ? p : { ...p, habitatId: home.id };
   return hasHabitat(state, p.habitatId) ? { kind: 'habitat', id: p.habitatId } : null;
 }
+
+/**
+ * The care ring menu (the habitat whose ring is open on the map, or null) after the game state changed: it closes with
+ * its habitat.
+ */
+export const ringFollowState = (ring: number | null, state: GameState): number | null =>
+  ring !== null && !hasHabitat(state, ring) ? null : ring;
+
+/**
+ * The care ring menu after a render: it closes when a panel opens (`panel` differs from `prevPanel`, the panel the ring
+ * last saw, and is not null) and while build mode is on (`buildOn`). Closing a panel leaves it open, and so does a
+ * store update that keeps the same panel object.
+ */
+export function ringAfter(ring: number | null, prevPanel: OpenPanel, panel: OpenPanel, buildOn: boolean): number | null {
+  if (ring === null) return null;
+  if (prevPanel !== panel && panel !== null) return null;
+  return buildOn ? null : ring;
+}
+
+/**
+ * What Escape closes: the care ring menu first (and nothing else, so an open panel stays for the next Escape), then a
+ * map mode steps back, and in the default mode the open panel closes.
+ */
+export const escapeStep = (ring: number | null, mode: Mode): 'ring' | 'mode' | 'panel' =>
+  ring !== null ? 'ring' : mode.kind !== 'none' ? 'mode' : 'panel';
