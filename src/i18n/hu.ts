@@ -322,6 +322,7 @@ export const hu = {
   'settings.creditsTitle': 'Készítők',
   'settings.credits': 'Állatmodellek: Alex, Meshy segítségével. Épületek, díszek és látogatók: Kenney (CC0).',
 
+  'boot.loading': 'Az állatkert betöltése…',
   'boot.locked': 'A játék már nyitva van egy másik lapon.',
   'boot.lockedHint': 'Zárd be a másik lapot, majd töltsd újra ezt az oldalt.',
   'boot.corrupt': 'A mentett játék sérült volt, ezért új játék indult. A régi mentés megmaradt ezen a kulcson: {key}',

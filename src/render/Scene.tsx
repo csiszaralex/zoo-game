@@ -56,6 +56,8 @@ interface SceneProps {
   ringHabitatId: number | null;
   /** A click on a habitat's care bubble; it never reaches the map under it (CareBubbles). */
   onBubbleClick: (habitatId: number) => void;
+  /** Called once, after the scene has drawn its first frame (the loading screen waits for it). */
+  onFirstFrame: () => void;
 }
 
 /**
@@ -109,6 +111,7 @@ export function Scene({
   showBubbles,
   ringHabitatId,
   onBubbleClick,
+  onFirstFrame,
 }: SceneProps) {
   // Where the right button went down, to tell a right click from a camera drag (isCancelClick).
   const rightDown = useRef<{ x: number; y: number } | null>(null);
@@ -212,6 +215,7 @@ export function Scene({
       }}
     >
       <fog attach="fog" args={[PALETTE.haze, FOG_NEAR, FOG_FAR]} />
+      <FirstFrame onFirstFrame={onFirstFrame} />
       <IsoCamera paintMode={paintMode} />
       {/*
         Warm sky light from above (a bluish one turned the grid's green grey), bounce light from the green meadow
@@ -273,5 +277,16 @@ function HoverCursor({ hasClickEffect }: { hasClickEffect: (target: ObjectClickT
     },
     [get],
   );
+  return null;
+}
+
+/** Calls onFirstFrame once, on the scene's first drawn frame. */
+function FirstFrame({ onFirstFrame }: { onFirstFrame: () => void }) {
+  const called = useRef(false);
+  useFrame(() => {
+    if (called.current) return;
+    called.current = true;
+    onFirstFrame();
+  });
   return null;
 }

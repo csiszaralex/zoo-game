@@ -16,6 +16,7 @@ import { escapeStep, followState, ringAfter, ringFollowState, type OpenPanel } f
 import { appShortcutOf, toolAfterKey } from './ui/shortcuts';
 import { isFreeKey } from './render/keys';
 import { LevelUpDialog } from './ui/LevelUpDialog';
+import { LoadingScreen } from './ui/LoadingScreen';
 import { ActionDock, Hud } from './ui/Hud';
 import {
   NO_MODE,
@@ -48,6 +49,9 @@ const TICK_MS = 5000;
 
 export function App() {
   const [booted, setBooted] = useState<BootResult | null>(null);
+  // Whether the scene has drawn its first frame (the loading screen waits for it).
+  const [firstFrame, setFirstFrame] = useState(false);
+  const onFirstFrame = useCallback(() => setFirstFrame(true), []);
   const [corruptKey, setCorruptKey] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>(NO_MODE);
   const placement = placementOf(mode);
@@ -254,9 +258,11 @@ export function App() {
   const cancelMode = useCallback(() => back(mode), [mode, back]);
 
   if (booted?.kind === 'locked') return <LockedScreen />;
-  if (!booted) return <div className="h-screen w-screen" />;
+  const loadingScreen = <LoadingScreen booted={booted !== null} firstFrame={firstFrame} />;
+  if (!booted) return loadingScreen;
   return (
     <div className="relative h-screen w-screen overflow-hidden select-none">
+      {loadingScreen}
       <Scene
         onTileClick={onTileClick}
         onTilePaint={onTilePaint}
@@ -274,6 +280,7 @@ export function App() {
         showBubbles={showBubbles}
         ringHabitatId={ring}
         onBubbleClick={setRing}
+        onFirstFrame={onFirstFrame}
       />
       {/* The HUD sits in the flow, so when it wraps on a narrow screen the area under it (panels, dock, toasts) shrinks with it. */}
       <div className="pointer-events-none absolute inset-0 flex flex-col">

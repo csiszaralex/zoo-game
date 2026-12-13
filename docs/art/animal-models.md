@@ -95,6 +95,33 @@ Elkészült átszínezések:
 | `giraffe_white` | `giraffe` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
 | `panda_brown` | `panda` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-09 |
 | `lion_white` | `lion` | kézzel, webes felület, Meshy 6, 2K, eredeti UV (Alex) | webes | 2026-12-08 |
+| `zebra_chapman` | `zebra` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `zebra_burchell` | `zebra` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `zebra_crawshay` | `zebra` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `donkey_poitou` | `donkey` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `alpaca_suri` | `alpaca` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `deer_scottish` | `deer` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `wolf_arctic` | `wolf` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `wolf_mexican` | `wolf` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `boar_piglet` | `boar` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `red_panda_chinese` | `red_panda` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `reindeer_woodland` | `reindeer` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `cheetah_asiatic` | `cheetah` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `bison_wood` | `bison` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `brown_bear_grizzly` | `brown_bear` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `brown_bear_syrian` | `brown_bear` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `leopard_amur` | `leopard` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `leopard_persian` | `leopard` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `tiger_sumatran` | `tiger` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `tiger_amur` | `tiger` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `tiger_malayan` | `tiger` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `asian_elephant_sumatran` | `asian_elephant` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `giraffe_rothschild` | `giraffe` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `giraffe_masai` | `giraffe` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `lion_asiatic` | `lion` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `lion_barbary` | `lion` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+
+A 2026-12-13-i sorok még nincsenek a játékban: a stílusukat (4. lépés) a bekötéskor kell ellenőrizni.
 
 ## Szkriptből
 
