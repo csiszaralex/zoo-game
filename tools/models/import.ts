@@ -3,7 +3,9 @@
 //   pnpm import-model --all             every species in src/data/species.ts
 //
 // For each species id:
-//   - model-trial/<id>/<id>.glb (the lion: model-trial/lion-manual/lion.glb) -> public/models/<id>.glb, with only
+//   - its source model (modelSourceName: model-trial/<id>/<id>.glb for the dog clip set,
+//     model-trial/<id>/<id>-<set>.glb for the others; the lion: model-trial/lion-manual/lion.glb)
+//     -> public/models/<id>.glb, with only
 //     the base-color texture kept, scaled down to MODEL_TEXTURE_PX and stored as JPEG. A species without a source
 //     model gets no model (it stays in PENDING_MODELS, src/data/models.ts).
 //   - its image -> public/portraits/<id>.webp, PORTRAIT_PX square on white. The image is the one
@@ -19,8 +21,9 @@ import sharp from 'sharp';
 import { AnimationClip, AnimationMixer, Box3, SkinnedMesh } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ALL_SPECIES, getSpecies } from '../../src/data';
-import { MESHY_DOG_CLIPS, MODEL_TEXTURE_PX, MODELS } from '../../src/render/models';
+import { CLIP_SETS, MODEL_TEXTURE_PX, MODELS } from '../../src/render/models';
 import { PORTRAIT_PX } from '../../src/ui/icons';
+import { modelSourceName } from './source';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const TRIAL_DIR = join(ROOT, 'model-trial');
@@ -28,7 +31,7 @@ const MODELS_DIR = join(ROOT, 'public/models');
 const PORTRAITS_DIR = join(ROOT, 'public/portraits');
 const WHITE = { r: 255, g: 255, b: 255 };
 
-/** Sources that do not follow the model-trial/<id>/<id>.glb and state.json layout. */
+/** Sources that do not follow the model-trial/<id>/ layout (modelSourceName) and its state.json. */
 const SPECIAL: Record<string, { model: string; portrait: string }> = {
   // Made by hand in the Meshy web app; its render is the style reference of every other animal.
   lion: { model: 'model-trial/lion-manual/lion.glb', portrait: 'tools/meshy/style-ref.png' },
@@ -68,7 +71,7 @@ function portraitSource(id: string): string {
 }
 
 function modelSource(id: string): string | undefined {
-  const path = join(ROOT, SPECIAL[id]?.model ?? `model-trial/${id}/${id}.glb`);
+  const path = join(ROOT, SPECIAL[id]?.model ?? modelSourceName(id, MODELS[getSpecies(id).model]?.clipSet ?? 'dog'));
   return existsSync(path) ? path : undefined;
 }
 
@@ -152,14 +155,14 @@ async function importModel(id: string, io: NodeIO): Promise<void> {
   const glb = await io.writeBinary(doc);
   const out = join(MODELS_DIR, `${id}.glb`);
   writeFileSync(out, glb);
-  const raw = await measure(glb, io, MODELS[getSpecies(id).model]?.clips.walk ?? MESHY_DOG_CLIPS.walk);
+  const raw = await measure(glb, io, MODELS[getSpecies(id).model]?.clips.walk ?? CLIP_SETS.dog.walk);
   const rawLength = raw.rawLength.toFixed(3);
   const rawFloorY = raw.rawFloorY.toFixed(3);
   const rawHeight = raw.rawHeight.toFixed(3);
   const clips = doc.getRoot().listAnimations().map((a) => a.getName()).join(', ');
   console.log(`${id}: ${out} ${Math.round(statSync(out).size / 1024)} KiB, clips ${clips}`);
   console.log(`  rawLength ${rawLength}, rawFloorY ${rawFloorY} (raw height ${rawHeight})`);
-  console.log(`  ${id}: model('/models/${id}.glb', ${rawLength}, ${rawFloorY}, <length>, <walkSpeed>),`);
+  console.log(`  ${id}: model('/models/${id}.glb', ${rawLength}, ${rawFloorY}, <length>, <walkSpeed>, <options>),`);
 }
 
 async function importPortrait(id: string): Promise<void> {

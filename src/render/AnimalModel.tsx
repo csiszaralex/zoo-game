@@ -20,16 +20,14 @@ import { CARE_TYPES, getSpecies } from '../data';
 import type { AnimalAnchors } from './CareEffects';
 import { OVERLAY_LIFT } from './Ground';
 import { useModelFile } from './modelFile';
-import { MODELS, type ModelDef } from './models';
+import { MODELS, WALK_CLIP_RATE, type ModelDef } from './models';
 import { between } from './random';
 import { HOP_S, hopHeight, reactionFor, type CareCounts } from './reactions';
+import { TEMPERS, walkRate } from './temper';
 import { animalArea, randomPointInArea, turnToward } from './wander';
 
 // Nothing is preloaded: a model file loads when the first animal of its species is drawn.
 
-const IDLE_MIN_S = 2;
-const IDLE_MAX_S = 8;
-const EAT_S = 4;
 const CROSSFADE_S = 0.3;
 /** Turning speed in radians per second. */
 const TURN_RATE = 3;
@@ -105,8 +103,10 @@ interface AnimalModelProps {
 }
 
 /**
- * One animated animal wandering inside its habitat: walks to a random point, idles 2-8 s, and eats for
- * 4 s after the habitat is fed or watered, and hops after a cuddle (hearts and sparkles are CareEffects). Motion state is render-only (never stored or saved) and lives in this
+ * One animated animal wandering inside its habitat: walks to a random point, idles, and eats after the habitat
+ * is fed or watered, and hops after a cuddle (hearts and sparkles are CareEffects). The idle and eat lengths and
+ * the walk speed come from the species' temperament (TEMPERS in temper.ts), and each animal walks a little
+ * faster or slower than its species (personalFactor). Motion state is render-only (never stored or saved) and lives in this
  * component, which is keyed by the animal id. Coordinates are local to the habitat group.
  */
 export const AnimalModel = memo(function AnimalModel({
@@ -125,6 +125,8 @@ export const AnimalModel = memo(function AnimalModel({
   const gltf = useModelFile(def.url);
   const [halfW, halfD] = animalArea(fenceHalfW, fenceHalfD, def.length);
   const group = useRef<Group>(null);
+  const temper = TEMPERS[def.temper];
+  const rate = walkRate(temper, animalId);
 
   const model = useMemo(() => {
     // Each Meshy model is a single skinned mesh, so the clone is drawn with one call per pass.
@@ -175,8 +177,13 @@ export const AnimalModel = memo(function AnimalModel({
       if (!clip) throw new Error(`${def.url} has no clip ${name}`);
       return mix.clipAction(clip);
     };
-    return { mixer: mix, clips: { idle: action(def.clips.idle), walk: action(def.clips.walk), eat: action(def.clips.eat) } };
-  }, [model, gltf.animations, def]);
+    const walk = action(def.clips.walk);
+    // The same temperament factor scales the step in useFrame, and WALK_CLIP_RATE matches the clip set's stride to
+    // walkSpeed, so the feet keep pace with the ground. The mixer (and so the action) belongs to this animal alone,
+    // and reset() leaves timeScale alone, so setting it once is enough.
+    walk.timeScale = rate * WALK_CLIP_RATE[def.clipSet];
+    return { mixer: mix, clips: { idle: action(def.clips.idle), walk, eat: action(def.clips.eat) } };
+  }, [model, gltf.animations, def, rate]);
 
   const [m] = useState<Motion>(() => {
     const [x, z] = randomPointInArea(halfW, halfD);
@@ -239,7 +246,7 @@ export const AnimalModel = memo(function AnimalModel({
     const g = group.current;
     if (!g) return;
     const t = clock.elapsedTime;
-    if (Number.isNaN(m.idleUntil)) m.idleUntil = t + between(0, IDLE_MAX_S);
+    if (Number.isNaN(m.idleUntil)) m.idleUntil = t + between(0, temper.idleMaxS);
 
     const counts = careCounts.get(habitatId);
     if (counts) {
@@ -251,9 +258,9 @@ export const AnimalModel = memo(function AnimalModel({
         if (reaction === 'hop') m.hopStart = t;
         else if (reaction === 'eat') {
           if (m.mode !== 'eat') m.resume = m.mode;
-          if (m.mode === 'idle') m.idleUntil += EAT_S;
+          if (m.mode === 'idle') m.idleUntil += temper.eatS;
           m.mode = 'eat';
-          m.eatUntil = t + EAT_S;
+          m.eatUntil = t + temper.eatS;
           play(clips.eat);
         }
       }
@@ -274,7 +281,7 @@ export const AnimalModel = memo(function AnimalModel({
       const dist = Math.hypot(dx, dz);
       if (dist < ARRIVE_EPS) {
         m.mode = 'idle';
-        m.idleUntil = t + between(IDLE_MIN_S, IDLE_MAX_S);
+        m.idleUntil = t + between(temper.idleMinS, temper.idleMaxS);
         play(clips.idle);
       } else {
         // The models face +Z, so heading 0 looks along +Z and atan2(dx, dz) faces the target.
@@ -284,7 +291,7 @@ export const AnimalModel = memo(function AnimalModel({
         // and orbiting around a close target. The step never passes the target, so a straight line
         // between two points of the rectangle keeps the animal inside the fence.
         const facing = Math.max(0, Math.cos(want - m.heading));
-        const step = Math.min(dist, def.walkSpeed * facing * dt);
+        const step = Math.min(dist, def.walkSpeed * rate * facing * dt);
         m.x += (dx / dist) * step;
         m.z += (dz / dist) * step;
       }

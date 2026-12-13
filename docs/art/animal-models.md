@@ -134,7 +134,7 @@ A 2026-12-13-i sorok még nincsenek a játékban: a stílusukat (4. lépés) a b
 
 ## Fajonkénti mozgás (2026-12-13)
 
-A négylábúak eddig mind a kutya klipjeit kapták (`dog_walk`, `dog_dog_squat`, `dog_eat`). A `pnpm meshy reanimate <id> <csomag>` újrarigeli a faj rig előtti modelljét (`model-trial/<id>/model.glb`), és a csomag klipjeivel animálja (`CLIP_SETS`, `tools/meshy/meshy.ts`). Az eredmény `model-trial/<id>/<id>-<csomag>.glb`, a játékba még nincs bekötve: a klipnevek a `src/render/models.ts` táblájába kerülnek.
+A négylábúak eddig mind a kutya klipjeit kapták (`dog_walk`, `dog_dog_squat`, `dog_eat`). A `pnpm meshy reanimate <id> <csomag>` újrarigeli a faj rig előtti modelljét (`model-trial/<id>/model.glb`), és a csomag klipjeivel animálja (`CLIP_SETS`, `tools/meshy/meshy.ts`). Az eredmény `model-trial/<id>/<id>-<csomag>.glb`, a játékba a `CLIP_SETS` (`src/render/models.ts`) köti be: minden `MODELS` sor `clipSet` mezője a csomagot nevezi meg. A `pnpm import-model` a `<id>-<csomag>.glb` fájlt olvassa (`modelSourceName`, `tools/models/source.ts`). Az új járásklipek 1,2–1,6 mp hosszúak a kutya 0,67 mp-es klipje helyett, és lassabban rakják a lábat, ezért a játék csomagonként gyorsabban játssza le őket (`WALK_CLIP_RATE`, `src/render/models.ts`). A szorzót a `tools/models/stroke.ts` méri: a láb hátrafelé mozgásának sebességét veti össze a `walkSpeed` értékkel.
 
 | Faj | Csomag | Klipek (járás, állás, evés) | Kredit |
 | --- | --- | --- | --- |

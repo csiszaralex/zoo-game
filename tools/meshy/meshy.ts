@@ -17,6 +17,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import type { ClipSetName } from '../../src/render/models';
 import { loadAnimals, loadRetextures, type Animal } from './animals';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -364,7 +365,8 @@ async function balance(): Promise<number> {
  * (rig type quadruped in the library), so a set may mix families; how each set looks is checked by eye on a first
  * animal before the others.
  */
-const CLIP_SETS: Record<string, { walk: number; idle: number; eat: number }> = {
+/** Keyed by the game's set names (ClipSetName, src/render/models.ts); `dog` is the original animation, not a re-rig. */
+const CLIP_SETS: Record<Exclude<ClipSetName, 'dog'>, { walk: number; idle: number; eat: number }> = {
   // Leopard-Walk01, Leopard-Idle01, Dog-Eat
   cat: { walk: 1204, idle: 1182, eat: 1096 },
   // Horse-Walk, Horse-Idle01, Fawn-Sniff with Head Down
@@ -384,7 +386,7 @@ const CLIP_SETS: Record<string, { walk: number; idle: number; eat: number }> = {
  * resumes instead of paying again. Prints the balance before and after.
  */
 async function reanimate(id: string | undefined, set: string | undefined): Promise<void> {
-  const clips = set ? CLIP_SETS[set] : undefined;
+  const clips = set && set in CLIP_SETS ? CLIP_SETS[set as keyof typeof CLIP_SETS] : undefined;
   if (!id || !clips) throw new Error(`Usage: reanimate <id> <${Object.keys(CLIP_SETS).join('|')}>`);
   const dir = join(OUT_DIR, id);
   const modelFile = join(dir, 'model.glb');
