@@ -120,6 +120,15 @@ Elkészült átszínezések:
 | `giraffe_masai` | `giraffe` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
 | `lion_asiatic` | `lion` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
 | `lion_barbary` | `lion` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `zonkey` | `donkey` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `liger` | `lion` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `tigon` | `tiger` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `grolar_bear` | `brown_bear` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `asian_elephant_white` | `asian_elephant` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `hippo_pink` | `hippo` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `capybara_albino` | `capybara` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `goat_black` | `goat` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
+| `fox_arctic` | `fox` | Meshy 6, 2K, eredeti UV, API (`model_url`) | 10 | 2026-12-13 |
 
 A 2026-12-13-i sorok még nincsenek a játékban: a stílusukat (4. lépés) a bekötéskor kell ellenőrizni.
 
@@ -171,6 +180,13 @@ Az 1. kör a próba: öt különböző testalkat. A 2. kör a mostani 6 faj, a 3
 | 32 | 3 | rénszarvas | `reindeer` | reindeer with large antlers | sarki | grass |  | a játékban (API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
 | 33 | 3 | bölény | `bison` | American bison with a shaggy hump | rét | grass |  | a játékban (API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
 | 34 | 3 | szurikáta | `meerkat` | meerkat | sivatag | meat | kicsi test | a játékban (API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
+| 41 | 4 | oroszlán (nőstény) | `lion_female` | lioness without a mane | szavanna | meat | a `lion` nősténye |  modell kész, a játékban még nincs (API, 2026-12-13: kép 9 + modell 15 + rig 5 + animáció 9 = 38 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
+| 42 | 4 | gímszarvas (ünő) | `deer_female` | red deer hind, female deer without antlers | erdő | grass | a `deer` nősténye |  modell kész, a játékban még nincs (API, 2026-12-13: kép 9 + modell 15 + rig 5 + animáció 9 = 38 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
+| 43 | 4 | jávorszarvas | `moose` | moose with broad palmate antlers | sarki | grass |  | modell kész, a játékban még nincs (API, 2026-12-13: kép 9 + modell 15 + rig 5 + animáció 9 = 38 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
+| 44 | 4 | arab bejza | `oryx` | Arabian oryx, white with long straight horns | sivatag | grass |  | modell kész, a játékban még nincs (API, 2026-12-13: kép 9 + modell 15 + rig 5 + újrarig 5 + animáció 9 = 43 kredit, az első rig csontvázát a Meshy nem ismerte fel; klipek dog_walk, dog_dog_squat, dog_eat) |
+| 45 | 4 | alpesi kőszáli kecske | `ibex` | Alpine ibex with long curved ridged horns | sziklás | grass |  | modell kész, a játékban még nincs (API, 2026-12-13: kép 9 + modell 15 + rig 5 + animáció 9 = 38 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
+| 46 | 4 | törpe víziló | `pygmy_hippo` | pygmy hippopotamus, small and round with dark glossy skin | mocsár | grass |  | modell kész, a játékban még nincs (API, 2026-12-13: kép 9 + modell 15 + rig 5 + animáció 9 = 38 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
+| 47 | 4 | tapír | `tapir` | Malayan tapir with a black front, white middle and black legs and a short trunk | dzsungel | fruit |  | modell kész, a játékban még nincs (API, 2026-12-13: kép 9 + modell 15 + rig 5 + animáció 9 = 38 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
 
 ## B. Kétlábúak (rig: Humanoid, kísérlet), 6 faj
 

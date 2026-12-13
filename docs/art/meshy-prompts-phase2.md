@@ -406,3 +406,52 @@ cute low poly stylized white lioness, creamy white fur, pale blue eyes, flat sha
 ```
 cute low poly stylized blue morph arctic fox, smoky blue grey thick fur, flat shading, simple solid colors, same shapes and proportions as the model, game asset texture
 ```
+
+### Keresztezés és új gének (Retexture, 2026-12-13)
+
+A hibridek a #53 keresztezéshez készülnek, a szülők közül az egyik modelljén. A sarki róka a róka modelljén készül, új modell helyett.
+
+#### donkey → zonkey
+```
+cute low poly stylized zonkey, a zebra and donkey hybrid, grey brown donkey body with bold black and white zebra stripes on the legs and faint stripes on the rump, flat shading, simple solid colors, same shapes and proportions as the model, game asset texture
+```
+
+#### lion → liger
+```
+cute low poly stylized liger, a lion and tiger hybrid, sandy golden orange fur with faint tiger stripes on the back and legs, light tan mane, flat shading, simple solid colors, same shapes and proportions as the model, game asset texture
+```
+
+#### tiger → tigon
+```
+cute low poly stylized tigon, a tiger and lion hybrid, light tawny orange fur with faint thin brown stripes, flat shading, simple solid colors, same shapes and proportions as the model, game asset texture
+```
+
+#### brown_bear → grolar_bear
+```
+cute low poly stylized grolar bear, a polar bear and grizzly hybrid, creamy off white fur with light brown on the legs, back and face, flat shading, simple solid colors, same shapes and proportions as the model, game asset texture
+```
+
+#### asian_elephant → asian_elephant_white
+```
+cute low poly stylized white Asian elephant, pale pinkish grey skin with lighter pink patches on the ears and trunk, flat shading, simple solid colors, same shapes and proportions as the model, game asset texture
+```
+
+#### hippo → hippo_pink
+```
+cute low poly stylized leucistic hippopotamus, pale pink skin with light rosy cheeks, flat shading, simple solid colors, same shapes and proportions as the model, game asset texture
+```
+
+#### capybara → capybara_albino
+```
+cute low poly stylized albino capybara, creamy white fur, pink nose and pink eyes, flat shading, simple solid colors, same shapes and proportions as the model, game asset texture
+```
+
+#### goat → goat_black
+```
+cute low poly stylized black goat, glossy black coat with grey horns, flat shading, simple solid colors, same shapes and proportions as the model, game asset texture
+```
+
+#### fox → fox_arctic
+```
+cute low poly stylized arctic fox, thick pure white fur, dark eyes and a black nose, flat shading, simple solid colors, same shapes and proportions as the model, game asset texture
+```
