@@ -21,7 +21,7 @@ import type { AnimalAnchors } from './CareEffects';
 import { OVERLAY_LIFT } from './Ground';
 import { herdCentre, herdTarget } from './herd';
 import { useModelFile } from './modelFile';
-import { MODELS, type ModelDef } from './models';
+import { MODELS, WALK_CLIP_RATE, type ModelDef } from './models';
 import { between } from './random';
 import { HOP_S, hopHeight, reactionFor, type CareCounts } from './reactions';
 import { TEMPERS, walkRate } from './temper';
@@ -180,9 +180,10 @@ export const AnimalModel = memo(function AnimalModel({
       return mix.clipAction(clip);
     };
     const walk = action(def.clips.walk);
-    // The same factor scales the step in useFrame, so the feet keep pace with the ground. The mixer (and so the
-    // action) belongs to this animal alone, and reset() leaves timeScale alone, so setting it once is enough.
-    walk.timeScale = rate;
+    // The same temperament factor scales the step in useFrame, and WALK_CLIP_RATE matches the clip set's stride to
+    // walkSpeed, so the feet keep pace with the ground. The mixer (and so the action) belongs to this animal alone,
+    // and reset() leaves timeScale alone, so setting it once is enough.
+    walk.timeScale = rate * WALK_CLIP_RATE[def.clipSet];
     return { mixer: mix, clips: { idle: action(def.clips.idle), walk, eat: action(def.clips.eat) } };
   }, [model, gltf.animations, def, rate]);
 

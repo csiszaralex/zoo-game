@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { ALL_SPECIES, PENDING_MODELS, SPECIES_WITH_MODEL, hasModel } from '../data';
-import { CLIP_SETS, MODELS, MODEL_TEXTURE_PX } from './models';
+import { CLIP_SETS, MODELS, MODEL_TEXTURE_PX, WALK_CLIP_RATE } from './models';
 
 const PUBLIC_DIR = join(process.cwd(), 'public');
 
@@ -67,6 +67,11 @@ describe('models', () => {
     expect(MODELS.bison!.temper).toBe('calm');
     expect(MODELS.tiger!.temper).toBe('prowl');
     expect(MODELS.goat!.temper).toBe('default');
+  });
+
+  it('the walk clips that last longer than the dog walk play faster', () => {
+    expect(WALK_CLIP_RATE.dog).toBe(1);
+    for (const [set, rate] of Object.entries(WALK_CLIP_RATE).filter(([k]) => k !== 'dog')) expect(rate, set).toBeGreaterThan(1);
   });
 
   it('every species has a portrait under public/portraits', () => {

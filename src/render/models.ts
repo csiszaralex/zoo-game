@@ -36,6 +36,21 @@ export const CLIP_SETS: Record<ClipSetName, ModelDef['clips']> = {
 };
 
 /**
+ * Playback rate of each set's walk clip at the model's walkSpeed. walkSpeed was tuned by eye on the dog clip; the
+ * other sets' walk clips last 1.2-1.6 s instead of 0.67 s and move the feet slower, so without the rate the body
+ * outruns the feet. Measured with tools/models/stroke.ts (each set's walkSpeed / foot stroke speed over the dog
+ * clip models' median), to the nearest 0.05.
+ */
+export const WALK_CLIP_RATE: Record<ClipSetName, number> = {
+  dog: 1,
+  cat: 2.4,
+  horse: 1.85,
+  deer: 2.75,
+  cattle: 2,
+  wolf: 1.8,
+};
+
+/**
  * `rawLength` (nose-to-tail extent along z) and `rawFloorY` (lowest y while walking) are in glTF units, as
  * `pnpm import-model <id>` prints them (tools/models/import.ts, measure). The Meshy models face +Z.
  * `length` is chosen so the larger of the drawn length and height follows the species' real size (giraffe and
