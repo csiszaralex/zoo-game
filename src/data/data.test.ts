@@ -60,24 +60,29 @@ describe('definition data', () => {
     }
   });
 
-  // Water may outlast food (a camel drinks rarely), so only cuddle first and feed before groom are kept.
-  it('drain order: cuddle drains first, feed before groom', () => {
+  // Water may outlast food (a camel drinks rarely), and a quick drinker (zebra) may run dry before its cuddle meter
+  // does, so only cuddle before feed and feed before groom are kept.
+  it('drain order: cuddle before feed, feed before groom', () => {
     for (const s of ALL_SPECIES) {
       const d = s.drainMs;
-      expect(d.cuddle).toBeLessThan(d.water);
       expect(d.cuddle).toBeLessThan(d.feed);
       expect(d.feed).toBeLessThan(d.groom);
     }
   });
 
-  // The price and the portions are worked out now (deriveSpecies); the drains stay the original ones.
-  it('zebra keeps the original drain times', () => {
+  it('every species cuddles out in 50 to 80 minutes', () => {
+    expect(ALL_SPECIES.every((s) => s.drainMs.cuddle >= 50 * MIN && s.drainMs.cuddle <= 80 * MIN)).toBe(true);
+  });
+
+  // The price and the portions are worked out now (deriveSpecies); the drains stay the original ones, except cuddle,
+  // which is ten times slower (spec 2026-12-11-care "Kedv").
+  it('zebra keeps the original drain times, with the ten times slower cuddle', () => {
     const z = getSpecies('zebra');
     expect(z.unlockLevel).toBe(1);
     expect(z.drainMs.feed).toBe(90 * MIN);
     expect(z.drainMs.water).toBe(45 * MIN);
     expect(z.drainMs.groom).toBe(120 * MIN);
-    expect(z.drainMs.cuddle).toBe(5 * MIN);
+    expect(z.drainMs.cuddle).toBe(50 * MIN);
   });
 
   it('has at least one unlockable item at level 1 in each category', () => {

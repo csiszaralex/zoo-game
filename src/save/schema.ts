@@ -49,6 +49,8 @@ const placedObjectSchema = z.discriminatedUnion('kind', [
     meters: z.record(z.enum(CARE_TYPES), meterSchema),
     birthAt: z.number().nullable().default(null),
     pairing: z.strictObject({ maleId: z.number(), femaleId: z.number(), endsAt: z.number() }).nullable().default(null),
+    // A save from before the care bonus loads without one.
+    careBonusUntil: z.number().default(0),
   })
     // A pairing names a male and a female of this habitat (advanceTime reads both when it ends).
     .refine(

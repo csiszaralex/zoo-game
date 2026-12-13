@@ -12,7 +12,7 @@ import { CentrePanel } from './ui/CentrePanel';
 import { runCommand } from './ui/command';
 import { AnimalPanel } from './ui/AnimalPanel';
 import { HabitatPanel } from './ui/HabitatPanel';
-import { followState, type OpenPanel } from './ui/panels';
+import { escapeStep, followState, ringAfter, ringFollowState, type OpenPanel } from './ui/panels';
 import { appShortcutOf, toolAfterKey } from './ui/shortcuts';
 import { isFreeKey } from './render/keys';
 import { LevelUpDialog } from './ui/LevelUpDialog';
@@ -52,6 +52,10 @@ export function App() {
   const [mode, setMode] = useState<Mode>(NO_MODE);
   const placement = placementOf(mode);
   const [panel, setPanel] = useState<OpenPanel>(null);
+  // The habitat whose care ring menu is open on the map (CareBubbles), or null.
+  const [ring, setRing] = useState<number | null>(null);
+  // The panel the ring last saw, so a panel opening closes the ring (adjusted during render, below).
+  const [ringPanel, setRingPanel] = useState<OpenPanel>(null);
   // What the second click of a path line would lay (Scene); shown in the placement bar.
   const [pathPreview, setPathPreview] = useState<{ cost: number; blocked: number } | null>(null);
   // What a click on the hovered tile would do in placement or move mode (Scene); the mode bar says why a tile is red.
@@ -93,10 +97,25 @@ export function App() {
     };
   }, []);
 
-  useEffect(() => useGameStore.subscribe(({ state }) => setPanel((p) => followState(p, state))), []);
+  // The ring menu closes with its habitat (ringFollowState), as a panel does (followState).
+  useEffect(
+    () =>
+      useGameStore.subscribe(({ state }) => {
+        setPanel((p) => followState(p, state));
+        setRing((r) => ringFollowState(r, state));
+      }),
+    [],
+  );
 
   // Build mode (buildToolOf) is on while the build menu is open or a map mode runs.
   const tool = buildToolOf(mode, panel?.kind === 'build');
+  // The ring menu closes when a panel opens and when build mode comes on (ringAfter). Adjusting state during render, as
+  // React recommends for state that follows other state.
+  if (ringPanel !== panel) setRingPanel(panel);
+  const ringNext = ringAfter(ring, ringPanel, panel, tool !== null);
+  if (ringNext !== ring) setRing(ringNext);
+  // The care bubbles show in the default mode only, as objects take clicks only there.
+  const showBubbles = tool === null && mode.kind === 'none';
   // One step back in build mode (stepBack): a path line's anchor first, then from placing to the build menu; demolish
   // and move leave build mode.
   const back = useCallback((m: Mode) => {
@@ -108,17 +127,20 @@ export function App() {
   // it is switched off.
   const closeUnlessBuilding = useCallback(() => setPanel((p) => (p?.kind === 'build' ? p : null)), []);
 
-  // Escape steps back in a map mode (back), otherwise closes the open panel, the build menu too (which leaves build
-  // mode). An Escape already taken (the HUD level details box closing, LevelBadge) does neither.
+  // Escape takes one step (escapeStep): it closes the care ring menu first, else it steps back in a map mode (back),
+  // else it closes the open panel, the build menu too (which leaves build mode). An Escape already taken (the HUD level
+  // details box closing, LevelBadge) does none of these.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (mode.kind !== 'none') back(mode);
+      const step = escapeStep(ring, mode);
+      if (step === 'ring') setRing(null);
+      else if (step === 'mode') back(mode);
       else setPanel(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mode, back]);
+  }, [ring, mode, back]);
 
   // A habitat, shop, storage or breeding centre placement ends after one success (placesOnce) and returns to the build
   // menu; decorations and paths stay on, so several can be placed in a row. A successful move drops the picked object
@@ -126,6 +148,7 @@ export function App() {
   // placing a path: paths are painted through onTilePaint.
   const onTileClick = useCallback(
     (x: number, y: number) => {
+      setRing(null);
       if (mode.kind === 'demolish') {
         const cmd = demolishAt(useGameStore.getState().state, { x, y });
         if (cmd) runCommand(cmd);
@@ -170,6 +193,7 @@ export function App() {
   // the panel (any other path or decoration, like the bare ground).
   const onObjectClick = useCallback(
     (target: ObjectClickTarget) => {
+      setRing(null);
       if (mode.kind === 'move') {
         const picked = moveTarget(target, useGameStore.getState().state);
         if (picked) setMode({ kind: 'move', placement: picked });
@@ -188,9 +212,10 @@ export function App() {
   // Whether a click on an object does something now, so the scene shows a hand over it.
   const hasClickEffect = useCallback((target: ObjectClickTarget) => clickHasEffect(mode, target, useGameStore.getState().state), [mode]);
   const closePanel = useCallback(() => setPanel(null), []);
-  // A click on the forest or anything else that takes no clicks closes the panel like bare ground; in a map mode the
-  // panel is already closed and the mode stays.
+  // A click on the forest or anything else that takes no clicks closes the ring menu, and the panel like bare ground;
+  // in a map mode the panel is already closed and the mode stays.
   const onMissClick = useCallback(() => {
+    setRing(null);
     if (mode.kind === 'none') closeUnlessBuilding();
   }, [mode, closeUnlessBuilding]);
   const pick = useCallback((p: Placement) => {
@@ -246,6 +271,9 @@ export function App() {
         demolishing={mode.kind === 'demolish'}
         onMissClick={onMissClick}
         hasClickEffect={hasClickEffect}
+        showBubbles={showBubbles}
+        ringHabitatId={ring}
+        onBubbleClick={setRing}
       />
       {/* The HUD sits in the flow, so when it wraps on a narrow screen the area under it (panels, dock, toasts) shrinks with it. */}
       <div className="pointer-events-none absolute inset-0 flex flex-col">

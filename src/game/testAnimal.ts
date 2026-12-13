@@ -7,9 +7,9 @@ export function testAnimal(id: number, speciesId: string, sex: Sex): Animal {
   return { id, speciesId, sex, name: 'Teszt', bornAt: 0, motherId: null, fatherId: null, adultAt: 0, genes: {}, restUntil: 0, geneTested: false };
 }
 
-/** A habitat for tests: a savanna at (id * 10, 0) with full meters at time 0, no birth scheduled, no pairing. */
+/** A habitat for tests: a savanna at (id * 10, 0) with full meters at time 0, no birth scheduled, no pairing, no care bonus. */
 export function testHabitat(id: number, animals: Animal[] = [], over: Partial<HabitatObj> = {}): HabitatObj {
-  return { id, kind: 'habitat', x: id * 10, y: 0, defId: 'savanna', animals, meters: fullMeters(0), birthAt: null, pairing: null, ...over };
+  return { id, kind: 'habitat', x: id * 10, y: 0, defId: 'savanna', animals, meters: fullMeters(0), birthAt: null, pairing: null, careBonusUntil: 0, ...over };
 }
 
 /** A path tile for tests, dirt and clean unless told otherwise. */

@@ -93,17 +93,22 @@ function everyText(ms: number): string {
   return ms % HOUR_MS === 0 ? t('info.everyHours', { hours: ms / HOUR_MS }) : t('info.everyMinutes', { minutes: Math.round(ms / MINUTE_MS) });
 }
 
-/** A habitat's attractiveness and its parts (attractivenessOf), with its place among the habitats of its species. */
-export function habitatAttractivenessLine(parts: AttractivenessParts): string {
+/**
+ * A habitat's attractiveness and its parts (attractivenessOf), with its place among the habitats of its species and,
+ * while the care bonus runs, its factor and the time `bonusLeftMs` it has left.
+ */
+export function habitatAttractivenessLine(parts: AttractivenessParts, bonusLeftMs = 0): string {
   const line = t('info.habitatAttractiveness', {
     total: Math.round(parts.total),
     own: parts.own,
     animals: Math.round(parts.animals),
     pct: Math.round(parts.bonusPct * 100),
   });
-  if (parts.rank === 1) return line;
-  // The repeat factor goes inside the parenthesis: "…, 3. kifutó ebből a fajból: ×0,64)".
-  return `${line.slice(0, -1)}, ${t('info.repeat', { rank: parts.rank, factor: Math.round(parts.repeat * 100) / 100 })})`;
+  // The repeat factor and the care bonus go inside the parenthesis: "…, 3. kifutó ebből a fajból: ×0,64)".
+  const extras: string[] = [];
+  if (parts.rank !== 1) extras.push(t('info.repeat', { rank: parts.rank, factor: Math.round(parts.repeat * 100) / 100 }));
+  if (parts.careBonus !== 1) extras.push(t('info.careBonus', { factor: parts.careBonus, left: durationText(bonusLeftMs) }));
+  return extras.length === 0 ? line : `${line.slice(0, -1)}, ${extras.join(', ')})`;
 }
 
 /** The zoo's attractiveness, its visitors an hour and the share the trash keeps away. */
