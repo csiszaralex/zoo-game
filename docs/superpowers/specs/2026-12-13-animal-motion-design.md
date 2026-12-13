@@ -64,6 +64,25 @@ Ma minden faj ugyanígy viselkedik (`src/render/AnimalModel.tsx`): elsétál egy
 - A csorda sugarának és a szabad célpont arányának finomhangolása.
 - Az import útvonala, ha a `pnpm import-model` nem tud más fájlnevet olvasni (`<id>-<csomag>.glb`): kis bővítés vagy átnevezés.
 
+## A csorda kivétele (2026-12-13, a megvalósítás után)
+
+A laza csorda elkészült, de a záró átnézés és a szimuláció szerint a mai kifutókban nem működhet. Minden kifutó 2×2-es
+(a kerítés fél mérete 0,94), a csoportos fajokból 4–10 állat él benne (`HEADCOUNT`), így a mozgástér ±0,19 és ±0,64
+között van. Az átlagos távolság két állat között, véletlen célponthoz mérve, és a párok aránya, amelyek fél testhossznál
+közelebb állnak (20 000 célválasztás):
+
+| Faj (létszám) | Véletlen | Sugár 0,8 | Sugár 0,5 | Sugár 0,35 |
+| --- | --- | --- | --- | --- |
+| szurikáta (10) | 5% | −6% / 6% | −28% / 10% | −41% / 16% |
+| vízidisznó (10) | 14% | −5% / 15% | −27% / 25% | −41% / 39% |
+| zebra (6) | 43% | −1% / 43% | −18% / 57% | −33% / 75% |
+| bölény (4) | 76% | +1% / 75% | −10% / 84% | −26% / 94% |
+| elefánt (4) | 100% | +1% / 100% | 0% / 100% | 0% / 100% |
+
+A választott 0,8-as sugárnál a csorda nem látszik, kisebb sugárnál torlódik (ellen-cél). Alex döntése: a csorda most
+kikerül, és a 2×2-nél nagyobb kifutókkal jöhet vissza. A kód a `ffe0213` commitban van (`src/render/herd.ts`,
+`tools/herdSim.ts`).
+
 ## Ellenőrzés
 
 - Egységtesztek a tiszta függvényekre: a profil feloldása, a csorda közepe és a célpont választása (a kifutón belül marad, a közép körül van, egy állatnál nincs csorda).

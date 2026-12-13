@@ -175,7 +175,7 @@ megközelítésre nincs szükség. A teli park mindkét builddel 48 fps alatt fu
 ### Fajonkénti mozgás (2026-12-13)
 
 A #48 csomag 11 fajnak saját klipcsomagot ad, minden fajnak vérmérsékletet (`src/render/temper.ts`), a csoportos
-fajoknak laza csordát (`src/render/herd.ts`). A teli mentés (`pnpm stress-save --full`) csak négy fajt tartalmaz,
+fajoknak laza csordát (ez a mérés után kikerült, lásd a #48 specet). A teli mentés (`pnpm stress-save --full`) csak négy fajt tartalmaz,
 ezért 11 kifutóban a fajt a 11 új klipes fajra cseréltük, kifutónként 4 állattal (35 kifutó, 260 állat). A módszer a
 fenti: `tools/fpsAb.ts` a laptop felbontásán (1707×842 CSS px, DPR 1,5), buildenként 3 kör × 3 × 10 s, felváltva. A
 két build statikus szerverről futott (`python -m http.server`), mert a Vite egyszerre csak egy `preview`-t enged. A

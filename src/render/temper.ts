@@ -19,7 +19,7 @@ export const TEMPERS: Record<TemperName, Temper> = {
 const SPREAD = 0.1;
 const GOLDEN_FRACTION = 0.6180339887;
 
-/** A fixed factor in [1 - SPREAD, 1 + SPREAD] per animal id, so a herd does not walk in lockstep. */
+/** A fixed factor in [1 - SPREAD, 1 + SPREAD] per animal id, so two animals of a species do not walk in lockstep. */
 export function personalFactor(animalId: number): number {
   const unit = (animalId * GOLDEN_FRACTION) % 1;
   return 1 - SPREAD + 2 * SPREAD * unit;
