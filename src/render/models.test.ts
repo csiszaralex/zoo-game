@@ -63,6 +63,12 @@ describe('models', () => {
     for (const [key, m] of Object.entries(MODELS).filter(([k]) => k !== 'lion')) expect(m.clips, key).toEqual(CLIP_SETS[m.clipSet]);
   });
 
+  it('each model has its temperament, default unless assigned', () => {
+    expect(MODELS.bison!.temper).toBe('calm');
+    expect(MODELS.tiger!.temper).toBe('prowl');
+    expect(MODELS.goat!.temper).toBe('default');
+  });
+
   it('every species has a portrait under public/portraits', () => {
     for (const s of ALL_SPECIES) expect(existsSync(join(PUBLIC_DIR, 'portraits', `${s.id}.webp`)), s.id).toBe(true);
   });

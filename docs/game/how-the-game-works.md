@@ -405,6 +405,7 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - Füves telek, a kifutók saját színű talajjal, kerítéssel és típusukhoz illő kellékekkel (`src/render/habitatProps.ts`);
   mocsár és sarki kifutónál vízcsík.
 - Az állatok rigelt modellek három animációval (állás, járás, evés), a kerítésen belül véletlen pontokra sétálnak;
+  fajonként másképp mozognak (vérmérséklet-profilok: `src/render/temper.ts`, saját klipcsomagok: `CLIP_SETS`);
   a kölyök kisebb, az bölcsődében lévő nem látszik; a színváltozat saját textúrát kap. Gondozásra reagálnak: evés,
   ugrás szívecskékkel, csillogás.
 - Látogatók: 10 látogató/óránként egy alak, legfeljebb 40, a bekötött ösvényeken sétálnak.
