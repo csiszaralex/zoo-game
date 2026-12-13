@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { ALL_SPECIES, PENDING_MODELS, SPECIES_WITH_MODEL, hasModel } from '../data';
-import { MODELS, MODEL_TEXTURE_PX } from './models';
+import { CLIP_SETS, MODELS, MODEL_TEXTURE_PX } from './models';
 
 const PUBLIC_DIR = join(process.cwd(), 'public');
 
@@ -54,6 +54,13 @@ describe('models', () => {
       const names = glbClipNames(join(PUBLIC_DIR, m.url));
       for (const clip of Object.values(m.clips)) expect(names, `${key}: ${clip}`).toContain(clip);
     }
+  });
+
+  it('each model uses its clip set, and only the lion overrides the set clips', () => {
+    expect(MODELS.zebra!.clipSet).toBe('horse');
+    expect(MODELS.tiger!.clips).toEqual(CLIP_SETS.cat);
+    expect(MODELS.goat!.clipSet).toBe('dog');
+    for (const [key, m] of Object.entries(MODELS).filter(([k]) => k !== 'lion')) expect(m.clips, key).toEqual(CLIP_SETS[m.clipSet]);
   });
 
   it('every species has a portrait under public/portraits', () => {

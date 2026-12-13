@@ -19,8 +19,9 @@ import sharp from 'sharp';
 import { AnimationClip, AnimationMixer, Box3, SkinnedMesh } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ALL_SPECIES, getSpecies } from '../../src/data';
-import { MESHY_DOG_CLIPS, MODEL_TEXTURE_PX, MODELS } from '../../src/render/models';
+import { CLIP_SETS, MODEL_TEXTURE_PX, MODELS } from '../../src/render/models';
 import { PORTRAIT_PX } from '../../src/ui/icons';
+import { modelSourceName } from './source';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const TRIAL_DIR = join(ROOT, 'model-trial');
@@ -68,7 +69,7 @@ function portraitSource(id: string): string {
 }
 
 function modelSource(id: string): string | undefined {
-  const path = join(ROOT, SPECIAL[id]?.model ?? `model-trial/${id}/${id}.glb`);
+  const path = join(ROOT, SPECIAL[id]?.model ?? modelSourceName(id, MODELS[getSpecies(id).model]?.clipSet ?? 'dog'));
   return existsSync(path) ? path : undefined;
 }
 
@@ -152,7 +153,7 @@ async function importModel(id: string, io: NodeIO): Promise<void> {
   const glb = await io.writeBinary(doc);
   const out = join(MODELS_DIR, `${id}.glb`);
   writeFileSync(out, glb);
-  const raw = await measure(glb, io, MODELS[getSpecies(id).model]?.clips.walk ?? MESHY_DOG_CLIPS.walk);
+  const raw = await measure(glb, io, MODELS[getSpecies(id).model]?.clips.walk ?? CLIP_SETS.dog.walk);
   const rawLength = raw.rawLength.toFixed(3);
   const rawFloorY = raw.rawFloorY.toFixed(3);
   const rawHeight = raw.rawHeight.toFixed(3);
