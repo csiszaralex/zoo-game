@@ -19,6 +19,7 @@ import { loadVariantTexture } from './variants';
 import { CARE_TYPES, getSpecies } from '../data';
 import type { AnimalAnchors } from './CareEffects';
 import { OVERLAY_LIFT } from './Ground';
+import { herdCentre, herdTarget } from './herd';
 import { useModelFile } from './modelFile';
 import { MODELS, type ModelDef } from './models';
 import { between } from './random';
@@ -125,6 +126,7 @@ export const AnimalModel = memo(function AnimalModel({
   const gltf = useModelFile(def.url);
   const [halfW, halfD] = animalArea(fenceHalfW, fenceHalfD, def.length);
   const group = useRef<Group>(null);
+  const livesInGroup = getSpecies(speciesId).group;
   const temper = TEMPERS[def.temper];
   const rate = walkRate(temper, animalId);
 
@@ -270,7 +272,9 @@ export const AnimalModel = memo(function AnimalModel({
       play(clips[m.mode]);
     }
     if (m.mode === 'idle' && t >= m.idleUntil) {
-      [m.targetX, m.targetZ] = randomPointInArea(halfW, halfD);
+      [m.targetX, m.targetZ] = livesInGroup
+        ? herdTarget(herdCentre(anchors, animalId), halfW, halfD)
+        : randomPointInArea(halfW, halfD);
       m.mode = 'walk';
       play(clips.walk);
     }

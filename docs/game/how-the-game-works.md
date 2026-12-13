@@ -406,8 +406,9 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   mocsár és sarki kifutónál vízcsík.
 - Az állatok rigelt modellek három animációval (állás, járás, evés), a kerítésen belül véletlen pontokra sétálnak;
   fajonként másképp mozognak (vérmérséklet-profilok: `src/render/temper.ts`, saját klipcsomagok: `CLIP_SETS`);
-  a kölyök kisebb, az bölcsődében lévő nem látszik; a színváltozat saját textúrát kap. Gondozásra reagálnak: evés,
-  ugrás szívecskékkel, csillogás.
+  a csoportban élő fajok laza csordában járnak: a következő céljukat többnyire a társaik közelében választják
+  (`src/render/herd.ts`), néha egyedül kóborolnak; a kölyök kisebb, a bölcsődében lévő nem látszik; a színváltozat
+  saját textúrát kap. Gondozásra reagálnak: evés, ugrás szívecskékkel, csillogás.
 - Látogatók: 10 látogató/óránként egy alak, legfeljebb 40, a bekötött ösvényeken sétálnak.
 - Szemét kupacokban az ösvényen, a teli kuka fölött piros jel.
 - Erdő a telek körül, bekötőút és parkoló a látogatók számához igazodó autókkal, köd.
