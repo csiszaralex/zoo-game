@@ -4,9 +4,9 @@ import { loadAnimals, loadRetextures } from './animals';
 describe('loadAnimals (docs/art/animal-models.md)', () => {
   const animals = loadAnimals();
 
-  it('reads all 40 animals with unique ids', () => {
-    expect(animals).toHaveLength(40);
-    expect(new Set(animals.map((a) => a.id)).size).toBe(40);
+  it('reads all 47 animals with unique ids', () => {
+    expect(animals).toHaveLength(47);
+    expect(new Set(animals.map((a) => a.id)).size).toBe(47);
   });
 
   it('fills the template with the subject and the pose of the animal group', () => {

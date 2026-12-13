@@ -8,6 +8,8 @@
 //   pnpm meshy retexture <new id>    retexture the base animal's unrigged model with the prompt of the `<base> → <new id>`
 //                                    row of docs/art/meshy-prompts-phase2.md (original UV kept, so the texture fits the
 //                                    game's rigged model); saves only model-trial/<base>/<new id>.png
+//   pnpm meshy reanimate <id> <set>  rig the animal's model again and animate it with a clip set (CLIP_SETS)
+//   pnpm meshy balance            print the account's credit balance (costs no credits)
 //
 // The API key is read from tools/meshy/.env (MESHY_API_KEY=...), which is gitignored. It is never printed.
 // Every finished step is saved in model-trial/<id>/state.json, so `run` resumes after a failure instead of
@@ -351,6 +353,58 @@ async function retexture(id: string | undefined): Promise<void> {
   save();
 }
 
+/** The account's credit balance (GET /balance, free). */
+async function balance(): Promise<number> {
+  return (await api<{ balance: number }>('GET', '/balance')).balance;
+}
+
+/**
+ * Clip sets for `reanimate`, in walk, idle, eat order (action ids from `pnpm meshy library`), so a species moves like
+ * its kind instead of every quadruped using the dog clips (ACTIONS.quadruped). Every clip here is a quadruped preset
+ * (rig type quadruped in the library), so a set may mix families; how each set looks is checked by eye on a first
+ * animal before the others.
+ */
+const CLIP_SETS: Record<string, { walk: number; idle: number; eat: number }> = {
+  // Leopard-Walk01, Leopard-Idle01, Dog-Eat
+  cat: { walk: 1204, idle: 1182, eat: 1096 },
+  // Horse-Walk, Horse-Idle01, Fawn-Sniff with Head Down
+  horse: { walk: 1174, idle: 1155, eat: 1110 },
+  // Deer-Walk, Deer-Idle01, Fawn-Sniff with Head Down
+  deer: { walk: 1094, idle: 1091, eat: 1110 },
+  // Cow-Walk, Cow-Idle01, Fawn-Sniff with Head Down
+  cattle: { walk: 1063, idle: 1066, eat: 1110 },
+  // Wolf-Walk01, Wolf-Idle01, Dog-Eat
+  wolf: { walk: 1259, idle: 1251, eat: 1096 },
+};
+
+/**
+ * Rigs the animal's unrigged model (model-trial/<id>/model.glb, uploaded) again and animates it with a clip set
+ * (CLIP_SETS): the old rig tasks have expired, and animations need a live one. Saves
+ * model-trial/<id>/<id>-<set>.glb; each finished step goes into model-trial/<id>/reanimate-<set>.json, so a rerun
+ * resumes instead of paying again. Prints the balance before and after.
+ */
+async function reanimate(id: string | undefined, set: string | undefined): Promise<void> {
+  const clips = set ? CLIP_SETS[set] : undefined;
+  if (!id || !clips) throw new Error(`Usage: reanimate <id> <${Object.keys(CLIP_SETS).join('|')}>`);
+  const dir = join(OUT_DIR, id);
+  const modelFile = join(dir, 'model.glb');
+  if (!existsSync(modelFile)) throw new Error(`model-trial/${id}/model.glb is missing, nothing to rig`);
+  const stateFile = join(dir, `reanimate-${set}.json`);
+  const state = readJson<RunState>(stateFile, {});
+  console.log(`${id} (${set}), balance ${await balance()}`);
+  const rigId = await step(state, 'rig', stateFile, async () => {
+    const task = await waitTask('/rigging', await createTask('/rigging', { model_url: dataUri(modelFile, GLB_MIME), animation_type: 'quadruped' }), 'rig');
+    await download((task.result as { rigged_character_glb_url: string }).rigged_character_glb_url, join(dir, `rigged-${set}.glb`));
+    return task;
+  });
+  await step(state, 'animation', stateFile, async () => {
+    const task = await waitTask('/animations', await createTask('/animations', { rig_task_id: rigId, action_ids: [clips.walk, clips.idle, clips.eat] }), 'animation');
+    await download((task.result as { animation_glb_url: string }).animation_glb_url, join(dir, `${id}-${set}.glb`));
+    return task;
+  });
+  console.log(`  saved model-trial/${id}/${id}-${set}.glb, balance ${await balance()}`);
+}
+
 const [command, arg, arg2] = process.argv.slice(2);
 switch (command) {
   case 'library':
@@ -376,8 +430,14 @@ switch (command) {
   case 'retexture':
     await retexture(arg);
     break;
+  case 'reanimate':
+    await reanimate(arg, arg2);
+    break;
+  case 'balance':
+    console.log(`balance: ${await balance()} credits`);
+    break;
   case undefined:
   default:
-    console.log('Usage: pnpm meshy library [search] | plan <id> | image <id> <variant> | images <rig> | pick <id> <variant> | run <id> [--model-only] | retexture <new id>');
+    console.log('Usage: pnpm meshy library [search] | plan <id> | image <id> <variant> | images <rig> | pick <id> <variant> | run <id> [--model-only] | retexture <new id> | reanimate <id> <clip set> | balance');
     process.exitCode = 1;
 }
