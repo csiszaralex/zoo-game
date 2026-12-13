@@ -98,6 +98,7 @@ function report(showXp: boolean, strategy: 'mixed' | 'single'): void {
   console.log(`Last upgrade: ${last ? `day ${day(last.at)}, ${last.coins} coins left` : 'none'}`);
   const b = milestones.breeding;
   console.log(`Breeding: ${b.births} births, ${b.pairings} pairings, ${b.nursery} nursery, ${b.geneTests} gene tests, ${b.sold} adults sold`);
+  console.log(`Care bonuses started: ${milestones.careBonuses}`);
   console.log(`End of day ${REFERENCE_PLAYER.days}: level ${final.level}, ${final.coins} coins, ${habitats} habitats, ${shops} shops (${ms.toFixed(0)} ms)`);
 }
 

@@ -11,6 +11,16 @@ export const GRID_SIZE = 15;
 export const ENTRANCE = { x: 7, y: 14 } as const;
 /** A care action is only available when the meter is at least this empty (0..1). */
 export const CARE_MIN_EMPTINESS = 0.1;
+/** The care meters are shown on this many steps: a step is ceil(fullness * CARE_SCALE_STEPS). */
+export const CARE_SCALE_STEPS = 5;
+/** A meter at this step or below (40% full or less with 5 steps) is drawn as urgent. */
+export const CARE_URGENT_STEP = 2;
+/** A care leaving every meter of a habitat at least this full (0..1) starts its care bonus (src/game/careBonus.ts). */
+export const CARE_BONUS_THRESHOLD = 0.9;
+/** How long a care bonus lasts from the care that started or last extended it. */
+export const CARE_BONUS_MS = 6 * HOUR_MS;
+/** The care bonus multiplies the habitat's whole attractiveness by this (attractivenessOf). */
+export const CARE_BONUS_FACTOR = 1.2;
 export const SHOP_ACCRUAL_CAP_MS = 12 * HOUR_MS;
 export const LEVEL_UP_PREMIUM = 3;
 
@@ -146,7 +156,7 @@ export const PORTIONS: Readonly<Record<SpeciesSize, { feed: number; water: numbe
   large: { feed: 4, water: 3 },
 };
 
-/** Share of a full habitat's XP a minute each care pays at its reference drain (the mean of the hand-made table); sums to 1. */
+/** Share of a full habitat's XP a minute each care pays at its reference drain (CARE_XP_DRAIN_REF_MIN, the median of the species table); sums to 1. */
 export const CARE_XP_SHARE: Readonly<Record<CareType, number>> = { feed: 0.16, water: 0.17, groom: 0.09, cuddle: 0.58 };
 
 const curve = (base: number, power: number, growth: number) => (level: number) => base * level ** power * growth ** (level - 1);

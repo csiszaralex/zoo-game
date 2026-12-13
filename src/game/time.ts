@@ -11,7 +11,7 @@ import { findHabitat, pickName, withHabitat } from './zoo';
 
 // The passing of time (spec "Hogyan telnek az események"): event times are drawn from the saved random state and
 // stored in the habitats (births, pairings), the breeding centre (nursery and gene test jobs) and GameState.trashAt
-// (the next piece of trash), and advanceTime
+// (the next piece of trash); a habitat's care bonus end (careBonusUntil) is set by the care command. advanceTime
 // processes the due ones in time order. A closed game catches up the same way
 // as an open one, and the result does not depend on how often it is called.
 
@@ -156,7 +156,7 @@ function pairingEnd(state: GameState, h: HabitatObj, at: number): { state: GameS
 }
 
 type Due =
-  | { kind: 'birth' | 'pairing'; h: HabitatObj; at: number }
+  | { kind: 'birth' | 'pairing' | 'careBonusEnd'; h: HabitatObj; at: number }
   | { kind: 'job'; centre: CentreObj; slot: number; at: number }
   | { kind: 'trash'; at: number };
 
@@ -199,10 +199,21 @@ function jobEnd(state: GameState, centre: CentreObj, slot: number): { state: Gam
   return { state: next, events: [{ type, habitatId: job.habitatId, animalId: job.animalId }] };
 }
 
-/** The earliest event due by `now`: a spontaneous birth, the end of a pairing or of a centre job, a piece of trash. */
+/**
+ * The end of `h`'s care bonus at `at`: the admissions up to `at` are banked while the bonus still counts
+ * (careBonusActive is true at careBonusUntil), then it is cleared. The next piece of trash keeps its time.
+ */
+function careBonusEnd(state: GameState, h: HabitatObj, at: number): GameState {
+  return withHabitat(settleAdmissions(state, at), { ...h, careBonusUntil: 0 });
+}
+
+/**
+ * The earliest event due by `now`: a spontaneous birth, the end of a pairing, of a care bonus or of a centre job, a
+ * piece of trash.
+ */
 function nextDue(state: GameState, now: number): Due | null {
   let due: Due | null = state.trashAt !== null && state.trashAt <= now ? { kind: 'trash', at: state.trashAt } : null;
-  const consider = (kind: 'birth' | 'pairing', h: HabitatObj, at: number | undefined | null) => {
+  const consider = (kind: 'birth' | 'pairing' | 'careBonusEnd', h: HabitatObj, at: number | undefined | null) => {
     if (at === null || at === undefined || at > now) return;
     if (!due || at < due.at) due = { kind, h, at };
   };
@@ -215,6 +226,7 @@ function nextDue(state: GameState, now: number): Due | null {
     if (o.kind !== 'habitat') continue;
     consider('pairing', o, o.pairing?.endsAt);
     consider('birth', o, o.birthAt);
+    if (o.careBonusUntil > 0) consider('careBonusEnd', o, o.careBonusUntil);
   }
   return due;
 }
@@ -230,6 +242,10 @@ export function advanceTime(state: GameState, now: number): { state: GameState; 
   for (let due = nextDue(next, now); due; due = nextDue(next, now)) {
     if (due.kind === 'trash') {
       next = reschedule(trashDue(next, due.at), due.at);
+      continue;
+    }
+    if (due.kind === 'careBonusEnd') {
+      next = reschedule(careBonusEnd(next, due.h, due.at), due.at);
       continue;
     }
     const r =

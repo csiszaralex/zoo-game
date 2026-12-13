@@ -109,6 +109,11 @@ export const hu = {
   'meter.water': 'Víz',
   'meter.groom': 'Ápoltság',
   'meter.cuddle': 'Kedv',
+  'meter.steps': '{step}/{max}',
+
+  'careBubble.label': '{habitat}: {care} kell',
+  'careBubble.labelBonus': '{habitat}: {care} kell, gondozási bónusz fut',
+  'careRing.label': '{habitat} gondozása',
 
   'sex.m': 'Hím',
   'sex.f': 'Nőstény',
@@ -179,6 +184,7 @@ export const hu = {
   'info.everyMinutes': '{minutes} percenként',
   'info.habitatAttractiveness': 'Vonzerő {total} (kifutó {own}, állatok {animals}, útbónusz +{pct}%)',
   'info.repeat': '{rank}. kifutó ebből a fajból: ×{factor}',
+  'info.careBonus': 'gondozási bónusz ×{factor}, még {left}',
   'info.park': 'Vonzerő {attractiveness}, {visitors} látogató/óra, szemét −{pct}%',
   'info.stockCapacity': '{amount} / {capacity} (alap {base}, tárolók +{extra})',
   'info.binFill': '{fill}/{capacity}',
@@ -291,6 +297,7 @@ export const hu = {
   'habitatPanel.inNursery': 'bölcsődében',
   'toast.grownUp': '{name} felnőtt.',
   'toast.geneTested': '{name} génteszte kész.',
+  'toast.careBonus': '{habitat}: {hours} órára +{pct}% vonzerő a gondos ellátásért.',
   'relation.parentChild': 'szülő és kölyke',
   'relation.siblings': 'testvérek',
   'relation.halfSiblings': 'féltestvérek',

@@ -1,6 +1,7 @@
 import { Stats } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CareBubbles } from './CareBubbles';
 import { FOG_FAR, FOG_NEAR, installSquareFog } from './fog';
 import { Ground } from './Ground';
 import { IsoCamera } from './IsoCamera';
@@ -49,6 +50,12 @@ interface SceneProps {
   onMissClick: () => void;
   /** Whether a click on an object does something now (clickHasEffect): the pointer shows a hand over it. */
   hasClickEffect: (target: ObjectClickTarget) => boolean;
+  /** Whether the care bubbles over habitats that need care show and take clicks (the default mode only). */
+  showBubbles: boolean;
+  /** The habitat whose care ring menu is open around its centre, or null. */
+  ringHabitatId: number | null;
+  /** A click on a habitat's care bubble; it never reaches the map under it (CareBubbles). */
+  onBubbleClick: (habitatId: number) => void;
   /** Called once, after the scene has drawn its first frame (the loading screen waits for it). */
   onFirstFrame: () => void;
 }
@@ -101,6 +108,9 @@ export function Scene({
   demolishing,
   onMissClick,
   hasClickEffect,
+  showBubbles,
+  ringHabitatId,
+  onBubbleClick,
   onFirstFrame,
 }: SceneProps) {
   // Where the right button went down, to tell a right click from a camera drag (isCancelClick).
@@ -241,6 +251,7 @@ export function Scene({
       {placement && hover && !(paintMode && anchor) && <PlacementGhost placement={placement} tile={hover} ok={verdict?.ok ?? false} />}
       {pathType && anchor && <PathLineGhost anchor={anchor} tile={hover ?? anchor} type={pathType} />}
       <ObjectHighlight />
+      <CareBubbles show={showBubbles} ringHabitatId={ringHabitatId} onBubbleClick={onBubbleClick} />
       {DEBUG && <Stats className={STATS_CLASS} />}
     </Canvas>
     </div>

@@ -112,6 +112,8 @@ export interface Milestones {
   breeding: { births: number; pairings: number; nursery: number; geneTests: number; sold: number };
   /** XP of the trash picked up at the first step of each session: what lay there from the hours the player was away. */
   trashFromClosedHours: number;
+  /** Care bonuses started over the run (`careBonus` events; an extension of a running one is not counted). */
+  careBonuses: number;
 }
 
 export interface SimResult {
@@ -507,6 +509,7 @@ export function simulateDetailed(opts: SimOptions): SimResult {
     firstFielded: new Map(),
     breeding: { births: 0, pairings: 0, nursery: 0, geneTests: 0, sold: 0 },
     trashFromClosedHours: 0,
+    careBonuses: 0,
   };
   let firstStep = false;
   let level = 1;
@@ -514,6 +517,7 @@ export function simulateDetailed(opts: SimOptions): SimResult {
   const player = new Player(createNewGame(SIM_EPOCH, 'sim', opts.seed), opts, (events, now) => {
     for (const e of events) {
       if (e.type === 'born') milestones.breeding.births++;
+      if (e.type === 'careBonus') milestones.careBonuses++;
       if (e.type === 'cleaned' && firstStep) milestones.trashFromClosedHours += e.xp;
       if (e.type === 'xpGained' || e.type === 'cleaned' || e.type === 'born') {
         const amount = e.type === 'xpGained' ? e.amount : e.xp;
