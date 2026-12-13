@@ -131,13 +131,15 @@ nincs visszatérítés (`src/game/commands.ts:replacePath`):
 
 Egy kifutó vagy dísz vonzereje (`src/game/economy.ts:attractivenessOf`):
 
-`(saját vonzerő + az állatok vonzereje) × (1 + útbónusz) × 0,8^(rang − 1)`
+`(saját vonzerő + az állatok vonzereje) × (1 + útbónusz) × 0,8^(rang − 1) × gondozási bónusz (1,2 a bónusz idején)`
 
 - **Az állat vonzereje** a faj értéke, kölyökként ×1,5, látható színváltozatként ×2
   (`src/game/genetics.ts:animalAttractiveness`).
 - **Útbónusz:** az oldalszomszédos kő- és díszburkolat mezők +3%-ai összeadva.
 - **Rang:** az azonos fajú bekötött kifutók sorrendje (a régebbi az első); minden további azonos fajú kifutó az
   előző 80%-át vonzza (`REPEAT_ATTRACTIVENESS`). A kifutópanel ki is írja: „3. kifutó ebből a fajból: ×0,64”.
+- **Gondozási bónusz:** amíg fut, a kifutó teljes vonzereje ×1,2 (`CARE_BONUS_FACTOR`,
+  `src/game/careBonus.ts:careBonusActive`); a szabályát az 5.3 írja le.
 
 A park vonzereje a bekötött kifutók és díszek összege (`attractiveness`).
 
@@ -149,7 +151,9 @@ A park vonzereje a bekötött kifutók és díszek összege (`attractiveness`).
 - A felhalmozás a szinttől függ: `min(12 óra, 1 óra + 0,11 óra × szint)` (`mainBuildingCapMs`). Az 1. szinten
   1,1 óra, a 10.-en 2,1, a 34.-en 4,7 óra; a 12 órát a 100. szint érné el.
 - A szemét változása előtt a gyűjtött összeg addigi értéke rögzül (`settleAdmissions`), így a büntetés nem hat
-  visszafelé.
+  visszafelé. Ugyanígy rögzül a gondozási bónusz kezdete előtt (a `care` parancsban) és a lejáratakor (az
+  `advanceTime`-ban, a lejárat pillanatában, még bónusszal), így a bónusz órái bónusszal, a többi nélküle fizet,
+  akkor is, ha a lejárat a játék zárva tartása alatt volt.
 
 ### 4.3 Begyűjtés
 
@@ -219,15 +223,21 @@ létszám ezt osztja szét (`deriveSpecies`):
 ### 5.3 Gondozás
 
 - Kifutónként négy mérő: étel, víz, ápoltság, kedv (`src/data/types.ts:CARE_TYPES`); mindegyik a faj saját idejével
-  fogy lineárisan teliből üresbe (`src/game/meters.ts:fullness`). Például a zebránál 90/45/120/5 perc, az
-  oroszlánnál 420/150/480/8 perc.
+  fogy lineárisan teliből üresbe (`src/game/meters.ts:fullness`). Például a zebránál 90/45/120/50 perc, az
+  oroszlánnál 420/150/480/80 perc. A kedv minden fajnál 50 és 80 perc között fogy el.
 - Gondozni akkor lehet, ha a mérő legalább 10%-ban üres (`CARE_MIN_EMPTINESS`); a gondozás teljesen feltölti.
 - Az etetés és az itatás készletet fogyaszt: `max(1, ⌈adag × létszám × üresség⌉)` egység a faj ételéből vagy vízből
   (`careStockNeed`); az ápolás és a simogatás ingyenes.
 - XP = `faj XP-je × létszám × üresség`, kerekítve (`src/game/commands.ts:care`).
-- **Az üres mérőnek nincs következménye:** a vonzerő, a látogatók és a bevétel nem olvassa a mérőket. A mérő 0-nál
-  megáll, ezért a hanyagság csak elvesztett XP: egy kattintás többet ad, de óránként ugyanannyi jár, és a teljesen
-  üres mérő utáni idő nem számít.
+- **Gondozási bónusz** (`src/game/careBonus.ts`, értékei a `src/data/balance.ts`-ben): ha egy gondozás után a kifutó
+  mind a négy mérője legalább 90%-on áll (`CARE_BONUS_THRESHOLD`), a kifutó vonzereje 6 óráig (`CARE_BONUS_MS`)
+  ×1,2 (`CARE_BONUS_FACTOR`, lásd 4.1). A feltételt csak gondozás teljesítheti, állat érkezése nem. A bónusz a
+  `careBonusUntil` pillanatáig él. Egy futó bónusz alatti újabb ilyen gondozás meghosszabbítja (a lejárat a gondozás
+  ideje + 6 óra), értesítés csak az új bónuszról jön (`careBonus` esemény). Ha a kifutó utolsó állata is elmegy
+  (eladás, áthelyezés), a bónusz törlődik.
+- **Az üres mérő nem büntet:** a bónuszon kívül a vonzerő, a látogatók és a bevétel nem olvassa a mérőket. A mérő
+  0-nál megáll, ezért a hanyagság elvesztett XP és elmaradt bónusz: egy kattintás több XP-t ad, de óránként
+  ugyanannyi jár, és a teljesen üres mérő utáni idő nem számít.
 
 ### 5.4 Készlet
 
@@ -333,7 +343,8 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 
 - Minden időbélyeg alapú: a mérők, a boltok és a belépő számolás nélkül „utolérik” a zárt órákat. A véletlen
   események (születés, párosítás vége, centrum feladat vége, szemét) a mentett véletlenszám-állapotból, időrendben
-  dolgozódnak fel (`src/game/time.ts:advanceTime`); az eredmény nem függ attól, milyen gyakran fut.
+  dolgozódnak fel (`src/game/time.ts:advanceTime`); az eredmény nem függ attól, milyen gyakran fut. A gondozási
+  bónusz lejárata (5.3) ugyanebben a sorban, időrendben következik.
 - A játék nyitva 5 másodpercenként és minden parancs előtt és után lép (`src/App.tsx:TICK_MS`).
 - Távollétre plafonok: belépő a szint szerinti 1,1–4,7 óra, boltok 12 óra, szemét a telítettségig; a születéseknek
   és párosításoknak nincs plafonja.
@@ -355,8 +366,10 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 - **Építés:** hat fül (Kifutók, Állatok, Boltok, Különleges, Díszek, Ösvény), képes kártyák méret-, ár- és
   szintjelzéssel; az Állatok fül csak katalógus (állatot a kifutóban lehet venni). Részletek egérrel fölé állva
   vagy billentyűfókusszal (`src/ui/valueInfo.ts:buildInfo`). A pénzhiány a menüben nem látszik, csak lerakáskor.
-- **Kifutó:** vonzerő bontásban, négy mérő (30% alatt piros) és négy gondozógomb (az etetés és itatás adagjával),
-  állatlista kölyök-, bölcsőde- és párosításjelzéssel, állatvásárlás (hím/nőstény), kifutó eladása.
+- **Kifutó:** vonzerő bontásban (futó gondozási bónusznál a hátralévő idővel), négy mérő 5 fokú skálán (a fok a
+  telítettség felfelé kerekítve, `src/game/meters.ts:meterStep`; a 0–2. fok, azaz 40% és alatta, piros) és négy
+  gondozógomb (az etetés és itatás adagjával), állatlista kölyök-, bölcsőde- és párosításjelzéssel, állatvásárlás
+  (hím/nőstény), kifutó eladása. A gondozógomb ugyanaz, mint a pálya körmenüjében (`src/ui/CareButton.tsx`).
 - **Állat:** név (szerkeszthető), nem, kor, származás, család (eladottak szürkén), párosítás (partnerenként díj,
   esély, idő, rokonsági címke), bölcsőde, gének (génes fajoknál), áthelyezés (a célt a pályán kiemeli), eladás
   (figyelmeztet, ha nem marad pár).
@@ -371,12 +384,20 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 
 - **Kattintás** a pályán: főépület vagy bolt begyűjt, kifutó vagy centrum panelt nyit, szemetes ösvény takarít,
   nem üres kuka ürít; minden más bezárja a panelt.
+- **Gondozás a pályán** (`src/render/CareBubbles.tsx`): ha egy állattal rendelkező kifutó valamelyik mérője a 0–2.
+  fokon van, a kifutó közepe fölött buborék jelenik meg a legalacsonyabb fokú mérő ikonjával (egyenlőségnél a
+  `CARE_TYPES` sorrendje dönt, `src/ui/careBubble.ts:careBubbleOf`); futó gondozási bónusznál kis csillag van rajta.
+  Buborék csak alap módban látszik, építés közben nem. A buborékra kattintva körmenü nyílik a kifutó négy
+  gondozásával (ikon, a mérő 5 fokú skálája, az etetés és itatás adagja); a kattintás a pályát nem éri el, így panelt
+  sem nyit és nem zár be. A körmenü gondozás után nyitva marad, akkor is, ha közben a buborék eltűnik. Bezárja az
+  Escape, a kattintás a pályára (talajra, objektumra vagy a semmibe), bármely panel megnyitása, az építési mód és a
+  kifutó megszűnése. A buborék és a körmenü a panelek és a szintlépés ablak alatt marad (`MAP_LABEL_Z_RANGE`).
 - **Lerakás:** a szellemkép zöld vagy piros (ok nélkül; az ok a kattintás után értesítésként jön). Kifutó, bolt,
   centrum, tároló egyszer rakódik le; dísz és ösvény után a mód marad. Ösvény: kattintás a kezdő- és a végpontra
   (árral), vagy húzás; érintésen koppintásonként egy mező.
 - **Kamera:** rögzített izometrikus nézet (45°, 35°), forgatás nincs; mozgatás bal húzással vagy nyilakkal,
-  nagyítás görgővel vagy csippentéssel; a jobb kattintás kilép a módból; Escape sorban bezár (szintdoboz, mód,
-  panel).
+  nagyítás görgővel vagy csippentéssel; a jobb kattintás kilép a módból; Escape sorban bezár (szintdoboz,
+  körmenü, mód, panel), egyszerre csak egyet.
 - Nincs bemutató, nincs hang, nincs visszavonás, nincs gyorsbillentyű az építéshez.
 
 ## 11. A 3D jelenet
@@ -407,8 +428,9 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - A referenciajátékos (`src/sim/referencePlayer.ts`) 60 napot játszik, naponta 3 × 12 percet: begyűjt, takarít,
   gondoz, tenyészt (a teli kifutóból felnőttet ad el), új kifutót épít a legjobb XP/perc fajjal (az ismétlést 0,8-del
   büntetve), boltot épít, a teli telken a leggyengébb kifutót cseréli.
-- Mai eredménye (`pnpm simulate`): 10. szint a 2,3., 13. a 4,8., 20. a 11,3., 30. a 22,5., 40. a 34,8. napon; a
-  60. nap végén 60. szint. 3 204 születés, 3 530 párosítás, 600 bölcsődehasználat, 81 génteszt, 3 144 eladott felnőtt.
+- Mai eredménye (`pnpm simulate`): 10. szint a 2,3., 13. a 5,3., 20. a 11,3., 30. a 22,3., 40. a 34,8. napon; a
+  60. nap végén 59. szint. 3 233 születés, 3 606 párosítás, 643 bölcsődehasználat, 105 génteszt, 3 161 eladott
+  felnőtt, 3 870 elindított gondozási bónusz.
 - A balance tesztek (`src/sim/balance.test.ts`) őrzik: egy szint legfeljebb 2 naptári nap; az 1–9. legfeljebb 15
   aktív perc; a 10. szinttől a célidő ± egy munkamenet (12 perc); a telek a 8. szintnél nem előbb telik meg; a
   farkas a 21. napig megjelenik; tenyésztés, bölcsőde és génteszt történik; a 30. napra legalább 4 bölcsődehely; az
@@ -426,20 +448,22 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 
 ### 14.2 Szerkezeti hiányok (fontossági sorrendben)
 
-1. **A gondozás láthatatlan és tét nélküli.** Az üres mérő semmit nem ront. A várakozás nem jutalmaz: a mérő 0-nál
-   megáll (`src/game/meters.ts:fullness`), így egy kattintás több XP-t ad, de óránként ugyanannyi jár, a teljesen
-   üres mérő utáni órák XP-je pedig elvész. A 3 × 12 perces játékos 4,8, 6,8 és 11,8 órás szünetei alatt a legtöbb
-   mérő kiürül, ezért egy büntetés minden belépéskor sújtaná, állandó adó lenne, nem tét. A pályán semmi nem
-   mutatja, melyik kifutó vár gondozásra; a 20. nap körül egy kör 35 kifutón kb. 175 kattintás, panelenként
-   nyitogatva. A gondozás adja az XP kb. 89%-át (mérés: átnéző, instrumentált szimulátor, 30. nap).
+1. **A gondozásnak kevés a tétje.** Az üres mérő semmit nem ront, csak a gondozási bónusz marad el (5.3). A
+   várakozás nem jutalmaz: a mérő 0-nál megáll (`src/game/meters.ts:fullness`), így egy kattintás több XP-t ad, de
+   óránként ugyanannyi jár, a teljesen üres mérő utáni órák XP-je pedig elvész. A 3 × 12 perces játékos 4,8, 6,8 és
+   11,8 órás szünetei alatt a legtöbb mérő kiürül, ezért egy büntetés minden belépéskor sújtaná, állandó adó lenne,
+   nem tét. A gondozásra váró kifutót a pályán buborék jelzi, és a körmenüből panel nyitása nélkül lehet gondozni
+   (10.3), de kifutónként mérőnként egy kattintás marad: „Mindet” gomb nincs. A gondozás adja az XP kb. 89%-át
+   (mérés: átnéző, instrumentált szimulátor, 30. nap).
 2. **A pénz és az XP lazán kapcsolódik.** A boltok a látogatóktól függetlenül termelnek; a szintlépés érmejutalma
    (75–875 a 34. szintig, `levelUpCoins` a most elhagyott szinttel számol) jelentéktelen az árakhoz képest. Az
    egyetlen erős kapocs a fizetős párosítás: a szimulátor a 30. napon kb. 249 ezer bevételből 202 ezret párosításra
    költ, ez adja az XP 12%-át. A legnagyobb bevétel a főépület, de a felhalmozási plafonja (1,1–4,7 óra) mindhárom
    napi szünetnél rövidebb. A szemétbüntetés a 2. naptól minden reggel a 30%-os plafonon áll; a kuka és a burkolat
    csak perceket nyer.
-   **Következmény a kalibrációra:** a referenciajátékos a párosítások miatt soha nem építi meg a 23–34. szint
-   fajait (az utolsó új faj a barnamedve az 51. napon), így a 22. szint feletti XP-tábla ezek nélkül mért.
+   **Következmény a kalibrációra:** a referenciajátékos a párosítások miatt a 22–34. szint fajai közül csak a
+   leopárdot építi meg (24. szint, a 31,5. napon); az utolsó új faj a bölény a 37,3. napon. Így a 22. szint feletti
+   XP-tábla a többi faj nélkül mért.
 3. **A prémiumnak nincs célja.** Gyűlik, de nem költhető, ami félkész érzést kelt.
 4. **A kifutó típusa nem számít.** A „javasolt kifutó” csak ajánlás, hatása nincs; a drága kifutótípusok csak
    saját vonzerőjükért érnek többet.
@@ -481,7 +505,8 @@ Az átnézés (2026-12-09: játékélmény, stabilitás, UI/UX, a döntő pontok
 
 1. **Gondozás a pályán:** jelölő a gondozásra váró kifutók fölött (a `CoinMarkers` mintájára, pirosan, ha egy mérő
    30% alatt van vagy kevés a készlet), és „Mindet” gomb a kifutópanelen. Csak felület, kalibráció nem kell (a
-   szimulátor már tökéletesen gondoz). Minden belépést érint.
+   szimulátor már tökéletesen gondoz). Minden belépést érint. A jelölő buborékként, körmenüvel elkészült (10.3), a
+   „Mindet” gomb nem.
 2. **Biztonságos mentés** valódi játékosok előtt: általános hibahatár és induláskori hibaképernyő mentésletöltéssel,
    a hibás mentés nem íródik felül, verziószám minden sémaváltozásnál, ellenőrzés írás előtt, napi másolatok és
    másolat import előtt, látható mentési hiba, `navigator.storage.persist`, WebGL-ellenőrzés.
@@ -496,7 +521,6 @@ Az átnézés (2026-12-09: játékélmény, stabilitás, UI/UX, a döntő pontok
 
 ### 14.4 Döntést igénylő kérdések
 
-- Kapjon-e a gondozás pozitív tétet (például 6 órás vonzerőbónusz a jól tartott kifutónak), büntetés helyett?
 - Kösse-e a pénzt a park minősége (boltbevétel a látogatóktól), és mire legyen a prémium?
 - Kapjon-e szerepet a kifutó típusa (bónusz a javasolt kifutóban)?
 - Mi legyen a 34. szint után (új fajok a 19-es listából, kifutóbővítés, kihívások)?

@@ -1,4 +1,5 @@
-import { HOUR_MS, REPEAT_ATTRACTIVENESS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, getDecoration, getHabitat, getPath, getShop, getStock, liveGenesOf, mainBuildingCapMs, getStorage, type StockItem } from '../data';
+import { CARE_BONUS_FACTOR, HOUR_MS, REPEAT_ATTRACTIVENESS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, getDecoration, getHabitat, getPath, getShop, getStock, liveGenesOf, mainBuildingCapMs, getStorage, type StockItem } from '../data';
+import { careBonusActive } from './careBonus';
 import { animalAttractiveness } from './genetics';
 import { NEIGHBOUR_DIRS, connectedObjectIds, footprint, tileKey } from './grid';
 import type { DecorObj, GameState, HabitatObj, PathObj, ShopObj } from './types';
@@ -26,7 +27,10 @@ export function pathBonusTiles(state: Pick<GameState, 'objects'>, obj: HabitatOb
   return bonusPathsBeside(state, obj).length;
 }
 
-/** The parts of a habitat's or decoration's attractiveness: `total = (own + animals) * (1 + bonusPct) * repeat`. */
+/**
+ * The parts of a habitat's or decoration's attractiveness:
+ * `total = (own + animals) * (1 + bonusPct) * repeat * careBonus`.
+ */
 export interface AttractivenessParts {
   own: number;
   animals: number;
@@ -36,6 +40,8 @@ export interface AttractivenessParts {
   rank: number;
   /** REPEAT_ATTRACTIVENESS to the power rank - 1: a repeated species attracts less. */
   repeat: number;
+  /** CARE_BONUS_FACTOR while the habitat's care bonus runs (careBonusActive), otherwise 1 (and for a decoration). */
+  careBonus: number;
   total: number;
 }
 
@@ -56,7 +62,7 @@ function speciesRank(state: Pick<GameState, 'objects'>, h: HabitatObj, connected
 
 /**
  * What `obj` adds to the zoo's attractiveness at `at`, by part (a cub or a variant counting more, a repeated species
- * less). `connected` is connectedObjectIds(state), passed in when the caller already has it.
+ * less, a running care bonus more). `connected` is connectedObjectIds(state), passed in when the caller already has it.
  */
 export function attractivenessOf(
   state: Pick<GameState, 'objects'>,
@@ -70,7 +76,8 @@ export function attractivenessOf(
   const bonusPct = bonusPathsBeside(state, obj).reduce((sum, p) => sum + getPath(p.pathType).neighbourBonus, 0);
   const rank = obj.kind === 'habitat' ? speciesRank(state, obj, connected) : 1;
   const repeat = REPEAT_ATTRACTIVENESS ** (rank - 1);
-  return { own, animals, bonusPct, rank, repeat, total: (own + animals) * (1 + bonusPct) * repeat };
+  const careBonus = obj.kind === 'habitat' && careBonusActive(obj, at) ? CARE_BONUS_FACTOR : 1;
+  return { own, animals, bonusPct, rank, repeat, careBonus, total: (own + animals) * (1 + bonusPct) * repeat * careBonus };
 }
 
 /** Sum of connected habitats and decorations (attractivenessOf); shops and paths add nothing. */
@@ -116,7 +123,7 @@ export function pendingMainBuilding(state: GameState, now: number): number {
 
 /**
  * Banks the admissions earned up to `at` at the visitors the zoo has now, before something changes them (the trash on
- * the ground: a piece falls, a tile is cleaned). Each stretch is then paid at its own visitors, so the order of
+ * the ground: a piece falls, a tile is cleaned; a care bonus starts or ends). Each stretch is then paid at its own visitors, so the order of
  * cleaning and collecting does not matter.
  */
 export function settleAdmissions(state: GameState, at: number, attr?: number): GameState {

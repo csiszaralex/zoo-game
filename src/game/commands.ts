@@ -1,6 +1,7 @@
 import {
   BIN_ID,
   BREEDING,
+  CARE_BONUS_MS,
   CARE_MIN_EMPTINESS,
   CENTRE_SLOTS,
   nextCentreSlot,
@@ -24,6 +25,7 @@ import {
   type StockItem,
 } from '../data';
 import { pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, stockCapacity, stockCost } from './economy';
+import { careBonusActive, earnsCareBonus } from './careBonus';
 import { canPlace, connectedObjectIds, footprint, type GridError } from './grid';
 import { arrivalMeters, careStockNeed, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
@@ -99,7 +101,9 @@ export type GameEvent =
   /** A placed object or an animal was sold for `coins`. */
   | { type: 'sold'; coins: number }
   | { type: 'animalBought'; habitatId: number; animalId: number; speciesId: string; name: string }
-  | { type: 'stockBought'; item: StockItem; amount: number };
+  | { type: 'stockBought'; item: StockItem; amount: number }
+  /** A care started habitat `habitatId`'s care bonus, running until `until`; extending a running one says nothing. */
+  | { type: 'careBonus'; habitatId: number; until: number };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: GameEvent[] }
@@ -136,7 +140,7 @@ function newObject(cmd: PlaceCmd, id: number, now: number): PlacedObject | null 
   const { kind, x, y, defId } = cmd;
   if (kind === 'path') return { id, kind, x, y, pathType: getPath(defId ?? 'dirt').id, trash: 0 };
   if (defId === undefined) return null;
-  if (kind === 'habitat') return { id, kind, x, y, defId, animals: [], meters: fullMeters(now), birthAt: null, pairing: null };
+  if (kind === 'habitat') return { id, kind, x, y, defId, animals: [], meters: fullMeters(now), birthAt: null, pairing: null, careBonusUntil: 0 };
   if (kind === 'shop') return { id, kind, x, y, defId, lastCollectedAt: now };
   if (kind === 'centre') return { id, kind, x, y, defId, slots: [{ kind: CENTRE_SLOTS[0]!.kind, job: null }] };
   if (kind === 'storage') return { id, kind, x, y, defId };
@@ -335,9 +339,15 @@ function moveAnimal(state: GameState, cmd: Extract<Command, { type: 'moveAnimal'
   const first = to.animals[0];
   if (first && first.speciesId !== animal.speciesId) return fail('wrongSpecies');
   if (freeSlots(to, getSpecies(animal.speciesId)) <= 0) return fail('habitatFull');
-  const left = { ...from, animals: from.animals.filter((a) => a.id !== animal.id) };
+  const left = withoutAnimal(from, animal.id);
   const arrived = { ...to, animals: [...to.animals, animal], meters: first ? arrivalMeters(to, from, now) : from.meters };
   return success(withHabitat(withHabitat(state, left), arrived));
+}
+
+/** `h` without animal `animalId`; a habitat left empty loses its care bonus, so its own attractiveness is not raised. */
+function withoutAnimal(h: HabitatObj, animalId: number): HabitatObj {
+  const animals = h.animals.filter((a) => a.id !== animalId);
+  return { ...h, animals, careBonusUntil: animals.length > 0 ? h.careBonusUntil : 0 };
 }
 
 function inPairing(h: HabitatObj, animalId: number): boolean {
@@ -435,7 +445,7 @@ function sellAnimal(state: GameState, cmd: Extract<Command, { type: 'sellAnimal'
   const coins = animalResale(animal, liveGenesOf(animal.speciesId));
   return success(
     {
-      ...withHabitat(state, { ...h, animals: h.animals.filter((a) => a.id !== animal.id) }),
+      ...withHabitat(state, withoutAnimal(h, animal.id)),
       coins: state.coins + coins,
       studbook: [...state.studbook, animal],
     },
@@ -458,13 +468,19 @@ function care(state: GameState, cmd: Extract<Command, { type: 'care' }>, now: nu
     if (stock[need.item] < need.units) return fail('notEnoughStock');
     stock = { ...stock, [need.item]: stock[need.item] - need.units };
   }
-  const meters = { ...h.meters, [cmd.care]: { lastFilledAt: now } };
-  const filled = { ...withHabitat(state, { ...h, meters }), stock };
+  const cared = { ...h, meters: { ...h.meters, [cmd.care]: { lastFilledAt: now } } };
+  // Every meter well filled starts the care bonus, or extends a running one (src/game/careBonus.ts). A new bonus raises
+  // the visitors, so the admissions up to now are banked first at the visitors without it (settleAdmissions).
+  const earns = earnsCareBonus(cared, now);
+  const starts = earns && !careBonusActive(h, now);
+  const careBonusUntil = earns ? now + CARE_BONUS_MS : h.careBonusUntil;
+  const filled = { ...withHabitat(starts ? settleAdmissions(state, now) : state, { ...cared, careBonusUntil }), stock };
+  const bonusEvents: GameEvent[] = starts ? [{ type: 'careBonus', habitatId: h.id, until: careBonusUntil }] : [];
   const amount = Math.round(species.xp[cmd.care] * count * emptiness);
-  if (amount === 0) return success(filled);
+  if (amount === 0) return success(filled, bonusEvents);
   const gained = addXp(filled, amount);
   const xpEvent: GameEvent = { type: 'xpGained', amount, habitatId: h.id, care: cmd.care };
-  return success(gained.state, [xpEvent, ...gained.events]);
+  return success(gained.state, [xpEvent, ...gained.events, ...bonusEvents]);
 }
 
 function collect(state: GameState, cmd: Extract<Command, { type: 'collect' }>, now: number): CommandResult {

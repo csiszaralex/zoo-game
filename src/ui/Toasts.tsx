@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { findAnimal, type GameEvent } from '../game';
+import { CARE_BONUS_FACTOR, CARE_BONUS_MS, HOUR_MS } from '../data';
+import { findAnimal, type GameEvent, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 
@@ -112,7 +113,7 @@ export function birthToasts(births: readonly Extract<GameEvent, { type: 'born' }
 }
 
 /** A toast's text for a game event, or null for an event with no toast here (levelUp has LevelUpDialog; tallyOf adds up the rest). */
-function eventText(e: GameEvent): string | null {
+export function eventText(e: GameEvent): string | null {
   switch (e.type) {
     case 'levelUp':
       return null;
@@ -135,6 +136,14 @@ function eventText(e: GameEvent): string | null {
     case 'sold':
     case 'stockBought':
       return null;
+    case 'careBonus': {
+      const habitat = useGameStore.getState().state.objects.find((o): o is HabitatObj => o.id === e.habitatId && o.kind === 'habitat');
+      return t('toast.careBonus', {
+        habitat: habitat ? defName('habitat', habitat.defId) : '',
+        hours: CARE_BONUS_MS / HOUR_MS,
+        pct: Math.round((CARE_BONUS_FACTOR - 1) * 100),
+      });
+    }
   }
 }
 
@@ -163,6 +172,7 @@ export function tallyOf(e: GameEvent): Tally | null {
     case 'grownUp':
     case 'geneTested':
     case 'animalBought':
+    case 'careBonus':
       return null;
   }
 }
@@ -170,7 +180,7 @@ export function tallyOf(e: GameEvent): Tally | null {
 /**
  * Toast stack at the top of the area under the HUD (below the level details box while it is open, see
  * setToastClearance): command errors (via pushToast) and the game events collected, xpGained, cleaned, sold,
- * stockBought, animalBought, born, pairingFailed, grownUp and geneTested.
+ * stockBought, animalBought, born, pairingFailed, grownUp, geneTested and careBonus.
  */
 export function Toasts() {
   const toasts = useToastStore((s) => s.toasts);

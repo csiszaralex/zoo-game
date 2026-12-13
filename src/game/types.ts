@@ -37,6 +37,8 @@ export interface HabitatObj extends Base {
   birthAt: number | null;
   /** The paid pairing running in this habitat, if any. */
   pairing: { maleId: number; femaleId: number; endsAt: number } | null;
+  /** Until when the care bonus runs (still at that instant, src/game/careBonus.ts); 0 when there is none. */
+  careBonusUntil: number;
 }
 export interface ShopObj extends Base {
   kind: 'shop';

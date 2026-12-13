@@ -157,6 +157,21 @@ fedett le, és a telken kívül semmi nem fogadott árnyékot. Két változatot 
 A két mérése (47,1 és 46,5) a 2026-12-09-i 48,0 alatt van ugyanazzal a kóddal és mentéssel: a laptop állapota
 ennyit szór, a kapu tartaléka nulla.
 
+### Gondozási buborékok (2026-12-12)
+
+A gondozás csomag minden gondozásra váró kifutó fölé egy drei `Html` buborékot tesz (`src/render/CareBubbles.tsx`).
+A legrosszabb esetet a teli mentés adja (`pnpm stress-save --full` a `main` kódjával: 35 kifutó, 316 állat), minden
+kifutó minden mérőjét üresre állítva, így a B mind a 35 buborékot rajzolja. A módszer a fenti: `tools/fpsAb.ts` a
+laptop felbontásán (1707×842 CSS px, DPR 1,5), buildenként 3 kör × 3 × 10 s, felváltva. A képernyőképeken mindkét
+build a teljes parkot rajzolta, a B a 35 buborékot is. A = `main` (`4994bc4`), B = `6980a56`.
+
+| Mentés | A: fps / p95 | B: fps / p95 | B az A-hoz |
+| --- | --- | --- | --- |
+| Teli mentés, minden mérő üres (35 buborék) | 41,7 / 33,5 ms | 42,6 / 33,5 ms | +2,0% |
+
+**Értelmezés:** a 35 buborék a szóráson belül van (a mérések 40,1 és 43,4 fps között szórnak), a sprite-os B
+megközelítésre nincs szükség. A teli park mindkét builddel 48 fps alatt fut, ezt a buborékok nem rontják.
+
 ## Hálózati méret
 
 | Eset | Letöltött adat | Ebből |

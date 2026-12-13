@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame, type GameState, type HabitatObj } from '../game';
 import { testAnimal, testHabitat } from '../game/testAnimal';
-import { followState, type OpenPanel } from './panels';
+import type { Mode } from './mode';
+import { escapeStep, followState, ringAfter, ringFollowState, type OpenPanel } from './panels';
 
 const habitat = (id: number, animals: HabitatObj['animals']): HabitatObj => testHabitat(id, animals);
 const zoo = (...objects: HabitatObj[]): GameState => ({ ...createNewGame(0, 'p1', 1), objects });
@@ -28,10 +29,49 @@ describe('followState', () => {
     expect(followState(centre, zoo())).toBeNull();
   });
 
+  it('keeps the same habitat panel object while its habitat stands', () => {
+    const p: OpenPanel = { kind: 'habitat', id: 1 };
+    expect(followState(p, zoo(habitat(1, [])))).toBe(p);
+  });
+
   it('closes when the habitat is gone too, and a habitat panel closes with its habitat', () => {
     expect(followState(sheet, zoo())).toBeNull();
     expect(followState({ kind: 'habitat', id: 1 }, zoo())).toBeNull();
     const settings: OpenPanel = { kind: 'settings' };
     expect(followState(settings, zoo())).toBe(settings);
+  });
+});
+
+describe('care ring', () => {
+  const habitatPanel: OpenPanel = { kind: 'habitat', id: 1 };
+  const demolish: Mode = { kind: 'demolish' };
+
+  it('closes with its habitat', () => {
+    expect(ringFollowState(1, zoo(habitat(1, [])))).toBe(1);
+    expect(ringFollowState(1, zoo())).toBeNull();
+    expect(ringFollowState(null, zoo())).toBeNull();
+  });
+
+  it('closes when a panel opens', () => {
+    expect(ringAfter(1, null, habitatPanel, false)).toBeNull();
+    expect(ringAfter(1, habitatPanel, { kind: 'settings' }, false)).toBeNull();
+  });
+
+  it('stays open when a panel closes or a store update keeps the same panel object', () => {
+    expect(ringAfter(1, habitatPanel, null, false)).toBe(1);
+    expect(ringAfter(1, habitatPanel, habitatPanel, false)).toBe(1);
+  });
+
+  it('closes while build mode is on', () => {
+    expect(ringAfter(1, null, null, true)).toBeNull();
+  });
+
+  it('Escape closes the ring first, even in a map mode', () => {
+    expect(escapeStep(1, demolish)).toBe('ring');
+  });
+
+  it('without a ring Escape steps back in a map mode, then closes the panel', () => {
+    expect(escapeStep(null, demolish)).toBe('mode');
+    expect(escapeStep(null, { kind: 'none' })).toBe('panel');
   });
 });
