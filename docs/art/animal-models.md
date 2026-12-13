@@ -132,6 +132,20 @@ Elkészült átszínezések:
 
 A 2026-12-13-i sorok még nincsenek a játékban: a stílusukat (4. lépés) a bekötéskor kell ellenőrizni.
 
+## Fajonkénti mozgás (2026-12-13)
+
+A négylábúak eddig mind a kutya klipjeit kapták (`dog_walk`, `dog_dog_squat`, `dog_eat`). A `pnpm meshy reanimate <id> <csomag>` újrarigeli a faj rig előtti modelljét (`model-trial/<id>/model.glb`), és a csomag klipjeivel animálja (`CLIP_SETS`, `tools/meshy/meshy.ts`). Az eredmény `model-trial/<id>/<id>-<csomag>.glb`, a játékba még nincs bekötve: a klipnevek a `src/render/models.ts` táblájába kerülnek.
+
+| Faj | Csomag | Klipek (járás, állás, evés) | Kredit |
+| --- | --- | --- | --- |
+| `tiger`, `leopard`, `cheetah` | `cat` | `leopard_walk_fight_forward`, `leopard_idle`, `dog_eat` | 14 fajonként |
+| `zebra`, `donkey` | `horse` | `horse_Walk`, `horse_Idle`, `fawn_idle01` | 14 fajonként |
+| `deer`, `reindeer` | `deer` | `deer_walk`, `deer_idle`, `fawn_idle01` | 14 fajonként |
+| `bison` | `cattle` | `cattle_Fwalk`, `cattle_idle`, `fawn_idle01` | 14 |
+| `wolf`, `hyena`, `fox` | `wolf` | `wolf_walk_fight_forward`, `wolf_idle`, `dog_eat` | 14 fajonként |
+
+Ezeknél a `model-trial` modellje ugyanaz a háló, mint a játékbeli (a csúcsszámok egyeznek). Az oroszlánnál nem: a játékbeli a kézzel készült modell (`lion-manual`), ezért a `lion-cat.glb` nem használható, az oroszlán mozgását Alex a webes felületen készíti el.
+
 ## Szkriptből
 
 `pnpm meshy run <id>` ugyanezt a sort futtatja az API-n, `pnpm meshy retexture <új id>` pedig az átszínezést a promptfájl `<alap> → <új id>` sorából, a kulcsot a gitignore-olt `tools/meshy/.env` fájlból olvassa (`MESHY_API_KEY=...`). Az állatokat, a sablont és a tartást ebből a dokumentumból veszi, ezért itt kell átírni őket. Részletek: `tools/meshy/meshy.ts` fejléce.
