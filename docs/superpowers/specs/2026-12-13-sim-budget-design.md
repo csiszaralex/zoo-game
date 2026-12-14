@@ -14,6 +14,11 @@ mérései olyan játékosra épülnének, aki nem úgy játszik, mint egy valód
 **Siker:** minden faj legfeljebb N nappal a nyílása (a szintje elérése) után kifutóba kerül, és ezt teszt őrzi
 (Alex döntése: b változat). Az N-et a mérés után állítjuk be, kiindulásnak 3 nap.
 
+**Mérés után (Alex döntése):** a 3 nap a mai árakkal elérhetetlen. A késői fajok első párja 150–270 ezer érme,
+miközben nagyjából naponta nyílik egy új faj; a legolcsóbb hiányzó fajra gyűjtő változat sem jobb. Az N a mért
+legnagyobb rés felfelé kerekítve (`MAX_UNLOCK_TO_FIELD_DAYS`, `src/sim/balance.test.ts`), a 3 napos élmény a
+gazdaság csomag célja, ott szigorítjuk.
+
 ## Ok a kódban
 
 A `ReferencePlayer.step` sorrendje: gyűjtés, takarítás, gondozás, **tenyésztés** (`breed`), feltöltés, építés
@@ -59,8 +64,9 @@ mellett nem gyűlik össze.
   állatainak eladási ára (ahogy az `upgradeOne` számol). Egy szabály, két meglévő számításból: a közös részük
   egy helyre kerül, nem másolódik.
 - **A tartalék célja:** a legtöbbet érő ilyen faj, ugyanaz, amit a csere vagy az építés választana, ha lenne pénz.
-- **A tenyésztés minden fizetős lépése** (párosítás, bölcsőde, géntesztek, a központ és helyeinek megvétele) a
-  tartalék fölötti pénzt nézi.
+- **A tenyésztés ismétlődő fizetős lépései** (párosítás, bölcsőde, géntesztek) a tartalék fölötti pénzt nézik. A
+  központ és helyeinek megvétele egyszeri beruházás, mint egy kifutó, ezért nem vár: tartalékkal a központ csak a
+  40. nap után épült meg, és a „négy bölcsődehely a 30. napig” küszöb elbukott (mérés a megvalósításkor).
 
 ## Ami az építőre marad
 

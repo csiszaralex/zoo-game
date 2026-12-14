@@ -458,12 +458,15 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 2. **A pénz és az XP lazán kapcsolódik.** A boltok a látogatóktól függetlenül termelnek; a szintlépés érmejutalma
    (75–875 a 34. szintig, `levelUpCoins` a most elhagyott szinttel számol) jelentéktelen az árakhoz képest. Az
    egyetlen erős kapocs a fizetős párosítás: a szimulátor a 30. napon kb. 249 ezer bevételből 202 ezret párosításra
-   költ, ez adja az XP 12%-át. A legnagyobb bevétel a főépület, de a felhalmozási plafonja (1,1–4,7 óra) mindhárom
+   költ, ez adja az XP 12%-át (a #37 előtti mérés, azóta a játékos gyűjt a késői fajokra). A legnagyobb bevétel a főépület, de a felhalmozási plafonja (1,1–4,7 óra) mindhárom
    napi szünetnél rövidebb. A szemétbüntetés a 2. naptól minden reggel a 30%-os plafonon áll; a kuka és a burkolat
    csak perceket nyer.
-   **Következmény a kalibrációra:** a referenciajátékos a párosítások miatt a 22–34. szint fajai közül csak a
-   leopárdot építi meg (24. szint, a 31,5. napon); az utolsó új faj a bölény a 37,3. napon. Így a 22. szint feletti
-   XP-tábla a többi faj nélkül mért.
+   **Következmény a kalibrációra (javítva, #37):** a referenciajátékos korábban a párosítások miatt a 22–34. szint
+   fajai közül csak a leopárdot építette meg. Most félreteszi a legtöbbet érő, még ki nem állított faj árát, és a
+   párosítás, a bölcsőde és a géntesztek csak a fölötte lévő pénzt költik (`reserve`, `src/sim/referencePlayer.ts`).
+   Mind a 34 faj kifutóba kerül, az XP-tábla velük kalibrált. A nyílás és a kiállítás között a késői fajoknál még
+   hetek telnek el (legfeljebb 20,5 nap, a panda), mert az első pár 150–270 ezer érme; ezt a gazdaság csomag
+   csökkenti. A párosítások száma 60 nap alatt 3606-ról 347-re esett.
 3. **A prémiumnak nincs célja.** Gyűlik, de nem költhető, ami félkész érzést kelt.
 4. **A kifutó típusa nem számít.** A „javasolt kifutó” csak ajánlás, hatása nincs; a drága kifutótípusok csak
    saját vonzerőjükért érnek többet.
