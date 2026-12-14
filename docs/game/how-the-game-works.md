@@ -427,14 +427,15 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 
 - A referenciajátékos (`src/sim/referencePlayer.ts`) 60 napot játszik, naponta 3 × 12 percet: begyűjt, takarít,
   gondoz, tenyészt (a teli kifutóból felnőttet ad el), új kifutót épít a legjobb XP/perc fajjal (az ismétlést 0,8-del
-  büntetve), boltot épít, a teli telken a leggyengébb kifutót cseréli.
-- Mai eredménye (`pnpm simulate`): 10. szint a 2,3., 13. a 5,3., 20. a 11,3., 30. a 22,3., 40. a 34,8. napon; a
-  60. nap végén 59. szint. 3 233 születés, 3 606 párosítás, 643 bölcsődehasználat, 105 génteszt, 3 161 eladott
-  felnőtt, 3 870 elindított gondozási bónusz.
+  büntetve), boltot épít, a teli telken a leggyengébb kifutót cseréli. Amíg van megnyílt, még ki nem állított faj,
+  amelyre érdemes gyűjteni, csak azt építi, és a tenyésztés, a feltöltés csak a félretett ár fölötti pénzt költi (#37).
+- Mai eredménye (`pnpm simulate`): 10. szint a 2,3., 13. a 5,3., 20. a 11,3., 30. a 22,5., 40. a 35,3. napon; a
+  60. nap végén 60. szint. Mind a 34 faj kifutóba kerül, az utolsó (panda) a 28,8. napon. 2 281 születés, 2 384
+  párosítás, 591 bölcsődehasználat, 125 génteszt, 2 215 eladott felnőtt, 3 987 elindított gondozási bónusz.
 - A balance tesztek (`src/sim/balance.test.ts`) őrzik: egy szint legfeljebb 2 naptári nap; az 1–9. legfeljebb 15
   aktív perc; a 10. szinttől a célidő ± egy munkamenet (12 perc); a telek a 8. szintnél nem előbb telik meg; a
   farkas a 21. napig megjelenik; tenyésztés, bölcsőde és génteszt történik; a 30. napra legalább 4 bölcsődehely; az
-  XP-tábla 2%-on belül friss.
+  XP-tábla 2%-on belül friss; minden faj legfeljebb 5 nappal a nyílása után kifutóba kerül.
 
 ## 14. Átgondolás
 
@@ -454,7 +455,7 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
    11,8 órás szünetei alatt a legtöbb mérő kiürül, ezért egy büntetés minden belépéskor sújtaná, állandó adó lenne,
    nem tét. A gondozásra váró kifutót a pályán buborék jelzi, és a körmenüből panel nyitása nélkül lehet gondozni
    (10.3), de kifutónként mérőnként egy kattintás marad: „Mindet” gomb nincs. A gondozás adja az XP kb. 89%-át
-   (mérés: átnéző, instrumentált szimulátor, 30. nap).
+   (mérés: átnéző, instrumentált szimulátor, 30. nap, a #37 előtti referenciajátékossal).
 2. **A pénz és az XP lazán kapcsolódik.** A boltok a látogatóktól függetlenül termelnek; a szintlépés érmejutalma
    (75–875 a 34. szintig, `levelUpCoins` a most elhagyott szinttel számol) jelentéktelen az árakhoz képest. Az
    egyetlen erős kapocs a fizetős párosítás: a szimulátor a 30. napon kb. 249 ezer bevételből 202 ezret párosításra
@@ -462,11 +463,14 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
    napi szünetnél rövidebb. A szemétbüntetés a 2. naptól minden reggel a 30%-os plafonon áll; a kuka és a burkolat
    csak perceket nyer.
    **Következmény a kalibrációra (javítva, #37):** a referenciajátékos korábban a párosítások miatt a 22–34. szint
-   fajai közül csak a leopárdot építette meg. Most félreteszi a legtöbbet érő, még ki nem állított faj árát, és a
-   párosítás, a bölcsőde és a géntesztek csak a fölötte lévő pénzt költik (`reserve`, `src/sim/referencePlayer.ts`).
-   Mind a 34 faj kifutóba kerül, az XP-tábla velük kalibrált. A nyílás és a kiállítás között a késői fajoknál még
-   hetek telnek el (legfeljebb 20,5 nap, a panda), mert az első pár 150–270 ezer érme; ezt a gazdaság csomag
-   csökkenti. A párosítások száma 60 nap alatt 3606-ról 347-re esett.
+   fajai közül csak a leopárdot építette meg. Most félreteszi a legtöbbet érő, még ki nem állított faj árát, amíg
+   gyűjt, csak azt építi és csak arra cserél, a párosítás, a bölcsőde, a géntesztek és a meglévő kifutók feltöltése
+   pedig csak a fölötte lévő pénzt költi (`savingFor`, `src/sim/referencePlayer.ts`). Mind a 34 faj kifutóba kerül, az
+   XP-tábla velük kalibrált. A nyílás és a kiállítás között legfeljebb 4 nap telik el (a három kalibrációs magon 4,0,
+   3,0 és 3,2 nap), a teszt határa 5 nap. Két helyen marad várakozás: az első 3 napban 10 faj nyílik, és a gyenge szamár, alpaka és
+   mosómedve a jobbak után kerül sorra; a végén a panda, az elefánt és az oroszlán 3 nap alatt nyílik, darabja kb. 250
+   ezer érme, miközben a bevétel kb. 150 ezer naponta. A párosítások száma 60 nap alatt 3606-ról 2384-re esett. A
+   halmozó stratégia (`--single`) nem gyűjt, ott a 34 fajból 9–11 kerül kifutóba.
 3. **A prémiumnak nincs célja.** Gyűlik, de nem költhető, ami félkész érzést kelt.
 4. **A kifutó típusa nem számít.** A „javasolt kifutó” csak ajánlás, hatása nincs; a drága kifutótípusok csak
    saját vonzerőjükért érnek többet.
@@ -482,8 +486,8 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
    nincs `sold` eseménye, a parancsfuttató csak a hibát írja ki); a pályán a kurzor sosem változik; a CSS-ben nincs
    animáció; hang nincs. A fehér szöveg a zöld és a piros gombon kb. 4,1:1 és 4,0:1 kontrasztú (a WCAG AA 4,5:1).
 8. **A tenyésztés jutalma homályos.** A ritkaság és a magától születés üteme sehol nem látszik; a bölcsőde olyankor is
-   fizettet, amikor nem gyorsít; a színváltozat eladva veszteséges és ritka (a szimulátor 60 nap 3 204 születéséből
-   2 látható változatot kapott); a hordozók célzott keresését semmi nem segíti.
+   fizettet, amikor nem gyorsít; a színváltozat eladva veszteséges és ritka (a #37 előtti szimulátor 60 nap 3 204
+   születéséből 2 látható változatot kapott); a hordozók célzott keresését semmi nem segíti.
 9. **A tartalom a 34. szintnél véget ér,** a szintlépés utána nem nyit semmit; a telek a 19. szint körül megtelik.
 10. **Stabilitás** (a 2–9. szakasz kódja alapján, a tesztek 549/549 zöldek):
     - egy induláskori hiba (például nem nyitható IndexedDB) és bármely megjelenítési hiba üres képernyőt hagy, mert
@@ -518,7 +522,7 @@ Az átnézés (2026-12-09: játékélmény, stabilitás, UI/UX, a döntő pontok
 4. **Biztonságos bontás és visszajelzés:** a bontó mód kiírja az összeget és a leválasztott objektumokat, a bolt
    eladás előtt begyűjt, sikerüzenet és lebegő „+érme / +XP” a helyszínen, mutató kurzor, gyorsbillentyűk.
 5. **A szimulátor költségvetése:** a referenciajátékos tartalékot hagy az új fajokra, és csak utána jöhet bármilyen
-   egyensúlyi változás (pénzügyi kapcsolat, prémium, kifutótípus, szemét).
+   egyensúlyi változás (pénzügyi kapcsolat, prémium, kifutótípus, szemét). Elkészült (14.2, 2. pont).
 6. **Rövid célok:** küldetések (3 nyitott feladat 4 óránként, érme és prémium jutalommal, XP nélkül), gyűjtőalbum a
    fajokra és színváltozatokra, prémium költése (főépület plafonja, azonnali befejezés).
 

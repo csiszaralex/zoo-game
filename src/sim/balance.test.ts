@@ -6,11 +6,12 @@ import { REFERENCE_PLAYER, SIM_EPOCH, simulateDetailed, type LevelRecord, type S
 
 const DAY_H = 24;
 /**
- * Most days between reaching a species' unlock level and fielding it (#37: the player saves up for late species). Today's
- * prices allow no less: a late species' first pair costs 150-270 thousand while a species unlocks about every day
- * (measured 20.5 days, the panda; 18-21 days depending on the calibrated xp table). The economy package is to bring it down.
+ * Most days between reaching a species' unlock level and fielding it (#37: the mixed player saves up for the next species
+ * and spends on nothing else meanwhile). Measured worst on the calibration seeds: 4.002 days (panda, fielded in the first
+ * step of the session four days after it unlocked), plus a day of headroom. Early on ten species unlock in three days
+ * and the weak ones wait for the better ones; at the end three species of ~250k coins each unlock in three days.
  */
-const MAX_UNLOCK_TO_FIELD_DAYS = 21;
+const MAX_UNLOCK_TO_FIELD_DAYS = 5;
 /** One session of the reference player: its active minutes come in whole sessions. */
 const SESSION_MINUTES = Math.max(...REFERENCE_PLAYER.sessions.map((x) => x.minutes));
 const result = simulateDetailed(REFERENCE_PLAYER);

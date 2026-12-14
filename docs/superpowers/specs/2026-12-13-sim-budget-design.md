@@ -14,14 +14,23 @@ mérései olyan játékosra épülnének, aki nem úgy játszik, mint egy valód
 **Siker:** minden faj legfeljebb N nappal a nyílása (a szintje elérése) után kifutóba kerül, és ezt teszt őrzi
 (Alex döntése: b változat). Az N-et a mérés után állítjuk be, kiindulásnak 3 nap.
 
-**Mérés után (Alex döntése):** a 3 nap a mai árakkal elérhetetlen. A késői fajok első párja 150–270 ezer érme,
-miközben nagyjából naponta nyílik egy új faj; a legolcsóbb hiányzó fajra gyűjtő változat sem jobb. Az N a mért
-legnagyobb rés felfelé kerekítve (`MAX_UNLOCK_TO_FIELD_DAYS`, `src/sim/balance.test.ts`), a 3 napos élmény a
-gazdaság csomag célja, ott szigorítjuk.
+**Mérés után (Alex döntései):** az első változatban csak a tenyésztés várt a tartalékra, és a késői fajok így is
+akár 23,7 napot vártak (3. mag). A fő ok a stratégia volt: a feltöltés (`fillHabitats`) és a csere (`upgradeOne`)
+elköltötte a félretett pénzt, és a csere más fajra is cserélt. A szigorú szabály szerint, amíg van mire gyűjteni, a
+játékos csak a célfajt építi és csak arra cserél, a meglévő kifutók feltöltése pedig szintén csak a tartalék fölötti
+pénzből megy. A szabály csak a vegyes játékosra vonatkozik: a halmozó (`single`) a legjobb fajt ismétli, ezért
+változatlan.
+
+Újrakalibrálás után a legnagyobb rés a három kalibrációs magon 4,002, 3,0 és 3,2 nap, a 3 nap tehát nem tartható.
+N = 5: egy nap tartalék, mert a rés a munkamenetek miatt lépcsőzetes, és egy későbbi kalibrálás kis rezgése nem
+törheti el a tesztet.
+Két helyen marad várakozás: az első 3 napban 10 faj nyílik, és a gyenge fajok a jobbak után kerülnek sorra; a végén
+három, egyenként kb. 250 ezer érmés faj nyílik 3 nap alatt, kb. 150 ezer napi bevétel mellett. A legrégebben nyílt
+fajra gyűjtő változat rosszabb: a 2. és 3. magon 3–4 faj sosem került kifutóba.
 
 ## Ok a kódban
 
-A `ReferencePlayer.step` sorrendje: gyűjtés, takarítás, gondozás, **tenyésztés** (`breed`), feltöltés, építés
+A referenciajátékos (`Player.step`) sorrendje: gyűjtés, takarítás, gondozás, **tenyésztés** (`breed`), feltöltés, építés
 (`buildHabitat`), csere (`upgradeHabitats`), bolt. A `breed` minden lépésben fizet, ha van rá pénz (párosítási díj,
 bölcsőde, géntesztek, a központ bővítése). Az építésnek és a cserének a faj pár árának kétszerese kell, ami a tenyésztés
 mellett nem gyűlik össze.

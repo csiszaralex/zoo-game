@@ -224,11 +224,14 @@ class Player {
   private readonly species: readonly SpeciesDef[];
   /** REPEAT_ATTRACTIVENESS for the mixed strategy, 1 for the single one. */
   private readonly repeatFactor: number;
+  /** Saves up for the next species (#37); the `single` player stacks the best species instead and does not. */
+  private readonly savesUp: boolean;
 
   constructor(state: GameState, opts: SimOptions, onEvents: (events: GameEvent[], now: number) => void) {
     this.state = state;
     this.onEvents = onEvents;
     this.repeatFactor = opts.strategy === 'single' ? 1 : REPEAT_ATTRACTIVENESS;
+    this.savesUp = opts.strategy !== 'single';
     this.species = opts.species ?? ALL_SPECIES;
     const scores = new Map(this.species.map((s) => [s.id, habitatXpPerActiveMinute(s, opts)]));
     this.speciesScore = (s) => scores.get(s.id) as number;
@@ -394,22 +397,26 @@ class Player {
    * Buys animals of the species into the habitat, a male and a female at a time (one when a single slot is left), up to
    * one place short of full: that place is for a cub (breed).
    */
-  private fill(habitatId: number, s: SpeciesDef, now: number): void {
+  private fill(habitatId: number, s: SpeciesDef, now: number, keep = 0): void {
     for (;;) {
       const free = s.maxAdults - 1 - this.habitat(habitatId).animals.length;
       if (free <= 0) return;
       const batch = Math.min(2, free);
-      if (this.state.coins < s.cost * batch) return;
+      if (this.state.coins - keep < s.cost * batch) return;
       if (!this.run({ type: 'buyAnimal', habitatId, speciesId: s.id, sex: 'm' }, now)) return;
       if (batch === 2 && !this.run({ type: 'buyAnimal', habitatId, speciesId: s.id, sex: 'f' }, now)) return;
     }
   }
 
-  /** Tops existing habitats up with their own species (an empty one with the best unlocked species). */
+  /**
+   * Tops existing habitats up with their own species, from the coins over the reserve (an empty one with the best
+   * unlocked species, from all of them).
+   */
   private fillHabitats(now: number): void {
+    const reserve = this.reserve();
     for (const h of this.habitats()) {
       const s = h.animals[0] ? getSpecies(h.animals[0].speciesId) : this.bestSpecies();
-      if (s) this.fill(h.id, s, now);
+      if (s) this.fill(h.id, s, now, h.animals[0] ? reserve : 0);
     }
   }
 
@@ -435,8 +442,9 @@ class Player {
     const level = this.state.level;
     const habitats = ALL_HABITATS.filter((h) => h.unlockLevel <= level);
     const paths = this.missing(habitatPath(slot));
+    const only = this.savingFor();
     const species = this.species
-      .filter((s) => s.unlockLevel <= level && this.state.coins >= (this.newHabitatCost(s) ?? Infinity))
+      .filter((s) => (!only || s === only) && s.unlockLevel <= level && this.state.coins >= (this.newHabitatCost(s) ?? Infinity))
       .reduce<SpeciesDef | undefined>((a, b) => (!a || this.worth(b) > this.worth(a) ? b : a), undefined);
     if (!species) return;
     const budget = this.state.coins - paths.length * PATH_COST - 2 * species.cost;
@@ -493,17 +501,24 @@ class Player {
   }
 
   /**
-   * Coins the player keeps back from breeding (#37): the price of the unlocked species worth most among those no habitat
-   * holds now, in a free slot (newHabitatCost) or, once the layout is full, as an upgrade (upgradeCost). 0 when there is
-   * nothing to save for.
+   * The species the player saves up for (#37): the unlocked one worth most among those no habitat holds now, when it can
+   * be placed in a free slot or, once the layout is full, is worth an upgrade. While there is one, the player builds and
+   * upgrades to nothing else, and breeding and top-ups spend only the coins over its price (reserve). Undefined for the
+   * `single` player and when there is nothing to save for.
    */
-  private reserve(): number {
+  private savingFor(): SpeciesDef | undefined {
+    if (!this.savesUp) return undefined;
     const fielded = new Set(this.habitats().flatMap((h) => (h.animals[0] ? [h.animals[0].speciesId] : [])));
     const target = this.species
       .filter((s) => s.unlockLevel <= this.state.level && !fielded.has(s.id))
       .reduce<SpeciesDef | undefined>((a, b) => (!a || this.worth(b) > this.worth(a) ? b : a), undefined);
-    if (!target) return 0;
-    return Math.max(0, this.newHabitatCost(target) ?? this.upgradeCost(target) ?? 0);
+    return target && (this.newHabitatCost(target) ?? this.upgradeCost(target)) !== undefined ? target : undefined;
+  }
+
+  /** Coins kept back for savingFor: its price in a free slot (newHabitatCost) or as an upgrade (upgradeCost); else 0. */
+  private reserve(): number {
+    const target = this.savingFor();
+    return target ? Math.max(0, this.newHabitatCost(target) ?? this.upgradeCost(target) ?? 0) : 0;
   }
 
   /**
@@ -519,8 +534,9 @@ class Player {
     const worst = this.worstHabitat();
     if (!worst) return false;
     const { h } = worst;
+    const only = this.savingFor();
     const target = this.species.filter(
-      (s) => s.unlockLevel <= this.state.level && this.state.coins >= (this.upgradeCost(s) ?? Infinity),
+      (s) => (!only || s === only) && s.unlockLevel <= this.state.level && this.state.coins >= (this.upgradeCost(s) ?? Infinity),
     ).reduce<SpeciesDef | undefined>((a, b) => (!a || this.worth(b, h.id) > this.worth(a, h.id) ? b : a), undefined);
     if (!target) return false;
     for (const a of h.animals) this.run({ type: 'sellAnimal', habitatId: h.id, animalId: a.id }, now);
