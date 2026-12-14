@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { HOUR_MS, SPECIES_WITH_MODEL, hasModel, liveGenesOf, targetMinutes } from '../data';
+import { ALL_SPECIES, HOUR_MS, SPECIES_WITH_MODEL, hasModel, liveGenesOf, targetMinutes } from '../data';
 import { MEASURED_XP_PER_ACTIVE_MINUTE } from '../data/xpTable';
 import { referenceXpTable } from './calibrate';
 import { REFERENCE_PLAYER, SIM_EPOCH, simulateDetailed, type LevelRecord, type SimResult } from './referencePlayer';
 
 const DAY_H = 24;
+/**
+ * Most days between reaching a species' unlock level and fielding it (#37: the mixed player saves up for the next species
+ * and spends on nothing else meanwhile). Measured worst on the calibration seeds: 4.002 days (panda, fielded in the first
+ * step of the session four days after it unlocked), plus a day of headroom. Early on ten species unlock in three days
+ * and the weak ones wait for the better ones; at the end three species of ~250k coins each unlock in three days.
+ */
+const MAX_UNLOCK_TO_FIELD_DAYS = 5;
 /** One session of the reference player: its active minutes come in whole sessions. */
 const SESSION_MINUTES = Math.max(...REFERENCE_PLAYER.sessions.map((x) => x.minutes));
 const result = simulateDetailed(REFERENCE_PLAYER);
@@ -100,6 +107,15 @@ describe('reference player economy', () => {
   it('coins at the moment the last upgrade is done are below 50_000', () => {
     expect(milestones.lastUpgrade).toBeDefined();
     expect(milestones.lastUpgrade?.coins as number).toBeLessThan(50_000);
+  });
+
+  it(`fields every species within ${MAX_UNLOCK_TO_FIELD_DAYS} days of unlocking it`, () => {
+    for (const s of ALL_SPECIES) {
+      const unlocked = result.levels.find((l) => l.level === s.unlockLevel)?.reachedAt ?? SIM_EPOCH;
+      const fielded = milestones.firstFielded.get(s.id);
+      expect(fielded, s.id).toBeDefined();
+      expect(((fielded as number) - unlocked) / (DAY_H * HOUR_MS), s.id).toBeLessThanOrEqual(MAX_UNLOCK_TO_FIELD_DAYS);
+    }
   });
 });
 
