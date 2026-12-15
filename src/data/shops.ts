@@ -18,6 +18,20 @@ const TABLE: ReadonlyArray<Pick<ShopDef, 'id' | 'unlockLevel' | 'periodMs' | 'si
   { id: 'drinkStand', unlockLevel: 9, periodMs: 65 * MIN, size: 1 },
   { id: 'restaurant', unlockLevel: 12, periodMs: 120 * MIN, size: 2 },
   { id: 'giftShop', unlockLevel: 16, periodMs: 150 * MIN, size: 2 },
+  { id: 'popcornStand', unlockLevel: 19, periodMs: 80 * MIN, size: 1 },
+  { id: 'cafe', unlockLevel: 22, periodMs: 180 * MIN, size: 2 },
+  { id: 'iceCreamCart', unlockLevel: 25, periodMs: 95 * MIN, size: 1 },
+  { id: 'bakery', unlockLevel: 28, periodMs: 195 * MIN, size: 2 },
+  { id: 'balloonStand', unlockLevel: 31, periodMs: 110 * MIN, size: 1 },
+  { id: 'pizzeria', unlockLevel: 34, periodMs: 210 * MIN, size: 2 },
+  { id: 'cottonCandy', unlockLevel: 37, periodMs: 125 * MIN, size: 1 },
+  { id: 'toyStore', unlockLevel: 40, periodMs: 225 * MIN, size: 2 },
+  { id: 'photoBooth', unlockLevel: 43, periodMs: 140 * MIN, size: 1 },
+  { id: 'bookshop', unlockLevel: 46, periodMs: 240 * MIN, size: 2 },
+  { id: 'hotDogStand', unlockLevel: 49, periodMs: 155 * MIN, size: 1 },
+  { id: 'safariShop', unlockLevel: 52, periodMs: 240 * MIN, size: 2 },
+  { id: 'coffeeKiosk', unlockLevel: 55, periodMs: 170 * MIN, size: 1 },
+  { id: 'iceCreamParlour', unlockLevel: 58, periodMs: 240 * MIN, size: 2 },
 ];
 
 /** The highest unlock level of any species: the growth of the curve slows after it. */

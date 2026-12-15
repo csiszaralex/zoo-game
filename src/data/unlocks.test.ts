@@ -17,6 +17,13 @@ import {
 } from '.';
 
 describe('unlocksAt', () => {
+  /** The highest unlock level of anything buyable; the shops reach past the last species. */
+  const lastUnlock = Math.max(
+    ...[...SPECIES_WITH_MODEL, ...ALL_HABITATS, ...ALL_SHOPS, ...ALL_DECORATIONS, BREEDING_CENTRE, ...ALL_STORAGE, ...ALL_PATHS, ...CENTRE_SLOTS].map(
+      (d) => d.unlockLevel,
+    ),
+  );
+
   it('lists everything a level unlocks, species first', () => {
     const at2 = unlocksAt(2);
     expect(at2).toEqual(
@@ -35,11 +42,11 @@ describe('unlocksAt', () => {
   });
 
   it('is empty past the last unlock', () => {
-    expect(unlocksAt(35)).toEqual([]);
+    expect(unlocksAt(lastUnlock + 1)).toEqual([]);
   });
 
   it('lists every buyable definition exactly once over all levels', () => {
-    const all = Array.from({ length: 40 }, (_, i) => unlocksAt(i + 1)).flat();
+    const all = Array.from({ length: lastUnlock }, (_, i) => unlocksAt(i + 1)).flat();
     const expected: Unlock[] = [
       ...SPECIES_WITH_MODEL.map((d) => ({ kind: 'species' as const, id: d.id })),
       ...ALL_HABITATS.map((d) => ({ kind: 'habitat' as const, id: d.id })),

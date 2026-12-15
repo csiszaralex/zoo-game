@@ -97,6 +97,24 @@ function wall(file: string, cellX: number, rotY: number): Part {
   return { pack: 'town', file, at: [cellX, 0, 0], rotY };
 }
 
+/** A middle swatch of the Fantasy Town teal roofs in their colour map (`roof-point`, `roof-flat` run from #45a087 to #61c3ae). */
+const TOWN_TEAL_ROOF = '#56b59e';
+
+/**
+ * Part colours that tint a Fantasy Town part so its teal roof swatch becomes `target`. Every Fantasy Town file has the
+ * one material `colormap`, whose colour factor multiplies the baked vertex colours of the whole part (recolor,
+ * mergedProp), so a tint can only lower a channel: a channel the target has above the teal is left at the teal's.
+ * It tints every swatch of the part: the safari shop's `roof` has a grey end wall and wood trim, which carGreen turns
+ * warm grey and rust; the bookshop's `roof-window` keeps its teal, because every tint turns its wooden dormers maroon or
+ * repeats another shop's roof colour.
+ */
+function roofTint(target: string): Readonly<Record<string, string>> {
+  const t = new Color(target);
+  const teal = new Color(TOWN_TEAL_ROOF);
+  const factor = new Color(Math.min(1, t.r / teal.r), Math.min(1, t.g / teal.g), Math.min(1, t.b / teal.b));
+  return { colormap: `#${factor.getHexString()}` };
+}
+
 /** Prop kinds put together from several files, in glTF units with y = 0 on the ground. */
 const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
   // The drink stand: the open stall with a lantern at one corner.
@@ -177,6 +195,157 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     { pack: 'town', file: 'banner-green', at: [0.5, 0, 0.09], rotY: -QUARTER },
     { pack: 'town', file: 'roof-gable', at: [-0.5, 1, 0] },
     { pack: 'town', file: 'roof-gable', at: [0.5, 1, 0] },
+  ],
+  // The popcorn stand: a counter under a red pyramid roof on four wooden posts, a kiosk unlike the open canopy stalls.
+  'popcorn-stand': [
+    { pack: 'town', file: 'stall', rotY: QUARTER },
+    ...[-0.42, 0.42].flatMap((x) => [-0.42, 0.42].map((z): Part => ({ pack: 'town', file: 'pillar-wood', at: [x, 0, z] }))),
+    { pack: 'town', file: 'roof-high-point', at: [0, 1, 0] },
+  ],
+  // The cafe (2 x 2 tiles): wooden walls with round windows under two pyramid roofs tinted blue (the toy store's are
+  // red), an awning and a bench and a stool out front: the only blue roofs and the only terrace.
+  cafe: [
+    wall('wall-wood-doorway-square', -0.5, -QUARTER),
+    wall('wall-wood-window-round', 0.5, -QUARTER),
+    wall('wall-wood-window-round', -0.5, Math.PI),
+    wall('wall-wood-window-round', -0.5, QUARTER),
+    wall('wall-wood-window-round', 0.5, 0),
+    wall('wall-wood-window-round', 0.5, QUARTER),
+    { pack: 'town', file: 'roof-point', at: [-0.5, 1, 0], colors: roofTint(PALETTE.carBlue) },
+    { pack: 'town', file: 'roof-point', at: [0.5, 1, 0], colors: roofTint(PALETTE.carBlue) },
+    { pack: 'town', file: 'overhang', at: [0.5, 0, 0.5], rotY: -QUARTER },
+    { pack: 'town', file: 'stall-bench', at: [0.5, 0, 0.88], rotY: QUARTER },
+    { pack: 'town', file: 'stall-stool', at: [-0.05, 0, 0.86] },
+  ],
+  // The ice cream cart: the low cart with a teal parasol (a post and a small pyramid roof), unlike the fries cart's hood.
+  'ice-cream-cart': [
+    { pack: 'town', file: 'cart', at: [0, 0, -0.03] },
+    { pack: 'town', file: 'pillar-wood', at: [0, 0.3, 0] },
+    { pack: 'town', file: 'roof-point', at: [0, 1.2, 0] },
+  ],
+  // The bakery (2 x 2 tiles): stone walls with small windows, a red roof sloping down to the front with two dormers
+  // (the bookshop's is teal) and a capped oven chimney.
+  bakery: [
+    wall('wall-doorway-square', -0.5, -QUARTER),
+    wall('wall-window-small', 0.5, -QUARTER),
+    wall('wall-window-small', -0.5, Math.PI),
+    wall('wall-window-small', -0.5, QUARTER),
+    wall('wall-window-small', 0.5, 0),
+    wall('wall-window-small', 0.5, QUARTER),
+    { pack: 'town', file: 'roof-high-window', at: [-0.5, 1, 0], rotY: QUARTER },
+    { pack: 'town', file: 'roof-high-window', at: [0.5, 1, 0], rotY: QUARTER },
+    { pack: 'town', file: 'chimney', at: [0.5, 1, 0.2], rotY: QUARTER },
+    { pack: 'town', file: 'chimney-top', at: [0.5, 2, 0.2], rotY: QUARTER },
+  ],
+  // The balloon stand: a counter in front of a wooden rack hung with a red and a green banner.
+  'balloon-stand': [
+    { pack: 'town', file: 'stall', at: [0, 0, 0.12], rotY: QUARTER },
+    { pack: 'town', file: 'poles-horizontal', rotY: QUARTER },
+    { pack: 'town', file: 'banner-red', at: [-0.25, 0, -0.05], rotY: QUARTER },
+    { pack: 'town', file: 'banner-green', at: [0.25, 0, -0.05], rotY: QUARTER },
+  ],
+  // The pizzeria (2 x 2 tiles): stone walls with stone-framed windows and a wide doorway under a flat red roof with a
+  // chimney for the oven, and a lantern at the corner: the only flat red roof.
+  pizzeria: [
+    wall('wall-doorway-square-wide', -0.5, -QUARTER),
+    wall('wall-window-stone', 0.5, -QUARTER),
+    wall('wall-window-stone', -0.5, Math.PI),
+    wall('wall-window-stone', -0.5, QUARTER),
+    wall('wall-window-stone', 0.5, 0),
+    wall('wall-window-stone', 0.5, QUARTER),
+    { pack: 'town', file: 'roof-high-flat', at: [-0.5, 1, 0] },
+    { pack: 'town', file: 'roof-high-flat', at: [0.5, 1, 0] },
+    { pack: 'town', file: 'chimney', at: [-0.5, 1.12, -0.1], rotY: QUARTER },
+    { pack: 'town', file: 'lantern', at: [0.95, 0, 0.62] },
+  ],
+  // The cotton candy stand: the Nature Kit's small pink tent with a stool, the only one-tile shop that is a tent.
+  'cotton-candy-stand': [
+    { pack: 'nature', file: 'tent_smallOpen', at: [0, 0, -0.05] },
+    { pack: 'town', file: 'stall-stool', at: [0.18, 0, 0.3] },
+  ],
+  // The toy store (2 x 2 tiles): wooden walls with small windows and a wide doorway under two red pyramid roofs, with a
+  // red and a green banner on its side wall (the gift shop has teal gable roofs and its banners in front).
+  'toy-store': [
+    wall('wall-wood-doorway-square-wide', -0.5, -QUARTER),
+    wall('wall-wood-window-small', 0.5, -QUARTER),
+    wall('wall-wood-window-small', -0.5, Math.PI),
+    wall('wall-wood-window-small', -0.5, QUARTER),
+    wall('wall-wood-window-small', 0.5, 0),
+    wall('wall-wood-window-small', 0.5, QUARTER),
+    { pack: 'town', file: 'roof-high-point', at: [-0.5, 1, 0] },
+    { pack: 'town', file: 'roof-high-point', at: [0.5, 1, 0] },
+    { pack: 'town', file: 'banner-red', at: [0.62, 0, -0.25] },
+    { pack: 'town', file: 'banner-green', at: [0.62, 0, 0.25] },
+  ],
+  // The photo booth: wooden poles on three sides under a flat teal roof, a red banner as the curtain of its open front
+  // and a stool inside.
+  'photo-booth': [
+    { pack: 'town', file: 'poles' },
+    { pack: 'town', file: 'poles', rotY: Math.PI },
+    { pack: 'town', file: 'poles', rotY: QUARTER },
+    { pack: 'town', file: 'banner-red', at: [0, 0, 0.05], rotY: -QUARTER },
+    { pack: 'town', file: 'roof-flat', at: [0, 1, 0] },
+    { pack: 'town', file: 'stall-stool' },
+  ],
+  // The bookshop (2 x 2 tiles): wooden walls with stone-framed windows, a teal roof sloping down to the front with two
+  // dormers, and two lanterns by the door.
+  bookshop: [
+    wall('wall-wood-door', -0.5, -QUARTER),
+    wall('wall-wood-window-stone', 0.5, -QUARTER),
+    wall('wall-wood-window-stone', -0.5, Math.PI),
+    wall('wall-wood-window-stone', -0.5, QUARTER),
+    wall('wall-wood-window-stone', 0.5, 0),
+    wall('wall-wood-window-stone', 0.5, QUARTER),
+    { pack: 'town', file: 'roof-window', at: [-0.5, 1, 0], rotY: QUARTER },
+    { pack: 'town', file: 'roof-window', at: [0.5, 1, 0], rotY: QUARTER },
+    { pack: 'town', file: 'lantern', at: [-0.95, 0, 0.62] },
+    { pack: 'town', file: 'lantern', at: [0.05, 0, 0.62] },
+  ],
+  // The hot dog stand: a counter under a teal gable roof on four wooden posts, with two stools in front.
+  'hot-dog-stand': [
+    { pack: 'town', file: 'stall', at: [0, 0, -0.1], rotY: QUARTER },
+    ...[-0.42, 0.42].flatMap((x) => [-0.42, 0.42].map((z): Part => ({ pack: 'town', file: 'pillar-wood', at: [x, 0, z] }))),
+    { pack: 'town', file: 'roof-gable-top', at: [0, 1, 0] },
+    { pack: 'town', file: 'stall-stool', at: [-0.2, 0, 0.33] },
+    { pack: 'town', file: 'stall-stool', at: [0.2, 0, 0.33] },
+  ],
+  // The safari shop (2 x 2 tiles): cross-braced wooden walls and a wide curved doorway under a roof sloping down to the
+  // front, tinted green, a fence along its side and the Nature Kit's large tent out front, a camp outfitter.
+  'safari-shop': [
+    wall('wall-wood-doorway-square-wide-curved', -0.5, -QUARTER),
+    wall('wall-wood-detail-diagonal', 0.5, -QUARTER),
+    wall('wall-wood-detail-diagonal', -0.5, Math.PI),
+    wall('wall-wood-detail-diagonal', -0.5, QUARTER),
+    wall('wall-wood-detail-diagonal', 0.5, 0),
+    wall('wall-wood-detail-diagonal', 0.5, QUARTER),
+    { pack: 'town', file: 'roof', at: [-0.5, 1, 0], rotY: QUARTER, colors: roofTint(PALETTE.carGreen) },
+    { pack: 'town', file: 'roof', at: [0.5, 1, 0], rotY: QUARTER, colors: roofTint(PALETTE.carGreen) },
+    { pack: 'town', file: 'fence', at: [0.6, 0, 0] },
+    { pack: 'nature', file: 'tent_detailedOpen', at: [0.45, 0, 0.75] },
+  ],
+  // The coffee kiosk: a one-cell hut with small windows under a teal pyramid roof, the only one-tile shop with walls.
+  'coffee-kiosk': [
+    wall('wall-wood-window-small', 0, -QUARTER),
+    wall('wall-wood', 0, Math.PI),
+    wall('wall-wood', 0, QUARTER),
+    wall('wall-wood-window-small', 0, 0),
+    { pack: 'town', file: 'roof-point', at: [0, 1, 0] },
+  ],
+  // The ice cream parlour (2 x 2 tiles): stone walls with glass windows and a round doorway under a flat roof tinted
+  // slate, with an awning over each front wall and two stools: the only slate roof.
+  'ice-cream-parlour': [
+    wall('wall-doorway-round', -0.5, -QUARTER),
+    wall('wall-window-glass', 0.5, -QUARTER),
+    wall('wall-window-glass', -0.5, Math.PI),
+    wall('wall-window-glass', -0.5, QUARTER),
+    wall('wall-window-glass', 0.5, 0),
+    wall('wall-window-glass', 0.5, QUARTER),
+    { pack: 'town', file: 'roof-flat', at: [-0.5, 1, 0], colors: roofTint(PALETTE.carGlass) },
+    { pack: 'town', file: 'roof-flat', at: [0.5, 1, 0], colors: roofTint(PALETTE.carGlass) },
+    { pack: 'town', file: 'overhang', at: [-0.5, 0, 0.5], rotY: -QUARTER },
+    { pack: 'town', file: 'overhang', at: [0.5, 0, 0.5], rotY: -QUARTER },
+    { pack: 'town', file: 'stall-stool', at: [0.3, 0, 0.85] },
+    { pack: 'town', file: 'stall-stool', at: [0.75, 0, 0.85] },
   ],
   // The tree group (2 x 2 tiles): three different trees close together, a small grove.
   'tree-group': [

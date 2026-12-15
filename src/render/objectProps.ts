@@ -18,6 +18,20 @@ export const SHOP_PROPS: Readonly<Record<string, string>> = {
   drinkStand: 'drink-stand',
   restaurant: 'restaurant',
   giftShop: 'gift-shop',
+  popcornStand: 'popcorn-stand',
+  cafe: 'cafe',
+  iceCreamCart: 'ice-cream-cart',
+  bakery: 'bakery',
+  balloonStand: 'balloon-stand',
+  pizzeria: 'pizzeria',
+  cottonCandy: 'cotton-candy-stand',
+  toyStore: 'toy-store',
+  photoBooth: 'photo-booth',
+  bookshop: 'bookshop',
+  hotDogStand: 'hot-dog-stand',
+  safariShop: 'safari-shop',
+  coffeeKiosk: 'coffee-kiosk',
+  iceCreamParlour: 'ice-cream-parlour',
 };
 
 /** Prop kind of each decoration, by DecorationDef.id, like SHOP_PROPS. */

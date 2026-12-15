@@ -231,4 +231,9 @@ describe('shop income curve', () => {
   it('a shop pays its price back in SHOP_PAYBACK_HOURS', () => {
     for (const s of ALL_SHOPS) expect(s.cost, s.id).toBe(Math.round((s.earn * HOUR_MS * SHOP_PAYBACK_HOURS) / s.periodMs));
   });
+  it('from level 16 a new shop type opens at most 3 levels after the previous one, up to level 58', () => {
+    const levels = ALL_SHOPS.map((s) => s.unlockLevel).filter((l) => l >= 16).sort((a, b) => a - b);
+    for (let i = 1; i < levels.length; i++) expect(levels[i]! - levels[i - 1]!).toBeLessThanOrEqual(3);
+    expect(levels.at(-1)).toBeGreaterThanOrEqual(58);
+  });
 });

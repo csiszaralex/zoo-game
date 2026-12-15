@@ -26,11 +26,25 @@ A „Szerep” oszlop a játékbeli felhasználás; a „Fájl” a csomag mapp�
 | `toyBooth` (játékbolt) | `stall-red` | Fantasy Town |
 | `friesBooth` (sült krumpli) | `cart-high` | Fantasy Town |
 | `drinkStand` (italos) | `stall` és `lantern` együtt | Fantasy Town |
+| `popcornStand` (pattogatott kukoricás) | `stall`, négy `pillar-wood` és `roof-high-point`: pult négy oszlopon, piros gúlatető alatt | Fantasy Town |
+| `cafe` (kávézó, 2 × 2) | `wall-wood-doorway-square`, `wall-wood-window-round`, két `roof-point` (kékre színezve), elöl `overhang`, `stall-bench` és `stall-stool`: fa ház kerek ablakokkal, két kék gúlatetővel és terasszal | Fantasy Town |
+| `iceCreamCart` (fagylaltos kocsi) | `cart`, `pillar-wood` és `roof-point`: alacsony kocsi türkiz napernyővel | Fantasy Town |
+| `bakery` (pékség, 2 × 2) | `wall-doorway-square`, `wall-window-small`, két `roof-high-window`, `chimney` és `chimney-top`: kőház, előre lejtő piros tető két tetőablakkal, kéménnyel | Fantasy Town |
+| `balloonStand` (lufiárus) | `stall`, `poles-horizontal`, `banner-red` és `banner-green`: pult egy piros és egy zöld zászlós állvány előtt | Fantasy Town |
+| `pizzeria` (pizzéria, 2 × 2) | `wall-doorway-square-wide`, `wall-window-stone`, két `roof-high-flat`, `chimney` és `lantern`: kőház lapos piros tetővel és a kemence kéményével | Fantasy Town |
+| `cottonCandy` (vattacukros) | `tent_smallOpen` (Nature Kit) és `stall-stool`: kis rózsaszín sátor egy székkel | Nature Kit, Fantasy Town |
+| `toyStore` (játékáruház, 2 × 2) | `wall-wood-doorway-square-wide`, `wall-wood-window-small`, két `roof-high-point`, az oldalfalon `banner-red` és `banner-green`: fa ház két piros gúlatetővel | Fantasy Town |
+| `photoBooth` (fotóstand) | három `poles`, `banner-red`, `roof-flat` és `stall-stool`: három oldalán oszlopos fülke lapos türkiz tetővel, elöl piros függönnyel | Fantasy Town |
+| `bookshop` (könyvesbolt, 2 × 2) | `wall-wood-door`, `wall-wood-window-stone`, két `roof-window`, két `lantern`: fa ház, előre lejtő türkiz tető két tetőablakkal, az ajtó mellett lámpák | Fantasy Town |
+| `hotDogStand` (hot dogos) | `stall`, négy `pillar-wood`, `roof-gable-top` és két `stall-stool`: pult négy oszlopon, türkiz nyeregtető alatt, előtte két szék | Fantasy Town |
+| `safariShop` (szafaribolt, 2 × 2) | `wall-wood-doorway-square-wide-curved`, `wall-wood-detail-diagonal`, két `roof` (zöldre színezve), `fence` és `tent_detailedOpen` (Nature Kit): ferdén merevített fa ház előre lejtő zöld tetővel, oldalt kerítés, elöl sátor | Fantasy Town, Nature Kit |
+| `coffeeKiosk` (kávés kioszk) | `wall-wood-window-small`, `wall-wood` és `roof-point`: egycellás kis ház türkiz gúlatetővel | Fantasy Town |
+| `iceCreamParlour` (fagylaltozó, 2 × 2) | `wall-doorway-round`, `wall-window-glass`, két `roof-flat` (palaszürkére színezve), két `overhang`, két `stall-stool`: kőház üvegablakokkal, lapos palaszürke tetővel, elöl előtetőkkel és székekkel | Fantasy Town |
 | Főépület | `wall-wood-door`, `wall-wood-window-shutters`, `roof-gable` darabokból összerakva (két cella, cellánként egy két végén zárt `roof-gable`, ezért a `roof-gable-end` nem kellett) | Fantasy Town |
 | Tenyészközpont | `wall-door`, `wall-window-glass`, `roof-high-gable` darabokból összerakva, a főépület elrendezésével (két cella), de kőfallal és magas tetővel, hogy ne tévesszék össze vele; 2 × 2 mezőn áll | Fantasy Town |
 | Bejárat | `hedge-large-gate` | Fantasy Town |
 
-Az összerakott modellek (`drink-stand`, `main-building`, `breeding-centre`, `entrance-gate`, `flower-bed`) darabjai és helyük a `COMPOSITES` táblában vannak (`tools/models/import-props.ts`), a boltok és díszek modellje a `SHOP_PROPS` és `DECOR_PROPS` táblában (`src/render/objectProps.ts`).
+Az összerakott modellek darabjai és helyük a `COMPOSITES` táblában vannak (`tools/models/import-props.ts`), a boltok és díszek modellje a `SHOP_PROPS` és `DECOR_PROPS` táblában (`src/render/objectProps.ts`). Az egy mezős boltok a saját mezőjükön, a 2 × 2 boltok a 2 × 2 mezőjükön belül állnak (`props.test.ts`). A 2 × 2 boltok a főépület elrendezését követik (két cella), de mindegyiknek más a fala, a teteje és a díszítése, hogy ne tévesszék össze őket egymással, a főépülettel és a Tenyészközponttal. A Fantasy Town darabjainak egyetlen anyaga van (`colormap`), és a színtérkép csúcspontszínekbe sül, ezért egy darabot csak egészében lehet színezni: az anyag színe szorozza minden csúcs színét, így egy csatornát csak csökkenteni tud. A türkiz tetőből így kék, zöld vagy palaszürke lesz (`roofTint`, a `PALETTE` `carBlue`, `carGreen` és `carGlass` színe felé; a `carBlue` kékjét a türkiz nem éri el, ezért kicsit fakóbb), sárga vagy narancs nem. A kávézó kék, a szafaribolt zöld, a fagylaltozó palaszürke tetőt kap. A könyvesbolt türkiz marad: a tetőablakos `roof-window` faszínű részei kék vagy palaszürke színezéssel bordóvá válnának, a zöld pedig már a szafaribolté. A boltokat ezen túl a darabok választása különbözteti meg.
 
 ### Díszek (5. feladat)
 
@@ -81,4 +95,4 @@ A játékban `visitor-<név>` néven állnak (`VISITOR_PROPS`, `src/render/props
 
 - A Nature Kit izometrikus és oldalnézeti PNG-i: a játék 3D.
 - A Mini Characters fantasy és sci-fi alakjai (lovag, robot, zombi, idegen, katona, rabló): nem illenek egy állatkert látogatói közé.
-- A Fantasy Town fal-, tető- és lépcsőelemei a főépületen és a Tenyészközponton kívül.
+- A Fantasy Town lépcsőelemei, és azok a fal- és tetőelemek, amelyeket egyik összerakott modell sem használ.
