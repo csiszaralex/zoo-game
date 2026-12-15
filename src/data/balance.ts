@@ -24,6 +24,18 @@ export const CARE_BONUS_FACTOR = 1.2;
 export const SHOP_ACCRUAL_CAP_MS = 12 * HOUR_MS;
 export const LEVEL_UP_PREMIUM = 3;
 
+// Shop income curve (spec 2026-12-15-shop-curve-design.md; checked by the test describe "shop income curve" in src/data/data.test.ts).
+/** Hourly coins per tile of a 1x1 shop at unlock level 2, the start of the curve (shopEarnPerTileHour in src/data/shops.ts). */
+export const SHOP_BASE_TILE_HOUR = 100;
+/** Per-level growth of the per-tile income up to the highest species unlock level (starting value, tuned by the simulation). */
+export const SHOP_GROWTH_EARLY = 1.06;
+/** Per-level growth after the highest species unlock level; it stays below SHOP_GROWTH_EARLY. */
+export const SHOP_GROWTH_LATE = 1.05;
+/** A 2x2 shop earns this many times the 1x1 base per tile. */
+export const SHOP_BIG_BONUS = 1.5;
+/** A shop costs this many hours of its own income. */
+export const SHOP_PAYBACK_HOURS = 5;
+
 /** Pieces of trash a bin holds before it must be emptied. */
 export const BIN_CAPACITY = 20;
 /** Visitors within this many tiles (Chebyshev distance) of a bin that is not full drop no trash. */
