@@ -14,7 +14,7 @@ export type ObjectClickTarget = 'main' | number;
 export const SHOP_PROPS: Readonly<Record<string, string>> = {
   feedingStation: 'stall-green',
   toyBooth: 'stall-red',
-  friesBooth: 'cart-high',
+  friesBooth: 'fries-cart',
   drinkStand: 'drink-stand',
   restaurant: 'restaurant',
   giftShop: 'gift-shop',
