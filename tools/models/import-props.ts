@@ -1,4 +1,4 @@
-// Imports the props (Kenney Nature Kit 2.1, Fantasy Town Kit 2.0 and Mini Characters 2.0, CC0) into the game
+// Imports the props (Kenney Nature Kit 2.1, Fantasy Town Kit 2.0, Mini Characters 2.0 and Food Kit 2.0, CC0) into the game
 // (docs/art/environment-assets.md lists them).
 //   pnpm import-props   every prop kind in PROPS (src/render/props.ts), the one list of prop files
 //
@@ -8,12 +8,12 @@
 // VISITOR_PREFIX); every other kind is the Nature Kit file of the same name (or a PROP_VARIANTS copy).
 //
 // For each prop kind:
-//   - its parts (partsOf) are read from the packs, each placed at its offset and turned around y, and merged into
-//     public/props/<kind>.glb. A skinned Mini Characters file is posed, its skin baked into a joint index per vertex
-//     and its walk and idle clips kept (bakePose). The Fantasy Town and Mini Characters colour map is baked into
-//     vertex colours (bakeColormap), the Nature Kit's teal foliage and rock-top colours become the game's greens
-//     (FOLIAGE_COLORS), a variant's colours are applied over them, the materials are matte, opaque and lit (see `io`
-//     below for KHR_materials_unlit), and the file is pruned and deduplicated.
+//   - its parts (partsOf) are read from the packs, each scaled, turned around y and placed at its offset, and merged
+//     into public/props/<kind>.glb. A skinned Mini Characters file is posed, its skin baked into a joint index per
+//     vertex and its walk and idle clips kept (bakePose). The Fantasy Town, Mini Characters and Food Kit colour maps
+//     are baked into vertex colours (bakeColormap), the Nature Kit's teal foliage and rock-top colours become the
+//     game's greens (FOLIAGE_COLORS), a variant's colours are applied over them, the materials are matte, opaque and
+//     lit (see `io` below for KHR_materials_unlit), and the file is pruned and deduplicated.
 //   - prints rawRadius and rawHeight (measureProp, src/render/propGeometry.ts), the numbers its PROPS row needs.
 // A .glb in public/props that no PROPS kind names is deleted, so the folder always matches PROPS.
 //
@@ -36,6 +36,7 @@ const PACK_DIRS = {
   nature: join(ROOT, 'model-trial/assets/nature-kit/Models/GLTF format'),
   town: join(ROOT, 'model-trial/assets/fantasy-town-kit/Models/GLB format'),
   characters: join(ROOT, 'model-trial/assets/mini-characters/Models/GLB format'),
+  food: join(ROOT, 'model-trial/assets/food-kit/Models/GLB format'),
 } as const;
 type Pack = keyof typeof PACK_DIRS;
 const PROPS_DIR = join(ROOT, 'public/props');
@@ -64,7 +65,7 @@ const PROP_VARIANTS: Readonly<Record<string, { source: string; colors: Readonly<
 };
 
 /** Prop kinds that are the Fantasy Town file of the same name. */
-const TOWN_PROPS: ReadonlySet<string> = new Set(['cart-high', 'fountain-round', 'lantern', 'stall-bench', 'stall-green', 'stall-red']);
+const TOWN_PROPS: ReadonlySet<string> = new Set(['fountain-round', 'lantern', 'stall-bench', 'stall-green', 'stall-red']);
 
 /**
  * A visitor figure kind is this prefix and a Mini Characters name: `visitor-male-b` is `character-male-b.glb`.
@@ -76,12 +77,16 @@ const VISITOR_PREFIX = 'visitor-';
  */
 const VISITOR_POSE = 'idle';
 
-/** One file of a prop: turned `rotY` radians around y, then moved to `at` (glTF units, y up), before merging. */
+/**
+ * One file of a prop: scaled by `scale` (uniform), turned `rotY` radians around y, then moved to `at` (glTF units, y up),
+ * before merging.
+ */
 interface Part {
   pack: Pack;
   file: string;
   at?: [number, number, number];
   rotY?: number;
+  scale?: number;
   colors?: Readonly<Record<string, string>>;
   /** For a skinned file: the clip whose first frame is baked into the vertices and the joint nodes (bakePose). */
   pose?: string;
@@ -117,10 +122,16 @@ function roofTint(target: string): Readonly<Record<string, string>> {
 
 /** Prop kinds put together from several files, in glTF units with y = 0 on the ground. */
 const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
-  // The drink stand: the open stall with a lantern at one corner.
+  // The drink stand: the open stall with a lantern at one corner and a large soda cup on the counter as its sign.
   'drink-stand': [
     { pack: 'town', file: 'stall' },
     { pack: 'town', file: 'lantern', at: [0.4, 0, 0.38] },
+    { pack: 'food', file: 'soda', at: [0.15, 0.366, -0.3], scale: 1.8 },
+  ],
+  // The fries booth: the Fantasy Town high cart with a large carton of fries on its hood as its sign.
+  'fries-cart': [
+    { pack: 'town', file: 'cart-high' },
+    { pack: 'food', file: 'fries', at: [0, 0.82, 0.05], rotY: -QUARTER / 2, scale: 2 },
   ],
   // The main building: two cells along x (MAIN_BUILDING_TILES, src/render/tiles.ts), the door on the +z side, which
   // the camera sees (CAMERA_AZIMUTH, src/render/view.ts), windows on the other walls, and on each cell a gable roof
@@ -196,14 +207,17 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     { pack: 'town', file: 'roof-gable', at: [-0.5, 1, 0] },
     { pack: 'town', file: 'roof-gable', at: [0.5, 1, 0] },
   ],
-  // The popcorn stand: a counter under a red pyramid roof on four wooden posts, a kiosk unlike the open canopy stalls.
+  // The popcorn stand: a counter under a red pyramid roof on four wooden posts, a kiosk unlike the open canopy stalls,
+  // with a large corn cob on the roof's tip as its sign.
   'popcorn-stand': [
     { pack: 'town', file: 'stall', rotY: QUARTER },
     ...[-0.42, 0.42].flatMap((x) => [-0.42, 0.42].map((z): Part => ({ pack: 'town', file: 'pillar-wood', at: [x, 0, z] }))),
     { pack: 'town', file: 'roof-high-point', at: [0, 1, 0] },
+    { pack: 'food', file: 'corn', at: [0, 1.9, 0], scale: 2 },
   ],
   // The cafe (2 x 2 tiles): wooden walls with round windows under two pyramid roofs tinted blue (the toy store's are
-  // red), an awning and a bench and a stool out front: the only blue roofs and the only terrace.
+  // red), an awning and a bench and a stool out front: the only blue roofs and the only terrace. Its sign is a large
+  // cupcake on the awning.
   cafe: [
     wall('wall-wood-doorway-square', -0.5, -QUARTER),
     wall('wall-wood-window-round', 0.5, -QUARTER),
@@ -216,15 +230,18 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     { pack: 'town', file: 'overhang', at: [0.5, 0, 0.5], rotY: -QUARTER },
     { pack: 'town', file: 'stall-bench', at: [0.5, 0, 0.88], rotY: QUARTER },
     { pack: 'town', file: 'stall-stool', at: [-0.05, 0, 0.86] },
+    { pack: 'food', file: 'cupcake', at: [0.5, 1, 0.74], scale: 1.8 },
   ],
-  // The ice cream cart: the low cart with a teal parasol (a post and a small pyramid roof), unlike the fries cart's hood.
+  // The ice cream cart: the low cart with a teal parasol (a post and a small pyramid roof), unlike the fries cart's hood,
+  // with a large ice cream cone on the parasol's tip as its sign.
   'ice-cream-cart': [
     { pack: 'town', file: 'cart', at: [0, 0, -0.03] },
     { pack: 'town', file: 'pillar-wood', at: [0, 0.3, 0] },
     { pack: 'town', file: 'roof-point', at: [0, 1.2, 0] },
+    { pack: 'food', file: 'ice-cream', at: [0, 1.62, 0], scale: 1.6 },
   ],
   // The bakery (2 x 2 tiles): stone walls with small windows, a red roof sloping down to the front with two dormers
-  // (the bookshop's is teal) and a capped oven chimney.
+  // (the bookshop's is teal), a capped oven chimney and a large baguette along the ridge as its sign.
   bakery: [
     wall('wall-doorway-square', -0.5, -QUARTER),
     wall('wall-window-small', 0.5, -QUARTER),
@@ -236,6 +253,7 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     { pack: 'town', file: 'roof-high-window', at: [0.5, 1, 0], rotY: QUARTER },
     { pack: 'town', file: 'chimney', at: [0.5, 1, 0.2], rotY: QUARTER },
     { pack: 'town', file: 'chimney-top', at: [0.5, 2, 0.2], rotY: QUARTER },
+    { pack: 'food', file: 'loaf-baguette', at: [-0.2, 2.1, -0.42], scale: 1.6 },
   ],
   // The balloon stand: a counter in front of a wooden rack hung with a red and a green banner.
   'balloon-stand': [
@@ -245,7 +263,7 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     { pack: 'town', file: 'banner-green', at: [0.25, 0, -0.05], rotY: QUARTER },
   ],
   // The pizzeria (2 x 2 tiles): stone walls with stone-framed windows and a wide doorway under a flat red roof with a
-  // chimney for the oven, and a lantern at the corner: the only flat red roof.
+  // chimney for the oven, and a lantern at the corner: the only flat red roof. Its sign is a large pizza on the roof.
   pizzeria: [
     wall('wall-doorway-square-wide', -0.5, -QUARTER),
     wall('wall-window-stone', 0.5, -QUARTER),
@@ -257,11 +275,14 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     { pack: 'town', file: 'roof-high-flat', at: [0.5, 1, 0] },
     { pack: 'town', file: 'chimney', at: [-0.5, 1.12, -0.1], rotY: QUARTER },
     { pack: 'town', file: 'lantern', at: [0.95, 0, 0.62] },
+    { pack: 'food', file: 'pizza', at: [0.42, 1.14, 0.05], scale: 1.4 },
   ],
-  // The cotton candy stand: the Nature Kit's small pink tent with a stool, the only one-tile shop that is a tent.
+  // The cotton candy stand: the Nature Kit's small pink tent with a stool, the only one-tile shop that is a tent, and a
+  // large lollipop beside it as its sign, turned to face the camera.
   'cotton-candy-stand': [
     { pack: 'nature', file: 'tent_smallOpen', at: [0, 0, -0.05] },
     { pack: 'town', file: 'stall-stool', at: [0.18, 0, 0.3] },
+    { pack: 'food', file: 'lollypop', at: [-0.25, 0, 0.25], rotY: -QUARTER / 2, scale: 1.6 },
   ],
   // The toy store (2 x 2 tiles): wooden walls with small windows and a wide doorway under two red pyramid roofs, with a
   // red and a green banner on its side wall (the gift shop has teal gable roofs and its banners in front).
@@ -301,13 +322,15 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     { pack: 'town', file: 'lantern', at: [-0.95, 0, 0.62] },
     { pack: 'town', file: 'lantern', at: [0.05, 0, 0.62] },
   ],
-  // The hot dog stand: a counter under a teal gable roof on four wooden posts, with two stools in front.
+  // The hot dog stand: a counter under a teal gable roof on four wooden posts, with two stools in front and a large hot
+  // dog on the ridge as its sign.
   'hot-dog-stand': [
     { pack: 'town', file: 'stall', at: [0, 0, -0.1], rotY: QUARTER },
     ...[-0.42, 0.42].flatMap((x) => [-0.42, 0.42].map((z): Part => ({ pack: 'town', file: 'pillar-wood', at: [x, 0, z] }))),
     { pack: 'town', file: 'roof-gable-top', at: [0, 1, 0] },
     { pack: 'town', file: 'stall-stool', at: [-0.2, 0, 0.33] },
     { pack: 'town', file: 'stall-stool', at: [0.2, 0, 0.33] },
+    { pack: 'food', file: 'hot-dog', at: [0, 1.3, 0], scale: 1.5 },
   ],
   // The safari shop (2 x 2 tiles): cross-braced wooden walls and a wide curved doorway under a roof sloping down to the
   // front, tinted green, a fence along its side and the Nature Kit's large tent out front, a camp outfitter.
@@ -323,16 +346,19 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     { pack: 'town', file: 'fence', at: [0.6, 0, 0] },
     { pack: 'nature', file: 'tent_detailedOpen', at: [0.45, 0, 0.75] },
   ],
-  // The coffee kiosk: a one-cell hut with small windows under a teal pyramid roof, the only one-tile shop with walls.
+  // The coffee kiosk: a one-cell hut with small windows under a teal pyramid roof, the only one-tile shop with walls,
+  // with a large cup of coffee on the roof's tip as its sign.
   'coffee-kiosk': [
     wall('wall-wood-window-small', 0, -QUARTER),
     wall('wall-wood', 0, Math.PI),
     wall('wall-wood', 0, QUARTER),
     wall('wall-wood-window-small', 0, 0),
     { pack: 'town', file: 'roof-point', at: [0, 1, 0] },
+    { pack: 'food', file: 'cup-coffee', at: [0, 1.42, 0], scale: 2.5 },
   ],
   // The ice cream parlour (2 x 2 tiles): stone walls with glass windows and a round doorway under a flat roof tinted
-  // slate, with an awning over each front wall and two stools: the only slate roof.
+  // slate, with an awning over each front wall and two stools: the only slate roof. Its sign is a large sundae on the
+  // roof.
   'ice-cream-parlour': [
     wall('wall-doorway-round', -0.5, -QUARTER),
     wall('wall-window-glass', 0.5, -QUARTER),
@@ -346,6 +372,7 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     { pack: 'town', file: 'overhang', at: [0.5, 0, 0.5], rotY: -QUARTER },
     { pack: 'town', file: 'stall-stool', at: [0.3, 0, 0.85] },
     { pack: 'town', file: 'stall-stool', at: [0.75, 0, 0.85] },
+    { pack: 'food', file: 'sundae', at: [0.5, 1.126, 0], scale: 2 },
   ],
   // The tree group (2 x 2 tiles): three different trees close together, a small grove.
   'tree-group': [
@@ -437,8 +464,10 @@ function decode(png: Uint8Array): Promise<Pixels> {
  * flat swatches and vertical gradients, and every triangle's UVs stay inside one swatch, so interpolating the three
  * corner texels reproduces the texture: on every Fantasy Town file used here at most 1/255 off, measured at 15 points
  * per triangle when this was written. The Mini Characters colour map is built the same way; on the four visitor files
- * the same measurement (15 random points per triangle) found at most 1.3/255. Their materials carry a
- * KHR_texture_transform that only names texCoord 0 (no offset, scale or turn), so dropping it with the other
+ * the same measurement (15 random points per triangle) found at most 1.3/255. The Food Kit colour map has the same
+ * layout, but its gradients are less even inside a triangle: on the Food Kit files used here the same measurement found
+ * at most 18/255 (a shade within the right colour, never another colour). The Mini Characters and Food Kit materials
+ * carry a KHR_texture_transform that only names texCoord 0 (no offset, scale or turn), so dropping it with the other
  * extensions changes no UV. The UVs and tangents are dropped, and with them the texture (prune).
  */
 async function bakeColormap(doc: Document): Promise<void> {
@@ -634,7 +663,7 @@ async function readPart(part: Part): Promise<Document> {
 async function buildProp(kind: string): Promise<Document> {
   const parts = partsOf(kind);
   const [only] = parts;
-  if (parts.length === 1 && only && !only.at && !only.rotY) {
+  if (parts.length === 1 && only && !only.at && !only.rotY && !only.scale) {
     const doc = await readPart(only);
     await doc.transform(prune(), dedup());
     return doc;
@@ -652,7 +681,8 @@ async function buildProp(kind: string): Promise<Document> {
     const holder = doc
       .createNode(part.file)
       .setTranslation(part.at ?? [0, 0, 0])
-      .setRotation([0, Math.sin(rotY / 2), 0, Math.cos(rotY / 2)]);
+      .setRotation([0, Math.sin(rotY / 2), 0, Math.cos(rotY / 2)])
+      .setScale([part.scale ?? 1, part.scale ?? 1, part.scale ?? 1]);
     for (const child of copied.listChildren()) holder.addChild(child);
     scene.addChild(holder);
     copied.dispose();
