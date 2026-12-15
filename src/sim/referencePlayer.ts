@@ -98,9 +98,12 @@ export interface LevelRecord {
 }
 
 export interface SessionRecord {
+  /** Level at the session's start. */
   level: number;
   xp: number;
   minutes: number;
+  /** Active minutes spent at each level during the session (they sum to `minutes`). */
+  levelMinutes: Map<number, number>;
 }
 
 export interface Milestones {
@@ -123,7 +126,7 @@ export interface SimResult {
   levels: LevelRecord[];
   /** XP earned while each level was current (key = level). */
   xpByLevel: Map<number, number>;
-  /** One entry per session: the level at its start, the XP it earned and its length. */
+  /** One entry per session: the level at its start, the XP it earned, its length and its minutes at each level. */
   sessions: SessionRecord[];
   milestones: Milestones;
   final: GameState;
@@ -598,6 +601,7 @@ export function simulateDetailed(opts: SimOptions): SimResult {
       const start = SIM_EPOCH + day * DAY_MS + s.startHour * HOUR_MS;
       const end = start + s.minutes * 60_000;
       const startLevel = player.state.level;
+      const levelMinutes = new Map<number, number>();
       sessionXp = 0;
       for (let t = start; t < end; t += stepMs) {
         firstStep = t === start;
@@ -609,8 +613,9 @@ export function simulateDetailed(opts: SimOptions): SimResult {
         }
         // The step's time slice belongs to the level current after acting (a partial last step is prorated).
         add(active, player.state.level, Math.min(stepMs, end - t) / 60_000);
+        add(levelMinutes, player.state.level, Math.min(stepMs, end - t) / 60_000);
       }
-      sessions.push({ level: startLevel, xp: sessionXp, minutes: s.minutes });
+      sessions.push({ level: startLevel, xp: sessionXp, minutes: s.minutes, levelMinutes });
     }
   }
   milestones.lastUpgrade = player.lastUpgrade;
