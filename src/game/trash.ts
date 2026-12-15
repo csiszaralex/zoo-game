@@ -6,25 +6,30 @@ import {
   TRASH_MAX_PER_TILE,
   TRASH_SHOP_RADIUS,
   TRASH_SHOP_WEIGHT,
+  TRASH_SLOWDOWN,
   TRASH_VISITORS_PER_PIECE,
   getPath,
 } from '../data';
-import { visitorsPerHour } from './economy';
+import { groundTrash, visitorsPerHour } from './economy';
 import { connectedObjectIds, footprint } from './grid';
 import { drawRandom } from './random';
 import type { DecorObj, GameState, PathObj, PlacedObject } from './types';
 
 // Trash (spec "Szemét"): every TRASH_VISITORS_PER_PIECE visitors drop a piece on a connected path tile, more often near
-// shops and less on gravel or fancy paving. A bin that is not full catches the pieces dropped within BIN_RADIUS of it;
+// shops and less on gravel or fancy paving; each piece on the ground stretches the time to the next one TRASH_SLOWDOWN
+// times (trashIntervalMs). A bin that is not full catches the pieces dropped within BIN_RADIUS of it;
 // a tile holds TRASH_MAX_PER_TILE pieces, and a piece falling on a full one is lost. advanceTime drops the pieces
 // (GameState.trashAt).
 
 const chebyshev = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
-/** Time between two pieces of trash at `at`, or null without visitors (`attr`: see visitorsPerHour). */
+/**
+ * Time between two pieces of trash at `at`, or null without visitors (`attr`: see visitorsPerHour): one piece per
+ * TRASH_VISITORS_PER_PIECE visitors, stretched TRASH_SLOWDOWN times by each piece on the ground (groundTrash).
+ */
 export function trashIntervalMs(state: GameState, at: number, attr?: number): number | null {
   const visitors = visitorsPerHour(state, at, attr);
-  return visitors > 0 ? (HOUR_MS * TRASH_VISITORS_PER_PIECE) / visitors : null;
+  return visitors > 0 ? ((HOUR_MS * TRASH_VISITORS_PER_PIECE) / visitors) * TRASH_SLOWDOWN ** groundTrash(state) : null;
 }
 
 /** The connected path tiles (in object order) and the connected bins with room left. */

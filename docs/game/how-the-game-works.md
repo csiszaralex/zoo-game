@@ -255,8 +255,15 @@ az elutasít (`stockFull`), nem tölt a plafonig.
 
 ## 6. Szemét és kukák
 
-- A látogatók szemetelnek: óránként 10 látogatónként egy darab (`TRASH_VISITORS_PER_PIECE`), egy véletlen bekötött
-  ösvénymezőre, a boltok 2 mezős körzetében kétszeres eséllyel. A kavicsos és a díszburkolat a húzások felét elnyeli.
+- A látogatók szemetelnek: tiszta parkban 90 látogatónként egy darab (`TRASH_VISITORS_PER_PIECE`), egy véletlen
+  bekötött ösvénymezőre, a boltok 2 mezős körzetében kétszeres eséllyel. A kavicsos és a díszburkolat a húzások felét
+  elnyeli.
+- Minden földön fekvő darab 1,6-szorosára nyújtja a következőig eltelő időt (`TRASH_SLOWDOWN`), így a szemét
+  logaritmikusan gyűlik (#38). A kukában lévő darab nem lassít. A takarítás és a szemetes mező eladása után a
+  következő darab ideje a kisebb kupacból számolódik újra. Mérés (`src/sim/balance.test.ts`, „trash curve”, a
+  referenciajátékos kitakarított parkja az utolsó munkamenet végén, darabok a földön): a 60. napi parkban 12 óra után
+  8, 36 óra után 11, egy 12 perces munkamenet alatt 0, mert a 10 kuka elkapja őket (munkamenetenként 7, 12 óra alatt
+  113 darabot); ugyanez a park kukák nélkül egy munkamenet alatt 3, 12 óra után 11; a 3. napi parkban 12 óra után 3.
 - A darab a 3 mezőn belüli legközelebbi, nem teli kukába kerül (20 darab fér bele), különben a mezőre (legfeljebb 3
   darab mezőnként); ami teli mezőre esne, elvész (`src/game/trash.ts`).
 - Takarítás kattintással: földről darabonként 1 XP, kukából 2 XP. A szemét a látogatókat csökkenti (4.2).
@@ -346,8 +353,8 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   dolgozódnak fel (`src/game/time.ts:advanceTime`); az eredmény nem függ attól, milyen gyakran fut. A gondozási
   bónusz lejárata (5.3) ugyanebben a sorban, időrendben következik.
 - A játék nyitva 5 másodpercenként és minden parancs előtt és után lép (`src/App.tsx:TICK_MS`).
-- Távollétre plafonok: belépő a szint szerinti 1,1–4,7 óra, boltok 12 óra, szemét a telítettségig; a születéseknek
-  és párosításoknak nincs plafonja.
+- Távollétre plafonok: belépő a szint szerinti 1,1–4,7 óra, boltok 12 óra, szemét a telítettségig (a lassulás miatt
+  ez hónapokig tart, 6. fejezet); a születéseknek és párosításoknak nincs plafonja.
 
 ## 10. A felület
 
@@ -429,9 +436,13 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   gondoz, tenyészt (a teli kifutóból felnőttet ad el), új kifutót épít a legjobb XP/perc fajjal (az ismétlést 0,8-del
   büntetve), boltot épít, a teli telken a leggyengébb kifutót cseréli. Amíg van megnyílt, még ki nem állított faj,
   amelyre érdemes gyűjteni, csak azt építi, és a tenyésztés, a feltöltés csak a félretett ár fölötti pénzt költi (#37).
-- Mai eredménye (`pnpm simulate`): 10. szint a 2,3., 13. a 5,3., 20. a 11,3., 30. a 22,5., 40. a 35,3. napon; a
-  60. nap végén 60. szint. Mind a 34 faj kifutóba kerül, az utolsó (panda) a 28,8. napon. 2 281 születés, 2 384
-  párosítás, 591 bölcsődehasználat, 125 génteszt, 2 215 eladott felnőtt, 3 987 elindított gondozási bónusz.
+- Mai eredménye (`pnpm simulate`): 10. szint a 1,5., 13. a 3,5., 20. a 9,3., 30. a 20,5., 40. a 32,8. napon; a
+  60. nap végén 61. szint. Mind a 34 faj kifutóba kerül, az utolsó (oroszlán) a 25,8. napon. 2 343 születés, 2 466
+  párosítás, 667 bölcsődehasználat, 142 génteszt, 2 273 eladott felnőtt, 3 980 elindított gondozási bónusz.
+- Az XP-tábla (`src/data/xpTable.ts`) a munkamenetekből mért: egy munkamenet XP-je percenként minden szintnek számít,
+  amelyen a munkamenet időt töltött, az ott töltött percek súlyával (`measuredXpTable`, `src/sim/calibrate.ts`). Így
+  egy szinthatár kis eltolódása csak kicsit mozdít a mérésen; korábban az egész munkamenet a kezdő szintjéé volt, és
+  a munkamenetnél rövidebb 8. és 9. szint mérése ugrott (#38).
 - A balance tesztek (`src/sim/balance.test.ts`) őrzik: egy szint legfeljebb 2 naptári nap; az 1–9. legfeljebb 15
   aktív perc; a 10. szinttől a célidő ± egy munkamenet (12 perc); a telek a 8. szintnél nem előbb telik meg; a
   farkas a 21. napig megjelenik; tenyésztés, bölcsőde és génteszt történik; a 30. napra legalább 4 bölcsődehely; az
@@ -460,8 +471,8 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
    (75–875 a 34. szintig, `levelUpCoins` a most elhagyott szinttel számol) jelentéktelen az árakhoz képest. Az
    egyetlen erős kapocs a fizetős párosítás: a szimulátor a 30. napon kb. 249 ezer bevételből 202 ezret párosításra
    költ, ez adja az XP 12%-át (a #37 előtti mérés, azóta a játékos gyűjt a késői fajokra). A legnagyobb bevétel a főépület, de a felhalmozási plafonja (1,1–4,7 óra) mindhárom
-   napi szünetnél rövidebb. A szemétbüntetés a 2. naptól minden reggel a 30%-os plafonon áll; a kuka és a burkolat
-   csak perceket nyer.
+   napi szünetnél rövidebb. A szemétbüntetés a 2. naptól minden reggel a 30%-os plafonon állt; a #38 óta 12 óra után
+   kb. 8–11% (6. fejezet).
    **Következmény a kalibrációra (javítva, #37):** a referenciajátékos korábban a párosítások miatt a 22–34. szint
    fajai közül csak a leopárdot építette meg. Most félreteszi a legtöbbet érő, még ki nem állított faj árát, amíg
    gyűjt, csak azt építi és csak arra cserél, a párosítás, a bölcsőde, a géntesztek és a meglévő kifutók feltöltése

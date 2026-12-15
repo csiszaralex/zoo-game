@@ -273,12 +273,19 @@ class Player {
     }
   }
 
-  /** Picks up the trash on every path tile and empties every bin with something in it. */
+  /**
+   * Picks up the trash on every path tile and empties every bin with something in it. Cleaning clears the next piece's
+   * time (cleanTrash); the game schedules it again right after the command (gameStore dispatch runs advanceTime), so the
+   * player does too, or a clean in a session's last step would leave the whole absence without trash.
+   */
   private cleanAll(now: number): void {
     for (const o of this.state.objects) {
       if (o.kind === 'path' && o.trash > 0) this.run({ type: 'cleanTrash', pathId: o.id }, now);
       else if (o.kind === 'decor' && o.defId === BIN_ID && o.fill > 0) this.run({ type: 'emptyBin', binId: o.id }, now);
     }
+    const passed = advanceTime(this.state, now);
+    this.state = passed.state;
+    this.onEvents(passed.events, now);
   }
 
   /**

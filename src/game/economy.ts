@@ -90,11 +90,16 @@ export function attractiveness(state: GameState, at: number): number {
   return total;
 }
 
-/** Share of the visitors the trash on the ground keeps away: 1% per piece, at most 30% (spec "Szemét"). */
-export function trashPenalty(state: Pick<GameState, 'objects'>): number {
+/** Pieces of trash on the path tiles (a bin's are not on the ground). */
+export function groundTrash(state: Pick<GameState, 'objects'>): number {
   let pieces = 0;
   for (const o of state.objects) if (o.kind === 'path') pieces += o.trash;
-  return Math.min(TRASH_PENALTY_MAX, pieces * TRASH_PENALTY_PER_PIECE);
+  return pieces;
+}
+
+/** Share of the visitors the trash on the ground keeps away: 1% per piece, at most 30% (spec "Szemét"). */
+export function trashPenalty(state: Pick<GameState, 'objects'>): number {
+  return Math.min(TRASH_PENALTY_MAX, groundTrash(state) * TRASH_PENALTY_PER_PIECE);
 }
 
 /**

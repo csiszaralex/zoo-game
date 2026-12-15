@@ -30,8 +30,13 @@ export const BIN_CAPACITY = 20;
 export const BIN_RADIUS = 3;
 
 // Trash (spec "Szemét"): visitors drop a piece now and then on the connected paths; it lowers the visitors until cleaned.
-/** Visitors per piece of trash dropped: at 100 visitors an hour, one piece every 6 minutes. */
-export const TRASH_VISITORS_PER_PIECE = 10;
+/**
+ * Visitors per piece of trash dropped on a clean park; each piece on the ground stretches the time to the next one
+ * TRASH_SLOWDOWN times, so the trash piles up logarithmically (#38). Tuned to the targets of the balance test
+ * "trash curve" (src/sim/balance.test.ts).
+ */
+export const TRASH_VISITORS_PER_PIECE = 90;
+export const TRASH_SLOWDOWN = 1.6;
 /** A path tile at most this many tiles (Chebyshev distance) from a shop gets trash TRASH_SHOP_WEIGHT times as often. */
 export const TRASH_SHOP_RADIUS = 2;
 export const TRASH_SHOP_WEIGHT = 2;

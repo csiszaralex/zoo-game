@@ -14,7 +14,7 @@ látogató óránként). Egyenes arányú hullással a késői park 12 perc alat
 
 - 12 óra távollét után, tiszta parkból indulva, a késői parkban (kb. 3000 látogató/óra) kb. 10 darab a földön, a korai
   parkban kevesebb.
-- Egy 12 perces munkamenet alatt tiszta parkból 1–3 darab.
+- Egy 12 perces munkamenet alatt tiszta, kuka nélküli parkból 1–3 darab.
 - Hosszabb távollét után lassan tovább gyűlik, a 30%-os plafon a napokig elhanyagolt parké marad.
 
 ## Nem cél
@@ -45,6 +45,25 @@ látogató óránként). Egyenes arányú hullással a késői park 12 perc alat
 - **A takarítás újraütemez:** ha a takarítás csökkenti a földön fekvő darabokat, a következő darab ideje a mostani N-nel
   újra kiosztódik. Különben 10 darab után kiosztott, több órás várakozás a takarítás után is megmaradna.
 - **A meglévő mentések** a következő darabnál már az új szabállyal számolnak; mentésátírás nem kell (teszt szakasz).
+
+## Mérés után (Alex döntései)
+
+- **Állandók:** `TRASH_VISITORS_PER_PIECE` = 90, `TRASH_SLOWDOWN` = 1,6. Mérés a referenciajátékos kitakarított
+  parkján, darabok a földön (a számok egy helyen: `docs/game/how-the-game-works.md`, 6. fejezet).
+- **A kuka nem lassít:** a késői park kukái egy munkamenet minden darabját elkapják, ezért a munkamenet-cél (1–3
+  darab) a kukák nélküli parkra szól, és a teszt is azon méri. A változat, amelyben a kukába esett darab is lassít, a
+  kukás park földjét mindig tisztán hagyta (36 óra alatt is 0 darab), így a 10%-os cél csak kuka nélkül állt volna.
+  Elvetve.
+- **Kalibrálás:** az új szabállyal a kalibrálás nem konvergált (40 kör, háromkörös ciklus): a 8. és a 9. szint
+  rövidebb egy munkamenetnél, és az 1. nap esti munkamenete a tábla szerint hol az egyiken, hol a másikon kezdődött,
+  a 9. szint mérése 553 és 699 között ugrott. A mérés azóta a munkamenet XP-jét a szinteken töltött percek arányában
+  osztja el (`measuredXpTable`), így konvergál; a lapos vég (33. szinttől) zaja körönként 2–4%. A ritka szintek
+  összevonása nem segített volna: a határ eltolódásával az összevonás is átbillen.
+- **Gyorsabb eleje:** az új mérés a munkamenet eleji XP-löketet arra a szintre is számolja, amelyre a löket után ér a
+  játékos, ezért az 1–9. szint együtt kb. 48 aktív perc (cél 63, a régi méréssel 72), a 10. szint az 1,5. napon jön a
+  2,3. helyett. Alex: „Az eleje mindig gyorsabb, szerintem ez nem baj.” A 10. szinttől a célidő ± egy munkamenet
+  marad, és ezt teszt őrzi.
+- **A szimulátor is újraütemez takarítás után** (`cleanAll`), ahogy a játék minden parancs után (`gameStore`).
 
 ## Ami az építőre marad
 

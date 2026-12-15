@@ -249,6 +249,8 @@ function sell(state: GameState, cmd: Extract<Command, { type: 'sell' }>): Comman
       ...state,
       coins: state.coins + resale,
       objects: state.objects.filter((o) => o.id !== obj.id),
+      // The trash on a sold tile goes with it: the next piece's time, stretched by it, is scheduled again (cleanTrash).
+      ...(obj.kind === 'path' && obj.trash > 0 ? { trashAt: null } : {}),
     },
     [{ type: 'sold', coins: resale }],
   );
@@ -518,11 +520,16 @@ function clean(state: GameState, obj: PathObj | DecorObj, pieces: number, perPie
   return success(gained.state, [{ type: 'cleaned', id: obj.id, xp }, ...gained.events]);
 }
 
-/** Cleaning raises the visitors, so the admissions up to `now` are banked at the visitors the trash left (settleAdmissions). */
+/**
+ * Cleaning raises the visitors, so the admissions up to `now` are banked at the visitors the trash left
+ * (settleAdmissions). It also clears the next piece's time, which the pile on the ground stretched (trashIntervalMs):
+ * advanceTime schedules it again from the smaller pile.
+ */
 function cleanTrash(state: GameState, cmd: Extract<Command, { type: 'cleanTrash' }>, now: number): CommandResult {
   const path = state.objects.find((o) => o.id === cmd.pathId);
   if (path?.kind !== 'path') return fail('notFound');
-  return clean(path.trash > 0 ? settleAdmissions(state, now) : state, path, path.trash, TRASH_XP_GROUND);
+  if (path.trash === 0) return fail('nothingToCollect');
+  return clean({ ...settleAdmissions(state, now), trashAt: null }, path, path.trash, TRASH_XP_GROUND);
 }
 
 function emptyBin(state: GameState, cmd: Extract<Command, { type: 'emptyBin' }>): CommandResult {
