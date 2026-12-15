@@ -16,6 +16,7 @@ export { MAX_NAME_LENGTH, NAMES, namesFor } from './names';
 export { BREEDING_CENTRE, CENTRE_SLOTS, CENTRE_SLOT_KINDS, nextCentreSlot } from './centre';
 export { LAST_CONTENT_LEVEL, unlocksAt, type Unlock } from './unlocks';
 export { expectedXpPerActiveMinute } from './xpIncome';
+export { shopEarnPerTileHour } from './shops';
 export * from './types';
 export { BIN_ID };
 export { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_PATHS, ALL_STOCK, ALL_STORAGE };

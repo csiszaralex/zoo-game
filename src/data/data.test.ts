@@ -17,6 +17,11 @@ import {
   habitatXpPerMinuteAt,
   CARE_XP_DRAIN_REF_MIN,
   CARE_XP_SHARE,
+  HOUR_MS,
+  SHOP_BIG_BONUS,
+  SHOP_PAYBACK_HOURS,
+  shopEarnPerTileHour,
+  type ShopDef,
 } from './index';
 import { deriveSpecies } from './species';
 
@@ -95,7 +100,7 @@ describe('definition data', () => {
   it('lookups return the definition and throw on unknown ids', () => {
     expect(getSpecies('wolf').feed).toBe('meat');
     expect(getHabitat('meadow').size).toBe(2);
-    expect(getShop('toyBooth').earn).toBe(65);
+    expect(getShop('toyBooth').earn).toBe(Math.round(shopEarnPerTileHour(4) * 0.75));
     expect(getDecoration('bench').pathOnly).toBe(true);
     expect(getStock('water').price).toBe(1);
     expect(() => getSpecies('dragon')).toThrow();
@@ -204,5 +209,26 @@ describe('species values', () => {
     expect(getSpecies('meerkat').feedUnits).toBe(1);
     expect(getSpecies('tiger').feedUnits).toBe(4);
     for (const id of ['cheetah', 'leopard', 'snow_leopard', 'hyena']) expect(getSpecies(id).feedUnits, id).toBe(3);
+  });
+});
+
+describe('shop income curve', () => {
+  const lastSpecies = Math.max(...ALL_SPECIES.map((s) => s.unlockLevel));
+  const perTileHour = (s: ShopDef) => (s.earn / (s.periodMs / HOUR_MS)) / (s.size * s.size);
+  const base = (s: ShopDef) => perTileHour(s) / (s.size === 2 ? SHOP_BIG_BONUS : 1);
+  const byLevel = [...ALL_SHOPS].sort((a, b) => a.unlockLevel - b.unlockLevel);
+  it('the 1x1 base per tile rises with the unlock level', () => {
+    for (let i = 1; i < byLevel.length; i++) expect(base(byLevel[i]!), byLevel[i]!.id).toBeGreaterThan(base(byLevel[i - 1]!));
+  });
+  it('a 2x2 shop earns 1.5 times the base per tile', () => {
+    for (const s of ALL_SHOPS.filter((d) => d.size === 2))
+      expect(perTileHour(s) / shopEarnPerTileHour(s.unlockLevel), s.id).toBeCloseTo(SHOP_BIG_BONUS, 2);
+  });
+  it('the growth slows after the last species', () => {
+    const f = shopEarnPerTileHour;
+    expect(f(lastSpecies + 1) / f(lastSpecies)).toBeLessThan(f(lastSpecies) / f(lastSpecies - 1));
+  });
+  it('a shop pays its price back in SHOP_PAYBACK_HOURS', () => {
+    for (const s of ALL_SHOPS) expect(s.cost, s.id).toBe(Math.round((s.earn * HOUR_MS * SHOP_PAYBACK_HOURS) / s.periodMs));
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARE_BONUS_FACTOR, HOUR_MS, MINUTE_MS, getSpecies } from '../data';
+import { CARE_BONUS_FACTOR, HOUR_MS, MINUTE_MS, getShop, getSpecies } from '../data';
 import { createNewGame, type DecorObj, type GameState, type PlacedObject } from '../game';
 import { testPath } from '../game/testAnimal';
 import { durationText } from './animalInfo';
@@ -31,7 +31,7 @@ describe('buildInfo', () => {
   });
 
   it('a shop shows what it earns', () => {
-    expect(buildInfo('shop', 'restaurant')).toMatch(/\+300 érme 2 ó 0 p alatt$/);
+    expect(buildInfo('shop', 'restaurant')).toMatch(new RegExp(`\\+${getShop('restaurant').earn} érme 2 ó 0 p alatt$`));
   });
 });
 
