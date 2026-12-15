@@ -1,0 +1,108 @@
+# Később nyíló, erősebb boltok (#39)
+
+## Cél és ok
+
+Alex kérése (2026-12-10): a később nyíló bolttípus mezőnként több bevételt adjon, és kb. 3 szintenként nyíljon új
+bolttípus, hogy a bevétel lépést tartson az egyre drágább fajokkal. Nem a meglévő boltok bevétele nő a játékos
+szintjével: minden bolttípusnak fix bevétele van, csak az újabb típus jobb.
+
+Ma 6 bolt van (`src/data/shops.ts`, `docs/game/how-the-game-works.md` 4. fejezet), a 16. szintig. Mezőnként óránként:
+etetőállomás 100, játékbódé 87, sültkrumplis 96, italos 88, étterem 37,5, ajándékbolt 42 érme. A két késői 2×2-es
+bolt mezőnként a legrosszabb, ez fordítva van.
+
+Egy állat ára a 34. szintig szintenként átlagosan kb. 25%-kal nő (83 érme az 1., 126 ezer a 34. szinten,
+`ALL_SPECIES`). A 34. szint fölött ma nincs faj (#69), a referenciajátékos 60 nap alatt a 61. szintig jut.
+
+## Célok
+
+- **Új típusok a 60. szintig (Alex döntése):** a 16. szint után kb. 3 szintenként új bolttípus, az utolsó a 58. szint
+  körül, kb. 14 új típus.
+- **Mezőnként nő a bevétel (Alex döntése: 1×1-es alapon):** minden típus 1×1-esre számolt, szorzó nélküli mezőnkénti
+  óránkénti bevétele nagyobb minden korábban nyílóénál. A 2×2-es bónusz a nehéz elhelyezés kárpótlása, ezért egy
+  később nyíló 1×1-es mezőnként hozhat kevesebbet, mint egy korábbi 2×2-es. Ha a szorzó is beleszámítana, a
+  bevételnek szintenként legalább 14,5%-kal kellene nőnie (1,5 köbgyöke, mert 3 szintenként váltakozik a méret), és a
+  34. szinten 14 bolthely naponta kb. 2,5 milliót hozna.
+- **2×2-es szorzó (Alex döntése):** a 2×2-es bolt mezőnként 1,5-szer annyit hoz, mint egy ugyanazon a szinten nyíló
+  1×1-es, mert jóval nehezebb jó helyre tenni. Egy 2×2-es így egy azonos szintű 1×1-es hatszorosát termeli.
+- **A siker mércéje (Alex döntése):** a referenciajátékos minden fajt legfeljebb 2 nappal a nyílása után kifutóba tesz
+  (ma a határ 5 nap, a mért legnagyobb rés 4,0 nap; `MAX_UNLOCK_TO_FIELD_DAYS`, `src/sim/balance.test.ts`).
+
+## Nem cél
+
+- A meglévő bolt bevétele a játékos szintjével nem nő (az issue kizárja).
+- A boltok továbbra is a látogatóktól, a vonzerőtől és a szeméttől függetlenül termelnek, 12 órányit halmoznak fel.
+- Új fajok a 34. szint fölé: külön issue (#69).
+
+## Ellen-célok
+
+- A pénz értelmét veszti: a késői boltok ne hozzanak annyit, hogy minden azonnal megvehető legyen. Ezért a görbe a
+  legkésőbb nyíló faj szintje után lelassul.
+- Meglévő egyensúlyi küszöb lazítása. Ha egy elbukik, a mért számokkal Alex elé kerül.
+
+## Megközelítések
+
+- **A) Képlet a szintből (Alex döntése):** egy függvény adja a mezőnkénti óránkénti bevételt a nyílás szintjéből, a
+  2×2-esre a szorzóval. A táblában csak a szint, a méret, a ciklus marad; a bevétel (és az ár, lásd lent) számolt
+  érték. A növekedés és a szorzó egy helyen él, nem lehet véletlenül megszegni. A mai hat bolt bevétele is ebből jön.
+- **B) Kézzel hangolt tábla, teszttel őrizve:** kb. 20 kézi szám, a görbe alakja sehol nincs leírva. Elvetve.
+- **C) A meglévő boltok bevétele nő a játékos szintjével:** az issue kizárja. Elvetve.
+
+## A szabály
+
+- **Mezőnkénti óránkénti bevétel** a nyílás szintjéből (L): a legkésőbb nyíló faj szintjéig (`ALL_SPECIES` legnagyobb
+  `unlockLevel`, ma 34, a kódban ebből számolva, nem beírva) szintenként `r1`-gyel, utána `r2`-vel nő, `r2` < `r1`.
+  Kiindulópont: a 2. szinten 100 érme óránként mezőnként (a mai etetőállomás). `r1` és `r2` a mérés eredménye.
+- **Bevétel ciklusonként:** mezőnkénti óránkénti bevétel × mezők száma × (2×2-esnél 1,5) × ciklus órában, egészre
+  kerekítve.
+- **Méret:** a 16. szint utáni új típusok felváltva 1×1-esek és 2×2-esek.
+- Egy új faj a 34. szint fölött (#69) kitolja a töréspontot, és ezzel a mostani boltok bevétele is változhat. Ez a
+  tesztszakaszban elfogadott.
+
+## Döntések (az én hívásaim)
+
+- **Ár:** a bolt ára a megtérülési időből jön: óránkénti bevétel × egy közös megtérülési óraszám. Ma a megtérülés 2 és
+  30 óra között szór; egy állandó egyformán méri a típusokat. Az értéke a mérésből.
+- **Ciklus:** típusonként kézzel, a mai mintára (30 perctől kb. 4 óráig, a későbbi hosszabb). A 12 órás felhalmozás és
+  a napi 3 munkamenet mellett a bevételt nem befolyásolja, csak azt, milyen gyakran forog az érme a bolt fölött.
+- **Szimulátor:** a referenciajátékos a 14 egymezős bolthelyén a legjobb megnyílt 1×1-es típust építi, és a
+  leggyengébb boltját lecseréli a legjobb megnyílt 1×1-esre (eladás, majd építés), ha a csere nettó ára (az új bolt
+  ára mínusz a régi eladási ára, `RESALE_RATE`) a többletbevételből 24 órán belül megtérül. A „megtérülési időn belül”
+  szabály soha nem teljesülne: az eladás csak az ár 20%-át adja vissza, így a csere megtérülése mindig hosszabb a
+  bolt sajátjánál. 2×2-es boltot nem épít: a pályája minden 2×2-es helyét kifutó vagy a központ foglalja. Így a
+  2×2-esek egyensúlyát a mérés nem méri, csak a képlet garantálja.
+- **A csere a tartalék fölötti pénzből megy:** amíg a játékos fajra gyűjt (#37, `savingFor`), boltot nem cserél, mert
+  az pont azt a rést nyújtaná, amit a 2 napos teszt mér. Az üres bolthely beépítése a mai módon marad (a 14 hely
+  korán megtelik).
+- **A szintköz tesztje a 16. szinttől indul:** a mai étterem (12.) és ajándékbolt (16.) között 4 szint van. A mai
+  boltok nyílási szintje nem változik, mert az a korai játék tesztjeit is mozgatná.
+- **A görbe hangolása:** `r1` a legkisebb növekedés, amellyel a 2 napos teszt teljesül. `r2` szintenként 5%, hogy az
+  új típus érezhetően jobb legyen, de a késői bevétel ne szálljon el; a mért boltarány és a 60. nap végi pénz Alex
+  elé kerül.
+- **Mentés:** nincs mentésátírás (tesztszakasz). A már lerakott bolt a következő ciklustól az új bevétellel számol.
+
+## Az új boltok kinézete (Alex döntése: Kenney darabokból)
+
+Kb. 14 új bolttípushoz kell modell (`SHOP_PROPS`, `src/render/objectProps.ts`; a `props.test.ts` minden boltnál
+megköveteli), ikon (`src/ui/icons.ts`) és magyar név (`src/i18n/hu.ts`). Az új modellek ebben az ágban készülnek,
+a mai boltok stílusában: Kenney Fantasy Town darabokból összerakva és átszínezve (`COMPOSITES`,
+`tools/models/import-props.ts`; a csomag helyben: `model-trial/assets/fantasy-town-kit/`, 167 modell). A
+válogatás a `docs/art/environment-assets.md` bolttáblájába kerül. Nincs külső költség; nem lesz mind a 14 típus
+nagyon különböző, de egy 1×1-es és egy 2×2-es egymás mellett se legyen összetéveszthető.
+
+## Ami az építőre marad
+
+- `r1`, `r2` és a megtérülési óraszám a mérésből: a 2 napos rés teljesüljön, és a késői bevétel ne szálljon el.
+- Minden mérésnél a boltok aránya a teljes bevételből (ma kb. ötöd: 14 hely × 100 érme × 24 óra kb. 34 ezer, a késői
+  napi kb. 150 ezerből).
+- Újrakalibrálás (`pnpm simulate --calibrate`): több pénz több párosítást, így több XP-t hoz.
+- A 4. fejezet bolttáblája és a 14.2 2. pontja („A pénz és az XP lazán kapcsolódik”) a mért számokkal.
+
+## Ellenőrzés
+
+- Egységteszt: a mezőnkénti óránkénti bevétel a nyílás szintjével szigorúan nő; a 2×2-es mezőnként pontosan 1,5-szer
+  annyit hoz, mint egy ugyanazon a szinten nyíló 1×1-es (a kerekítésen belül); a legkésőbb nyíló faj utáni növekedés
+  kisebb.
+- Egységteszt: a 16. szinttől kb. 3 szintenként van új típus a 60. szintig (két szomszédos típus között legfeljebb 3
+  szint).
+- `MAX_UNLOCK_TO_FIELD_DAYS` = 2, és a teszt zöld.
+- `pnpm simulate` előtte és utána: legnagyobb rés, a boltok bevételi aránya, a 60. nap végi pénz.
