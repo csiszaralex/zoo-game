@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_SPECIES, HOUR_MS, SPECIES_WITH_MODEL, hasModel, liveGenesOf, targetMinutes } from '../data';
+import { ALL_SPECIES, BIN_ID, HOUR_MS, MINUTE_MS, SPECIES_WITH_MODEL, hasModel, liveGenesOf, targetMinutes } from '../data';
+import { advanceTime, groundTrash, type GameState } from '../game';
 import { MEASURED_XP_PER_ACTIVE_MINUTE } from '../data/xpTable';
 import { referenceXpTable } from './calibrate';
 import { REFERENCE_PLAYER, SIM_EPOCH, simulateDetailed, type LevelRecord, type SimResult } from './referencePlayer';
@@ -151,6 +152,45 @@ describe('one species (spec breeding-4: a park of one species must not pay off)'
   it('a park of one species is not much faster than a mixed one', () => {
     expect(dayOf30(result), 'the mixed player reaches level 30').toBeLessThan(Infinity);
     expect(dayOf30(single), `single ${dayOf30(single).toFixed(1)} days, mixed ${dayOf30(result).toFixed(1)}`).toBeGreaterThanOrEqual(0.9 * dayOf30(result));
+  });
+});
+
+/**
+ * Pieces on the ground `hours` after the end of the last session of day `days` of the reference player's `park`, every
+ * path tile and bin cleaned at that moment (#38: the trash piles up logarithmically). `withoutBins` sells the bins
+ * first, for the pace a player sees on the paths themselves.
+ */
+function trashAfter(park: GameState, days: number, hours: number, withoutBins = false): number {
+  const last = REFERENCE_PLAYER.sessions.at(-1)!;
+  const from = SIM_EPOCH + ((days - 1) * DAY_H + last.startHour) * HOUR_MS + last.minutes * MINUTE_MS;
+  const clean: GameState = {
+    ...park,
+    trashAt: null,
+    objects: park.objects
+      .filter((o) => !withoutBins || o.kind !== 'decor' || o.defId !== BIN_ID)
+      .map((o) => (o.kind === 'path' ? { ...o, trash: 0 } : o.kind === 'decor' ? { ...o, fill: 0 } : o)),
+  };
+  return groundTrash(advanceTime(advanceTime(clean, from).state, from + hours * HOUR_MS).state);
+}
+
+describe('trash curve (#38)', () => {
+  it('the late park gathers about 10 pieces in 12 hours away', () => {
+    const night = trashAfter(result.final, REFERENCE_PLAYER.days, 12);
+    expect(night).toBeGreaterThanOrEqual(8);
+    expect(night).toBeLessThanOrEqual(12);
+  });
+
+  // Without its bins: with them, they catch every piece of a session and none reaches the ground.
+  it('a session in the late park without bins drops 1 to 3 pieces', () => {
+    const session = trashAfter(result.final, REFERENCE_PLAYER.days, SESSION_MINUTES / 60, true);
+    expect(session).toBeGreaterThanOrEqual(1);
+    expect(session).toBeLessThanOrEqual(3);
+  });
+
+  it('an early park gathers less, and a day and a half away stays well under the cap', () => {
+    const early = simulateDetailed({ ...REFERENCE_PLAYER, days: 3 }).final;
+    expect(trashAfter(early, 3, 12)).toBeLessThan(trashAfter(result.final, REFERENCE_PLAYER.days, 12));
+    expect(trashAfter(result.final, REFERENCE_PLAYER.days, 36)).toBeLessThanOrEqual(15);
   });
 });
 

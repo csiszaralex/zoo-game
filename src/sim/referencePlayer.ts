@@ -98,9 +98,12 @@ export interface LevelRecord {
 }
 
 export interface SessionRecord {
+  /** Level at the session's start. */
   level: number;
   xp: number;
   minutes: number;
+  /** Active minutes spent at each level during the session (they sum to `minutes`). */
+  levelMinutes: Map<number, number>;
 }
 
 export interface Milestones {
@@ -123,7 +126,7 @@ export interface SimResult {
   levels: LevelRecord[];
   /** XP earned while each level was current (key = level). */
   xpByLevel: Map<number, number>;
-  /** One entry per session: the level at its start, the XP it earned and its length. */
+  /** One entry per session: the level at its start, the XP it earned, its length and its minutes at each level. */
   sessions: SessionRecord[];
   milestones: Milestones;
   final: GameState;
@@ -270,12 +273,19 @@ class Player {
     }
   }
 
-  /** Picks up the trash on every path tile and empties every bin with something in it. */
+  /**
+   * Picks up the trash on every path tile and empties every bin with something in it. Cleaning clears the next piece's
+   * time (cleanTrash); the game schedules it again right after the command (gameStore dispatch runs advanceTime), so the
+   * player does too, or a clean in a session's last step would leave the whole absence without trash.
+   */
   private cleanAll(now: number): void {
     for (const o of this.state.objects) {
       if (o.kind === 'path' && o.trash > 0) this.run({ type: 'cleanTrash', pathId: o.id }, now);
       else if (o.kind === 'decor' && o.defId === BIN_ID && o.fill > 0) this.run({ type: 'emptyBin', binId: o.id }, now);
     }
+    const passed = advanceTime(this.state, now);
+    this.state = passed.state;
+    this.onEvents(passed.events, now);
   }
 
   /**
@@ -598,6 +608,7 @@ export function simulateDetailed(opts: SimOptions): SimResult {
       const start = SIM_EPOCH + day * DAY_MS + s.startHour * HOUR_MS;
       const end = start + s.minutes * 60_000;
       const startLevel = player.state.level;
+      const levelMinutes = new Map<number, number>();
       sessionXp = 0;
       for (let t = start; t < end; t += stepMs) {
         firstStep = t === start;
@@ -609,8 +620,9 @@ export function simulateDetailed(opts: SimOptions): SimResult {
         }
         // The step's time slice belongs to the level current after acting (a partial last step is prorated).
         add(active, player.state.level, Math.min(stepMs, end - t) / 60_000);
+        add(levelMinutes, player.state.level, Math.min(stepMs, end - t) / 60_000);
       }
-      sessions.push({ level: startLevel, xp: sessionXp, minutes: s.minutes });
+      sessions.push({ level: startLevel, xp: sessionXp, minutes: s.minutes, levelMinutes });
     }
   }
   milestones.lastUpgrade = player.lastUpgrade;

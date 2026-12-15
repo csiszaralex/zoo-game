@@ -12,5 +12,5 @@ export { childrenOf, findAnimal, isAdult, kinship, relation, siblingsOf, type Re
 export { animalAttractiveness, animalResale, drawBoughtGenes, inheritGenes, visibleVariant } from './genetics';
 export { advanceTime, freeSlots, geneTestFee, giveBirth, kinshipFactor, nurseryFee, pairChance, pairFee, pairSince } from './time';
 export { centreOf, inCentre } from './zoo';
-export { attractiveness, attractivenessOf, pathBonusTiles, trashPenalty, visitorsPerHour, pendingMainBuilding, pendingShop, stockCapacity, stockCost, type AttractivenessParts } from './economy';
+export { attractiveness, attractivenessOf, groundTrash, pathBonusTiles, trashPenalty, visitorsPerHour, pendingMainBuilding, pendingShop, stockCapacity, stockCost, type AttractivenessParts } from './economy';
 export { dropTrash, trashIntervalMs, trashSaturated } from './trash';

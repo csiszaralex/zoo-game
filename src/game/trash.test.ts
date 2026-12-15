@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BIN_CAPACITY, MINUTE_MS, TRASH_XP_BIN, TRASH_XP_GROUND } from '../data';
+import { BIN_CAPACITY, HOUR_MS, TRASH_PENALTY_PER_PIECE, TRASH_SLOWDOWN, TRASH_VISITORS_PER_PIECE, TRASH_XP_BIN, TRASH_XP_GROUND } from '../data';
 import { applyCommand } from './commands';
 import { trashPenalty, visitorsPerHour } from './economy';
 import { createNewGame } from './newGame';
+import { advanceTime } from './time';
 import { testPath } from './testAnimal';
 import { dropTrash, trashIntervalMs, trashSaturated } from './trash';
 import type { DecorObj, GameState, PathObj, PlacedObject } from './types';
@@ -41,12 +42,53 @@ function landings(start: GameState, n: number): Map<number, number> {
   return counts;
 }
 
+/** The interval at the 100 visitors an hour of zoo() with no trash on the ground. */
+const base = (HOUR_MS * TRASH_VISITORS_PER_PIECE) / 100;
+const withTrash = (s: GameState, x: number, trash: number): GameState => ({
+  ...s,
+  objects: s.objects.map((o) => (o.kind === 'path' && o.x === x ? { ...o, trash } : o)),
+});
+
 describe('trash', () => {
   it('the interval follows visitors', () => {
     const s = zoo();
     expect(visitorsPerHour(s, T0)).toBe(100);
-    expect(trashIntervalMs(s, T0)).toBe(6 * MINUTE_MS);
+    expect(trashIntervalMs(s, T0)).toBe(base);
     expect(trashIntervalMs({ ...s, objects: [] }, T0)).toBeNull();
+  });
+
+  it('each piece on the ground stretches the interval TRASH_SLOWDOWN times', () => {
+    // The two pieces also keep 2% of the visitors away (trashPenalty).
+    expect(trashIntervalMs(withTrash(zoo(), 6, 2), T0)).toBeCloseTo((base * TRASH_SLOWDOWN ** 2) / (1 - 2 * TRASH_PENALTY_PER_PIECE), 6);
+  });
+
+  it('a piece in a bin does not stretch the interval', () => {
+    expect(trashIntervalMs(zoo([bin(5)]), T0)).toBe(base);
+  });
+
+  it('cleaning reschedules the next piece from the smaller pile', () => {
+    const s = { ...withTrash(zoo(), 6, 3), trashAt: T0 + 99 * HOUR_MS };
+    const r = applyCommand(s, { type: 'cleanTrash', pathId: pathAt(s, 6).id }, T0);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.trashAt).toBeNull();
+    expect(advanceTime(r.state, T0).state.trashAt).toBe(T0 + base);
+  });
+
+  it('selling a littered tile reschedules the next piece, a clean one keeps its time', () => {
+    const s = { ...withTrash(zoo(), 3, 2), trashAt: T0 + 99 * HOUR_MS };
+    const sold = applyCommand(s, { type: 'sell', id: pathAt(s, 3).id }, T0);
+    if (!sold.ok) throw new Error(sold.error);
+    expect(sold.state.trashAt).toBeNull();
+    const clean = applyCommand({ ...zoo(), trashAt: T0 + HOUR_MS }, { type: 'sell', id: pathAt(zoo(), 3).id }, T0);
+    if (!clean.ok) throw new Error(clean.error);
+    expect(clean.state.trashAt).toBe(T0 + HOUR_MS);
+  });
+
+  it('emptying a bin keeps the next piece time', () => {
+    const s = { ...zoo([bin(5)]), trashAt: T0 + HOUR_MS };
+    const r = applyCommand(s, { type: 'emptyBin', binId: 40 }, T0);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.trashAt).toBe(T0 + HOUR_MS);
   });
 
   it('trash lands near shops twice as often', () => {
