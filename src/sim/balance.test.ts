@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_SPECIES, BIN_ID, HOUR_MS, MINUTE_MS, SPECIES_WITH_MODEL, hasModel, liveGenesOf, targetMinutes } from '../data';
+import { ALL_SHOPS, ALL_SPECIES, BIN_ID, HOUR_MS, MINUTE_MS, SPECIES_WITH_MODEL, getShop, hasModel, liveGenesOf, targetMinutes } from '../data';
 import { advanceTime, groundTrash, type GameState } from '../game';
 import { MEASURED_XP_PER_ACTIVE_MINUTE } from '../data/xpTable';
 import { referenceXpTable } from './calibrate';
@@ -8,8 +8,8 @@ import { REFERENCE_PLAYER, SIM_EPOCH, simulateDetailed, type LevelRecord, type S
 const DAY_H = 24;
 /**
  * Most days between reaching a species' unlock level and fielding it (#37: the mixed player saves up for the next species
- * and spends on nothing else meanwhile). Measured worst on the calibration seeds: 4.002 days (panda, fielded in the first
- * step of the session four days after it unlocked), plus a day of headroom. Early on ten species unlock in three days
+ * and spends on nothing else meanwhile). Measured worst on the calibration seeds: 4.2 days (the donkey, which unlocks at level 2),
+ * plus most of a day of headroom. Early on ten species unlock in three days
  * and the weak ones wait for the better ones; at the end three species of ~250k coins each unlock in three days.
  */
 const MAX_UNLOCK_TO_FIELD_DAYS = 5;
@@ -117,6 +117,20 @@ describe('reference player economy', () => {
       expect(fielded, s.id).toBeDefined();
       expect(((fielded as number) - unlocked) / (DAY_H * HOUR_MS), s.id).toBeLessThanOrEqual(MAX_UNLOCK_TO_FIELD_DAYS);
     }
+  });
+
+  it('shops bring 20 to 35 percent of the collected coins', () => {
+    const { shops, main } = result.collected;
+    const share = shops / (shops + main);
+    expect(share, `shops ${shops}, main building ${main}`).toBeGreaterThanOrEqual(0.2);
+    expect(share, `shops ${shops}, main building ${main}`).toBeLessThanOrEqual(0.35);
+  });
+
+  it('swaps its old shops for newer ones', () => {
+    const shops = result.final.objects.filter((o) => o.kind === 'shop');
+    const best = ALL_SHOPS.filter((s) => s.size === 1 && s.unlockLevel <= result.final.level).sort((a, b) => b.unlockLevel - a.unlockLevel)[0]!;
+    expect(shops.some((o) => o.defId === best.id)).toBe(true);
+    expect(shops.every((o) => getShop(o.defId).unlockLevel > 16)).toBe(true);
   });
 });
 

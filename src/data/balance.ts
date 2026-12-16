@@ -27,10 +27,10 @@ export const LEVEL_UP_PREMIUM = 3;
 // Shop income curve (spec 2026-12-15-shop-curve-design.md; checked by the test describe "shop income curve" in src/data/data.test.ts).
 /** Hourly coins per tile of a 1x1 shop at unlock level 2, the start of the curve (shopEarnPerTileHour in src/data/shops.ts). */
 export const SHOP_BASE_TILE_HOUR = 100;
-/** Per-level growth of the per-tile income up to the highest species unlock level (starting value, tuned by the simulation). */
-export const SHOP_GROWTH_EARLY = 1.06;
+/** Per-level growth of the per-tile income up to the highest species unlock level (tuned so the shops bring about a quarter of the collected coins of the reference player, see the test in src/sim/balance.test.ts). */
+export const SHOP_GROWTH_EARLY = 1.03;
 /** Per-level growth after the highest species unlock level; it stays below SHOP_GROWTH_EARLY. */
-export const SHOP_GROWTH_LATE = 1.05;
+export const SHOP_GROWTH_LATE = 1.02;
 /** A 2x2 shop earns this many times the 1x1 base per tile. */
 export const SHOP_BIG_BONUS = 1.5;
 /** A shop costs this many hours of its own income. */
