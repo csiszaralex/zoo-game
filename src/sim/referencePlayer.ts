@@ -13,6 +13,7 @@ import {
   HOUR_MS,
   getDecoration,
   getPath,
+  getShop,
   getSpecies,
   liveGenesOf,
   nextCentreSlot,
@@ -129,6 +130,8 @@ export interface SimResult {
   /** One entry per session: the level at its start, the XP it earned, its length and its minutes at each level. */
   sessions: SessionRecord[];
   milestones: Milestones;
+  /** Coins collected over the run: from shops, and from the main building (admissions). */
+  collected: { shops: number; main: number };
   final: GameState;
 }
 
@@ -215,6 +218,10 @@ function habitatXpPerActiveMinute(s: SpeciesDef, opts: SimOptions): number {
 
 const habitatScore = (h: HabitatDef): number => h.attractiveness;
 const shopScore = (s: ShopDef): number => s.earn / s.periodMs;
+/** Coins a shop earns in an hour. */
+const shopHourly = (s: ShopDef): number => (s.earn / s.periodMs) * HOUR_MS;
+/** A swap of a shop for a newer one must earn its net price (price minus the old one's resale) back within this many hours. */
+export const SHOP_SWAP_PAYBACK_HOURS = 24;
 
 class Player {
   state: GameState;
@@ -261,6 +268,7 @@ class Player {
     this.buildHabitat(now);
     this.upgradeHabitats(now);
     this.buildShop(now);
+    this.swapShop(now);
   }
 
   private collectAll(now: number): void {
@@ -567,6 +575,32 @@ class Player {
     for (const p of paths) this.run({ type: 'place', kind: 'path', x: p.x, y: p.y }, now);
     if (this.run({ type: 'place', kind: 'shop', defId: def.id, x: slot.x, y: slot.y }, now)) this.placeBin(paths, now);
   }
+
+  /**
+   * Swaps the one-tile shop with the lowest hourly income for the best unlocked one-tile type when the net price (its cost
+   * minus the old shop's resale) pays back within SHOP_SWAP_PAYBACK_HOURS of the extra income and the coins cover it. Not
+   * while the player saves up for a species (savingFor): the swap would delay it. One swap per step. The old shop is
+   * collected first, because selling it loses what it has not paid out. The new shop stands on the same tile, which the
+   * path and bin of buildShop already serve.
+   */
+  private swapShop(now: number): void {
+    if (this.savingFor()) return;
+    const best = bestUnlocked(ALL_SHOPS.filter((s) => s.size === 1), this.state.level, shopScore);
+    if (!best) return;
+    let weakest: { id: number; x: number; y: number; def: ShopDef } | undefined;
+    for (const o of this.state.objects) {
+      if (o.kind !== 'shop') continue;
+      const def = getShop(o.defId);
+      if (def.size !== 1) continue;
+      if (!weakest || shopHourly(def) < shopHourly(weakest.def)) weakest = { id: o.id, x: o.x, y: o.y, def };
+    }
+    if (!weakest || shopScore(best) <= shopScore(weakest.def)) return;
+    const net = best.cost - weakest.def.resale;
+    if (net > (shopHourly(best) - shopHourly(weakest.def)) * SHOP_SWAP_PAYBACK_HOURS || this.state.coins < net) return;
+    this.run({ type: 'collect', target: weakest.id }, now);
+    if (!this.run({ type: 'sell', id: weakest.id }, now)) return;
+    this.run({ type: 'place', kind: 'shop', defId: best.id, x: weakest.x, y: weakest.y }, now);
+  }
 }
 
 export function simulateDetailed(opts: SimOptions): SimResult {
@@ -585,8 +619,10 @@ export function simulateDetailed(opts: SimOptions): SimResult {
   let firstStep = false;
   let level = 1;
   let sessionXp = 0;
+  const collected = { shops: 0, main: 0 };
   const player = new Player(createNewGame(SIM_EPOCH, 'sim', opts.seed), opts, (events, now) => {
     for (const e of events) {
+      if (e.type === 'collected') collected[e.target === 'main' ? 'main' : 'shops'] += e.coins;
       if (e.type === 'born') milestones.breeding.births++;
       if (e.type === 'careBonus') milestones.careBonuses++;
       if (e.type === 'cleaned' && firstStep) milestones.trashFromClosedHours += e.xp;
@@ -638,5 +674,5 @@ export function simulateDetailed(opts: SimOptions): SimResult {
       calendarHours: ((reached.get(l + 1) as number) - at) / HOUR_MS,
     });
   }
-  return { levels, xpByLevel, sessions, milestones, final: player.state };
+  return { levels, xpByLevel, sessions, milestones, collected, final: player.state };
 }

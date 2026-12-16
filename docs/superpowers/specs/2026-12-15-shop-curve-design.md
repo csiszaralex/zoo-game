@@ -24,7 +24,7 @@ Egy állat ára a 34. szintig szintenként átlagosan kb. 25%-kal nő (83 érme 
   34. szinten 14 bolthely naponta kb. 2,5 milliót hozna.
 - **2×2-es szorzó (Alex döntése):** a 2×2-es bolt mezőnként 1,5-szer annyit hoz, mint egy ugyanazon a szinten nyíló
   1×1-es, mert jóval nehezebb jó helyre tenni. Egy 2×2-es így egy azonos szintű 1×1-es hatszorosát termeli.
-- **A siker mércéje (Alex döntése):** a referenciajátékos minden fajt legfeljebb 2 nappal a nyílása után kifutóba tesz
+- **A siker mércéje (Alex döntése, a mérés után elvetve, lásd „Mérés után”):** a referenciajátékos minden fajt legfeljebb 2 nappal a nyílása után kifutóba tesz
   (ma a határ 5 nap, a mért legnagyobb rés 4,0 nap; `MAX_UNLOCK_TO_FIELD_DAYS`, `src/sim/balance.test.ts`).
 
 ## Nem cél
@@ -75,7 +75,7 @@ Egy állat ára a 34. szintig szintenként átlagosan kb. 25%-kal nő (83 érme 
   korán megtelik).
 - **A szintköz tesztje a 16. szinttől indul:** a mai étterem (12.) és ajándékbolt (16.) között 4 szint van. A mai
   boltok nyílási szintje nem változik, mert az a korai játék tesztjeit is mozgatná.
-- **A görbe hangolása:** `r1` a legkisebb növekedés, amellyel a 2 napos teszt teljesül. `r2` szintenként 5%, hogy az
+- **A görbe hangolása (a mérés után a boltok arányára cserélve, lásd „Mérés után”):** `r1` a legkisebb növekedés, amellyel a 2 napos teszt teljesül. `r2` szintenként 5%, hogy az
   új típus érezhetően jobb legyen, de a késői bevétel ne szálljon el; a mért boltarány és a 60. nap végi pénz Alex
   elé kerül.
 - **Mentés:** nincs mentésátírás (tesztszakasz). A már lerakott bolt a következő ciklustól az új bevétellel számol.
@@ -89,10 +89,21 @@ a mai boltok stílusában: Kenney Fantasy Town darabokból összerakva és átsz
 válogatás a `docs/art/environment-assets.md` bolttáblájába kerül. Nincs külső költség; nem lesz mind a 14 típus
 nagyon különböző, de egy 1×1-es és egy 2×2-es egymás mellett se legyen összetéveszthető.
 
+## Mérés után (Alex döntése)
+
+- **A 2 napos mérce elvetve.** A mérés (3 mag, 60 nap, `simulateDetailed` a begyűjtések naplózásával) szerint a 10.
+  szint fölött nyíló fajok a #39 előtti boltokkal is legfeljebb 1 napon belül kifutóba kerülnek, a pénz a #37 óta nem
+  fogja vissza őket. A 2 napot csak a szamár (2. szint) lépi túl, 3,5 és 4,5 nap között, a görbétől függetlenül: a
+  referenciajátékos a jobb fajokat veszi előbb, ezt a bevétel nem gyorsítja. A `MAX_UNLOCK_TO_FIELD_DAYS` marad 5.
+- **A boltok aránya** a mai kb. 10% (a 60. napon; a teljes futásra 13%), nem ötöd, ahogy fent becsültem. A görbe ezt
+  az arányt állítja: 1,06 / 1,05 mellett 61% a 60. napon, és a játékos a 67–69. szintig szalad.
+- **Új mérce (Alex döntése): kb. negyed.** `SHOP_GROWTH_EARLY` = 1,03, `SHOP_GROWTH_LATE` = 1,02. Mérés: a 60. napon
+  27–29%, a teljes futásra 25–26%. Teszt őrzi: a boltok aránya a begyűjtött pénzből a teljes futásra 20 és 35% között.
+
 ## Ami az építőre marad
 
-- `r1`, `r2` és a megtérülési óraszám a mérésből: a 2 napos rés teljesüljön, és a késői bevétel ne szálljon el.
-- Minden mérésnél a boltok aránya a teljes bevételből (ma kb. ötöd: 14 hely × 100 érme × 24 óra kb. 34 ezer, a késői
+- `r1`, `r2` és a megtérülési óraszám a mérésből (a végleges mérce a „Mérés után” részben).
+- Minden mérésnél a boltok aránya a teljes bevételből (ma a mérés szerint kb. 10–13%, nem ötöd, ahogy itt először becsültem: 14 hely × 100 érme × 24 óra kb. 34 ezer, a késői
   napi kb. 150 ezerből).
 - Újrakalibrálás (`pnpm simulate --calibrate`): több pénz több párosítást, így több XP-t hoz.
 - A 4. fejezet bolttáblája és a 14.2 2. pontja („A pénz és az XP lazán kapcsolódik”) a mért számokkal.
@@ -104,5 +115,5 @@ nagyon különböző, de egy 1×1-es és egy 2×2-es egymás mellett se legyen �
   kisebb.
 - Egységteszt: a 16. szinttől kb. 3 szintenként van új típus a 60. szintig (két szomszédos típus között legfeljebb 3
   szint).
-- `MAX_UNLOCK_TO_FIELD_DAYS` = 2, és a teszt zöld.
+- A boltok aránya a begyűjtött pénzből a teljes futásra 20 és 35% között („Mérés után”); a `MAX_UNLOCK_TO_FIELD_DAYS` marad 5.
 - `pnpm simulate` előtte és utána: legnagyobb rés, a boltok bevételi aránya, a 60. nap végi pénz.

@@ -74,16 +74,40 @@ Egy kifutóban egy faj él. A faj „javasolt kifutója” csak ajánlás: bárm
 típusa csak a saját vonzerőjén és a kinézeten múlik (`src/data/types.ts:SpeciesDef.habitat`).
 
 **Boltok** (`src/data/shops.ts`). A bolt fix összeget termel ciklusonként, a látogatóktól, a vonzerőtől és a
-szeméttől függetlenül, legfeljebb 12 órányit halmoz fel (`src/game/economy.ts:pendingShop`, `SHOP_ACCRUAL_CAP_MS`):
+szeméttől függetlenül, legfeljebb 12 órányit halmoz fel (`src/game/economy.ts:pendingShop`, `SHOP_ACCRUAL_CAP_MS`).
+A bolt bevétele a nyílási szintjéből jön (`src/data/shops.ts:shopEarnPerTileHour`, a konstansok a
+`src/data/balance.ts`-ben):
+
+- **Mezőnkénti óránkénti bevétel** egy 1×1-es boltnál: `100 × 1,03^(min(szint, 34) − 2) × 1,02^(max(0, szint − 34))`.
+  A 34 a legkésőbb nyíló faj szintje (`ALL_SPECIES`-ből számolva), utána a növekedés kisebb. Az érték a nyílási szinttel
+  szigorúan nő, ezért a későbbi bolt mindig többet hoz mezőnként.
+- **2×2-es bolt** mezőnként 1,5-szer annyit hoz (`SHOP_BIG_BONUS`), és 4 mezőt foglal.
+- **Bevétel ciklusonként:** a mezőnkénti óránkénti bevétel × mezők száma × (2×2-esnél 1,5) × a ciklus órában, egészre
+  kerekítve. A ciklus boltonként kézzel megadott.
+- **Ár:** a bolt óránkénti bevételének 5-szöröse (`SHOP_PAYBACK_HOURS`), vagyis 5 óra alatt megtérül.
 
 | Bolt | Szint | Ár | Bevétel | Ciklus | Méret | Érme/óra |
 | --- | --- | --- | --- | --- | --- | --- |
-| etetőállomás (`feedingStation`) | 2 | 500 | 50 | 30 perc | 1×1 | 100 |
-| játékbódé (`toyBooth`) | 4 | 200 | 65 | 45 perc | 1×1 | 87 |
-| sültkrumplis (`friesBooth`) | 7 | 350 | 80 | 50 perc | 1×1 | 96 |
-| italos (`drinkStand`) | 9 | 1 000 | 95 | 65 perc | 1×1 | 88 |
-| étterem (`restaurant`) | 12 | 3 000 | 300 | 120 perc | 2×2 | 150 |
-| ajándékbolt (`giftShop`) | 16 | 5 000 | 420 | 150 perc | 2×2 | 168 |
+| Etetőállomás (`feedingStation`) | 2 | 500 | 50 | 30 perc | 1×1 | 100 |
+| Játékbolt (`toyBooth`) | 4 | 533 | 80 | 45 perc | 1×1 | 107 |
+| Sültkrumplis (`friesBooth`) | 7 | 582 | 97 | 50 perc | 1×1 | 116 |
+| Italstand (`drinkStand`) | 9 | 614 | 133 | 65 perc | 1×1 | 123 |
+| Étterem (`restaurant`) | 12 | 4 033 | 1 613 | 120 perc | 2×2 | 807 |
+| Ajándékbolt (`giftShop`) | 16 | 4 538 | 2 269 | 150 perc | 2×2 | 908 |
+| Pattogatott kukoricás (`popcornStand`) | 19 | 825 | 220 | 80 perc | 1×1 | 165 |
+| Kávézó (`cafe`) | 22 | 5 418 | 3 251 | 180 perc | 2×2 | 1 084 |
+| Fagylaltos kocsi (`iceCreamCart`) | 25 | 985 | 312 | 95 perc | 1×1 | 197 |
+| Pékség (`bakery`) | 28 | 6 469 | 4 205 | 195 perc | 2×2 | 1 294 |
+| Lufiárus (`balloonStand`) | 31 | 1 178 | 432 | 110 perc | 1×1 | 236 |
+| Pizzéria (`pizzeria`) | 34 | 7 726 | 5 408 | 210 perc | 2×2 | 1 545 |
+| Vattacukros (`cottonCandy`) | 37 | 1 366 | 569 | 125 perc | 1×1 | 273 |
+| Játékáruház (`toyStore`) | 40 | 8 700 | 6 525 | 225 perc | 2×2 | 1 740 |
+| Fotóstand (`photoBooth`) | 43 | 1 539 | 718 | 140 perc | 1×1 | 308 |
+| Könyvesbolt (`bookshop`) | 46 | 9 798 | 7 838 | 240 perc | 2×2 | 1 960 |
+| Hot dogos (`hotDogStand`) | 49 | 1 732 | 895 | 155 perc | 1×1 | 346 |
+| Szafaribolt (`safariShop`) | 52 | 11 034 | 8 827 | 240 perc | 2×2 | 2 207 |
+| Kávés kioszk (`coffeeKiosk`) | 55 | 1 952 | 1 106 | 170 perc | 1×1 | 390 |
+| Fagylaltozó (`iceCreamParlour`) | 58 | 12 425 | 9 940 | 240 perc | 2×2 | 2 485 |
 
 **Díszek** (`src/data/decorations.ts`). A „csak ösvényre” díszek ösvénymezőre kerülnek:
 
@@ -282,7 +306,8 @@ az elutasít (`stockFull`), nem tölt a plafonig.
 
 ### 7.2 Mit nyit a szint
 
-Minden szint 2-től 34-ig nyit valamit (`src/data/unlocks.ts:unlocksAt`, a teszt őrzi). Röviden:
+Minden szint 2-től 34-ig nyit valamit (`src/data/unlocks.ts:unlocksAt`, a teszt őrzi); a 34. szint fölött csak boltok
+nyílnak, háromszintenként. Röviden:
 
 | Szint | Nyílik |
 | --- | --- |
@@ -290,9 +315,10 @@ Minden szint 2-től 34-ig nyit valamit (`src/data/unlocks.ts:unlocksAt`, a teszt
 | 2–9 | szamár, alpaka, mosómedve, szarvas, kecske, róka, vaddisznó, farkas; sziklás, erdő; boltok sorban; díszek; kavics (5), kő (8); víztorony (6), élelmiszer-tároló (8) |
 | 10–12 | vízidisznó, szurikáta, vörös panda; mocsár, sivatag; szobor; étterem |
 | 13 | óriásteknős; Tenyészközpont; génteszthely |
-| 14–20 | hiéna, krokodil, okapi, teve, rénszarvas, gepárd, hópárduc; díszburkolat (14); dzsungel és ajándékbolt (16); sarki és tó (18); 2. bölcsődehely (14) |
-| 21–34 | egy-egy nagy faj szintenként, a bölénytől az oroszlánig; bölcsődehelyek a 21., 24., 28. szinten |
-| 35+ | semmi |
+| 14–20 | hiéna, krokodil, okapi, teve, rénszarvas, gepárd, hópárduc; díszburkolat (14); dzsungel és ajándékbolt (16); sarki és tó (18); pattogatott kukoricás (19); 2. bölcsődehely (14) |
+| 21–34 | egy-egy nagy faj szintenként, a bölénytől az oroszlánig; bölcsődehelyek a 21., 24., 28. szinten; új bolt a 22., 25., 28., 31. és 34. szinten |
+| 35 és 58 között | új bolt a 37., 40., 43., 46., 49., 52., 55. és 58. szinten |
+| 59+ | semmi |
 
 ### 7.3 Prémium
 
@@ -436,9 +462,13 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   gondoz, tenyészt (a teli kifutóból felnőttet ad el), új kifutót épít a legjobb XP/perc fajjal (az ismétlést 0,8-del
   büntetve), boltot épít, a teli telken a leggyengébb kifutót cseréli. Amíg van megnyílt, még ki nem állított faj,
   amelyre érdemes gyűjteni, csak azt építi, és a tenyésztés, a feltöltés csak a félretett ár fölötti pénzt költi (#37).
-- Mai eredménye (`pnpm simulate`): 10. szint a 1,5., 13. a 3,5., 20. a 9,3., 30. a 20,5., 40. a 32,8. napon; a
-  60. nap végén 61. szint. Mind a 34 faj kifutóba kerül, az utolsó (oroszlán) a 25,8. napon. 2 343 születés, 2 466
-  párosítás, 667 bölcsődehasználat, 142 génteszt, 2 273 eladott felnőtt, 3 980 elindított gondozási bónusz.
+- Mai eredménye (`pnpm simulate`, 1-es mag): 10. szint a 1,5., 13. a 3,5., 20. a 9,5., 30. a 20,5., 40. a 32,8. napon;
+  a 60. nap végén 62. szint. Mind a 34 faj kifutóba kerül, az utolsó (oroszlán) a 26,3. napon. 2 473 születés, 2 737
+  párosítás, 672 bölcsődehasználat, 132 génteszt, 2 395 eladott felnőtt, 3 974 elindított gondozási bónusz.
+- **A boltok aránya a begyűjtött pénzből** (`SimResult.collected`, a teljes 60 napra, 1-es mag): a boltok 4 546 956, a
+  főépület 13 770 725 érmét hozott, vagyis a boltok aránya 24,8% (a 2. és 3. magon 25,3%). A boltgörbe növekedését
+  (`SHOP_GROWTH_EARLY`) erre hangoltuk: kb. negyed. A mérés `simulateDetailed(REFERENCE_PLAYER)` a `collected`
+  mezőjéből jön, és a teszt 20 és 35% közt őrzi.
 - Az XP-tábla (`src/data/xpTable.ts`) a munkamenetekből mért: egy munkamenet XP-je percenként minden szintnek számít,
   amelyen a munkamenet időt töltött, az ott töltött percek súlyával (`measuredXpTable`, `src/sim/calibrate.ts`). Így
   egy szinthatár kis eltolódása csak kicsit mozdít a mérésen; korábban az egész munkamenet a kezdő szintjéé volt, és
@@ -446,7 +476,7 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - A balance tesztek (`src/sim/balance.test.ts`) őrzik: egy szint legfeljebb 2 naptári nap; az 1–9. legfeljebb 15
   aktív perc; a 10. szinttől a célidő ± egy munkamenet (12 perc); a telek a 8. szintnél nem előbb telik meg; a
   farkas a 21. napig megjelenik; tenyésztés, bölcsőde és génteszt történik; a 30. napra legalább 4 bölcsődehely; az
-  XP-tábla 2%-on belül friss; minden faj legfeljebb 5 nappal a nyílása után kifutóba kerül.
+  XP-tábla 2%-on belül friss; minden faj legfeljebb 5 nappal a nyílása után kifutóba kerül; a boltok a begyűjtött pénz 20 és 35%-át hozzák.
 
 ## 14. Átgondolás
 
@@ -467,7 +497,8 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
    nem tét. A gondozásra váró kifutót a pályán buborék jelzi, és a körmenüből panel nyitása nélkül lehet gondozni
    (10.3), de kifutónként mérőnként egy kattintás marad: „Mindet” gomb nincs. A gondozás adja az XP kb. 89%-át
    (mérés: átnéző, instrumentált szimulátor, 30. nap, a #37 előtti referenciajátékossal).
-2. **A pénz és az XP lazán kapcsolódik.** A boltok a látogatóktól függetlenül termelnek; a szintlépés érmejutalma
+2. **A pénz és az XP lazán kapcsolódik.** A boltok a látogatóktól függetlenül termelnek, és a referenciajátékos begyűjtött pénzének 24,8%-át adják (mérés:
+   `simulateDetailed(REFERENCE_PLAYER).collected`, 1-es mag, 60 nap; a 2. és 3. magon 25,3%), a többi a főépületé; a szintlépés érmejutalma
    (75–875 a 34. szintig, `levelUpCoins` a most elhagyott szinttel számol) jelentéktelen az árakhoz képest. Az
    egyetlen erős kapocs a fizetős párosítás: a szimulátor a 30. napon kb. 249 ezer bevételből 202 ezret párosításra
    költ, ez adja az XP 12%-át (a #37 előtti mérés, azóta a játékos gyűjt a késői fajokra). A legnagyobb bevétel a főépület, de a felhalmozási plafonja (1,1–4,7 óra) mindhárom
@@ -477,8 +508,10 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
    fajai közül csak a leopárdot építette meg. Most félreteszi a legtöbbet érő, még ki nem állított faj árát, amíg
    gyűjt, csak azt építi és csak arra cserél, a párosítás, a bölcsőde, a géntesztek és a meglévő kifutók feltöltése
    pedig csak a fölötte lévő pénzt költi (`savingFor`, `src/sim/referencePlayer.ts`). Mind a 34 faj kifutóba kerül, az
-   XP-tábla velük kalibrált. A nyílás és a kiállítás között legfeljebb 4 nap telik el (a három kalibrációs magon 4,0,
-   3,0 és 3,2 nap), a teszt határa 5 nap. Két helyen marad várakozás: az első 3 napban 10 faj nyílik, és a gyenge szamár, alpaka és
+   XP-tábla velük kalibrált. A nyílás és a kiállítás között legfeljebb 4,2 nap telik el (a három kalibrációs magon 4,0,
+   4,2 és 4,0 nap, mind a szamár, a 2. szinten nyíló faj; a 10. szint fölött nyíló fajok egy napon belül kerülnek
+   kifutóba, a pénz nem fogja vissza őket; mérés: `simulateDetailed`, az 1., 2. és 3. mag, 60 nap, a kiállítás ideje mínusz a
+   nyílási szint elérése), a teszt határa 5 nap. Két helyen marad várakozás: az első 3 napban 10 faj nyílik, és a gyenge szamár, alpaka és
    mosómedve a jobbak után kerül sorra; a végén a panda, az elefánt és az oroszlán 3 nap alatt nyílik, darabja kb. 250
    ezer érme, miközben a bevétel kb. 150 ezer naponta. A párosítások száma 60 nap alatt 3606-ról 2384-re esett. A
    halmozó stratégia (`--single`) nem gyűjt, ott a 34 fajból 9–11 kerül kifutóba.
