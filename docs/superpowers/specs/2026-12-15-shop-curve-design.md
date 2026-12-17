@@ -100,6 +100,26 @@ nagyon különböző, de egy 1×1-es és egy 2×2-es egymás mellett se legyen �
 - **Új mérce (Alex döntése): kb. negyed.** `SHOP_GROWTH_EARLY` = 1,03, `SHOP_GROWTH_LATE` = 1,02. Mérés: a 60. napon
   27–29%, a teljes futásra 25–26%. Teszt őrzi: a boltok aránya a begyűjtött pénzből a teljes futásra 20 és 35% között.
 
+## Az átnézés után (Alex döntése: boltszám-korlát)
+
+A záró átnézés (fable) három dolgot talált, a mérés a játék saját `pendingShop` számításával készült.
+
+- **A ciklus mégis számít.** A 12 órás plafonnál a bolt csak egész ciklusokat fizet, és a plafon után a maradék
+  elvész. Az éjszakai 11,8 órás szünet a maradékkal együtt átlépi a 12 órát, ezért az ajándékbolt naponta 6,2%-kal
+  kevesebbet hozott az étteremnél, a pékség 3,0%-kal a kávézónál. A fenti „a bevételt nem befolyásolja” állítás téves.
+  Javítás: minden bolt ciklusa a `SHOP_ACCRUAL_CAP_MS` (720 perc) osztója, a mai hat boltéval együtt; teszt őrzi.
+- **A szimulált csere minden második szintet kihagyott:** az 1,03-as görbén két szomszédos típus között a csere 24 óra
+  alatt nem térül meg. A csere határa 48 óra.
+- **A boltok száma korlátlan volt.** Egy késői 1×1-es bolt mezőnként kb. 4–5-ször annyit hoz, mint egy kifutó a
+  belépőkön át (egy kifutó kb. 8 ezer naponta a 35–40. napon, egy kávés kioszk 9,4 ezer egy mezőn), így a „kb.
+  negyed” csak a referenciajátékos 14 helyére igaz. **Alex döntése:** a boltok által elfoglalt mezők száma a szinttel
+  nő: `min(SHOP_TILES_MAX, SHOP_TILES_BASE + floor(szint / SHOP_TILES_LEVELS))`, kiindulásnak 14, 2 és 3 (a 2.
+  szinten 2 mező, a 12.-en 6, a 36.-tól 14). A 2×2-es bolt 4 mezőt számít. A felső határ a referenciajátékos 14
+  helye, így a mért arány minden játékosra érvényes (2×2-esekkel a szorzó miatt legfeljebb kb. másfélszeres).
+  A lerakás a korlát fölött `shopLimit` okkal bukik, az építési menü bolt fülén látszik a „foglalt / lehetséges mező”.
+  A már lerakott boltok maradnak (mentésátírás nincs). A pontos számokat a mérés véglegesíti, a boltarány tesztje
+  (20–35%) nem lazul.
+
 ## Ami az építőre marad
 
 - `r1`, `r2` és a megtérülési óraszám a mérésből (a végleges mérce a „Mérés után” részben).

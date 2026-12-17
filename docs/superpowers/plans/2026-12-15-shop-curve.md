@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-15-shop-curve-design.md`
 
+> **Changed after measurement:** the 2-day target, `SHOP_GROWTH_LATE` = 1.05 and `MAX_UNLOCK_TO_FIELD_DAYS` = 2 below were dropped; see the spec's "Mérés után" and "Az átnézés után" sections. Task 4 was added after the final review.
+
 ## Global Constraints
 
 - Per-tile hourly income of the 1×1 base rises strictly with the unlock level; a 2×2 shop earns `SHOP_BIG_BONUS` = 1.5 times the base per tile.
@@ -155,3 +157,24 @@ and `MAX_UNLOCK_TO_FIELD_DAYS = 2`.
 - [ ] **Step 6: Run** `node node_modules/vitest/vitest.mjs run src/sim`, then the full suite (~8 min) — Expected: all PASS. A failing existing threshold: stop and report.
 - [ ] **Step 7: Docs:** the 4. fejezet shop table lists all 20 shops with level, price, income, cycle, size, coins per hour, and states the rule (1×1 base, 1.5 bonus, break at the last species, payback hours) with `src/data/shops.ts:shopEarnPerTileHour` as the source. The 13. fejezet gets the new run's numbers; 14.2 point 2 gets the measured shop share.
 - [ ] **Step 8: Stage** the files. No commit: the controller asks Alex.
+
+### Task 4: Shop limit and review fixes
+
+**Files:**
+- Modify: `src/data/balance.ts` (`SHOP_TILES_MAX = 14`, `SHOP_TILES_BASE = 2`, `SHOP_TILES_LEVELS = 3`; tuning constants only if the share test needs it)
+- Modify: `src/data/shops.ts` (every `periodMs` divides `SHOP_ACCRUAL_CAP_MS`)
+- Modify: `src/game/` (new `shopTileLimit(level: number): number` and `shopTilesUsed(state): number` next to the other economy rules; `place` of a shop fails with `'shopLimit'` when `used + size² > limit`)
+- Modify: `src/i18n/hu.ts` (the `shopLimit` reason; the shop tab counter), `src/ui/BuildMenu.tsx` (counter on the shop tab, following the tab's existing header pattern)
+- Modify: `src/sim/referencePlayer.ts` (`SHOP_SWAP_PAYBACK_HOURS = 48`; `buildShop` respects the limit)
+- Modify: `tools/models/import-props.ts`, `src/render/palette` file that holds `PALETTE` (own roof colour entries instead of the car colours; `buildProp` comment mentions scale), `src/render/objectProps.ts` (footprint comment)
+- Modify: `docs/game/how-the-game-works.md`, `docs/art/environment-assets.md`, the spec (fix the sentences the review found), `tools/simulate.ts` (`report()` prints the shop share and the largest unlock-to-field gap)
+- Test: `src/data/data.test.ts`, `src/game/*.test.ts` (the limit), `src/sim/balance.test.ts`
+
+- [ ] **Step 1: Failing tests:** every shop's `periodMs` divides `SHOP_ACCRUAL_CAP_MS`; the 1×1 base of the *capped daily* income (`floor(SHOP_ACCRUAL_CAP_MS / periodMs) × earn`, per tile, without the 2×2 bonus) rises with the unlock level; `shopTileLimit(2) = 2`, `(12) = 6`, `(36) = 14`, `(60) = 14`; placing a shop over the limit fails with `shopLimit` and changes nothing, a 2×2 counts 4; the swap test asserts no one-tile shop is more than one 1×1 tier behind the best unlocked one.
+- [ ] **Step 2: Run** them — Expected: FAIL.
+- [ ] **Step 3: Implement.** New cycles: the nearest divisor of 720 min to today's value, keeping the order (later shop, longer or equal cycle).
+- [ ] **Step 4: Run** `src/data src/game src/ui src/i18n src/render` — Expected: PASS.
+- [ ] **Step 5: Measure** the shop share on seeds 1–3 (`pnpm simulate` now prints it). If it leaves 20–35%, tune `SHOP_GROWTH_EARLY` / `SHOP_GROWTH_LATE` (early > late) and report the table; never move the test bounds.
+- [ ] **Step 6: Recalibrate**, `src/sim`, full suite, tsc, lint.
+- [ ] **Step 7: Docs:** the 3.3 table (cycles, the limit, the capped-daily rule), §13 (the swap rule and the limit), the minors of the review (the "mindig többet hoz" sentence on a 1×1 basis, the stale 150 ezer, the sign sentence in environment-assets, the save sentence in the spec).
+- [ ] **Step 8: Stage.** No commit: the controller asks Alex.
