@@ -40,6 +40,10 @@ export const PALETTE = {
   /** A car's cabin windows and its tyres. */
   carGlass: '#3d4f5c',
   tyre: '#2a2a2a',
+  /** The tinted Fantasy Town roofs of the shop props (tools/models/import-props.ts roofTint): the cafe, the safari shop, the ice cream parlour. */
+  roofBlue: '#3f6fb0',
+  roofGreen: '#4f8a5a',
+  roofSlate: '#3d4f5c',
   /** Path tiles, multiplied by the cobble texture (groundTextures): dirt, and the dearer path types (PATH_COLORS). */
   path: '#e8d5a6',
   pathGravel: '#d4cfc4',

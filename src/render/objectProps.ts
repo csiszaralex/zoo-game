@@ -9,7 +9,8 @@ export type ObjectClickTarget = 'main' | number;
 
 /**
  * Prop kind (a key of PROPS) of each shop, by ShopDef.id; docs/art/environment-assets.md lists the choice. Every model
- * stands inside its one-tile footprint at its PROPS scale (props.test.ts), so it is clicked where the shop is.
+ * stands inside its footprint (size x size tiles, ShopDef.size) at its PROPS scale (props.test.ts), so it is clicked where
+ * the shop is.
  */
 export const SHOP_PROPS: Readonly<Record<string, string>> = {
   feedingStation: 'stall-green',
