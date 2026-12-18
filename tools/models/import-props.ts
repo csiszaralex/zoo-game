@@ -109,7 +109,7 @@ const TOWN_TEAL_ROOF = '#56b59e';
  * Part colours that tint a Fantasy Town part so its teal roof swatch becomes `target`. Every Fantasy Town file has the
  * one material `colormap`, whose colour factor multiplies the baked vertex colours of the whole part (recolor,
  * mergedProp), so a tint can only lower a channel: a channel the target has above the teal is left at the teal's.
- * It tints every swatch of the part: the safari shop's `roof` has a grey end wall and wood trim, which carGreen turns
+ * It tints every swatch of the part: the safari shop's `roof` has a grey end wall and wood trim, which roofGreen turns
  * warm grey and rust; the bookshop's `roof-window` keeps its teal, because every tint turns its wooden dormers maroon or
  * repeats another shop's roof colour.
  */
@@ -225,8 +225,8 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     wall('wall-wood-window-round', -0.5, QUARTER),
     wall('wall-wood-window-round', 0.5, 0),
     wall('wall-wood-window-round', 0.5, QUARTER),
-    { pack: 'town', file: 'roof-point', at: [-0.5, 1, 0], colors: roofTint(PALETTE.carBlue) },
-    { pack: 'town', file: 'roof-point', at: [0.5, 1, 0], colors: roofTint(PALETTE.carBlue) },
+    { pack: 'town', file: 'roof-point', at: [-0.5, 1, 0], colors: roofTint(PALETTE.roofBlue) },
+    { pack: 'town', file: 'roof-point', at: [0.5, 1, 0], colors: roofTint(PALETTE.roofBlue) },
     { pack: 'town', file: 'overhang', at: [0.5, 0, 0.5], rotY: -QUARTER },
     { pack: 'town', file: 'stall-bench', at: [0.5, 0, 0.88], rotY: QUARTER },
     { pack: 'town', file: 'stall-stool', at: [-0.05, 0, 0.86] },
@@ -341,8 +341,8 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     wall('wall-wood-detail-diagonal', -0.5, QUARTER),
     wall('wall-wood-detail-diagonal', 0.5, 0),
     wall('wall-wood-detail-diagonal', 0.5, QUARTER),
-    { pack: 'town', file: 'roof', at: [-0.5, 1, 0], rotY: QUARTER, colors: roofTint(PALETTE.carGreen) },
-    { pack: 'town', file: 'roof', at: [0.5, 1, 0], rotY: QUARTER, colors: roofTint(PALETTE.carGreen) },
+    { pack: 'town', file: 'roof', at: [-0.5, 1, 0], rotY: QUARTER, colors: roofTint(PALETTE.roofGreen) },
+    { pack: 'town', file: 'roof', at: [0.5, 1, 0], rotY: QUARTER, colors: roofTint(PALETTE.roofGreen) },
     { pack: 'town', file: 'fence', at: [0.6, 0, 0] },
     { pack: 'nature', file: 'tent_detailedOpen', at: [0.45, 0, 0.75] },
   ],
@@ -366,8 +366,8 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     wall('wall-window-glass', -0.5, QUARTER),
     wall('wall-window-glass', 0.5, 0),
     wall('wall-window-glass', 0.5, QUARTER),
-    { pack: 'town', file: 'roof-flat', at: [-0.5, 1, 0], colors: roofTint(PALETTE.carGlass) },
-    { pack: 'town', file: 'roof-flat', at: [0.5, 1, 0], colors: roofTint(PALETTE.carGlass) },
+    { pack: 'town', file: 'roof-flat', at: [-0.5, 1, 0], colors: roofTint(PALETTE.roofSlate) },
+    { pack: 'town', file: 'roof-flat', at: [0.5, 1, 0], colors: roofTint(PALETTE.roofSlate) },
     { pack: 'town', file: 'overhang', at: [-0.5, 0, 0.5], rotY: -QUARTER },
     { pack: 'town', file: 'overhang', at: [0.5, 0, 0.5], rotY: -QUARTER },
     { pack: 'town', file: 'stall-stool', at: [0.3, 0, 0.85] },
@@ -657,8 +657,8 @@ async function readPart(part: Part): Promise<Document> {
 }
 
 /**
- * The prop as one document. A single part that stays in place is its file as is; several parts are merged, each
- * part's scene under a node carrying its offset and turn.
+ * The prop as one document. A single part that stays in place (no offset, turn or scale) is its file as is; several
+ * parts are merged, each part's scene under a node carrying its offset, turn and scale.
  */
 async function buildProp(kind: string): Promise<Document> {
   const parts = partsOf(kind);
