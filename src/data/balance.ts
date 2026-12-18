@@ -21,6 +21,7 @@ export const CARE_BONUS_THRESHOLD = 0.9;
 export const CARE_BONUS_MS = 6 * HOUR_MS;
 /** The care bonus multiplies the habitat's whole attractiveness by this (attractivenessOf). */
 export const CARE_BONUS_FACTOR = 1.2;
+/** Longest time a shop accrues before collecting; every shop's periodMs divides it, so collecting at the cap loses no part of a cycle. */
 export const SHOP_ACCRUAL_CAP_MS = 12 * HOUR_MS;
 export const LEVEL_UP_PREMIUM = 3;
 
@@ -35,6 +36,14 @@ export const SHOP_GROWTH_LATE = 1.02;
 export const SHOP_BIG_BONUS = 1.5;
 /** A shop costs this many hours of its own income. */
 export const SHOP_PAYBACK_HOURS = 5;
+
+// Shop tile limit (spec 2026-12-15-shop-curve-design.md "Az átnézés után"; shopTileLimit in src/game/economy.ts).
+/** The most tiles the shops of a zoo may cover: the reference player's shop slots, so its measured shop share holds for every player. */
+export const SHOP_TILES_MAX = 14;
+/** Shop tiles allowed at level 0, before the per-level growth. */
+export const SHOP_TILES_BASE = 2;
+/** One more shop tile is allowed every this many levels. */
+export const SHOP_TILES_LEVELS = 3;
 
 /** Pieces of trash a bin holds before it must be emptied. */
 export const BIN_CAPACITY = 20;

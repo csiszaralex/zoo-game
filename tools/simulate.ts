@@ -2,16 +2,17 @@
 //   pnpm simulate              level table (active minutes, calendar hours) and the slowest level
 //   pnpm simulate --xp         the same plus the XP per active minute of each level
 //   pnpm simulate --single     the same for a player that stacks the best species (SimOptions.strategy)
+//   pnpm simulate --seed 2     any of the above with another seed (REFERENCE_PLAYER.seed by default)
 //   pnpm simulate --calibrate  regenerates src/data/xpTable.ts: re-measures the reference player (one run per
 //                              CALIBRATION_SEEDS seed, src/sim/calibrate.ts)
 //                              with the current table until the table stops changing (fixed point)
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { HOUR_MS, targetMinutes } from '../src/data';
+import { ALL_SPECIES, HOUR_MS, targetMinutes } from '../src/data';
 import { xpToNext } from '../src/game';
 import { referenceXpTable } from '../src/sim/calibrate';
-import { REFERENCE_PLAYER, SIM_EPOCH, simulateDetailed } from '../src/sim/referencePlayer';
+import { REFERENCE_PLAYER, SIM_EPOCH, shopShare, simulateDetailed, unlockToFieldDays } from '../src/sim/referencePlayer';
 
 const TABLE_FILE = fileURLToPath(new URL('../src/data/xpTable.ts', import.meta.url));
 const SELF = fileURLToPath(import.meta.url);
@@ -61,9 +62,10 @@ function calibrate(): void {
   process.exitCode = 1;
 }
 
-function report(showXp: boolean, strategy: 'mixed' | 'single'): void {
+function report(showXp: boolean, strategy: 'mixed' | 'single', seed: number): void {
   const t0 = performance.now();
-  const { levels, xpByLevel, milestones, final } = simulateDetailed({ ...REFERENCE_PLAYER, strategy });
+  const run = simulateDetailed({ ...REFERENCE_PLAYER, strategy, seed });
+  const { levels, xpByLevel, milestones, final, collected } = run;
   const ms = performance.now() - t0;
 
   const pad = (v: string | number, n: number): string => String(v).padStart(n);
@@ -99,9 +101,19 @@ function report(showXp: boolean, strategy: 'mixed' | 'single'): void {
   const b = milestones.breeding;
   console.log(`Breeding: ${b.births} births, ${b.pairings} pairings, ${b.nursery} nursery, ${b.geneTests} gene tests, ${b.sold} adults sold`);
   console.log(`Care bonuses started: ${milestones.careBonuses}`);
-  console.log(`End of day ${REFERENCE_PLAYER.days}: level ${final.level}, ${final.coins} coins, ${habitats} habitats, ${shops} shops (${ms.toFixed(0)} ms)`);
+  const share = (shopShare(run) * 100).toFixed(1);
+  console.log(`Collected: shops ${collected.shops}, main building ${collected.main} coins (shop share ${share}%)`);
+  // The species fielded latest after its unlock (balance.test.ts MAX_UNLOCK_TO_FIELD_DAYS); a never fielded one counts as Infinity.
+  const gap = ALL_SPECIES.map((s) => ({ id: s.id, days: unlockToFieldDays(run, s) ?? Infinity })).reduce((a, b) => (b.days > a.days ? b : a));
+  console.log(`Largest unlock-to-field gap: ${gap.id}, ${gap.days.toFixed(2)} days`);
+  console.log(`End of day ${REFERENCE_PLAYER.days} (seed ${seed}): level ${final.level}, ${final.coins} coins, ${habitats} habitats, ${shops} shops (${ms.toFixed(0)} ms)`);
 }
 
 if (process.argv.includes('--calibrate')) calibrate();
 else if (process.argv.includes('--measure')) console.log(JSON.stringify(referenceXpTable()));
-else report(process.argv.includes('--xp'), process.argv.includes('--single') ? 'single' : 'mixed');
+else {
+  const at = process.argv.indexOf('--seed');
+  const seed = at < 0 ? REFERENCE_PLAYER.seed : Number(process.argv[at + 1]);
+  if (!Number.isInteger(seed)) throw new Error('--seed needs a whole number');
+  report(process.argv.includes('--xp'), process.argv.includes('--single') ? 'single' : 'mixed', seed);
+}

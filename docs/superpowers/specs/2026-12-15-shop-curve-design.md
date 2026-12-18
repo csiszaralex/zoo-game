@@ -78,7 +78,9 @@ Egy állat ára a 34. szintig szintenként átlagosan kb. 25%-kal nő (83 érme 
 - **A görbe hangolása (a mérés után a boltok arányára cserélve, lásd „Mérés után”):** `r1` a legkisebb növekedés, amellyel a 2 napos teszt teljesül. `r2` szintenként 5%, hogy az
   új típus érezhetően jobb legyen, de a késői bevétel ne szálljon el; a mért boltarány és a 60. nap végi pénz Alex
   elé kerül.
-- **Mentés:** nincs mentésátírás (tesztszakasz). A már lerakott bolt a következő ciklustól az új bevétellel számol.
+- **Mentés:** nincs mentésátírás (tesztszakasz). A már lerakott bolt a még be nem gyűjtött ciklusait is az új
+  bevétellel és az új ciklussal fizeti ki: a `pendingShop` a `lastCollectedAt` óta eltelt időt a bolt mostani
+  `periodMs` és `earn` értékével számolja (`src/game/economy.ts`).
 
 ## Az új boltok kinézete (Alex döntése: Kenney darabokból)
 

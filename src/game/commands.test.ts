@@ -106,6 +106,42 @@ describe('place', () => {
     expect(s.objects[0]).toMatchObject({ kind: 'shop', lastCollectedAt: 5 });
   });
 
+  it('a shop over the shop tile limit fails with shopLimit and changes nothing', () => {
+    // Level 2: two tiles (shopTileLimit).
+    let s: GameState = { ...fresh(), level: 2, coins: 1_000_000 };
+    s = ok(s, { type: 'place', kind: 'shop', defId: 'feedingStation', x: 1, y: 1 });
+    s = ok(s, { type: 'place', kind: 'shop', defId: 'feedingStation', x: 3, y: 1 });
+    expect(applyCommand(s, { type: 'place', kind: 'shop', defId: 'feedingStation', x: 5, y: 1 }, NOW)).toEqual({
+      ok: false,
+      error: 'shopLimit',
+    });
+  });
+
+  it('a 2x2 shop counts four tiles against the limit', () => {
+    // Level 12: six tiles; three stations and a restaurant would be seven.
+    let s: GameState = { ...fresh(), level: 12, coins: 1_000_000 };
+    for (const x of [1, 3, 5]) s = ok(s, { type: 'place', kind: 'shop', defId: 'feedingStation', x, y: 1 });
+    expect(applyCommand(s, { type: 'place', kind: 'shop', defId: 'restaurant', x: 1, y: 4 }, NOW)).toEqual({
+      ok: false,
+      error: 'shopLimit',
+    });
+    const two = ok({ ...fresh(), level: 12, coins: 1_000_000 }, { type: 'place', kind: 'shop', defId: 'feedingStation', x: 1, y: 1 });
+    const full = ok(ok(two, { type: 'place', kind: 'shop', defId: 'feedingStation', x: 3, y: 1 }), {
+      type: 'place',
+      kind: 'shop',
+      defId: 'restaurant',
+      x: 1,
+      y: 4,
+    });
+    expect(full.objects.filter((o) => o.kind === 'shop')).toHaveLength(3);
+  });
+
+  it('a zoo over the shop tile limit (an older save) keeps its shops and may move them', () => {
+    const shops = [1, 3, 5].map((x, i) => ({ id: i + 1, kind: 'shop' as const, x, y: 1, defId: 'feedingStation', lastCollectedAt: NOW }));
+    const over: GameState = { ...fresh(), level: 2, objects: shops, nextId: 4 };
+    expect(ok(over, { type: 'move', id: 1, x: 1, y: 3 }).objects[0]).toMatchObject({ x: 1, y: 3 });
+  });
+
   it('new game premium is START_PREMIUM', () => {
     expect(fresh().premium).toBe(START_PREMIUM);
   });

@@ -113,6 +113,7 @@ export const hu = {
   'error.inCentre': 'Az állat épp a Tenyészközpontban van.',
   'error.centreBusy': 'A Tenyészközpontban épp van állat.',
   'error.overCapacity': 'Előbb használd fel a készletet: eladás után nem férne el.',
+  'error.shopLimit': 'Ezen a szinten nem fér el több bolt. A boltoknak jutó mezők száma a szinttel nő.',
 
   'care.feed': 'Etetés',
   'care.water': 'Itatás',
@@ -230,6 +231,7 @@ export const hu = {
   'build.pathBlocked': '{count} mező foglalt, oda nem kerül ösvény.',
   'build.done': 'Kész',
   'build.unconnected': 'Ide nem vezet ösvény a bejárattól, így nem hoz semmit.',
+  'build.shopTiles': 'Boltok által foglalt mezők: {used} / {limit}',
   'build.animalHint': 'Állatot a kifutójában vehetsz: kattints egy kifutóra a pályán.',
 
   'card.habitat': 'Javasolt kifutó',

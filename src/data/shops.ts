@@ -11,26 +11,31 @@ import {
 import { ALL_SPECIES } from './species';
 import type { ShopDef } from './types';
 
+/**
+ * Every periodMs divides SHOP_ACCRUAL_CAP_MS (720 minutes): a shop collected at the cap pays whole cycles only
+ * (pendingShop), so a cycle that did not divide it would lose its remainder. A later shop has a cycle at least as long as
+ * the earlier shops of its size.
+ */
 const TABLE: ReadonlyArray<Pick<ShopDef, 'id' | 'unlockLevel' | 'periodMs' | 'size'>> = [
   { id: 'feedingStation', unlockLevel: 2, periodMs: 30 * MIN, size: 1 },
   { id: 'toyBooth', unlockLevel: 4, periodMs: 45 * MIN, size: 1 },
-  { id: 'friesBooth', unlockLevel: 7, periodMs: 50 * MIN, size: 1 },
-  { id: 'drinkStand', unlockLevel: 9, periodMs: 65 * MIN, size: 1 },
+  { id: 'friesBooth', unlockLevel: 7, periodMs: 48 * MIN, size: 1 },
+  { id: 'drinkStand', unlockLevel: 9, periodMs: 60 * MIN, size: 1 },
   { id: 'restaurant', unlockLevel: 12, periodMs: 120 * MIN, size: 2 },
-  { id: 'giftShop', unlockLevel: 16, periodMs: 150 * MIN, size: 2 },
+  { id: 'giftShop', unlockLevel: 16, periodMs: 144 * MIN, size: 2 },
   { id: 'popcornStand', unlockLevel: 19, periodMs: 80 * MIN, size: 1 },
   { id: 'cafe', unlockLevel: 22, periodMs: 180 * MIN, size: 2 },
-  { id: 'iceCreamCart', unlockLevel: 25, periodMs: 95 * MIN, size: 1 },
-  { id: 'bakery', unlockLevel: 28, periodMs: 195 * MIN, size: 2 },
-  { id: 'balloonStand', unlockLevel: 31, periodMs: 110 * MIN, size: 1 },
-  { id: 'pizzeria', unlockLevel: 34, periodMs: 210 * MIN, size: 2 },
-  { id: 'cottonCandy', unlockLevel: 37, periodMs: 125 * MIN, size: 1 },
-  { id: 'toyStore', unlockLevel: 40, periodMs: 225 * MIN, size: 2 },
-  { id: 'photoBooth', unlockLevel: 43, periodMs: 140 * MIN, size: 1 },
+  { id: 'iceCreamCart', unlockLevel: 25, periodMs: 90 * MIN, size: 1 },
+  { id: 'bakery', unlockLevel: 28, periodMs: 180 * MIN, size: 2 },
+  { id: 'balloonStand', unlockLevel: 31, periodMs: 120 * MIN, size: 1 },
+  { id: 'pizzeria', unlockLevel: 34, periodMs: 180 * MIN, size: 2 },
+  { id: 'cottonCandy', unlockLevel: 37, periodMs: 120 * MIN, size: 1 },
+  { id: 'toyStore', unlockLevel: 40, periodMs: 240 * MIN, size: 2 },
+  { id: 'photoBooth', unlockLevel: 43, periodMs: 144 * MIN, size: 1 },
   { id: 'bookshop', unlockLevel: 46, periodMs: 240 * MIN, size: 2 },
-  { id: 'hotDogStand', unlockLevel: 49, periodMs: 155 * MIN, size: 1 },
+  { id: 'hotDogStand', unlockLevel: 49, periodMs: 144 * MIN, size: 1 },
   { id: 'safariShop', unlockLevel: 52, periodMs: 240 * MIN, size: 2 },
-  { id: 'coffeeKiosk', unlockLevel: 55, periodMs: 170 * MIN, size: 1 },
+  { id: 'coffeeKiosk', unlockLevel: 55, periodMs: 180 * MIN, size: 1 },
   { id: 'iceCreamParlour', unlockLevel: 58, periodMs: 240 * MIN, size: 2 },
 ];
 

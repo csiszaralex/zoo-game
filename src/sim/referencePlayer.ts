@@ -37,6 +37,8 @@ import {
   pairFee,
   pendingMainBuilding,
   pendingShop,
+  shopTileLimit,
+  shopTilesUsed,
   stockCost,
   type Command,
   type GameEvent,
@@ -137,6 +139,22 @@ export interface SimResult {
 
 const DAY_MS = 24 * HOUR_MS;
 
+/** The shops' share of the coins collected over a run (SimResult.collected). */
+export function shopShare(run: Pick<SimResult, 'collected'>): number {
+  const { shops, main } = run.collected;
+  return shops / (shops + main);
+}
+
+/**
+ * Days from reaching the unlock level of `species` to fielding it first (a species of level 1 counts from the start);
+ * undefined when the run never fields it.
+ */
+export function unlockToFieldDays(run: Pick<SimResult, 'levels' | 'milestones'>, species: SpeciesDef): number | undefined {
+  const unlocked = run.levels.find((l) => l.level === species.unlockLevel)?.reachedAt ?? SIM_EPOCH;
+  const fielded = run.milestones.firstFielded.get(species.id);
+  return fielded === undefined ? undefined : (fielded - unlocked) / DAY_MS;
+}
+
 interface Tile {
   x: number;
   y: number;
@@ -220,8 +238,13 @@ const habitatScore = (h: HabitatDef): number => h.attractiveness;
 const shopScore = (s: ShopDef): number => s.earn / s.periodMs;
 /** Coins a shop earns in an hour. */
 const shopHourly = (s: ShopDef): number => (s.earn / s.periodMs) * HOUR_MS;
-/** A swap of a shop for a newer one must earn its net price (price minus the old one's resale) back within this many hours. */
-export const SHOP_SWAP_PAYBACK_HOURS = 24;
+/**
+ * A swap of a shop for a newer one must earn its net price (price minus the old one's resale) back within this many hours.
+ * The price is SHOP_PAYBACK_HOURS (5) of the shop's hourly income and the resale RESALE_RATE (0.2) of it, one hour, so the
+ * rule holds when new >= 47/43 (about 1.09) times old. From level 19 a one-tile type opens every 6 levels, at least
+ * 1.02^6 (about 1.13) times the one before, so every next type is worth the swap; at 24 hours it took 1.21 times.
+ */
+export const SHOP_SWAP_PAYBACK_HOURS = 48;
 
 class Player {
   state: GameState;
@@ -570,6 +593,8 @@ class Player {
     // SHOP_SLOTS are single tiles, so the player builds the one-tile shops only.
     const def = bestUnlocked(ALL_SHOPS.filter((s) => s.size === 1), this.state.level, shopScore);
     if (!slot || !def) return;
+    // The game refuses a shop over the level's shop tile limit (shopLimit); the paths to it would be laid for nothing.
+    if (shopTilesUsed(this.state) + def.size ** 2 > shopTileLimit(this.state.level)) return;
     const paths = this.missing(rowPath(slot.x));
     if (this.state.coins < def.cost + paths.length * PATH_COST) return;
     for (const p of paths) this.run({ type: 'place', kind: 'path', x: p.x, y: p.y }, now);
