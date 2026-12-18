@@ -24,7 +24,7 @@ import {
   type SpeciesDef,
   type StockItem,
 } from '../data';
-import { pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, stockCapacity, stockCost } from './economy';
+import { pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, shopTileLimit, shopTilesUsed, stockCapacity, stockCost } from './economy';
 import { careBonusActive, earnsCareBonus } from './careBonus';
 import { canPlace, connectedObjectIds, footprint, type GridError } from './grid';
 import { arrivalMeters, careStockNeed, fullMeters, habitatNeeds } from './meters';
@@ -81,6 +81,7 @@ export const COMMAND_ERRORS = [
   'inCentre',
   'centreBusy',
   'overCapacity',
+  'shopLimit',
 ] as const;
 export type CommandError = (typeof COMMAND_ERRORS)[number];
 
@@ -152,6 +153,8 @@ function place(state: GameState, cmd: PlaceCmd, now: number): CommandResult {
   if (!def) return fail('notFound');
   if (def.unlockLevel > state.level) return fail('locked');
   if (cmd.kind === 'centre' && state.objects.some((o) => o.kind === 'centre')) return fail('alreadyBuilt');
+  // The shop tile limit holds for new shops only: move does not check it, so an older zoo over it keeps its shops.
+  if (cmd.kind === 'shop' && shopTilesUsed(state) + def.size ** 2 > shopTileLimit(state.level)) return fail('shopLimit');
   if (cmd.kind === 'path') {
     const old = state.objects.find((o): o is PathObj => o.kind === 'path' && o.x === cmd.x && o.y === cmd.y);
     if (old) return replacePath(state, old, getPath(cmd.defId ?? 'dirt'));

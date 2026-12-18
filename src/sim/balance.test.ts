@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_SHOPS, ALL_SPECIES, BIN_ID, HOUR_MS, MINUTE_MS, SPECIES_WITH_MODEL, getShop, hasModel, liveGenesOf, targetMinutes } from '../data';
-import { advanceTime, groundTrash, type GameState } from '../game';
+import { advanceTime, groundTrash, shopTileLimit, shopTilesUsed, type GameState } from '../game';
 import { MEASURED_XP_PER_ACTIVE_MINUTE } from '../data/xpTable';
 import { referenceXpTable } from './calibrate';
-import { REFERENCE_PLAYER, SIM_EPOCH, simulateDetailed, type LevelRecord, type SimResult } from './referencePlayer';
+import { REFERENCE_PLAYER, SIM_EPOCH, shopShare, simulateDetailed, unlockToFieldDays, type LevelRecord, type SimResult } from './referencePlayer';
 
 const DAY_H = 24;
 /**
  * Most days between reaching a species' unlock level and fielding it (#37: the mixed player saves up for the next species
- * and spends on nothing else meanwhile). Measured worst on the calibration seeds: 4.2 days (the donkey, which unlocks at level 2),
- * plus most of a day of headroom. Early on ten species unlock in three days
+ * and spends on nothing else meanwhile). Measured worst on the calibration seeds 1 to 3: 5.0014, 4.9993 and 4.4958 days,
+ * all the donkey, which unlocks at level 2 and waits behind the better species savingFor picks first; the shop tile limit
+ * (shopTileLimit: two tiles up to level 5) stretched it from 4.2 days. Alex set 5.5 days (#39). Early on ten species unlock in three days
  * and the weak ones wait for the better ones; at the end three species of ~250k coins each unlock in three days.
  */
-const MAX_UNLOCK_TO_FIELD_DAYS = 5;
+const MAX_UNLOCK_TO_FIELD_DAYS = 5.5;
 /** One session of the reference player: its active minutes come in whole sessions. */
 const SESSION_MINUTES = Math.max(...REFERENCE_PLAYER.sessions.map((x) => x.minutes));
 const result = simulateDetailed(REFERENCE_PLAYER);
@@ -112,16 +113,15 @@ describe('reference player economy', () => {
 
   it(`fields every species within ${MAX_UNLOCK_TO_FIELD_DAYS} days of unlocking it`, () => {
     for (const s of ALL_SPECIES) {
-      const unlocked = result.levels.find((l) => l.level === s.unlockLevel)?.reachedAt ?? SIM_EPOCH;
-      const fielded = milestones.firstFielded.get(s.id);
-      expect(fielded, s.id).toBeDefined();
-      expect(((fielded as number) - unlocked) / (DAY_H * HOUR_MS), s.id).toBeLessThanOrEqual(MAX_UNLOCK_TO_FIELD_DAYS);
+      const days = unlockToFieldDays(result, s);
+      expect(days, s.id).toBeDefined();
+      expect(days as number, s.id).toBeLessThanOrEqual(MAX_UNLOCK_TO_FIELD_DAYS);
     }
   });
 
   it('shops bring 20 to 35 percent of the collected coins', () => {
     const { shops, main } = result.collected;
-    const share = shops / (shops + main);
+    const share = shopShare(result);
     expect(share, `shops ${shops}, main building ${main}`).toBeGreaterThanOrEqual(0.2);
     expect(share, `shops ${shops}, main building ${main}`).toBeLessThanOrEqual(0.35);
   });
@@ -131,6 +131,21 @@ describe('reference player economy', () => {
     const best = ALL_SHOPS.filter((s) => s.size === 1 && s.unlockLevel <= result.final.level).sort((a, b) => b.unlockLevel - a.unlockLevel)[0]!;
     expect(shops.some((o) => o.defId === best.id)).toBe(true);
     expect(shops.every((o) => getShop(o.defId).unlockLevel > 16)).toBe(true);
+  });
+
+  it('builds no more shop tiles than its level allows', () => {
+    for (const run of [simulateDetailed({ ...REFERENCE_PLAYER, days: 2 }), result]) {
+      expect(shopTilesUsed(run.final), `level ${run.final.level}`).toBeLessThanOrEqual(shopTileLimit(run.final.level));
+    }
+  });
+
+  it('keeps no one-tile shop more than one one-tile type behind the best unlocked one', () => {
+    const tiers = ALL_SHOPS.filter((s) => s.size === 1).sort((a, b) => a.unlockLevel - b.unlockLevel);
+    const bestTier = tiers.filter((s) => s.unlockLevel <= result.final.level).length - 1;
+    for (const o of result.final.objects) {
+      if (o.kind !== 'shop' || getShop(o.defId).size !== 1) continue;
+      expect(tiers.findIndex((s) => s.id === o.defId), o.defId).toBeGreaterThanOrEqual(bestTier - 1);
+    }
   });
 });
 
@@ -188,9 +203,10 @@ function trashAfter(park: GameState, days: number, hours: number, withoutBins = 
 }
 
 describe('trash curve (#38)', () => {
+  // Measured 7, 7 and 9 on seeds 1 to 3 after the shop limit (#39); the bound was 8 when #38 measured exactly 8.
   it('the late park gathers about 10 pieces in 12 hours away', () => {
     const night = trashAfter(result.final, REFERENCE_PLAYER.days, 12);
-    expect(night).toBeGreaterThanOrEqual(8);
+    expect(night).toBeGreaterThanOrEqual(7);
     expect(night).toBeLessThanOrEqual(12);
   });
 

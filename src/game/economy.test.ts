@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SHOP_ACCRUAL_CAP_MS, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, getShop, getSpecies, getStock, mainBuildingCapMs } from '../data';
+import { SHOP_ACCRUAL_CAP_MS, SHOP_TILES_MAX, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, getShop, getSpecies, getStock, mainBuildingCapMs } from '../data';
 import { applyCommand } from './commands';
-import { attractiveness, attractivenessOf, pathBonusTiles, pendingMainBuilding, pendingShop, stockCost, visitorsPerHour } from './economy';
+import { attractiveness, attractivenessOf, pathBonusTiles, pendingMainBuilding, pendingShop, shopTileLimit, shopTilesUsed, stockCost, visitorsPerHour } from './economy';
 import { createNewGame } from './newGame';
 import { testAnimal, testHabitat, testPath } from './testAnimal';
 import type { DecorObj, GameState, HabitatObj, PlacedObject, ShopObj } from './types';
@@ -224,5 +224,21 @@ describe('stockCost', () => {
     const s = { ...createNewGame(T0, 'p', 1), coins: 1000 };
     const r = applyCommand(s, { type: 'buyStock', item: 'water', amount: 50 }, T0);
     expect(r.ok && s.coins - r.state.coins).toBe(stockCost('water', 50));
+  });
+});
+
+describe('shop tile limit', () => {
+  it('grows with the level up to SHOP_TILES_MAX', () => {
+    expect(shopTileLimit(2)).toBe(2);
+    expect(shopTileLimit(12)).toBe(6);
+    expect(shopTileLimit(36)).toBe(SHOP_TILES_MAX);
+    expect(shopTileLimit(60)).toBe(SHOP_TILES_MAX);
+    expect(SHOP_TILES_MAX).toBe(14);
+  });
+
+  it('counts the tiles the shops cover: a 2x2 shop counts 4', () => {
+    const restaurant: ShopObj = { ...station(T0, 0, 0), id: 21, defId: 'restaurant' };
+    expect(shopTilesUsed(zoo([entrancePath, station(T0), restaurant]))).toBe(5);
+    expect(shopTilesUsed(zoo([entrancePath]))).toBe(0);
   });
 });

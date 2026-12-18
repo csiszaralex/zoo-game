@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, SPECIES_WITH_MODEL } from '../data';
+import { shopTileLimit, shopTilesUsed } from '../game';
 import { defName, t, type HuKey } from '../i18n/t';
 import type { Placement, PlacementVerdict } from '../render/Scene';
 import { useGameStore } from '../store/gameStore';
@@ -123,6 +124,8 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
   const level = useGameStore((s) => s.state.level);
   // A zoo has one breeding centre (place refuses a second with alreadyBuilt); its card says so up front.
   const hasCentre = useGameStore((s) => s.state.objects.some((o) => o.kind === 'centre'));
+  // The shop tab says how many shop tiles are taken of what the level allows (place refuses a shop over it: shopLimit).
+  const shopTiles = useGameStore((s) => shopTilesUsed(s.state));
   const [category, setCategoryState] = useState<Category>(lastCategory);
   const setCategory = (c: Category) => {
     lastCategory = c;
@@ -158,6 +161,11 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
           </Button>
         ))}
       </div>
+      {category === 'shop' && (
+        <p className="text-sm font-semibold text-ink-soft">
+          {t('build.shopTiles', { used: shopTiles, limit: shopTileLimit(level) })}
+        </p>
+      )}
       {category === 'animal' ? (
         <>
           <p className="text-sm font-semibold text-ink-soft">{t('build.animalHint')}</p>

@@ -18,6 +18,7 @@ import {
   CARE_XP_DRAIN_REF_MIN,
   CARE_XP_SHARE,
   HOUR_MS,
+  SHOP_ACCRUAL_CAP_MS,
   SHOP_BIG_BONUS,
   SHOP_PAYBACK_HOURS,
   shopEarnPerTileHour,
@@ -219,6 +220,17 @@ describe('shop income curve', () => {
   const byLevel = [...ALL_SHOPS].sort((a, b) => a.unlockLevel - b.unlockLevel);
   it('the 1x1 base per tile rises with the unlock level', () => {
     for (let i = 1; i < byLevel.length; i++) expect(base(byLevel[i]!), byLevel[i]!.id).toBeGreaterThan(base(byLevel[i - 1]!));
+  });
+  it('every cycle divides the accrual cap, so a capped shop loses no part of a cycle', () => {
+    for (const s of ALL_SHOPS) expect(SHOP_ACCRUAL_CAP_MS % s.periodMs, s.id).toBe(0);
+  });
+  it('the 1x1 base per tile of the capped income rises with the unlock level', () => {
+    // What a shop pays when collected at the cap (pendingShop): whole cycles only.
+    const capped = (s: ShopDef) => Math.floor(SHOP_ACCRUAL_CAP_MS / s.periodMs) * s.earn;
+    const cappedBase = (s: ShopDef) => capped(s) / (s.size * s.size) / (s.size === 2 ? SHOP_BIG_BONUS : 1);
+    for (let i = 1; i < byLevel.length; i++) {
+      expect(cappedBase(byLevel[i]!), byLevel[i]!.id).toBeGreaterThan(cappedBase(byLevel[i - 1]!));
+    }
   });
   it('a 2x2 shop earns 1.5 times the base per tile', () => {
     for (const s of ALL_SHOPS.filter((d) => d.size === 2))
