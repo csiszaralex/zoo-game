@@ -497,7 +497,7 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - Mai eredménye (`pnpm simulate`, 1-es mag): 10. szint a 1,5., 13. a 3,8., 20. a 10,3., 30. a 20,8., 40. a 33,5. napon;
   a 60. nap végén 61. szint. Mind a 34 faj kifutóba kerül, az utolsó (oroszlán) a 26,8. napon. 2 373 születés, 2 658
   párosítás, 643 bölcsődehasználat, 136 génteszt, 2 274 eladott felnőtt, 3 874 elindított gondozási bónusz.
-- **A boltok aránya a begyűjtött pénzből** (`SimResult.collected`, a teljes 60 napra, 1-es mag): a boltok 4 546 956, a
+- **A boltok aránya a begyűjtött pénzből** (`SimResult.collected`, a teljes 60 napra, 1-es mag): a boltok 4 503 387, a
   főépület 12 912 631 érmét hozott, vagyis a boltok aránya 25,9% (a 2. magon 26,4%, a 3.-on 26,3%; `pnpm simulate --seed 2`
   és `--seed 3`, a boltok mezőkorlátjával és a 720 perc osztójára igazított ciklusokkal). A boltgörbe növekedését
   (`SHOP_GROWTH_EARLY`) erre hangoltuk: kb. negyed. A mérés `simulateDetailed(REFERENCE_PLAYER)` a `collected`
