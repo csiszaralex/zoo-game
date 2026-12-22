@@ -219,7 +219,27 @@ describe('collect errors', () => {
 });
 
 describe('stockCost', () => {
-  it('is the unit price times the amount, as buyStock charges it', () => {
+  it.each([
+    ['water', 10, 10],
+    ['water', 50, 45],
+    ['water', 200, 150],
+    ['grass', 10, 30],
+    ['grass', 50, 135],
+    ['grass', 200, 450],
+    ['meat', 10, 60],
+    ['meat', 50, 270],
+    ['meat', 200, 900],
+    // Between the packs the largest pack reached sets the discount.
+    ['water', 1, 1],
+    ['grass', 49, 147],
+    ['grass', 51, 138],
+    ['grass', 199, 537],
+    ['grass', 201, 452],
+  ] as const)('%s x %i costs %i', (item, amount, coins) => {
+    expect(stockCost(item, amount)).toBe(coins);
+  });
+
+  it('is the discounted price buyStock charges', () => {
     expect(stockCost('grass', 10)).toBe(getStock('grass').price * 10);
     const s = { ...createNewGame(T0, 'p', 1), coins: 1000 };
     const r = applyCommand(s, { type: 'buyStock', item: 'water', amount: 50 }, T0);

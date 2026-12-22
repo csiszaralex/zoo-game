@@ -1,4 +1,4 @@
-import { CARE_BONUS_FACTOR, HOUR_MS, REPEAT_ATTRACTIVENESS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, SHOP_TILES_BASE, SHOP_TILES_LEVELS, SHOP_TILES_MAX, getDecoration, getHabitat, getPath, getShop, getStock, liveGenesOf, mainBuildingCapMs, getStorage, type StockItem } from '../data';
+import { CARE_BONUS_FACTOR, HOUR_MS, REPEAT_ATTRACTIVENESS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, SHOP_TILES_BASE, SHOP_TILES_LEVELS, SHOP_TILES_MAX, getDecoration, getHabitat, getPath, getShop, getStock, liveGenesOf, mainBuildingCapMs, getStorage, stockDiscountPercent, type StockItem } from '../data';
 import { careBonusActive } from './careBonus';
 import { animalAttractiveness } from './genetics';
 import { NEIGHBOUR_DIRS, connectedObjectIds, footprint, tileKey } from './grid';
@@ -175,9 +175,9 @@ export function shopTilesUsed(state: Pick<GameState, 'objects'>): number {
   return tiles;
 }
 
-/** Coins buyStock charges for `amount` units of `item`. */
+/** Coins buyStock charges for `amount` units of `item` at once, the bulk discount taken off, in whole coins. */
 export function stockCost(item: StockItem, amount: number): number {
-  return getStock(item).price * amount;
+  return Math.round((getStock(item).price * amount * (100 - stockDiscountPercent(amount))) / 100);
 }
 
 /** The most of `item` the stock can hold: its base capacity plus what every storage building adds. */

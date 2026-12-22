@@ -258,7 +258,7 @@ describe('street furniture', () => {
 });
 
 describe('buyStock', () => {
-  it('buyStock adds units and deducts price*amount; exceeding baseCapacity fails with stockFull', () => {
+  it('buyStock adds units and deducts their stockCost; exceeding baseCapacity fails with stockFull', () => {
     const s = ok(fresh(), { type: 'buyStock', item: 'meat', amount: 10 });
     expect(s.stock.meat).toBe(10);
     expect(s.coins).toBe(START_COINS - 60);
@@ -270,6 +270,20 @@ describe('buyStock', () => {
       ok: false,
       error: 'notEnoughCoins',
     });
+  });
+
+  it('a bulk purchase needs only the discounted price', () => {
+    const s = { ...fresh(), coins: 900 };
+    expect(ok(s, { type: 'buyStock', item: 'meat', amount: 200 }).coins).toBe(0);
+    expect(applyCommand({ ...s, coins: 899 }, { type: 'buyStock', item: 'meat', amount: 200 }, NOW)).toEqual({
+      ok: false,
+      error: 'notEnoughCoins',
+    });
+  });
+
+  it('a 200 pack does not fit on top of any food without a storage', () => {
+    const s = ok({ ...fresh(), coins: 5000 }, { type: 'buyStock', item: 'meat', amount: 10 });
+    expect(applyCommand(s, { type: 'buyStock', item: 'meat', amount: 200 }, NOW)).toEqual({ ok: false, error: 'stockFull' });
   });
 
   it('throws on a non-positive or non-integer amount', () => {
