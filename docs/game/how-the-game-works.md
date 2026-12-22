@@ -288,8 +288,16 @@ létszám ezt osztja szét (`deriveSpecies`):
 | hal | 5 | 200 |
 | gyümölcs | 5 | 200 |
 
-(`src/data/stock.ts`.) A felület +10 és +50 egységet kínál (`src/ui/StockPanel.tsx:BUY_AMOUNTS`); ami nem fér el,
-az elutasít (`stockFull`), nem tölt a plafonig.
+(`src/data/stock.ts`.) A felület három csomagot kínál, a nagyobb egységenként olcsóbb (`STOCK_PACKS`, #41):
+
+| Csomag | Kedvezmény | víz | fű | hús |
+| --- | --- | --- | --- | --- |
+| +10 | nincs | 10 | 30 | 60 |
+| +50 | 10% | 45 | 135 | 270 |
+| +200 | 25% | 150 | 450 | 900 |
+
+A kedvezmény az egész vásárlásra jár, egész érmére kerekítve (`src/game/economy.ts:stockCost`). Ami nem fér el, az
+elutasít (`stockFull`), nem tölt a plafonig: a +200 étel ezért tároló nélkül csak üres készletnél vehető meg.
 
 ## 6. Szemét és kukák
 
@@ -422,7 +430,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   esély, idő, rokonsági címke), bölcsőde, gének (génes fajoknál), áthelyezés (a célt a pályán kiemeli), eladás
   (figyelmeztet, ha nem marad pár).
 - **Tenyészközpont:** a helyek és a bennük lévő állat hátralévő ideje, fajtánként egy „Új hely” gomb, eladás.
-- **Készlet:** tételenként mennyiség / kapacitás, sáv, +10 és +50.
+- **Készlet:** tételenként mennyiség / kapacitás, sáv, +10, +50 és +200, a gombon a kedvezménnyel és az árral.
 - **Beállítások:** mentés exportálása és importálása (megerősítéssel), készítők.
 
 Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a parancs is használ

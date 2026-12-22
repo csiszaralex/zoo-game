@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ALL_STOCK, type StockItem } from '../data';
+import { ALL_STOCK, STOCK_PACKS, type StockItem } from '../data';
 import { knownStock } from './relevantStock';
 import { stockCapacity, stockCost } from '../game';
 import { defName, t } from '../i18n/t';
@@ -12,11 +12,9 @@ import { stockIcon } from './icons';
 import { Panel } from './Panel';
 import { stockCapacityLine } from './valueInfo';
 
-/** Amounts offered per purchase. */
-const BUY_AMOUNTS = [10, 50] as const;
-
 /**
- * Every stock item with icon, fill bar, amount / capacity (and where the capacity comes from) and buy buttons, disabled with the reason buyStock would give.
+ * Every stock item with icon, fill bar, amount / capacity (and where the capacity comes from) and a buy button per
+ * STOCK_PACKS (with its discount), disabled with the reason buyStock would give.
  * The `focus` item (a HUD stock pill was clicked) is scrolled into view and ringed.
  */
 export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () => void }) {
@@ -60,12 +58,17 @@ export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () 
               </div>
             </div>
             <div className="flex gap-2">
-              {BUY_AMOUNTS.map((n) => {
+              {STOCK_PACKS.map(({ amount: n, discountPercent }) => {
                 const cmd = { type: 'buyStock', item: def.id, amount: n } as const;
                 return (
-                  <Button key={n} className="flex-1" onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd)}>
-                    <span className="flex items-center gap-2">
-                      {t('stockPanel.buy', { amount: n })}
+                  <Button key={n} shape="tab" className="flex-1" onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd)}>
+                    <span className="flex flex-col items-center">
+                      <span className="flex items-baseline gap-1 whitespace-nowrap">
+                        {t('stockPanel.buy', { amount: n })}
+                        {discountPercent > 0 && (
+                          <span className="text-xs text-leaf">{t('stockPanel.discount', { percent: discountPercent })}</span>
+                        )}
+                      </span>
                       <Price coins={stockCost(def.id, n)} className="text-xs" />
                     </span>
                   </Button>

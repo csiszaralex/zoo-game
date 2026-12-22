@@ -337,6 +337,7 @@ export const hu = {
 
   'stockPanel.title': 'Készlet',
   'stockPanel.buy': '+{amount}',
+  'stockPanel.discount': '−{percent}%',
 
   'settings.title': 'Beállítások',
   'settings.export': 'Mentés exportálása',
