@@ -472,7 +472,9 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   `CARE_TYPES` sorrendje dönt, `src/ui/careBubble.ts:careBubbleOf`); futó gondozási bónusznál kis csillag van rajta.
   Buborék csak alap módban látszik, építés közben nem. A buborékra kattintva körmenü nyílik a kifutó négy
   gondozásával (ikon, a mérő 5 fokú skálája, az etetés és itatás adagja vagy a várakozás ideje); a kattintás a pályát nem éri el, így panelt
-  sem nyit és nem zár be. A körmenü gondozás után nyitva marad, akkor is, ha közben a buborék eltűnik. Bezárja az
+  sem nyit és nem zár be. Amíg a körmenü nyitva van, a többi buborék eltűnik, a menü pedig a képernyő szabad részén
+  marad akkor is, ha a kifutó a felső sáv alatt vagy a szélen van (`src/render/ringMenu.ts:ringCentre`). A felső sáv alá
+  eső buborék is lejjebb csúszik (`bubbleCentre`). A körmenü gondozás után nyitva marad, akkor is, ha közben a buborék eltűnik. Bezárja az
   Escape, a kattintás a pályára (talajra, objektumra vagy a semmibe), bármely panel megnyitása, az építési mód és a
   kifutó megszűnése. A buborék és a körmenü a panelek és a szintlépés ablak alatt marad (`MAP_LABEL_Z_RANGE`).
 - **Lerakás:** a szellemkép zöld vagy piros (ok nélkül; az ok a kattintás után értesítésként jön). Kifutó, bolt,

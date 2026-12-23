@@ -1,6 +1,7 @@
 import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
-import type { SyntheticEvent } from 'react';
+import { useCallback, type SyntheticEvent } from 'react';
+import { Vector3, type Camera, type Object3D } from 'three';
 import { CARE_TYPES, getSpecies } from '../data';
 import { footprint, habitatNeeds, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
@@ -12,6 +13,7 @@ import { careBubbleOf } from '../ui/careBubble';
 import { Icon } from '../ui/Icon';
 import { careIcon } from '../ui/icons';
 import { useNow } from '../ui/useNow';
+import { RING_SLOTS, bubbleCentre, ringCentre } from './ringMenu';
 import { tilesCenter } from './tiles';
 import { MAP_LABEL_Z_RANGE } from './view';
 
@@ -23,17 +25,6 @@ import { MAP_LABEL_Z_RANGE } from './view';
  * drawn over the canvas, so no model hides the bubble.
  */
 export const CARE_BUBBLE_HEIGHT = 2;
-
-/**
- * Where each care button of the ring menu sits, in rem from the ring's centre (x right, y down), in CARE_TYPES order:
- * the four corners around the bubble, wide enough apart that the bubble in the middle stays clear.
- */
-const RING_SLOTS: readonly (readonly [number, number])[] = [
-  [-6.5, -3.75],
-  [6.5, -3.75],
-  [-6.5, 3.75],
-  [6.5, 3.75],
-];
 
 /**
  * The bubble and the ring take their own pointer events: R3F listens on the element drei puts the labels in, so a
@@ -51,6 +42,16 @@ interface CareBubblesProps {
   onBubbleClick: (habitatId: number) => void;
 }
 
+const projected = new Vector3();
+/** The browser's rem in pixels: the interface over the map is sized in rem. Read per render, not per frame and label. */
+const readRemPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
+type Size = { width: number; height: number };
+/** Where drei puts an Html label by default: its anchor's place on the screen, in pixels. */
+function onScreen(el: Object3D, camera: Camera, size: Size): [number, number] {
+  projected.setFromMatrixPosition(el.matrixWorld).project(camera);
+  return [((projected.x + 1) * size.width) / 2, ((1 - projected.y) * size.height) / 2];
+}
+
 const centreOf = (h: HabitatObj): [number, number, number] => {
   const [x, , z] = tilesCenter(footprint(h));
   return [x, CARE_BUBBLE_HEIGHT, z];
@@ -59,12 +60,23 @@ const centreOf = (h: HabitatObj): [number, number, number] => {
 /**
  * Over every habitat that needs care (careBubbleOf) a bubble with the icon of its lowest meter, and around the habitat
  * whose bubble was clicked the ring menu of its four cares. The ring stays open after a care, even once the bubble is
- * gone, until App closes it.
+ * gone, until App closes it. While it is open the other bubbles are away, and the ring with its own bubble stays on the
+ * free part of the screen (ringCentre).
  */
 export function CareBubbles({ show, ringHabitatId, onBubbleClick }: CareBubblesProps) {
   const state = useGameStore((s) => s.state);
   const at = useNow();
   const pointed = usePointed('bubble');
+  const card = state.firstSteps !== null;
+  const remPx = readRemPx();
+  const bubbleInView = useCallback(
+    (el: Object3D, camera: Camera, size: Size) => bubbleCentre(onScreen(el, camera, size), remPx),
+    [remPx],
+  );
+  const ringInView = useCallback(
+    (el: Object3D, camera: Camera, size: Size) => ringCentre(onScreen(el, camera, size), size, remPx, card),
+    [remPx, card],
+  );
   // drei Html mounts into events.connected, falling back to the canvas's parent; R3F connects the events only after
   // the Canvas's first render (onCreated). Measured on a production build: without this guard a bubble due at page
   // load stayed blank, with it the bubble shows. The presumed cause (not traced in React): a label mounted before
@@ -79,12 +91,13 @@ export function CareBubbles({ show, ringHabitatId, onBubbleClick }: CareBubblesP
     <>
       {show &&
         habitats.map((h) => {
+          if (ringHabitat && h.id !== ringHabitat.id) return null;
           const bubble = careBubbleOf(h, at);
           if (!bubble) return null;
           const name = defName('habitat', h.defId);
           const care = t(`care.${bubble.care}`);
           return (
-            <Html key={h.id} position={centreOf(h)} center zIndexRange={MAP_LABEL_Z_RANGE}>
+            <Html key={h.id} position={centreOf(h)} center zIndexRange={MAP_LABEL_Z_RANGE} calculatePosition={ringHabitat ? ringInView : bubbleInView}>
               <span className="relative block" {...ISOLATE}>
                 <Button
                   shape="badge"
@@ -108,7 +121,7 @@ export function CareBubbles({ show, ringHabitatId, onBubbleClick }: CareBubblesP
           );
         })}
       {ringHabitat && ringSpecies && (
-        <Html key={`ring-${ringHabitat.id}`} position={centreOf(ringHabitat)} center zIndexRange={MAP_LABEL_Z_RANGE}>
+        <Html key={`ring-${ringHabitat.id}`} position={centreOf(ringHabitat)} center zIndexRange={MAP_LABEL_Z_RANGE} calculatePosition={ringInView}>
           <div
             role="group"
             aria-label={t('careRing.label', { habitat: defName('habitat', ringHabitat.defId) })}
