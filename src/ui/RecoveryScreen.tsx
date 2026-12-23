@@ -24,7 +24,7 @@ export function RecoveryScreen({ raw, onNewGame }: { raw: string; onNewGame: () 
       <Button variant="primary" onClick={() => window.location.reload()}>
         {t('recovery.retry')}
       </Button>
-      <Button onClick={() => downloadRaw(raw, now())}>{t('save.download')}</Button>
+      <Button onClick={() => downloadRaw(raw, now(), false)}>{t('save.download')}</Button>
       <Button onClick={startNew} disabled={phase === 'starting'}>
         {t('recovery.newGame')}
       </Button>

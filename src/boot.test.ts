@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto';
 import { clear, get, set } from 'idb-keyval';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNewGame } from './game';
-import { SAVE_KEY, listSetAside } from './save/storage';
+import { listCopies } from './save/copies';
+import { SAVE_KEY } from './save/storage';
 import { initGameStore, useGameStore } from './store/gameStore';
 import { boot, bootNewGame, startGame } from './boot';
 
@@ -33,7 +34,7 @@ describe('startGame', () => {
 
     expect(await bootNewGame()).toEqual({ kind: 'ready' });
     expect(useGameStore.getState().state.playerId).not.toBe('before');
-    expect((await listSetAside()).map((s) => s.raw)).toEqual(['{not json']);
+    expect((await listCopies()).map((s) => s.raw)).toEqual(['{not json']);
     // A later mount of the app (StrictMode, a hot update) finds the running game, not the recovery screen again.
     expect(await boot()).toEqual({ kind: 'ready' });
   });

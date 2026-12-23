@@ -1,4 +1,4 @@
-import { entries, get, set, update } from 'idb-keyval';
+import { get, set, update } from 'idb-keyval';
 import { createNewGame } from '../game';
 import type { GameState } from '../game';
 import { migrate } from './migrate';
@@ -15,23 +15,14 @@ export type LoadResult =
   /** The stored save cannot be read; `raw` is what is stored, as text. */
   | { kind: 'corrupt'; raw: string };
 
-/** An unreadable save set aside by startOver. */
-export interface SetAsideSave {
-  key: string;
-  /** When it was set aside. */
-  at: number;
-  raw: string;
-  /** The game in it when this version can read it, else null. */
-  state: GameState | null;
-}
-
-const SET_ASIDE_KEY = /^save-corrupt-(\d+)(?:-\d+)?$/;
+/** Start of the keys startOver sets unreadable saves aside under; copies.ts lists them. */
+export const SET_ASIDE_PREFIX = 'save-corrupt-';
 
 /** A stored value as text: a save is stored as a JSON string, anything else is written out as JSON. */
-const textOf = (raw: unknown): string => (typeof raw === 'string' ? raw : (JSON.stringify(raw) ?? String(raw)));
+export const textOf = (raw: unknown): string => (typeof raw === 'string' ? raw : (JSON.stringify(raw) ?? String(raw)));
 
 /** Reads a stored value, or null when it is no valid save. */
-function readSave(raw: unknown): GameState | null {
+export function readSave(raw: unknown): GameState | null {
   try {
     if (typeof raw !== 'string') return null;
     return migrate(JSON.parse(raw));
@@ -75,21 +66,10 @@ export async function startOver(now: number): Promise<GameState> {
   return newGame(now);
 }
 
-/** The saves set aside by startOver, the newest first. */
-export async function listSetAside(): Promise<SetAsideSave[]> {
-  const found: SetAsideSave[] = [];
-  for (const [key, raw] of await entries<IDBValidKey, unknown>()) {
-    if (typeof key !== 'string') continue;
-    const at = SET_ASIDE_KEY.exec(key)?.[1];
-    if (at !== undefined) found.push({ key, at: Number(at), raw: textOf(raw), state: readSave(raw) });
-  }
-  return found.sort((a, b) => b.at - a.at);
-}
-
 /** Writes raw to the first `save-corrupt-<now>[-n]` key that is free or already holds the same value. */
 async function setAside(raw: unknown, now: number): Promise<void> {
   for (let n = 0; ; n++) {
-    const key = n === 0 ? `save-corrupt-${now}` : `save-corrupt-${now}-${n}`;
+    const key = `${SET_ASIDE_PREFIX}${now}${n === 0 ? '' : `-${n}`}`;
     let stored = false;
     // update() reads and writes in one transaction, so the check-and-set cannot race.
     await update(key, (existing: unknown) => {

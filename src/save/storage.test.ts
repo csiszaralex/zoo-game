@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '../game';
 import type { GameState } from '../game';
 import { testAnimal } from '../game/testAnimal';
-import { SAVE_KEY, SAVE_RETRY_MS, acquireSingleTabLock, createDebouncedSaver, listSetAside, loadGame, saveGame, startOver, storedSave } from './storage';
+import { SAVE_KEY, SAVE_RETRY_MS, acquireSingleTabLock, createDebouncedSaver, loadGame, saveGame, startOver, storedSave } from './storage';
 
 const T0 = 1_000_000;
 const NOW = 2_000_000;
@@ -85,19 +85,6 @@ describe('loadGame / saveGame', () => {
     await set(SAVE_KEY, bad);
     expect(await loadGame(NOW)).toEqual({ kind: 'corrupt', raw: bad });
     expect(await get(SAVE_KEY)).toBe(bad);
-  });
-});
-
-describe('listSetAside', () => {
-  it('lists the saves set aside, the newest first, with the state of the readable ones', async () => {
-    const good = createNewGame(T0, 'p1', 1);
-    await saveGame(good);
-    await set(`save-corrupt-${T0}`, '{not json');
-    await set(`save-corrupt-${NOW}-1`, JSON.stringify(good));
-    expect(await listSetAside()).toEqual([
-      { key: `save-corrupt-${NOW}-1`, at: NOW, raw: JSON.stringify(good), state: good },
-      { key: `save-corrupt-${T0}`, at: T0, raw: '{not json', state: null },
-    ]);
   });
 });
 
