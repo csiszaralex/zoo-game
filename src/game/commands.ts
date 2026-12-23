@@ -26,7 +26,7 @@ import {
 } from '../data';
 import { pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, shopTileLimit, shopTilesUsed, stockCapacity, stockCost } from './economy';
 import { careBonusActive, earnsCareBonus } from './careBonus';
-import { canPlace, connectedObjectIds, footprint, type GridError } from './grid';
+import { canPlace, connectedObjectIds, footprint, sizeOf, type GridError } from './grid';
 import { arrivalMeters, careStockNeed, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
 import { animalResale, drawBoughtGenes } from './genetics';
@@ -35,6 +35,15 @@ import { freeSlots, geneTestFee, nurseryFee, pairChance, pairFee } from './time'
 import { centreOf, findHabitat, inCentre, pickName, withHabitat } from './zoo';
 import { assertType } from './typeAssert';
 import type { Animal, CentreObj, DecorObj, GameState, HabitatObj, PathObj, PlacedObject } from './types';
+
+/**
+ * What a sale took away, for undoing it (undoSale): the object or the animal as it was, and the `coins` it paid. An
+ * animal also carries its habitat's care bonus, which selling the last animal ends (withoutAnimal), an object the tiles
+ * the shops covered before the sale (shopTilesUsed), which an older zoo may have over the limit.
+ */
+export type Sale =
+  | { kind: 'object'; object: PlacedObject; coins: number; shopTiles: number }
+  | { kind: 'animal'; habitatId: number; animal: Animal; careBonusUntil: number; coins: number };
 
 export type Command =
   | { type: 'place'; kind: PlacedObject['kind']; defId?: string; x: number; y: number }
@@ -52,7 +61,8 @@ export type Command =
   | { type: 'care'; habitatId: number; care: CareType }
   | { type: 'collect'; target: 'main' | number }
   | { type: 'cleanTrash'; pathId: number }
-  | { type: 'emptyBin'; binId: number };
+  | { type: 'emptyBin'; binId: number }
+  | { type: 'undoSale'; sale: Sale };
 
 export const COMMAND_ERRORS = [
   'outOfBounds',
@@ -99,8 +109,8 @@ export type GameEvent =
   | { type: 'geneTested'; habitatId: number; animalId: number }
   /** Trash picked up from path `id` or emptied from bin `id`, for `xp`. */
   | { type: 'cleaned'; id: number; xp: number }
-  /** A placed object or an animal was sold for `coins`. */
-  | { type: 'sold'; coins: number }
+  /** A placed object or an animal was sold for `coins` (a shop's uncollected income included); `sale` undoes it. */
+  | { type: 'sold'; coins: number; sale: Sale }
   | { type: 'animalBought'; habitatId: number; animalId: number; speciesId: string; name: string }
   | { type: 'stockBought'; item: StockItem; amount: number }
   /** A care started habitat `habitatId`'s care bonus, running until `until`; extending a running one says nothing. */
@@ -224,39 +234,86 @@ function pathOnlyDecorOn(state: GameState, path: PlacedObject): boolean {
   );
 }
 
-function sell(state: GameState, cmd: Extract<Command, { type: 'sell' }>): CommandResult {
+/** Sells an object for its resale; a connected shop also pays the income waiting in it. */
+function sell(state: GameState, cmd: Extract<Command, { type: 'sell' }>, now: number): CommandResult {
   const obj = state.objects.find((o) => o.id === cmd.id);
   if (!obj) return fail('notFound');
-  let resale: number;
+  let coins: number;
   if (obj.kind === 'path') {
     if (pathOnlyDecorOn(state, obj)) return fail('occupied');
-    resale = getPath(obj.pathType).resale;
+    coins = getPath(obj.pathType).resale;
   } else if (obj.kind === 'habitat') {
     if (obj.animals.length > 0) return fail('habitatNotEmpty');
-    resale = getHabitat(obj.defId).resale;
+    coins = getHabitat(obj.defId).resale;
   } else if (obj.kind === 'centre') {
     if (obj.slots.some((s) => s.job !== null)) return fail('centreBusy');
-    resale = getCentre(obj.defId).resale;
+    coins = getCentre(obj.defId).resale;
   } else if (obj.kind === 'storage') {
     // Selling may not leave more in stock than the remaining buildings hold.
     const rest = { objects: state.objects.filter((o) => o.id !== obj.id) };
     if (ALL_STOCK.some((s) => state.stock[s.id] > stockCapacity(rest, s.id))) return fail('overCapacity');
-    resale = getStorage(obj.defId).resale;
+    coins = getStorage(obj.defId).resale;
   } else if (obj.kind === 'shop') {
-    resale = getShop(obj.defId).resale;
+    coins = getShop(obj.defId).resale + pendingShop(obj, connectedObjectIds(state).has(obj.id), now);
   } else {
-    resale = getDecoration(obj.defId).resale;
+    coins = getDecoration(obj.defId).resale;
   }
   return success(
     {
       ...state,
-      coins: state.coins + resale,
+      coins: state.coins + coins,
       objects: state.objects.filter((o) => o.id !== obj.id),
       // The trash on a sold tile goes with it: the next piece's time, stretched by it, is scheduled again (cleanTrash).
       ...(obj.kind === 'path' && obj.trash > 0 ? { trashAt: null } : {}),
     },
-    [{ type: 'sold', coins: resale }],
+    [{ type: 'sold', coins, sale: { kind: 'object', object: obj, coins, shopTiles: shopTilesUsed(state) } }],
   );
+}
+
+/**
+ * Takes a sale back: what was sold returns as it was, and the coins it paid go. Refused when its place is taken by now,
+ * when the coins are already spent, or when it is back already. The level lock does not apply. A second breeding centre
+ * is refused, and so are shops over both the tile limit and what stood before the sale: another one may have been built
+ * on the freed allowance.
+ */
+function undoSale(state: GameState, cmd: Extract<Command, { type: 'undoSale' }>, now: number): CommandResult {
+  const { sale } = cmd;
+  if (sale.kind === 'animal') return undoAnimalSale(state, sale, now);
+  const obj = sale.object;
+  if (state.objects.some((o) => o.id === obj.id)) return fail('notNeeded');
+  if (obj.kind === 'centre' && state.objects.some((o) => o.kind === 'centre')) return fail('alreadyBuilt');
+  if (obj.kind === 'shop' && shopTilesUsed(state) + sizeOf(obj) ** 2 > Math.max(shopTileLimit(state.level), sale.shopTiles)) return fail('shopLimit');
+  const pathOnly = obj.kind === 'decor' && getDecoration(obj.defId).pathOnly;
+  const gridError = canPlace(state, obj.kind, sizeOf(obj), obj.x, obj.y, undefined, { pathOnly });
+  if (gridError) return fail(gridError);
+  if (state.coins < sale.coins) return fail('notEnoughCoins');
+  // Objects stand in the order of their ids (place appends), and the rank of a repeated species follows that order.
+  const after = state.objects.findIndex((o) => o.id > obj.id);
+  const at = after < 0 ? state.objects.length : after;
+  return success({
+    ...state,
+    coins: state.coins - sale.coins,
+    objects: [...state.objects.slice(0, at), obj, ...state.objects.slice(at)],
+    // The returning trash stretches the next piece's time again (sell).
+    ...(obj.kind === 'path' && obj.trash > 0 ? { trashAt: null } : {}),
+  });
+}
+
+function undoAnimalSale(state: GameState, sale: Extract<Sale, { kind: 'animal' }>, now: number): CommandResult {
+  const { animal } = sale;
+  const h = findHabitat(state, sale.habitatId);
+  if (!h) return fail('notFound');
+  if (!state.studbook.some((a) => a.id === animal.id)) return fail('notNeeded');
+  const first = h.animals[0];
+  if (first && first.speciesId !== animal.speciesId) return fail('wrongSpecies');
+  if (freeSlots(h, getSpecies(animal.speciesId)) <= 0) return fail('habitatFull');
+  if (state.coins < sale.coins) return fail('notEnoughCoins');
+  const careBonusUntil = sale.careBonusUntil >= now ? Math.max(h.careBonusUntil, sale.careBonusUntil) : h.careBonusUntil;
+  return success({
+    ...withHabitat(state, { ...h, animals: [...h.animals, animal], careBonusUntil }),
+    coins: state.coins - sale.coins,
+    studbook: state.studbook.filter((a) => a.id !== animal.id),
+  });
 }
 
 function buyStock(state: GameState, cmd: Extract<Command, { type: 'buyStock' }>): CommandResult {
@@ -454,7 +511,7 @@ function sellAnimal(state: GameState, cmd: Extract<Command, { type: 'sellAnimal'
       coins: state.coins + coins,
       studbook: [...state.studbook, animal],
     },
-    [{ type: 'sold', coins }],
+    [{ type: 'sold', coins, sale: { kind: 'animal', habitatId: h.id, animal, careBonusUntil: h.careBonusUntil, coins } }],
   );
 }
 
@@ -548,7 +605,7 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
     case 'move':
       return move(state, cmd);
     case 'sell':
-      return sell(state, cmd);
+      return sell(state, cmd, now);
     case 'buyStock':
       return buyStock(state, cmd);
     case 'buyAnimal':
@@ -575,5 +632,7 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return cleanTrash(state, cmd, now);
     case 'emptyBin':
       return emptyBin(state, cmd);
+    case 'undoSale':
+      return undoSale(state, cmd, now);
   }
 }

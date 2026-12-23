@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BREEDING, BREEDING_CENTRE, CARE_TYPES, CENTRE_SLOTS, MAX_NAME_LENGTH, getPath, getSpecies, START_COINS, START_PREMIUM, namesFor } from '../data';
+import { BREEDING, BREEDING_CENTRE, CARE_TYPES, CENTRE_SLOTS, ENTRANCE, MAX_NAME_LENGTH, getPath, getShop, getSpecies, START_COINS, START_PREMIUM, namesFor } from '../data';
 import { applyCommand, type Command } from './commands';
+import { pendingShop, shopTileLimit } from './economy';
 import { createNewGame } from './newGame';
 import { drawBoughtGenes } from './genetics';
 import { fullMeters, habitatNeeds } from './meters';
@@ -208,13 +209,15 @@ describe('sale and purchase events', () => {
 
   it('selling an object or an animal reports the coins it brought', () => {
     const placed = ok(fresh(), { type: 'place', kind: 'habitat', defId: 'meadow', x: 0, y: 0 });
-    expect(events(placed, { type: 'sell', id: 1 })).toEqual([{ type: 'sold', coins: 20 }]);
+    expect(events(placed, { type: 'sell', id: 1 })).toEqual([{ type: 'sold', coins: 20, sale: { kind: 'object', object: placed.objects[0], coins: 20, shopTiles: 0 } }]);
     const stocked = ok({ ...placed, coins: 100_000 }, { type: 'buyAnimal', habitatId: 1, speciesId: 'zebra', sex: 'm' });
     const before = stocked.coins;
-    const animalId = (stocked.objects[0] as HabitatObj).animals[0]!.id;
+    const animal = (stocked.objects[0] as HabitatObj).animals[0]!;
+    const animalId = animal.id;
     const after = applyCommand(stocked, { type: 'sellAnimal', habitatId: 1, animalId }, NOW);
     if (!after.ok) throw new Error(after.error);
-    expect(after.events).toEqual([{ type: 'sold', coins: after.state.coins - before }]);
+    const coins = after.state.coins - before;
+    expect(after.events).toEqual([{ type: 'sold', coins, sale: { kind: 'animal', habitatId: 1, animal, careBonusUntil: 0, coins } }]);
   });
 
   it('buying an animal names it; buying stock reports the item and the amount', () => {
@@ -431,6 +434,118 @@ describe('breeding fields', () => {
     const sold = ok(s, { type: 'sellAnimal', habitatId: 1, animalId: animal.id });
     expect(sold.studbook).toEqual([animal]);
     expect(habitatOf(sold).animals).toEqual([]);
+  });
+});
+
+describe('undoSale', () => {
+  const rich = (): GameState => ({ ...fresh(), coins: 1_000_000, level: 30 });
+  const sold = (state: GameState, cmd: Command, now = NOW): { state: GameState; undo: Command } => {
+    const r = applyCommand(state, cmd, now);
+    if (!r.ok) throw new Error(r.error);
+    const e = r.events.find((x) => x.type === 'sold');
+    if (e?.type !== 'sold') throw new Error('no sold event');
+    return { state: r.state, undo: { type: 'undoSale', sale: e.sale } };
+  };
+  const err = (state: GameState, cmd: Command) => {
+    const r = applyCommand(state, cmd, NOW);
+    return r.ok ? null : r.error;
+  };
+  const meadow = (x: number): Command => ({ type: 'place', kind: 'habitat', defId: 'meadow', x, y: 0 });
+
+  it('gives back every kind of object exactly as it was, in its old order, for the coins it paid', () => {
+    let s = ok(rich(), { type: 'place', kind: 'path', x: 5, y: 5 });
+    s = ok(s, meadow(0));
+    s = ok(s, { type: 'place', kind: 'centre', defId: BREEDING_CENTRE.id, x: 8, y: 8 });
+    s = ok(s, { type: 'place', kind: 'decor', defId: 'bench', x: 5, y: 5 });
+    s = ok(s, { type: 'place', kind: 'storage', defId: 'waterTower', x: 11, y: 0 });
+    for (const id of [2, 3, 4, 5]) {
+      const r = sold(s, { type: 'sell', id });
+      expect(ok(r.state, r.undo)).toEqual(s);
+    }
+    // The bench first, then the path under it; taken back in reverse.
+    const bench = sold(s, { type: 'sell', id: 4 });
+    const path = sold(bench.state, { type: 'sell', id: 1 });
+    expect(ok(ok(path.state, path.undo), bench.undo)).toEqual(s);
+  });
+
+  it('brings a littered path back with its trash and schedules the next piece again', () => {
+    const s = { ...rich(), objects: [{ ...testPath(3, 4, 4), trash: 2 }], nextId: 4, trashAt: NOW + 5 };
+    const r = sold(s, { type: 'sell', id: 3 });
+    const back = ok({ ...r.state, trashAt: NOW + 9 }, r.undo);
+    expect(back.objects).toEqual(s.objects);
+    expect(back.trashAt).toBeNull();
+  });
+
+  it('a sold shop pays the income waiting in it, and the undo takes that back too', () => {
+    // Next to the entrance tile, so it is connected without a path.
+    const shop = (y: number) => ok(rich(), { type: 'place', kind: 'shop', defId: 'feedingStation', x: ENTRANCE.x + 1, y });
+    const later = NOW + DAY;
+    const s = shop(ENTRANCE.y);
+    const def = getShop('feedingStation');
+    const obj = s.objects[0]!;
+    if (obj.kind !== 'shop') throw new Error('test setup');
+    const waiting = pendingShop(obj, true, later);
+    expect(waiting).toBeGreaterThan(0);
+    const r = sold(s, { type: 'sell', id: obj.id }, later);
+    expect(r.state.coins).toBe(s.coins + def.resale + waiting);
+    expect(ok(r.state, r.undo, later)).toEqual(s);
+    // Off the paths it earned nothing.
+    const off = shop(0);
+    expect(sold(off, { type: 'sell', id: 1 }, later).state.coins).toBe(off.coins + def.resale);
+  });
+
+  it('brings a sold animal back from the studbook with its habitat care bonus, if that would still run', () => {
+    const animal = testAnimal(5, 'zebra', 'f');
+    const s = { ...rich(), objects: [{ ...testHabitat(1, [animal]), careBonusUntil: NOW + DAY }], nextId: 6 };
+    const r = sold(s, { type: 'sellAnimal', habitatId: 1, animalId: 5 });
+    expect((r.state.objects[0] as HabitatObj).careBonusUntil).toBe(0);
+    expect(ok(r.state, r.undo)).toEqual(s);
+    const late = ok(r.state, r.undo, NOW + 2 * DAY);
+    expect((late.objects[0] as HabitatObj).careBonusUntil).toBe(0);
+    expect(err(s, r.undo)).toBe('notNeeded');
+  });
+
+  it('is refused when the place is taken, the coins are spent, or it is back already', () => {
+    const s = ok(rich(), meadow(0));
+    const r = sold(s, { type: 'sell', id: 1 });
+    expect(err(ok(r.state, meadow(1)), r.undo)).toBe('occupied');
+    expect(err({ ...r.state, coins: 19 }, r.undo)).toBe('notEnoughCoins');
+    expect(err(s, r.undo)).toBe('notNeeded');
+  });
+
+  it('keeps the single breeding centre and the shop tile limit', () => {
+    const centre = (x: number): Command => ({ type: 'place', kind: 'centre', defId: BREEDING_CENTRE.id, x, y: 0 });
+    const c = sold(ok(rich(), centre(0)), { type: 'sell', id: 1 });
+    expect(err(ok(c.state, centre(6)), c.undo)).toBe('alreadyBuilt');
+
+    let s: GameState = { ...rich(), level: 2 };
+    const small = (x: number): Command => ({ type: 'place', kind: 'shop', defId: 'feedingStation', x, y: 0 });
+    const limit = shopTileLimit(2);
+    for (let x = 0; x < limit; x++) s = ok(s, small(x));
+    const b = sold(s, { type: 'sell', id: 1 });
+    expect(err(ok(b.state, small(limit + 1)), b.undo)).toBe('shopLimit');
+  });
+
+  it('gives a shop back to an older zoo that stands over the shop tile limit', () => {
+    let s = rich();
+    for (let x = 0; x < 4; x++) s = ok(s, { type: 'place', kind: 'shop', defId: 'feedingStation', x, y: 0 });
+    s = { ...s, level: 2 };
+    expect(shopTileLimit(2)).toBeLessThan(3);
+    const first = sold(s, { type: 'sell', id: 1 });
+    const second = sold(first.state, { type: 'sell', id: 2 });
+    expect(ok(ok(second.state, second.undo), first.undo)).toEqual(s);
+  });
+
+  it('refuses an animal whose habitat is gone, full or taken by another species', () => {
+    const animal = testAnimal(5, 'zebra', 'f');
+    const s = { ...rich(), objects: [testHabitat(1, [animal])], nextId: 6 };
+    const r = sold(s, { type: 'sellAnimal', habitatId: 1, animalId: 5 });
+    expect(err(ok(r.state, { type: 'sell', id: 1 }), r.undo)).toBe('notFound');
+    let full = r.state;
+    for (let i = 0; i < getSpecies(animal.speciesId).maxAdults; i++) full = ok(full, { type: 'buyAnimal', habitatId: 1, speciesId: animal.speciesId, sex: 'f' });
+    expect(err(full, r.undo)).toBe('habitatFull');
+    const other = ok(r.state, { type: 'buyAnimal', habitatId: 1, speciesId: 'donkey', sex: 'f' });
+    expect(err(other, r.undo)).toBe('wrongSpecies');
   });
 });
 

@@ -119,3 +119,16 @@ export function connectedObjectIds(state: Pick<GameState, 'objects'>): Set<numbe
   }
   return result;
 }
+
+/**
+ * How many habitats, shops and decorations would lose their path to the entrance if object `id` were gone: what the
+ * demolish bar warns about. Paths are not counted, they earn nothing themselves.
+ */
+export function detachedBy(state: Pick<GameState, 'objects'>, id: number): number {
+  if (state.objects.find((o) => o.id === id)?.kind !== 'path') return 0;
+  const before = connectedObjectIds(state);
+  const after = connectedObjectIds({ objects: state.objects.filter((o) => o.id !== id) });
+  return state.objects.filter(
+    (o) => (o.kind === 'habitat' || o.kind === 'shop' || o.kind === 'decor') && before.has(o.id) && !after.has(o.id),
+  ).length;
+}

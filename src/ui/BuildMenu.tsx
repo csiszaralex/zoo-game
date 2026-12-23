@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, SPECIES_WITH_MODEL } from '../data';
-import { shopTileLimit, shopTilesUsed } from '../game';
+import { applyCommand, detachedBy, shopTileLimit, shopTilesUsed, type GameState } from '../game';
 import { defName, t, type HuKey } from '../i18n/t';
 import type { Placement, PlacementVerdict } from '../render/Scene';
-import { useGameStore } from '../store/gameStore';
+import { useHighlightStore } from '../render/highlight';
+import { now, useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { Price, SpeciesCard } from './Cards';
 import { Icon } from './Icon';
@@ -330,7 +331,27 @@ export function MoveBar({
   return <ModeBar icon="move" title={t('move.title')} hint={hint.hint} tone={hint.tone} onExit={onExit} />;
 }
 
-/** Bar shown in demolish mode, so the player sees that a click sells. */
+/**
+ * What the demolish bar says while a click would sell object `id` (null: nothing under the pointer): its name, and what
+ * the sale would pay or why it is refused (a dry run of the command), with a warning when it would cut others off the
+ * paths to the entrance (detachedBy).
+ */
+export function demolishBarText(state: GameState, id: number | null, at: number): { title: string; hint: string; tone: HintTone } {
+  const obj = id === null ? undefined : state.objects.find((o) => o.id === id);
+  if (!obj) return { title: t('demolish.title'), hint: t('demolish.hint'), tone: 'plain' };
+  const title = t('demolish.target', { name: defName(obj.kind, obj.kind === 'path' ? obj.pathType : obj.defId) });
+  const result = applyCommand(state, { type: 'sell', id: obj.id }, at);
+  if (!result.ok) return { title, hint: t(`error.${result.error}`), tone: 'bad' };
+  const refund = t('demolish.refund', { coins: result.state.coins - state.coins });
+  const detached = detachedBy(state, obj.id);
+  if (detached === 0) return { title, hint: refund, tone: 'plain' };
+  return { title, hint: `${refund} ${t('demolish.detaches', { count: detached })}`, tone: 'warn' };
+}
+
+/** Bar shown in demolish mode: what a click on the object under the pointer (lit up red by Scene) would sell. */
 export function DemolishBar({ onExit }: { onExit: () => void }) {
-  return <ModeBar icon="demolish" title={t('demolish.title')} hint={t('demolish.hint')} onExit={onExit} />;
+  const state = useGameStore((s) => s.state);
+  const target = useHighlightStore((s) => (s.tone === 'demolish' ? s.id : null));
+  const { title, hint, tone } = demolishBarText(state, target, now());
+  return <ModeBar icon="demolish" title={title} hint={hint} tone={tone} onExit={onExit} />;
 }

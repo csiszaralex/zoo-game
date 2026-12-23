@@ -34,7 +34,7 @@ describe('gainAnchor', () => {
   });
 
   it('is null for an event with no gain or for an object that is gone', () => {
-    expect(gainAnchor(state, { type: 'sold', coins: 20 })).toBeNull();
+    expect(gainAnchor(state, { type: 'sold', coins: 20, sale: { kind: 'object', object: testPath(9, 0, 0), coins: 20, shopTiles: 0 } })).toBeNull();
     expect(gainAnchor(state, { type: 'collected', target: 99, coins: 50 })).toBeNull();
   });
 });

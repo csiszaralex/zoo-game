@@ -238,6 +238,9 @@ export const hu = {
   'card.feed': 'Eledel',
 
   'demolish.title': 'Bontás',
+  'demolish.target': '{name} bontása',
+  'demolish.refund': 'Az eladás {coins} érmét ad.',
+  'demolish.detaches': 'Ennyi épület és dísz maradna út nélkül: {count}.',
   'demolish.hint': 'Kattints egy kifutóra, boltra, díszre, ösvényre vagy a Tenyészközpontra az eladásához.',
 
   'move.title': 'Áthelyezés',
@@ -368,6 +371,9 @@ export const hu = {
   'float.coins': '+{coins} érme',
   'float.xp': '+{amount} XP',
   'toast.sold': 'Eladva: +{coins} érme.',
+  'toast.undo': 'Visszavonás',
+  'toast.undoMany': 'Visszavonás ({count})',
+  'toast.undone': 'Visszavonva: −{coins} érme.',
   'toast.stockBought': '+{amount} {item} a készletben.',
   'toast.animalBought': '{name} megérkezett ({species}).',
   'toast.born': 'Új kölyök született: {name} ({species})',

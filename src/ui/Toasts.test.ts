@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CARE_BONUS_FACTOR, CARE_BONUS_MS, HOUR_MS } from '../data';
-import { createNewGame, type GameEvent } from '../game';
-import { testHabitat } from '../game/testAnimal';
+import { createNewGame, type GameEvent, type Sale } from '../game';
+import { testHabitat, testPath } from '../game/testAnimal';
 import { defName, t } from '../i18n/t';
-import { useGameStore } from '../store/gameStore';
-import { birthToasts, eventText, pushToast, shownToasts, tallyOf, tallyTotal, TOAST_MS, TOAST_OUT_MS } from './Toasts';
+import { initGameStore, useGameStore } from '../store/gameStore';
+import { birthToasts, eventText, forgetSales, pushSale, pushToast, shownToasts, tallyOf, tallyTotal, TOAST_MS, TOAST_OUT_MS, undoLastSale, UNDO_TOAST_MS } from './Toasts';
 
 const born = (animalId: number): Extract<GameEvent, { type: 'born' }> => ({ type: 'born', habitatId: 1, animalId, speciesId: 'zebra', name: `Z${animalId}`, xp: 0 });
 
@@ -32,12 +32,6 @@ describe('tallyTotal', () => {
 });
 
 describe('tallyOf', () => {
-  it('adds up sales in one toast', () => {
-    const sold = tallyOf({ type: 'sold', coins: 20 });
-    expect(sold?.key).toBe('sold');
-    expect(sold?.text(45)).toBe('Eladva: +45 érme.');
-  });
-
   it('adds up stock purchases per item', () => {
     const meat = tallyOf({ type: 'stockBought', item: 'meat', amount: 10 });
     const fish = tallyOf({ type: 'stockBought', item: 'fish', amount: 10 });
@@ -50,6 +44,50 @@ describe('tallyOf', () => {
     expect(tallyOf({ type: 'collected', target: 'main', coins: 300 })?.text(600)).toBe('+600 érme begyűjtve.');
     expect(tallyOf({ type: 'cleaned', id: 1, xp: 2 })?.key).toBe('xp');
     expect(tallyOf({ type: 'pairingFailed', habitatId: 1 })).toBeNull();
+  });
+});
+
+describe('taking sales back', () => {
+  const path = (id: number, coins: number): Sale => ({ kind: 'object', object: testPath(id, id, 0), coins, shopTiles: 0 });
+  const texts = () => shownToasts().map((x) => x.text);
+  beforeEach(() => {
+    vi.useFakeTimers();
+    initGameStore({ ...createNewGame(0, 'p1', 1), coins: 100 }, { schedule: () => {}, flush: () => Promise.resolve(), cancel: () => {} });
+  });
+  afterEach(() => {
+    vi.runOnlyPendingTimers();
+    vi.useRealTimers();
+  });
+
+  it('sums sales up in one toast and takes them back one by one, the last first', () => {
+    pushSale(path(1, 20));
+    pushSale(path(2, 25));
+    expect(texts()).toEqual(['Eladva: +45 érme.']);
+    undoLastSale();
+    expect(useGameStore.getState().state.objects.map((o) => o.id)).toEqual([2]);
+    expect(texts()).toEqual(['Eladva: +20 érme.', 'Visszavonva: −25 érme.']);
+    undoLastSale();
+    expect(useGameStore.getState().state).toMatchObject({ coins: 55, objects: [{ id: 1 }, { id: 2 }] });
+    expect(texts()).toEqual(['Visszavonva: −45 érme.']);
+    undoLastSale();
+    expect(useGameStore.getState().state.coins).toBe(55);
+  });
+
+  it('a refused undo says why and keeps the sale, so it can be tried again', () => {
+    pushSale(path(1, 500));
+    undoLastSale();
+    expect(texts()).toEqual(['Eladva: +500 érme.', 'Nincs elég érméd.']);
+  });
+
+  it('stays longer than a plain toast, and goes when another save is loaded', () => {
+    pushSale(path(1, 20));
+    vi.advanceTimersByTime(TOAST_MS + 1);
+    expect(texts()).toEqual(['Eladva: +20 érme.']);
+    vi.advanceTimersByTime(UNDO_TOAST_MS - TOAST_MS);
+    expect(texts()).toEqual([]);
+    pushSale(path(1, 20));
+    forgetSales();
+    expect(texts()).toEqual([]);
   });
 });
 
