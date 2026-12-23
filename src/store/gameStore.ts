@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { advanceTime, applyCommand, createNewGame } from '../game';
 import type { Command, CommandResult, GameEvent, GameState } from '../game';
-import { createDebouncedSaver, saveGame, type DebouncedSaver } from '../save/storage';
+import { createSaveWriter } from '../save/copies';
+import { createStorageKeeper } from '../save/keepStorage';
+import { createDebouncedSaver, type DebouncedSaver } from '../save/storage';
 
 /** Successful commands within this window are written to IndexedDB once. */
 export const SAVE_DEBOUNCE_MS = 1000;
@@ -25,7 +27,19 @@ let saver: DebouncedSaver | null = null;
 /** Whether the last write of the save failed; SaveFailedBar shows it. The saver keeps trying (createDebouncedSaver). */
 export const useSaveStatus = create<{ failed: boolean }>()(() => ({ failed: false }));
 
-const createStoreSaver = () => createDebouncedSaver(SAVE_DEBOUNCE_MS, saveGame, (ok) => useSaveStatus.setState({ failed: !ok }));
+const keepStorage = createStorageKeeper((globalThis.navigator as Navigator | undefined)?.storage);
+
+function createStoreSaver(): DebouncedSaver {
+  const write = createSaveWriter(now);
+  return createDebouncedSaver(
+    SAVE_DEBOUNCE_MS,
+    async (state) => {
+      await write(state);
+      keepStorage(state);
+    },
+    (ok) => useSaveStatus.setState({ failed: !ok }),
+  );
+}
 
 // Dev: a hot update of this module (or of the game modules it imports, which propagate to it) would
 // recreate the store with the placeholder state, while boot()'s memo (src/boot.ts) keeps the finished

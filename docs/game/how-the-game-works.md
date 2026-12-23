@@ -440,7 +440,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   (figyelmeztet, ha nem marad pár).
 - **Tenyészközpont:** a helyek és a bennük lévő állat hátralévő ideje, fajtánként egy „Új hely” gomb, eladás.
 - **Készlet:** tételenként mennyiség / kapacitás, sáv, +10, +50 és +200, a gombon a kedvezménnyel és az árral.
-- **Beállítások:** mentés exportálása és importálása (megerősítéssel), a félretett mentések (12.), készítők.
+- **Beállítások:** mentés exportálása és importálása (megerősítéssel), korábbi mentések (12.), készítők.
 
 Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a parancs is használ
 (`src/ui/command.ts:blockedReason`).
@@ -493,7 +493,12 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - Ha a játék nem tud elindulni (20 másodperc után is), vagy a megjelenítés hibába fut, a hibaképernyő
   (`src/ui/ErrorScreen.tsx`) újratöltést, mentésletöltést és másolható hibajelentést ad: verzió, idő, böngésző,
   videokártya és a hiba, a mentés tartalma nélkül. WebGL 2 nélkül a játék el sem indul, ugyanez a képernyő mondja meg, mit lehet tenni.
-- Export és import a Beállításokban; az import felülírja a játékot, az előzőről nem készül másolat.
+- **Másolatok** (`src/save/copies.ts`): minden nap első mentése előtt az addigi mentésről napi másolat készül, a három
+  legfrissebb marad meg. Import és visszatöltés előtt a futó játékról is készül egy, ebből csak a legutóbbi marad. Ha ez nem
+  sikerül, a betöltés elmarad. A Beállítások „Korábbi mentések” része mindet mutatja a félretettekkel együtt.
+- A 2. szinttől a játék oldalmegnyitásonként egyszer megkéri a böngészőt, hogy helyhiány miatt se törölje a mentést
+  (`src/save/keepStorage.ts`).
+- Export és import a Beállításokban.
 
 ## 13. Szimulátor és egyensúly
 
@@ -574,7 +579,7 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
    piros rombusz jelzi, a piros szellemkép nem mondja meg, miért nem lehet lerakni (a pénzhiányra is piros, ok
    nélkül). A be nem kötött bolt kattintásra „Még nincs mit begyűjteni.” üzenetet ad, ami félrevezet. Az üres
    kifutó állatlistája az 1. szinten 33 szürke kártyát mutat.
-6. **Kockázatos műveletek:** az importnak van megerősítése, de az előző játékról nem készül másolat. Az eladás és a
+6. **Kockázatos műveletek:** az importnak van megerősítése, és az előző játékról másolat készül. Az eladás és a
    bontás már visszavonható, és a bontó mód előre kiírja az összeget és a leválasztást (3.4, 10.1).
 7. **Kevés visszajelzés.** A lerakás sikerét semmi nem jelzi; a pályán a kurzor sosem változik; a CSS-ben nincs
    animáció; hang nincs. A fehér szöveg a zöld és a piros gombon kb. 4,1:1 és 4,0:1 kontrasztú (a WCAG AA 4,5:1).
@@ -586,7 +591,6 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
     - egy visszaállított (régebbi) build az új mezők miatt minden újabb mentést olvashatatlannak vesz, mert a
       verziószám nem nő;
     - a mentés előtt nincs ellenőrzés: egy NaN `null`-ként íródik ki, és a következő betöltés bukik;
-    - tartós tárolást a játék nem kér (`navigator.storage.persist`), és nincs biztonsági másolat;
     - az elvesztett grafikus környezetet a játék nem kezeli;
     - kisebbek: a színváltozat textúrájának hibája kezeletlen ígéret, a törzskönyv korlát nélkül nő, az óra
       előre-majd-vissza állítása a bevételt befagyasztja;

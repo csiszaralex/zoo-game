@@ -26,8 +26,8 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
    pedig semmire nem költhető ✔.
 4. **A legérdekesebb rendszer, a tenyésztés visszafog.** Aki helyet csinál a kölyköknek, lassabban halad, mint aki nem
    tenyészt ✔ (lásd E1).
-5. **A játék néma, és nem elég biztonságos.** Hang nincs ✔, és a mentésről nem
-   készül másolat ✔.
+5. **A játék néma, és nincs végigfutó teszt.** Hang nincs ✔, és a futó játékot semmi nem próbálja ki
+   automatikusan ✔ (A8).
 
 **Mikor kész?** Akkor, ha:
 
@@ -52,9 +52,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 **A3. Látható mentési hiba** (KÉSZ, #3)
 - A sikertelen mentést a játék újrapróbálja, közben sáv figyelmeztet letöltő gombbal (`how-the-game-works.md` 12.).
 
-**A4. Napi másolatok és tartós tárolás** (kell, M, #3)
-- Legyen: három napi másolat és egy import előtti, a Beállításokból visszatölthetők. Az első valódi haladás után a játék tartós
-  tárolást kér a böngészőtől (`navigator.storage.persist`).
+**A4. Napi másolatok és tartós tárolás** (KÉSZ, #3)
+- Három napi másolat és egy import előtti, a Beállításokból visszatölthetők. A 2. szinttől a játék tartós tárolást kér
+  (`how-the-game-works.md` 12.).
 
 **A5. Mentésverziók** (kell az első nyilvános kiadáshoz, M, #3)
 - Ma: a séma többször változott, a verziószám 1 maradt, ezért egy visszaállított régebbi kiadás hibásnak látja az új mentést.
@@ -329,7 +329,7 @@ Alex jóváhagyta, a négy issue lezárva.
 
 ## 4. Javasolt sorrend
 
-1. **Biztos alap:** A1–A3 és A6 (kész), A4, A8, #72. Előbb legyen biztonságos, mert innentől egyre értékesebbek a mentések.
+1. **Biztos alap:** A1–A4 és A6 (kész), A8, #72. Előbb legyen biztonságos, mert innentől egyre értékesebbek a mentések.
 2. **Jó első óra:** B1–B4, C2, C5, D1. Ettől marad itt egy új játékos.
 3. **Jó mindennapok:** C1 az E5-tel, C3, C4, a C6 legjobbjai.
 4. **Gyűjtés és egyéniség:** D2, D3, F1, F2.

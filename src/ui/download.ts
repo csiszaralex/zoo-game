@@ -1,9 +1,7 @@
 import { exportSave } from '../save/exportImport';
+import { localDay } from '../save/localDay';
 import { storedSave } from '../save/storage';
 import { isGameRunning, now, useGameStore } from '../store/gameStore';
-
-/** The local calendar day of a time as YYYY-MM-DD, for file names (sv-SE writes dates that way). */
-const localDay = (at: number): string => new Date(at).toLocaleDateString('sv-SE');
 
 function downloadBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
@@ -34,11 +32,11 @@ export async function downloadAnySave(): Promise<boolean> {
   }
   const raw = await storedSave();
   if (raw === null) return false;
-  downloadBlob(new Blob([raw], { type: 'application/json' }), `zoo-save-${localDay(now())}.json`);
+  downloadRaw(raw, now(), true);
   return true;
 }
 
-/** Downloads an unreadable save exactly as it is stored, as `zoo-save-damaged-<local date of at>.json`. */
-export function downloadRaw(raw: string, at: number): void {
-  downloadBlob(new Blob([raw], { type: 'application/json' }), `zoo-save-damaged-${localDay(at)}.json`);
+/** Downloads a stored save exactly as it is, as `zoo-save-<local date of at>.json`, or `zoo-save-damaged-…` if unreadable. */
+export function downloadRaw(raw: string, at: number, readable: boolean): void {
+  downloadBlob(new Blob([raw], { type: 'application/json' }), `zoo-save-${readable ? '' : 'damaged-'}${localDay(at)}.json`);
 }
