@@ -21,18 +21,19 @@ import {
   type PathDef,
   type Sex,
   liveGenesOf,
+  type FirstStep,
   type SpeciesDef,
   type StockItem,
 } from '../data';
 import { pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, shopTileLimit, shopTilesUsed, stockCapacity, stockCost } from './economy';
 import { careBonusActive, earnsCareBonus } from './careBonus';
 import { canPlace, connectedObjectIds, footprint, sizeOf, type GridError } from './grid';
-import { arrivalMeters, careStockNeed, fullMeters, habitatNeeds } from './meters';
+import { arrivalMeters, careStockNeed, firstAnimalMeters, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
 import { animalResale, drawBoughtGenes } from './genetics';
 import { isAdult } from './family';
-import { freeSlots, geneTestFee, nurseryFee, pairChance, pairFee } from './time';
-import { centreOf, findHabitat, inCentre, pickName, withHabitat } from './zoo';
+import { freeSlots, geneTestFee, nurseryFee, pairChance, pairFee, pairingMs } from './time';
+import { allAnimals, centreOf, findHabitat, inCentre, pickName, withHabitat } from './zoo';
 import { assertType } from './typeAssert';
 import type { Animal, CentreObj, DecorObj, GameState, HabitatObj, PathObj, PlacedObject } from './types';
 
@@ -62,7 +63,9 @@ export type Command =
   | { type: 'collect'; target: 'main' | number }
   | { type: 'cleanTrash'; pathId: number }
   | { type: 'emptyBin'; binId: number }
-  | { type: 'undoSale'; sale: Sale };
+  | { type: 'undoSale'; sale: Sale }
+  /** Gives up the first steps (src/game/firstSteps.ts) and the rewards not paid yet. */
+  | { type: 'skipFirstSteps' };
 
 export const COMMAND_ERRORS = [
   'outOfBounds',
@@ -115,7 +118,9 @@ export type GameEvent =
   | { type: 'animalBought'; habitatId: number; animalId: number; speciesId: string; name: string }
   | { type: 'stockBought'; item: StockItem; amount: number }
   /** A care started habitat `habitatId`'s care bonus, running until `until`; extending a running one says nothing. */
-  | { type: 'careBonus'; habitatId: number; until: number };
+  | { type: 'careBonus'; habitatId: number; until: number }
+  /** A first step was reached and paid (payFirstSteps); the one that ends the list also pays premium. */
+  | { type: 'firstStep'; step: FirstStep; coins: number; premium: number };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: GameEvent[] }
@@ -365,7 +370,8 @@ function buyAnimal(state: GameState, cmd: Extract<Command, { type: 'buyAnimal' }
     restUntil: 0,
     geneTested: false,
   };
-  const meters = first ? h.meters : fullMeters(now);
+  const isVeryFirst = state.studbook.length === 0 && allAnimals(state).length === 0;
+  const meters = first ? h.meters : isVeryFirst ? firstAnimalMeters(species, now) : fullMeters(now);
   return success(
     {
       ...withHabitat(drawn.state, { ...h, animals: [...h.animals, animal], meters }),
@@ -430,7 +436,7 @@ function startPairing(state: GameState, cmd: Extract<Command, { type: 'startPair
   if (freeSlots(h, species) <= 0) return fail('habitatFull');
   const fee = pairFee(species);
   if (state.coins < fee) return fail('notEnoughCoins');
-  const pairing = { maleId: male.id, femaleId: female.id, endsAt: now + BREEDING.pairMs[species.rarity - 1]! };
+  const pairing = { maleId: male.id, femaleId: female.id, endsAt: now + pairingMs(state, species) };
   return success({ ...withHabitat(state, { ...h, pairing }), coins: state.coins - fee });
 }
 
@@ -635,5 +641,7 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return emptyBin(state, cmd);
     case 'undoSale':
       return undoSale(state, cmd, now);
+    case 'skipFirstSteps':
+      return state.firstSteps === null ? fail('notNeeded') : success({ ...state, firstSteps: null });
   }
 }

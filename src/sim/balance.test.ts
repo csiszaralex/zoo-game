@@ -9,12 +9,13 @@ import { REFERENCE_PLAYER, SIM_EPOCH, shopShare, simulateDetailed, unlockToField
 const DAY_H = 24;
 /**
  * Most days between reaching a species' unlock level and fielding it (#37: the mixed player saves up for the next species
- * and spends on nothing else meanwhile). Measured worst on the calibration seeds 1 to 3: 5.0014, 4.9993 and 4.4958 days,
+ * and spends on nothing else meanwhile). Measured worst on the calibration seeds 1 to 3: 5.5038, 4.0045 and 4.5069 days,
  * all the donkey, which unlocks at level 2 and waits behind the better species savingFor picks first; the shop tile limit
- * (shopTileLimit: two tiles up to level 5) stretched it from 4.2 days. Alex set 5.5 days (#39). Early on ten species unlock in three days
+ * (shopTileLimit: two tiles up to level 5) stretched it from 4.2 days. Alex set 5.5 days (#39), then 5.6 when the head start
+ * of a new game (SimOptions.headStart) moved seed 1 from 5.0014 to 5.5038. Early on ten species unlock in three days
  * and the weak ones wait for the better ones; at the end three species of ~250k coins each unlock in three days.
  */
-const MAX_UNLOCK_TO_FIELD_DAYS = 5.5;
+const MAX_UNLOCK_TO_FIELD_DAYS = 5.6;
 /** One session of the reference player: its active minutes come in whole sessions. */
 const SESSION_MINUTES = Math.max(...REFERENCE_PLAYER.sessions.map((x) => x.minutes));
 const result = simulateDetailed(REFERENCE_PLAYER);

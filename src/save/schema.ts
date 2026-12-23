@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ALL_DECORATIONS, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ALL_STORAGE, CARE_TYPES, PATH_TYPES, type StockItem } from '../data';
+import { ALL_DECORATIONS, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ALL_STORAGE, CARE_TYPES, FIRST_STEPS, PATH_TYPES, type StockItem } from '../data';
 import type { GameState } from '../game';
 import { assertType } from '../game/typeAssert';
 
@@ -101,6 +101,8 @@ export const gameStateSchema = z.strictObject({
   nextId: z.number(),
   studbook: z.array(animalSchema).default([]),
   trashAt: z.number().nullable().default(null),
+  // A save from before the first steps is a running game: it loads without them.
+  firstSteps: z.array(z.enum(FIRST_STEPS)).nullable().default(null),
 });
 
 // Strict type identity (not just mutual assignability, which would let an extra optional field slip through).

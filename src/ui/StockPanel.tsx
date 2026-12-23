@@ -7,6 +7,7 @@ import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { Price } from './Cards';
 import { blockedReason, runCommand } from './command';
+import { usePointed } from './firstSteps';
 import { Icon } from './Icon';
 import { stockIcon } from './icons';
 import { Panel } from './Panel';
@@ -20,6 +21,7 @@ import { stockCapacityLine } from './valueInfo';
 export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () => void }) {
   const state = useGameStore((s) => s.state);
   const focused = useRef<HTMLDivElement>(null);
+  const pointed: Partial<Record<StockItem, boolean>> = { grass: usePointed('stock:grass'), water: usePointed('stock:water') };
   // Food no buyable animal eats yet stays hidden (unless the stock already holds some).
   const known = knownStock(state);
   useEffect(() => {
@@ -58,10 +60,10 @@ export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () 
               </div>
             </div>
             <div className="flex gap-2">
-              {STOCK_PACKS.map(({ amount: n, discountPercent }) => {
+              {STOCK_PACKS.map(({ amount: n, discountPercent }, i) => {
                 const cmd = { type: 'buyStock', item: def.id, amount: n } as const;
                 return (
-                  <Button key={n} shape="tab" className="flex-1" onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd)}>
+                  <Button key={n} shape="tab" className="flex-1" pointed={i === 0 && pointed[def.id]} onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd)}>
                     <span className="flex flex-col items-center">
                       <span className="flex items-baseline gap-1 whitespace-nowrap">
                         {t('stockPanel.buy', { amount: n })}

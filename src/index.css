@@ -63,6 +63,14 @@
     }
   }
 
+  /* A control the next first step points at (Button, pointed): a sun-coloured outline that breathes. */
+  --animate-point: point 1.1s ease-in-out infinite;
+  @keyframes point {
+    50% {
+      outline-offset: 5px;
+    }
+  }
+
   /* A toast (Toasts): slides down into place, pulses (animate-bump) when its text or tally changes, slides up and fades
      when it goes. The exit's duration is set by Toasts (TOAST_OUT_MS). */
   --animate-toast-in: toast-in 220ms ease-out;

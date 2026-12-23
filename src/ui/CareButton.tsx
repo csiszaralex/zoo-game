@@ -3,6 +3,7 @@ import { applyCommand, careStockNeed, meterStep, type GameState, type HabitatObj
 import { defName, t } from '../i18n/t';
 import { Button } from './Button';
 import { careState } from './careState';
+import { usePointed } from './firstSteps';
 import { runCommand } from './command';
 import { Icon } from './Icon';
 import { careIcon, stockIcon } from './icons';
@@ -31,11 +32,15 @@ export function CareButton({ state, habitat, species, care, emptiness, at, withM
   const cmd = { type: 'care', habitatId: habitat.id, care } as const;
   const result = applyCommand(state, cmd, at);
   const look = careState(result);
+  const feed = usePointed('care:feed');
+  const water = usePointed('care:water');
+  const pointed = look === 'ready' && ((care === 'feed' && feed) || (care === 'water' && water));
   // The name line and the dose line (cut to one line) are always there, so a button keeps its height in every state.
   return (
     <Button
       onClick={() => runCommand(cmd)}
       disabled={look !== 'ready'}
+      pointed={pointed}
       className={`${look === 'short' ? 'ring-2 ring-sun disabled:opacity-90' : ''} ${className}`}
     >
       <span className="flex items-center gap-1.5">

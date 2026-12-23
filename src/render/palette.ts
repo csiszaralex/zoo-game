@@ -76,6 +76,8 @@ export const PALETTE = {
   highlight: '#ffb300',
   /** The coin over a building with coins to collect (CoinMarkers). */
   coin: '#ffc83d',
+  /** The arrow of the first steps (FirstStepMarker). */
+  stepArrow: '#ff9d00',
   /** The highlight of what a demolish click would sell. */
   demolish: '#e53935',
   /** The care effects over an animal (CareEffects): its hearts and its sparkles. */

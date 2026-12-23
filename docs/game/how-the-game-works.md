@@ -261,6 +261,8 @@ létszám ezt osztja szét (`deriveSpecies`):
 - Állatot a kifutó paneljén lehet venni, hímet vagy nőstényt választva (`src/game/commands.ts:buyAnimal`); a vett
   állat azonnal felnőtt, nevet kap a javasolt kifutója névlistájából (`src/data/names.ts`, `src/game/zoo.ts:pickName`),
   és minden élő génjére 10% eséllyel hordozó (lásd 8.2).
+- A park legelső állata éhesen és szomjasan érkezik, 40%-os étellel és vízzel (`FIRST_ANIMAL_FULLNESS`), hogy az első
+  percben legyen mit gondozni.
 - Az állat átnevezhető (legfeljebb 20 karakter), másik azonos fajú kifutóba ingyen áthelyezhető, eladható. Az eladott
   állat a törzskönyvbe kerül (`GameState.studbook`), így a családfa megmarad; a visszavont eladás kiveszi onnan, és a
   még futó gondozási bónuszt is visszaadja, ha az utolsó állat eladása törölte.
@@ -351,7 +353,16 @@ nyílnak, háromszintenként. Röviden:
 
 ### 7.3 Prémium
 
-10-zel indul, szintenként +3. **Jelenleg semmire nem költhető**, csak a felső sávban látszik.
+10-zel indul, szintenként +3, az első lépések végén +5. **Jelenleg semmire nem költhető**, csak a felső sávban látszik.
+
+### 7.4 Első lépések
+
+- Egy új játék nyolc lépést kap (`src/data/firstSteps.ts:FIRST_STEPS`): kifutó, ösvény a bejáratig, pár, fű és víz, etetés
+  és itatás, begyűjtés a főépületből, bolt, kölyök. A kártya mindig az első hiányzót mutatja.
+- A teljesülés a játék állapotából számolódik, ezért a sorrend szabad (`src/game/firstSteps.ts:payFirstSteps`). Egy lépés
+  egyszer fizet 50 érmét, az utolsó 5 prémiumot is; XP nem jár.
+- A „Kihagyom” gomb végleg elrejti a listát, a még ki nem fizetett jutalommal együtt. A korábbi mentések lista nélkül
+  töltődnek be.
 
 ## 8. Tenyésztés
 
@@ -361,6 +372,8 @@ nyílnak, háromszintenként. Röviden:
   fele, ideje ritkaságtól függően 1/2/3/4 óra, esélye 0,9/0,8/0,65/0,5, szorozva a rokonsági tényezővel
   (`max(0, 1 − 2 × rokonsági együttható)`: szülő és kölyök vagy testvérek fele, féltestvérek háromnegyede). A
   párosítás idejére egy hely foglalt a kölyöknek. Sikertelenség után mindkét állat 2 órát pihen.
+- **Az első kölyök biztos:** amíg a parkban nem született kölyök, a párosítás mindig sikerül, és 10 percig tart
+  (`FIRST_PAIRING_MS`), ha közben másik nem fut.
 - **Magától születés:** ha egy kifutóban van szabad felnőtt hím és nőstény és szabad hely, átlagosan 24/48/96 óránként
   (ritkaság szerint, exponenciális várakozással) születik kölyök, díj nélkül; a 4-es ritkaságú fajok magától nem
   szaporodnak (`src/game/time.ts:spontaneousBirth`, `BREEDING.spontaneousMeanMs`).
@@ -420,6 +433,8 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   „Vonzerő …, … látogató/óra, szemét −…%”), az érme és a prémium.
 - **Bal oldali gombsor:** Építés, Bontás, Áthelyezés, Készlet, Beállítások.
 - **Jobb oldali panel**, egyszerre egy: Építés, Kifutó, Állat, Tenyészközpont, Készlet, Beállítások.
+- **Első lépések kártya** a bal oldalon egy új játékban (7.4): a következő lépés, a módja és a jutalma. A hozzá tartozó
+  gombot sárga keret emeli ki (`src/ui/firstSteps.ts:pointsOf`), a pályán nyíl mutat a helyre (`src/render/FirstStepMarker.tsx`).
 - **Alsó módsáv** lerakás, áthelyezés, bontás közben, súgóval és „Kész” gombbal. Bontáskor a pirossal kiemelt dolog
   nevét, az eladásért járó érmét vagy a tiltás okát írja ki, és azt, hány kifutó, bolt és dísz maradna út nélkül
   (`src/ui/BuildMenu.tsx:demolishBarText`).
@@ -463,7 +478,7 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - **Kamera:** rögzített izometrikus nézet (45°, 35°), forgatás nincs; mozgatás bal húzással vagy nyilakkal,
   nagyítás görgővel vagy csippentéssel; a jobb kattintás kilép a módból; Escape sorban bezár (szintdoboz,
   körmenü, mód, panel), egyszerre csak egyet.
-- Nincs bemutató, nincs hang, nincs visszavonás, nincs gyorsbillentyű az építéshez.
+- Nincs kötött bemutató (az első lépéseket a 7.4 írja le), nincs hang, nincs visszavonás, nincs gyorsbillentyű az építéshez.
 
 ## 11. A 3D jelenet
 
@@ -527,6 +542,8 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   amelyen a munkamenet időt töltött, az ott töltött percek súlyával (`measuredXpTable`, `src/sim/calibrate.ts`). Így
   egy szinthatár kis eltolódása csak kicsit mozdít a mérésen; korábban az egész munkamenet a kezdő szintjéé volt, és
   a munkamenetnél rövidebb 8. és 9. szint mérése ugrott (#38).
+- A tábla mérése kihagyja az új játék egyszeri kezdőlöketét (éhes első állat, biztos első kölyök, az első lépések érméi;
+  `SimOptions.headStart`). Azzal együtt az 1. szint kb. 164 XP lenne 73 helyett, és az első etetés nem nyitná meg az első boltot.
 - A kalibrálás addig mér és igazít, amíg a tábla 5%-on belül egyezik a vele mért értékekkel (`findStableTable`,
   `src/sim/fixedPoint.ts`). Maga a mérés is ugrál: a tábla fél százalékos változása sok szinten több százalékot mozdít.
   Ezért minden kör az addigi mérések későbbi felének átlagával mér tovább (#72). Ha 40 kör alatt sem áll be, a
@@ -535,7 +552,7 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - A balance tesztek (`src/sim/balance.test.ts`) őrzik: egy szint legfeljebb 2 naptári nap; az 1–9. legfeljebb 15
   aktív perc; a 10. szinttől a célidő ± egy munkamenet (12 perc); a telek a 8. szintnél nem előbb telik meg; a
   farkas a 21. napig megjelenik; tenyésztés, bölcsőde és génteszt történik; a 30. napra legalább 4 bölcsődehely; az
-  XP-tábla 10%-on belül friss; minden faj legfeljebb 5,5 nappal a nyílása után kifutóba kerül; a boltok a begyűjtött pénz 20 és 35%-át hozzák.
+  XP-tábla 10%-on belül friss; minden faj legfeljebb 5,6 nappal a nyílása után kifutóba kerül; a boltok a begyűjtött pénz 20 és 35%-át hozzák.
 
 ## 14. Átgondolás
 
@@ -567,11 +584,12 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
    fajai közül csak a leopárdot építette meg. Most félreteszi a legtöbbet érő, még ki nem állított faj árát, amíg
    gyűjt, csak azt építi és csak arra cserél, a párosítás, a bölcsőde, a géntesztek és a meglévő kifutók feltöltése
    pedig csak a fölötte lévő pénzt költi (`savingFor`, `src/sim/referencePlayer.ts`). Mind a 34 faj kifutóba kerül, az
-   XP-tábla velük kalibrált. A nyílás és a kiállítás között legfeljebb 5,0 nap telik el (a három kalibrációs magon 5,0014,
-   4,9993 és 4,4958 nap, mind a szamár, a 2. szinten nyíló faj; a boltszám-korlát előtt 4,2 nap volt, a korlát a 2–5.
+   XP-tábla velük kalibrált. A nyílás és a kiállítás között legfeljebb 5,5 nap telik el (a három kalibrációs magon 5,5038,
+   4,0045 és 4,5069 nap, mind a szamár, a 2. szinten nyíló faj; a boltszám-korlát előtt 4,2 nap volt, a korlát a 2–5.
    szinten 2 boltmezőt enged, ez lassítja a korai gyűjtést; a 10. szint fölött nyíló fajok egy napon belül kerülnek
    kifutóba, a pénz nem fogja vissza őket; mérés: `simulateDetailed`, az 1., 2. és 3. mag, 60 nap, a kiállítás ideje mínusz a
-   nyílási szint elérése), a teszt határa 5,5 nap (Alex döntése, #39). Két helyen marad várakozás: az első 3 napban 10 faj nyílik, és a gyenge szamár, alpaka és
+   nyílási szint elérése), a teszt határa 5,6 nap (Alex döntése; a #39 óta 5,5 volt,
+   az új játék kezdőlökete miatt nőtt). Két helyen marad várakozás: az első 3 napban 10 faj nyílik, és a gyenge szamár, alpaka és
    mosómedve a jobbak után kerül sorra; a végén a panda, az elefánt és az oroszlán 3 nap alatt nyílik, darabja kb. 250
    ezer érme, miközben a begyűjtött bevétel (boltok és főépület) naponta 269–279 ezer érme (mérés:
    `simulateDetailed` az 1., 2. és 3. magon, a `collected` összege a 32. szint elérésének napja előtti és a 35. szint

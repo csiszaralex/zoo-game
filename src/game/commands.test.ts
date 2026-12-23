@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { BREEDING, BREEDING_CENTRE, CARE_TYPES, CENTRE_SLOTS, ENTRANCE, MAX_NAME_LENGTH, getPath, getShop, getSpecies, START_COINS, START_PREMIUM, namesFor } from '../data';
+import { BREEDING, BREEDING_CENTRE, CARE_TYPES, CENTRE_SLOTS, ENTRANCE, FIRST_PAIRING_MS, MAX_NAME_LENGTH, getPath, getShop, getSpecies, START_COINS, START_PREMIUM, namesFor } from '../data';
 import { applyCommand, type Command } from './commands';
 import { pendingShop, shopTileLimit } from './economy';
 import { createNewGame } from './newGame';
 import { drawBoughtGenes } from './genetics';
 import { fullMeters, habitatNeeds } from './meters';
-import { testAnimal, testHabitat, testPath } from './testAnimal';
+import { SOLD_CUB, testAnimal, testHabitat, testPath } from './testAnimal';
 import type { CareType, GeneDef } from '../data';
 import type { CentreObj, GameState, HabitatObj } from './types';
 
@@ -562,7 +562,7 @@ describe('drawBoughtGenes', () => {
 
 describe('startPairing', () => {
   const adult = (id: number, sex: 'm' | 'f') => testAnimal(id, 'zebra', sex);
-  const zoo = (animals: HabitatObj['animals'], coins = 10_000): GameState => ({ ...fresh(), coins, objects: [testHabitat(1, animals)], nextId: 100 });
+  const zoo = (animals: HabitatObj['animals'], coins = 10_000): GameState => ({ ...fresh(), coins, objects: [testHabitat(1, animals)], nextId: 100, studbook: [SOLD_CUB] });
   const pair = (s: GameState, maleId = 1, femaleId = 2) => applyCommand(s, { type: 'startPairing', habitatId: 1, maleId, femaleId }, NOW);
   const fee = Math.round(getSpecies('zebra').cost * BREEDING.pairFeeRate);
 
@@ -572,6 +572,14 @@ describe('startPairing', () => {
     if (!r.ok) throw new Error(r.error);
     expect(r.state.coins).toBe(s.coins - fee);
     expect((r.state.objects[0] as HabitatObj).pairing).toEqual({ maleId: 1, femaleId: 2, endsAt: NOW + BREEDING.pairMs[0] });
+  });
+
+  it('the first pairing of a zoo without a cub is short; one started beside it is not', () => {
+    const pairOf = (id: number) => [adult(id, 'm'), adult(id + 1, 'f')];
+    const s = { ...zoo([]), objects: [testHabitat(1, pairOf(1)), testHabitat(2, pairOf(3))], studbook: [] };
+    const first = ok(s, { type: 'startPairing', habitatId: 1, maleId: 1, femaleId: 2 });
+    const second = ok(first, { type: 'startPairing', habitatId: 2, maleId: 3, femaleId: 4 });
+    expect(second.objects.map((o) => o.kind === 'habitat' && o.pairing?.endsAt)).toEqual([NOW + FIRST_PAIRING_MS, NOW + BREEDING.pairMs[0]]);
   });
 
   it('refuses unknown ids, wrong sexes, cubs, busy or resting animals, a full habitat and too few coins', () => {

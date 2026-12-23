@@ -9,6 +9,7 @@ import {
   isAdult,
   nurseryFee,
   pairFee,
+  pairingMs,
   siblingsOf,
   visibleVariant,
   type Animal,
@@ -22,6 +23,7 @@ import { ageText, centreJobOf, durationText, geneLines, leavesNoPair, moveTarget
 import { Button } from './Button';
 import { Portrait, Price } from './Cards';
 import { blockedReason, runCommand } from './command';
+import { usePointed } from './firstSteps';
 import { Icon } from './Icon';
 import { KIND_ICON, sexIcon } from './icons';
 import { Panel, PanelSection } from './Panel';
@@ -229,6 +231,7 @@ interface PairingProps {
 
 /** The pairing part of the sheet: growing up, a running pairing, resting, or the partners to pair with. */
 function Pairing({ state, h, animal, pairing, at }: PairingProps) {
+  const pointed = usePointed('partner');
   const note = (text: string) => <p className="text-sm font-semibold text-ink-soft">{text}</p>;
   if (!isAdult(animal, at)) {
     const job = centreJobOf(state, animal.id, 'nursery');
@@ -257,7 +260,7 @@ function Pairing({ state, h, animal, pairing, at }: PairingProps) {
   const candidates = pairCandidates(state, h.id, animal.id, at);
   if (candidates.length === 0) return note(t('animalPanel.noPartner'));
   const species = getSpecies(animal.speciesId);
-  const duration = durationText(BREEDING.pairMs[species.rarity - 1]!);
+  const duration = durationText(pairingMs(state, species));
   return (
     <>
       {candidates.map(({ animal: partner, chance, relation, error }) => {
@@ -265,6 +268,7 @@ function Pairing({ state, h, animal, pairing, at }: PairingProps) {
         return (
           <Button
             key={partner.id}
+            pointed={pointed && !error}
             onClick={() => runCommand({ type: 'startPairing', habitatId: h.id, maleId, femaleId })}
             reason={error && t(`error.${error}`)}
           >

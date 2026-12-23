@@ -3,6 +3,7 @@ import { CARE_MIN_EMPTINESS, getSpecies } from '../data';
 import { applyCommand, type Command } from './commands';
 import { habitatNeeds } from './meters';
 import { createNewGame } from './newGame';
+import { SOLD_CUB } from './testAnimal';
 import type { GameState, HabitatObj } from './types';
 
 const T0 = 1_000_000;
@@ -20,9 +21,9 @@ function err(state: GameState, cmd: Command, now = T0): string {
 }
 const habitat = (s: GameState): HabitatObj => s.objects.find((o) => o.kind === 'habitat') as HabitatObj;
 
-/** Habitat with `n` zebras, `grass` grass and `water` water in stock. */
+/** Habitat with `n` zebras, `grass` grass and `water` water in stock; not the zoo's first animals, which arrive hungry. */
 function setup(n: number, grass: number, water: number): GameState {
-  let s: GameState = { ...createNewGame(T0, 'p1', 1), coins: 100_000 };
+  let s: GameState = { ...createNewGame(T0, 'p1', 1), coins: 100_000, studbook: [SOLD_CUB] };
   s = ok(s, { type: 'place', kind: 'habitat', defId: 'meadow', x: 0, y: 0 });
   const id = habitat(s).id;
   for (let i = 0; i < n; i++) {

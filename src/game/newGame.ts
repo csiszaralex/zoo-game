@@ -19,5 +19,6 @@ export function createNewGame(now: number, playerId: string, seed: number): Game
     nextId: 1,
     studbook: [],
     trashAt: null,
+    firstSteps: [],
   };
 }

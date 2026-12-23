@@ -47,6 +47,8 @@ const REASON_CLASS: Record<ButtonVariant, string> = {
   danger: 'text-white/85',
 };
 
+const POINTED = 'animate-point outline-4 outline-offset-1 outline-sun motion-reduce:animate-none';
+
 interface ButtonProps {
   onClick: () => void;
   children: ReactNode;
@@ -62,6 +64,8 @@ interface ButtonProps {
   expanded?: boolean;
   variant?: ButtonVariant;
   shape?: ButtonShape;
+  /** The next first step points at it (usePointed): a breathing outline, a still one with reduced motion. */
+  pointed?: boolean;
   /** Accessible name for a button whose content is only an icon. */
   label?: string;
   /**
@@ -78,7 +82,7 @@ interface ButtonProps {
  * shown.
  * It stands on a 3 px edge (shadow-press*, src/index.css) and sinks onto it while pressed.
  */
-export function Button({ onClick, children, reason, disabled, pressed, expanded, variant = 'plain', shape = 'text', label, className = '', ref }: ButtonProps) {
+export function Button({ onClick, children, reason, disabled, pressed, expanded, variant = 'plain', shape = 'text', pointed = false, label, className = '', ref }: ButtonProps) {
   const off = disabled === true || (reason !== undefined && reason !== null);
   const look = pressed === true && variant === 'plain' ? 'primary' : variant;
   return (
@@ -91,7 +95,7 @@ export function Button({ onClick, children, reason, disabled, pressed, expanded,
       aria-expanded={expanded}
       aria-label={label}
       title={label}
-      className={`flex flex-col gap-0.5 text-sm font-bold transition-[translate,box-shadow,filter] duration-75 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sun active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-55 disabled:active:translate-y-0 motion-reduce:transition-none ${SHAPE_CLASS[shape]} ${VARIANT_CLASS[look]} ${className}`}
+      className={`flex flex-col gap-0.5 text-sm font-bold transition-[translate,box-shadow,filter] duration-75 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sun active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-55 disabled:active:translate-y-0 motion-reduce:transition-none ${SHAPE_CLASS[shape]} ${VARIANT_CLASS[look]} ${pointed ? POINTED : ''} ${className}`}
     >
       {children}
       {reason && <span className={`text-xs font-semibold ${REASON_CLASS[look]}`}>{reason}</span>}

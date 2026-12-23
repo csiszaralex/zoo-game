@@ -7,6 +7,7 @@ import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { Button } from '../ui/Button';
 import { CareButton } from '../ui/CareButton';
+import { usePointed } from '../ui/firstSteps';
 import { careBubbleOf } from '../ui/careBubble';
 import { Icon } from '../ui/Icon';
 import { careIcon } from '../ui/icons';
@@ -63,6 +64,7 @@ const centreOf = (h: HabitatObj): [number, number, number] => {
 export function CareBubbles({ show, ringHabitatId, onBubbleClick }: CareBubblesProps) {
   const state = useGameStore((s) => s.state);
   const at = useNow();
+  const pointed = usePointed('bubble');
   // drei Html mounts into events.connected, falling back to the canvas's parent; R3F connects the events only after
   // the Canvas's first render (onCreated). Measured on a production build: without this guard a bubble due at page
   // load stayed blank, with it the bubble shows. The presumed cause (not traced in React): a label mounted before
@@ -86,6 +88,7 @@ export function CareBubbles({ show, ringHabitatId, onBubbleClick }: CareBubblesP
               <span className="relative block" {...ISOLATE}>
                 <Button
                   shape="badge"
+                  pointed={pointed && ringHabitatId !== h.id}
                   className="animate-pop-in cursor-pointer motion-reduce:animate-none"
                   label={bubble.bonus ? t('careBubble.labelBonus', { habitat: name, care }) : t('careBubble.label', { habitat: name, care })}
                   onClick={() => onBubbleClick(h.id)}
