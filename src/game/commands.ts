@@ -59,7 +59,8 @@ export type Command =
   | { type: 'buyCentreSlot'; centreId: number; kind: CentreSlotKind }
   | { type: 'startNursery'; habitatId: number; animalId: number }
   | { type: 'startGeneTest'; habitatId: number; animalId: number }
-  | { type: 'care'; habitatId: number; care: CareType }
+  /** `buyMissing` also buys the units the stock lacks for the dose, at their stockCost. */
+  | { type: 'care'; habitatId: number; care: CareType; buyMissing?: boolean }
   | { type: 'collect'; target: 'main' | number }
   | { type: 'cleanTrash'; pathId: number }
   | { type: 'emptyBin'; binId: number }
@@ -531,11 +532,18 @@ function care(state: GameState, cmd: Extract<Command, { type: 'care' }>, now: nu
   const emptiness = habitatNeeds(h, now)[cmd.care];
   if (emptiness < CARE_MIN_EMPTINESS) return fail('notNeeded');
   const count = h.animals.length;
-  let stock = state.stock;
+  let { stock, coins } = state;
   const need = careStockNeed(species, count, cmd.care, emptiness);
   if (need) {
-    if (stock[need.item] < need.units) return fail('notEnoughStock');
-    stock = { ...stock, [need.item]: stock[need.item] - need.units };
+    const missing = Math.max(0, need.units - stock[need.item]);
+    if (missing > 0) {
+      if (!cmd.buyMissing) return fail('notEnoughStock');
+      const cost = stockCost(need.item, missing);
+      if (coins < cost) return fail('notEnoughCoins');
+      coins -= cost;
+    }
+    // The bought units go straight into the dose, so the stock's capacity does not matter to them.
+    stock = { ...stock, [need.item]: stock[need.item] + missing - need.units };
   }
   const cared = { ...h, meters: { ...h.meters, [cmd.care]: { lastFilledAt: now } } };
   // Every meter well filled starts the care bonus, or extends a running one (src/game/careBonus.ts). A new bonus raises
@@ -543,7 +551,7 @@ function care(state: GameState, cmd: Extract<Command, { type: 'care' }>, now: nu
   const earns = earnsCareBonus(cared, now);
   const starts = earns && !careBonusActive(h, now);
   const careBonusUntil = earns ? now + CARE_BONUS_MS : h.careBonusUntil;
-  const filled = { ...withHabitat(starts ? settleAdmissions(state, now) : state, { ...cared, careBonusUntil }), stock };
+  const filled = { ...withHabitat(starts ? settleAdmissions(state, now) : state, { ...cared, careBonusUntil }), stock, coins };
   const bonusEvents: GameEvent[] = starts ? [{ type: 'careBonus', habitatId: h.id, until: careBonusUntil }] : [];
   const amount = Math.round(species.xp[cmd.care] * count * emptiness);
   if (amount === 0) return success(filled, bonusEvents);

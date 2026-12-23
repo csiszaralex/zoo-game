@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CARE_MIN_EMPTINESS, getSpecies } from '../data';
 import { applyCommand, type Command } from './commands';
+import { stockCost } from './economy';
 import { habitatNeeds } from './meters';
 import { createNewGame } from './newGame';
 import { SOLD_CUB } from './testAnimal';
@@ -95,6 +96,25 @@ describe('care', () => {
   it('feeding with only 2 grass for 3 zebras fails with notEnoughStock and consumes nothing', () => {
     const s = setup(3, 2, 0);
     expect(err(s, { type: 'care', habitatId: habitat(s).id, care: 'feed' }, EMPTY_AT)).toBe('notEnoughStock');
+  });
+
+  it('buyMissing buys just the units the stock lacks and uses them at once', () => {
+    // A high level, so the care XP brings no level-up coins.
+    const s = { ...setup(3, 2, 0), level: 30 };
+    const cmd = { type: 'care', habitatId: habitat(s).id, care: 'feed', buyMissing: true } as const;
+    const cost = stockCost('grass', 3 * zebra.feedUnits - 2);
+    const r = applyCommand({ ...s, coins: cost }, cmd, EMPTY_AT);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.coins).toBe(0);
+    expect(r.state.stock.grass).toBe(0);
+    expect(habitat(r.state).meters.feed.lastFilledAt).toBe(EMPTY_AT);
+    expect(err({ ...s, coins: cost - 1 }, cmd, EMPTY_AT)).toBe('notEnoughCoins');
+  });
+
+  it('buyMissing buys nothing when the stock is enough', () => {
+    const s = { ...setup(3, 10, 0), level: 30 };
+    const r = applyCommand(s, { type: 'care', habitatId: habitat(s).id, care: 'feed', buyMissing: true }, EMPTY_AT);
+    expect(r.ok && [r.state.coins, r.state.stock.grass]).toEqual([s.coins, 10 - 3 * zebra.feedUnits]);
   });
 
   it('watering uses waterUnits per animal', () => {

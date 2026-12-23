@@ -1,8 +1,9 @@
 import type { CareType, SpeciesDef } from '../data';
-import { applyCommand, careStockNeed, meterStep, waitMs, type GameState, type HabitatObj } from '../game';
+import { applyCommand, careStockNeed, meterStep, stockCost, waitMs, type GameState, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
 import { whenText } from './animalInfo';
 import { Button } from './Button';
+import { Price } from './Cards';
 import { careState } from './careState';
 import { usePointed } from './firstSteps';
 import { runCommand } from './command';
@@ -26,11 +27,13 @@ interface CareButtonProps {
 
 /**
  * One care of a habitat (the habitat panel and the map's ring menu): it runs the `care` command, is enabled only when the
- * care can be done now (careState 'ready'), and shows the stock dose (careStockNeed) or, while the care is not needed yet, when it will be.
+ * care can be done now (careState 'ready'), and shows the stock dose (careStockNeed) or, while the care is not needed yet,
+ * when it will be. Units the stock lacks are bought with the same click, at the price the button shows.
  */
 export function CareButton({ state, habitat, species, care, emptiness, at, withMeter = false, className = '' }: CareButtonProps) {
   const need = careStockNeed(species, habitat.animals.length, care, emptiness);
-  const cmd = { type: 'care', habitatId: habitat.id, care } as const;
+  const missing = need ? Math.max(0, need.units - state.stock[need.item]) : 0;
+  const cmd = { type: 'care', habitatId: habitat.id, care, buyMissing: true } as const;
   const result = applyCommand(state, cmd, at);
   const look = careState(result);
   const wait = look === 'notNeeded' ? waitMs(state, cmd, at) : null;
@@ -60,10 +63,11 @@ export function CareButton({ state, habitat, species, care, emptiness, at, withM
           <>
             <Icon name={stockIcon(need.item)} className="size-4 shrink-0" />
             <span className="truncate">
-              {look === 'short' && !result.ok
-                ? t('habitatPanel.careShort', { amount: need.units, item: defName('stock', need.item) })
+              {missing > 0
+                ? t('habitatPanel.careBuy', { amount: missing, item: defName('stock', need.item) })
                 : t('common.amount', { amount: need.units, item: defName('stock', need.item) })}
             </span>
+            {missing > 0 && <Price coins={stockCost(need.item, missing)} />}
           </>
         )}
       </span>

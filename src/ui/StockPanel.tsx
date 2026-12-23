@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { ALL_STOCK, STOCK_PACKS, type StockItem } from '../data';
+import { ALL_STOCK, STOCK_PACKS, stockDiscountPercent, type StockItem } from '../data';
 import { knownStock } from './relevantStock';
-import { stockCapacity, stockCost } from '../game';
+import { stockCapacity, stockCost, type GameState } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
@@ -15,7 +15,7 @@ import { stockCapacityLine } from './valueInfo';
 
 /**
  * Every stock item with icon, fill bar, amount / capacity (and where the capacity comes from) and a buy button per
- * STOCK_PACKS (with its discount), disabled with the reason buyStock would give.
+ * STOCK_PACKS (with its discount), disabled with the reason buyStock would give, and one that fills it to the capacity.
  * The `focus` item (a HUD stock pill was clicked) is scrolled into view and ringed.
  */
 export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () => void }) {
@@ -33,6 +33,7 @@ export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () 
       {ALL_STOCK.filter((def) => known.includes(def.id)).map((def) => {
         const amount = state.stock[def.id];
         const capacity = stockCapacity(state, def.id);
+        const room = capacity - amount;
         return (
           <div
             key={def.id}
@@ -67,9 +68,7 @@ export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () 
                     <span className="flex flex-col items-center">
                       <span className="flex items-baseline gap-1 whitespace-nowrap">
                         {t('stockPanel.buy', { amount: n })}
-                        {discountPercent > 0 && (
-                          <span className="text-xs text-leaf">{t('stockPanel.discount', { percent: discountPercent })}</span>
-                        )}
+                        <Discount percent={discountPercent} />
                       </span>
                       <Price coins={stockCost(def.id, n)} className="text-xs" />
                     </span>
@@ -77,9 +76,29 @@ export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () 
                 );
               })}
             </div>
+            {room > 0 ? <FillButton state={state} item={def.id} amount={room} /> : <Button onClick={() => {}} disabled>{t('stockPanel.full')}</Button>}
           </div>
         );
       })}
     </Panel>
+  );
+}
+
+function Discount({ percent }: { percent: number }) {
+  if (percent === 0) return null;
+  return <span className="text-xs text-leaf">{t('stockPanel.discount', { percent })}</span>;
+}
+
+/** Buys what is missing to the capacity, with the discount that amount earns. */
+function FillButton({ state, item, amount }: { state: GameState; item: StockItem; amount: number }) {
+  const cmd = { type: 'buyStock', item, amount } as const;
+  return (
+    <Button onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd)}>
+      <span className="flex items-center gap-2 whitespace-nowrap">
+        {t('stockPanel.fill', { amount })}
+        <Discount percent={stockDiscountPercent(amount)} />
+        <Price coins={stockCost(item, amount)} className="text-xs" />
+      </span>
+    </Button>
   );
 }
