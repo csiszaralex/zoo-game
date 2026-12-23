@@ -6,6 +6,9 @@ import { migrate } from './migrate';
 export const SAVE_KEY = 'zoo-save';
 const LOCK_NAME = 'zoo-game';
 
+/** A failed write is tried again after this long (createDebouncedSaver). */
+export const SAVE_RETRY_MS = 5000;
+
 export type LoadResult =
   | { kind: 'loaded'; state: GameState }
   | { kind: 'new'; state: GameState }
@@ -61,12 +64,19 @@ export interface DebouncedSaver {
   cancel(): void;
 }
 
-/** Trailing debounce over `write`; writes are chained so they never overlap or reorder. */
+/**
+ * Trailing debounce over `write`; writes are chained so they never overlap or reorder. A failed write is tried again
+ * every SAVE_RETRY_MS, unless a newer state was scheduled since (that one is written instead) or the saver was
+ * cancelled. `onResult` hears whether each write succeeded, until cancel.
+ */
 export function createDebouncedSaver(
   delayMs: number,
   write: (state: GameState) => Promise<void> = saveGame,
+  onResult: (ok: boolean) => void = () => {},
 ): DebouncedSaver {
   let pending: GameState | null = null;
+  // The last scheduled state, kept while it is written; null once cancelled.
+  let newest: GameState | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let chain: Promise<void> = Promise.resolve();
 
@@ -75,23 +85,43 @@ export function createDebouncedSaver(
     timer = null;
     const state = pending;
     pending = null;
-    if (state !== null) chain = chain.catch(() => {}).then(() => write(state));
+    if (state !== null) chain = chain.catch(() => {}).then(() => attempt(state));
     return chain;
+  };
+
+  const startTimer = (ms: number) => {
+    if (timer !== null) clearTimeout(timer);
+    timer = setTimeout(() => {
+      writePending().catch((err: unknown) => console.error('Saving the game failed', err));
+    }, ms);
+  };
+
+  const attempt = async (state: GameState): Promise<void> => {
+    try {
+      await write(state);
+    } catch (err) {
+      if (newest === state) {
+        pending = state;
+        startTimer(SAVE_RETRY_MS);
+      }
+      if (newest !== null) onResult(false);
+      throw err;
+    }
+    if (newest !== null) onResult(true);
   };
 
   return {
     schedule(s) {
       pending = s;
-      if (timer !== null) clearTimeout(timer);
-      timer = setTimeout(() => {
-        writePending().catch((err: unknown) => console.error('Saving the game failed', err));
-      }, delayMs);
+      newest = s;
+      startTimer(delayMs);
     },
     flush: writePending,
     cancel() {
       if (timer !== null) clearTimeout(timer);
       timer = null;
       pending = null;
+      newest = null;
     },
   };
 }

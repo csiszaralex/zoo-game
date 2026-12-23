@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { advanceTime, applyCommand, createNewGame } from '../game';
 import type { Command, CommandResult, GameEvent, GameState } from '../game';
-import { createDebouncedSaver, type DebouncedSaver } from '../save/storage';
+import { createDebouncedSaver, saveGame, type DebouncedSaver } from '../save/storage';
 
 /** Successful commands within this window are written to IndexedDB once. */
 export const SAVE_DEBOUNCE_MS = 1000;
@@ -21,6 +21,11 @@ export function now(): number {
 }
 
 let saver: DebouncedSaver | null = null;
+
+/** Whether the last write of the save failed; SaveFailedBar shows it. The saver keeps trying (createDebouncedSaver). */
+export const useSaveStatus = create<{ failed: boolean }>()(() => ({ failed: false }));
+
+const createStoreSaver = () => createDebouncedSaver(SAVE_DEBOUNCE_MS, saveGame, (ok) => useSaveStatus.setState({ failed: !ok }));
 
 // Dev: a hot update of this module (or of the game modules it imports, which propagate to it) would
 // recreate the store with the placeholder state, while boot()'s memo (src/boot.ts) keeps the finished
@@ -84,7 +89,7 @@ export function flushSave(): Promise<void> {
  * mobile); pagehide is best effort, since the browser may not finish an IndexedDB write while unloading.
  * On a hard close at most the last SAVE_DEBOUNCE_MS of actions are lost.
  */
-export function initGameStore(state: GameState, s: DebouncedSaver = createDebouncedSaver(SAVE_DEBOUNCE_MS)): void {
+export function initGameStore(state: GameState, s: DebouncedSaver = createStoreSaver()): void {
   if (saver !== s) saver?.cancel();
   saver = s;
   useGameStore.setState({ state });

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '../game';
 import type { GameState } from '../game';
 import { testAnimal } from '../game/testAnimal';
-import { SAVE_KEY, acquireSingleTabLock, createDebouncedSaver, loadGame, saveGame } from './storage';
+import { SAVE_KEY, SAVE_RETRY_MS, acquireSingleTabLock, createDebouncedSaver, loadGame, saveGame } from './storage';
 
 const T0 = 1_000_000;
 const NOW = 2_000_000;
@@ -156,6 +156,70 @@ describe('createDebouncedSaver', () => {
     await vi.advanceTimersByTimeAsync(5000);
     await saver.flush();
     expect(write).not.toHaveBeenCalled();
+  });
+
+  describe('when a write fails', () => {
+    /** A write that fails while `broken.on` is set, and a saver reporting its results. */
+    function failingSaver() {
+      vi.useFakeTimers();
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const broken = { on: true };
+      const write = vi.fn(async (_s: GameState) => {
+        if (broken.on) throw new Error('disk full');
+      });
+      const results: boolean[] = [];
+      return { broken, write, results, saver: createDebouncedSaver(1000, write, (ok) => results.push(ok)) };
+    }
+    const withCoins = (coins: number): GameState => ({ ...createNewGame(T0, 'p1', 1), coins });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('reports it and tries the same state again until it is written', async () => {
+      const { broken, write, results, saver } = failingSaver();
+      saver.schedule(withCoins(1));
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(results).toEqual([false]);
+      await vi.advanceTimersByTimeAsync(SAVE_RETRY_MS);
+      expect(results).toEqual([false, false]);
+      broken.on = false;
+      await vi.advanceTimersByTimeAsync(SAVE_RETRY_MS);
+      expect(results).toEqual([false, false, true]);
+      expect(write.mock.calls.map(([s]) => s.coins)).toEqual([1, 1, 1]);
+      await vi.advanceTimersByTimeAsync(10 * SAVE_RETRY_MS);
+      expect(write).toHaveBeenCalledTimes(3);
+    });
+
+    it('never writes the failed state over a newer one', async () => {
+      const { broken, write, saver } = failingSaver();
+      saver.schedule(withCoins(1));
+      await vi.advanceTimersByTimeAsync(1000);
+      broken.on = false;
+      saver.schedule(withCoins(2));
+      await vi.advanceTimersByTimeAsync(10 * SAVE_RETRY_MS);
+      expect(write.mock.calls.map(([s]) => s.coins)).toEqual([1, 2]);
+    });
+
+    it('a failed flush rejects and is tried again too', async () => {
+      const { broken, results, saver } = failingSaver();
+      saver.schedule(withCoins(1));
+      await expect(saver.flush()).rejects.toThrow('disk full');
+      broken.on = false;
+      await vi.advanceTimersByTimeAsync(SAVE_RETRY_MS);
+      expect(results).toEqual([false, true]);
+    });
+
+    it('a write that fails after cancel is neither reported nor tried again', async () => {
+      const { write, results, saver } = failingSaver();
+      saver.schedule(withCoins(1));
+      const flushed = saver.flush();
+      saver.cancel();
+      await expect(flushed).rejects.toThrow('disk full');
+      await vi.advanceTimersByTimeAsync(10 * SAVE_RETRY_MS);
+      expect(results).toEqual([]);
+      expect(write).toHaveBeenCalledOnce();
+    });
   });
 
   it('defaults to saveGame', async () => {

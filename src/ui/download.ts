@@ -1,0 +1,23 @@
+import { exportSave } from '../save/exportImport';
+import { now, useGameStore } from '../store/gameStore';
+
+/** The local calendar day of a time as YYYY-MM-DD, for file names (sv-SE writes dates that way). */
+const localDay = (at: number): string => new Date(at).toLocaleDateString('sv-SE');
+
+function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  // Attached while clicked and revoked only after the click's task: some browsers ignore a detached
+  // anchor or cancel the download when the URL is revoked synchronously.
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+/** Downloads the current state as `zoo-save-<local date>.json`. */
+export function downloadSave(): void {
+  downloadBlob(exportSave(useGameStore.getState().state), `zoo-save-${localDay(now())}.json`);
+}

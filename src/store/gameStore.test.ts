@@ -1,9 +1,10 @@
+import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDebouncedSaver } from '../save/storage';
 import { createNewGame } from '../game';
 import type { GameEvent, GameState, HabitatObj } from '../game';
 import { testAnimal, testHabitat, testPath } from '../game/testAnimal';
-import { SAVE_DEBOUNCE_MS, flushSave, initGameStore, useGameStore } from './gameStore';
+import { SAVE_DEBOUNCE_MS, flushSave, initGameStore, useGameStore, useSaveStatus } from './gameStore';
 
 const T0 = 1_000_000;
 const HOUR = 3600_000;
@@ -93,6 +94,18 @@ describe('gameStore', () => {
     expect(writesA).toEqual([]);
     expect(writesB).toEqual([imported]);
     expect(useGameStore.getState().state).toBe(imported);
+  });
+
+  it('the save status turns to failed when the browser refuses a write, and back when one succeeds', async () => {
+    initGameStore(zooWithShop());
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+      throw new DOMException('disk full', 'QuotaExceededError');
+    });
+    await expect(flushSave()).rejects.toThrow('disk full');
+    expect(useSaveStatus.getState().failed).toBe(true);
+    put.mockRestore();
+    await flushSave();
+    expect(useSaveStatus.getState().failed).toBe(false);
   });
 
   it('flushSave writes the state initGameStore scheduled without waiting for the debounce', async () => {

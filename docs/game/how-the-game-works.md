@@ -483,6 +483,8 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 
 - Egyetlen JSON a böngésző IndexedDB-jében (`zoo-save`), 1 másodperces késleltetéssel és a lap elrejtésekor mentve
   (`src/store/gameStore.ts`, `src/save/storage.ts`).
+- Ha az írás nem sikerül, 5 másodpercenként újrapróbálja (`createDebouncedSaver`), és amíg nem megy, a felső sáv alatt
+  figyelmeztetés áll letöltő gombbal (`src/ui/SaveFailedBar.tsx`).
 - Egyszerre egy lapon fut (Web Lock); a második lap figyelmeztet.
 - Betöltéskor a zod séma ellenőriz (`src/save/schema.ts`, ismeretlen mező hiba); a sérült mentés félrementődik
   (`save-corrupt-<idő>`), és új játék indul figyelmeztetéssel. A verzió 1, migráció még nincs (tesztfázis).
@@ -582,7 +584,7 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
       él, letöltő vagy visszaállító gomb nélkül. Egy visszaállított (régebbi) build az új mezők miatt minden újabb
       mentést sérültnek vesz, mert a verziószám nem nő;
     - a mentés előtt nincs ellenőrzés: egy NaN `null`-ként íródik ki, és a következő betöltés bukik;
-    - a mentési hiba csak a konzolba kerül, a játékos nem tud róla; tartós tárolást a játék nem kér
+    - tartós tárolást a játék nem kér
       (`navigator.storage.persist`), és nincs biztonsági másolat;
     - nincs WebGL-hiány és elvesztett grafikus környezet kezelés;
     - kisebbek: a színváltozat textúrájának hibája kezeletlen ígéret, a törzskönyv korlát nélkül nő, az óra
