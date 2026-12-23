@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto';
-import { clear, get, set } from 'idb-keyval';
+import { clear, get, keys, set } from 'idb-keyval';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '../game';
 import type { GameState } from '../game';
 import { testAnimal } from '../game/testAnimal';
-import { SAVE_KEY, SAVE_RETRY_MS, acquireSingleTabLock, createDebouncedSaver, loadGame, saveGame } from './storage';
+import { SAVE_KEY, SAVE_RETRY_MS, acquireSingleTabLock, createDebouncedSaver, listSetAside, loadGame, saveGame, startOver } from './storage';
 
 const T0 = 1_000_000;
 const NOW = 2_000_000;
@@ -23,43 +23,43 @@ describe('loadGame / saveGame', () => {
 
   it('missing save returns kind new', async () => {
     const r = await loadGame(NOW);
-    expect(r.kind).toBe('new');
+    if (r.kind !== 'new') throw new Error(`expected a new game, got ${r.kind}`);
     expect(r.state.createdAt).toBe(NOW);
     expect(r.state.playerId).not.toBe('');
   });
 
-  it('invalid JSON keeps the raw value under save-corrupt-<ts> and returns kind corrupt', async () => {
+  it('invalid JSON returns kind corrupt with the raw text and writes nothing', async () => {
     await set(SAVE_KEY, '{not json');
-    const r = await loadGame(NOW);
-    expect(r.kind).toBe('corrupt');
-    if (r.kind !== 'corrupt') return;
-    expect(r.backupKey).toBe(`save-corrupt-${NOW}`);
-    expect(await get(r.backupKey)).toBe('{not json');
+    expect(await loadGame(NOW)).toEqual({ kind: 'corrupt', raw: '{not json' });
+    expect(await keys()).toEqual([SAVE_KEY]);
     expect(await get(SAVE_KEY)).toBe('{not json');
-    expect(r.state.createdAt).toBe(NOW);
   });
 
-  it('schema-invalid save (e.g. coins: "x") returns kind corrupt and does not overwrite the backup', async () => {
+  it('a stored value that is no text comes back as readable JSON', async () => {
+    await set(SAVE_KEY, { coins: 5 });
+    expect(await loadGame(NOW)).toEqual({ kind: 'corrupt', raw: '{"coins":5}' });
+  });
+
+  it('starting over sets a schema-invalid save aside and never overwrites one set aside before', async () => {
     const bad = JSON.stringify({ ...createNewGame(T0, 'p1', 1), coins: 'x' });
     await set(SAVE_KEY, bad);
-    const first = await loadGame(NOW);
-    expect(first.kind).toBe('corrupt');
+    expect((await loadGame(NOW)).kind).toBe('corrupt');
+    expect((await startOver(NOW)).createdAt).toBe(NOW);
     expect(await get(`save-corrupt-${NOW}`)).toBe(bad);
 
     // The same raw value at the same timestamp reuses its backup.
-    const again = await loadGame(NOW);
-    expect(again).toMatchObject({ kind: 'corrupt', backupKey: `save-corrupt-${NOW}` });
+    await startOver(NOW);
+    expect(await keys()).toEqual([`save-corrupt-${NOW}`, SAVE_KEY]);
 
     // A different raw value at the same timestamp must not replace the existing backup: it gets a suffixed key.
     await set(SAVE_KEY, 'other garbage');
-    const second = await loadGame(NOW);
-    expect(second).toMatchObject({ kind: 'corrupt', backupKey: `save-corrupt-${NOW}-1` });
+    await startOver(NOW);
     expect(await get(`save-corrupt-${NOW}`)).toBe(bad);
     expect(await get(`save-corrupt-${NOW}-1`)).toBe('other garbage');
     expect(await get(SAVE_KEY)).toBe('other garbage');
   });
 
-  it('a save with an unknown speciesId returns kind corrupt and keeps the raw value as backup', async () => {
+  it('a save with an unknown speciesId returns kind corrupt with the raw text', async () => {
     const meters = { feed: { lastFilledAt: T0 }, water: { lastFilledAt: T0 }, groom: { lastFilledAt: T0 }, cuddle: { lastFilledAt: T0 } };
     const bad = JSON.stringify({
       ...createNewGame(T0, 'p1', 1),
@@ -67,11 +67,21 @@ describe('loadGame / saveGame', () => {
       nextId: 3,
     });
     await set(SAVE_KEY, bad);
-    const r = await loadGame(NOW);
-    expect(r.kind).toBe('corrupt');
-    if (r.kind !== 'corrupt') return;
-    expect(await get(r.backupKey)).toBe(bad);
+    expect(await loadGame(NOW)).toEqual({ kind: 'corrupt', raw: bad });
     expect(await get(SAVE_KEY)).toBe(bad);
+  });
+});
+
+describe('listSetAside', () => {
+  it('lists the saves set aside, the newest first, with the state of the readable ones', async () => {
+    const good = createNewGame(T0, 'p1', 1);
+    await saveGame(good);
+    await set(`save-corrupt-${T0}`, '{not json');
+    await set(`save-corrupt-${NOW}-1`, JSON.stringify(good));
+    expect(await listSetAside()).toEqual([
+      { key: `save-corrupt-${NOW}-1`, at: NOW, raw: JSON.stringify(good), state: good },
+      { key: `save-corrupt-${T0}`, at: T0, raw: '{not json', state: null },
+    ]);
   });
 });
 

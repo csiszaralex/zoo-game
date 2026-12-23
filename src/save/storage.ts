@@ -1,4 +1,4 @@
-import { get, set, update } from 'idb-keyval';
+import { entries, get, set, update } from 'idb-keyval';
 import { createNewGame } from '../game';
 import type { GameState } from '../game';
 import { migrate } from './migrate';
@@ -12,7 +12,34 @@ export const SAVE_RETRY_MS = 5000;
 export type LoadResult =
   | { kind: 'loaded'; state: GameState }
   | { kind: 'new'; state: GameState }
-  | { kind: 'corrupt'; state: GameState; backupKey: string };
+  /** The stored save cannot be read; `raw` is what is stored, as text. */
+  | { kind: 'corrupt'; raw: string };
+
+/** An unreadable save set aside by startOver. */
+export interface SetAsideSave {
+  key: string;
+  /** When it was set aside. */
+  at: number;
+  raw: string;
+  /** The game in it when this version can read it, else null. */
+  state: GameState | null;
+}
+
+const SET_ASIDE_KEY = /^save-corrupt-(\d+)(?:-\d+)?$/;
+
+/** A stored value as text: a save is stored as a JSON string, anything else is written out as JSON. */
+const textOf = (raw: unknown): string => (typeof raw === 'string' ? raw : (JSON.stringify(raw) ?? String(raw)));
+
+/** Reads a stored value, or null when it is no valid save. */
+function readSave(raw: unknown): GameState | null {
+  try {
+    if (typeof raw !== 'string') return null;
+    return migrate(JSON.parse(raw));
+  } catch (err) {
+    console.warn('The save cannot be read', err);
+    return null;
+  }
+}
 
 /** The only place a fresh playerId and seed are generated. */
 function newGame(now: number): GameState {
@@ -20,25 +47,37 @@ function newGame(now: number): GameState {
   return createNewGame(now, crypto.randomUUID(), seed);
 }
 
-/**
- * Loads the save stored under SAVE_KEY. An unreadable save is copied verbatim to `save-corrupt-<now>`
- * and a new game is returned. If that key already holds a different value, the backup goes to
- * `save-corrupt-<now>-1`, `-2`, … instead; existing backups are never replaced. SAVE_KEY itself is
- * left untouched; it is replaced only by the next saveGame.
- */
+/** Loads the save stored under SAVE_KEY. Writes nothing: an unreadable save stays where it is (startOver). */
 export async function loadGame(now: number): Promise<LoadResult> {
   const raw = await get<unknown>(SAVE_KEY);
   if (raw === undefined) return { kind: 'new', state: newGame(now) };
-  try {
-    if (typeof raw !== 'string') throw new Error('save is not a JSON string');
-    return { kind: 'loaded', state: migrate(JSON.parse(raw)) };
-  } catch {
-    return { kind: 'corrupt', state: newGame(now), backupKey: await backUpCorrupt(raw, now) };
+  const state = readSave(raw);
+  return state ? { kind: 'loaded', state } : { kind: 'corrupt', raw: textOf(raw) };
+}
+
+/**
+ * Gives a new game in place of an unreadable save, after copying that save verbatim to `save-corrupt-<now>`. Rejects,
+ * without a new game, when the copy fails. SAVE_KEY itself is replaced only by the next saveGame.
+ */
+export async function startOver(now: number): Promise<GameState> {
+  const raw = await get<unknown>(SAVE_KEY);
+  if (raw !== undefined) await setAside(raw, now);
+  return newGame(now);
+}
+
+/** The saves set aside by startOver, the newest first. */
+export async function listSetAside(): Promise<SetAsideSave[]> {
+  const found: SetAsideSave[] = [];
+  for (const [key, raw] of await entries<IDBValidKey, unknown>()) {
+    if (typeof key !== 'string') continue;
+    const at = SET_ASIDE_KEY.exec(key)?.[1];
+    if (at !== undefined) found.push({ key, at: Number(at), raw: textOf(raw), state: readSave(raw) });
   }
+  return found.sort((a, b) => b.at - a.at);
 }
 
 /** Writes raw to the first `save-corrupt-<now>[-n]` key that is free or already holds the same value. */
-async function backUpCorrupt(raw: unknown, now: number): Promise<string> {
+async function setAside(raw: unknown, now: number): Promise<void> {
   for (let n = 0; ; n++) {
     const key = n === 0 ? `save-corrupt-${now}` : `save-corrupt-${now}-${n}`;
     let stored = false;
@@ -47,11 +86,11 @@ async function backUpCorrupt(raw: unknown, now: number): Promise<string> {
       stored = existing === undefined || existing === raw;
       return stored ? raw : existing;
     });
-    if (stored) return key;
+    if (stored) return;
   }
 }
 
-/** Stores the state as a JSON string, so a corrupt value can later be backed up verbatim. */
+/** Stores the state as a JSON string, so an unreadable one can be handed back and set aside verbatim. */
 export async function saveGame(state: GameState): Promise<void> {
   await set(SAVE_KEY, JSON.stringify(state));
 }

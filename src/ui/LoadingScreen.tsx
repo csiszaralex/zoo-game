@@ -28,8 +28,9 @@ export function LoadingScreen({ booted, firstFrame }: { booted: boolean; firstFr
 
   useEffect(() => {
     if (phase !== 'shown') return;
+    const shownAt = performance.now();
     const timer = setInterval(() => {
-      const now = performance.now();
+      const now = performance.now() - shownAt;
       const s = signals.current;
       if (loadingBusy({ booted: s.booted, firstFrame: s.firstFrame, modelsActive: s.active, imagesPending: pendingImages() })) {
         idleSince.current = now;

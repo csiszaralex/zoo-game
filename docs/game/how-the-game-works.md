@@ -440,7 +440,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   (figyelmeztet, ha nem marad pár).
 - **Tenyészközpont:** a helyek és a bennük lévő állat hátralévő ideje, fajtánként egy „Új hely” gomb, eladás.
 - **Készlet:** tételenként mennyiség / kapacitás, sáv, +10, +50 és +200, a gombon a kedvezménnyel és az árral.
-- **Beállítások:** mentés exportálása és importálása (megerősítéssel), készítők.
+- **Beállítások:** mentés exportálása és importálása (megerősítéssel), a félretett mentések (12.), készítők.
 
 Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a parancs is használ
 (`src/ui/command.ts:blockedReason`).
@@ -486,8 +486,10 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - Ha az írás nem sikerül, 5 másodpercenként újrapróbálja (`createDebouncedSaver`), és amíg nem megy, a felső sáv alatt
   figyelmeztetés áll letöltő gombbal (`src/ui/SaveFailedBar.tsx`).
 - Egyszerre egy lapon fut (Web Lock); a második lap figyelmeztet.
-- Betöltéskor a zod séma ellenőriz (`src/save/schema.ts`, ismeretlen mező hiba); a sérült mentés félrementődik
-  (`save-corrupt-<idő>`), és új játék indul figyelmeztetéssel. A verzió 1, migráció még nincs (tesztfázis).
+- Betöltéskor a zod séma ellenőriz (`src/save/schema.ts`, ismeretlen mező hiba). Olvashatatlan mentésnél nem indul
+  játék és semmi nem íródik felül: a helyreállító képernyő (`src/ui/RecoveryScreen.tsx`) újrapróbálást, letöltést és új
+  játékot kínál. Új játéknál a régi mentés előbb félrekerül (`save-corrupt-<idő>`, `startOver`), és a Beállításokból
+  letölthető, illetve ha a játék már el tudja olvasni, visszatölthető. A verzió 1, migráció még nincs (tesztfázis).
 - Export és import a Beállításokban; az import felülírja a játékot, az előzőről nem készül másolat.
 
 ## 13. Szimulátor és egyensúly
@@ -580,12 +582,10 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 10. **Stabilitás** (a 2–9. szakasz kódja alapján, a tesztek 549/549 zöldek):
     - egy induláskori hiba (például nem nyitható IndexedDB) és bármely megjelenítési hiba üres képernyőt hagy, mert
       nincs általános hibahatár (`src/App.tsx`, csak a modellek körül van `ModelErrorBoundary`);
-    - a nem betölthető mentés helyére 1 másodperc múlva új játék mentődik; a régi csak `save-corrupt-<idő>` kulcson
-      él, letöltő vagy visszaállító gomb nélkül. Egy visszaállított (régebbi) build az új mezők miatt minden újabb
-      mentést sérültnek vesz, mert a verziószám nem nő;
+    - egy visszaállított (régebbi) build az új mezők miatt minden újabb mentést olvashatatlannak vesz, mert a
+      verziószám nem nő;
     - a mentés előtt nincs ellenőrzés: egy NaN `null`-ként íródik ki, és a következő betöltés bukik;
-    - tartós tárolást a játék nem kér
-      (`navigator.storage.persist`), és nincs biztonsági másolat;
+    - tartós tárolást a játék nem kér (`navigator.storage.persist`), és nincs biztonsági másolat;
     - nincs WebGL-hiány és elvesztett grafikus környezet kezelés;
     - kisebbek: a színváltozat textúrájának hibája kezeletlen ígéret, a törzskönyv korlát nélkül nő, az óra
       előre-majd-vissza állítása a bevételt befagyasztja;

@@ -1,18 +1,23 @@
-import { acquireSingleTabLock, loadGame } from './save/storage';
+import { acquireSingleTabLock, loadGame, startOver } from './save/storage';
 import { initGameStore, now } from './store/gameStore';
 
 export type BootResult =
   | { kind: 'locked' }
-  /** corruptBackupKey: where an unreadable save was backed up (a new game was started instead), else null. */
-  | { kind: 'ready'; corruptBackupKey: string | null };
+  /** The save cannot be read, and no game runs until the player decides (RecoveryScreen); `raw` is its text. */
+  | { kind: 'corrupt'; raw: string }
+  | { kind: 'ready' };
 
-/** Takes the single-tab lock, loads the save and seeds the store. Leaves the store alone if the lock is taken. */
+/**
+ * Takes the single-tab lock, loads the save and seeds the store. Leaves the store alone if the lock is taken or the
+ * save is unreadable, so nothing is saved over it.
+ */
 export async function startGame(): Promise<BootResult> {
   const gotLock = await acquireSingleTabLock();
   if (!gotLock) return { kind: 'locked' };
   const result = await loadGame(now());
+  if (result.kind === 'corrupt') return result;
   initGameStore(result.state);
-  return { kind: 'ready', corruptBackupKey: result.kind === 'corrupt' ? result.backupKey : null };
+  return { kind: 'ready' };
 }
 
 interface BootMemo {
@@ -31,5 +36,13 @@ const memo: BootMemo = (import.meta.hot?.data as BootMemo | undefined) ?? {};
  */
 export function boot(): Promise<BootResult> {
   memo.promise ??= startGame();
+  return memo.promise;
+}
+
+/** The player's choice on the RecoveryScreen: sets the unreadable save aside and starts a new game (startOver). */
+export async function bootNewGame(): Promise<BootResult> {
+  initGameStore(await startOver(now()));
+  // Later boot() calls find the running game.
+  memo.promise = Promise.resolve({ kind: 'ready' });
   return memo.promise;
 }
