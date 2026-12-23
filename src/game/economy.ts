@@ -127,6 +127,19 @@ export function pendingMainBuilding(state: GameState, now: number): number {
 }
 
 /**
+ * Ms until the main building holds a whole coin at the visitors of now, or null when it never will: no visitors, or the
+ * accrual cap comes first.
+ */
+export function mainBuildingWaitMs(state: GameState, now: number): number | null {
+  const { banked, lastCollectedAt, settledAt } = state.mainBuilding;
+  const coinsPerMs = (visitorsPerHour(state, now) * TICKET_PRICE) / HOUR_MS;
+  if (coinsPerMs <= 0) return null;
+  const missing = Math.max(0, 1 - banked - admissionsSince(state, now));
+  const readyAt = Math.max(now, settledAt, lastCollectedAt) + missing / coinsPerMs;
+  return missing > 0 && readyAt > lastCollectedAt + mainBuildingCapMs(state.level) ? null : readyAt - now;
+}
+
+/**
  * Banks the admissions earned up to `at` at the visitors the zoo has now, before something changes them (the trash on
  * the ground: a piece falls, a tile is cleaned; a care bonus starts or ends). Each stretch is then paid at its own visitors, so the order of
  * cleaning and collecting does not matter.
@@ -150,6 +163,11 @@ function shopCycles(shop: ShopObj, now: number): { cycles: number; capped: boole
 export function pendingShop(shop: ShopObj, connected: boolean, now: number): number {
   if (!connected) return 0;
   return shopCycles(shop, now).cycles * getShop(shop.defId).earn;
+}
+
+/** Ms until a connected shop's first cycle since its last collection ends; 0 once coins wait in it. */
+export function shopWaitMs(shop: ShopObj, now: number): number {
+  return Math.max(0, shop.lastCollectedAt + getShop(shop.defId).periodMs - now);
 }
 
 /** New lastCollectedAt after collecting: the partial cycle is kept unless the cap was reached. Never moves backwards. */

@@ -3,12 +3,19 @@ import { HOUR_MS, mainBuildingCapMs } from '../data';
 import { createNewGame } from '../game';
 import { testPath } from '../game/testAnimal';
 import { coinMarkers } from './CoinMarkers';
-import { collectLevel, mainFill, shopFill } from './collectLevel';
+import { collectLevel, mainFill, shopCollectLevel, shopFill } from './collectLevel';
 
 describe('collectLevel', () => {
   it('nothing under 20 %, a small coin up to 60 %, a big one up to full, a pulsing one when full; never without coins', () => {
     expect([0.19, 0.2, 0.59, 0.6, 0.99, 1].map((f) => collectLevel(f, 10))).toEqual(['none', 'small', 'small', 'large', 'large', 'full']);
     expect(collectLevel(1, 0)).toBe('none');
+  });
+});
+
+describe('shopCollectLevel', () => {
+  it('a small coin from the first coins on, the usual ones from 20 %; never without coins', () => {
+    expect([0.01, 0.2, 0.6, 1].map((f) => shopCollectLevel(f, 10))).toEqual(['small', 'small', 'large', 'full']);
+    expect(shopCollectLevel(0.01, 0)).toBe('none');
   });
 });
 

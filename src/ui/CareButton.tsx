@@ -1,6 +1,7 @@
 import type { CareType, SpeciesDef } from '../data';
-import { applyCommand, careStockNeed, meterStep, type GameState, type HabitatObj } from '../game';
+import { applyCommand, careStockNeed, meterStep, waitMs, type GameState, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
+import { whenText } from './animalInfo';
 import { Button } from './Button';
 import { careState } from './careState';
 import { usePointed } from './firstSteps';
@@ -25,13 +26,14 @@ interface CareButtonProps {
 
 /**
  * One care of a habitat (the habitat panel and the map's ring menu): it runs the `care` command, is enabled only when the
- * care can be done now (careState 'ready'), and shows the stock dose (careStockNeed) or why the care is not needed.
+ * care can be done now (careState 'ready'), and shows the stock dose (careStockNeed) or, while the care is not needed yet, when it will be.
  */
 export function CareButton({ state, habitat, species, care, emptiness, at, withMeter = false, className = '' }: CareButtonProps) {
   const need = careStockNeed(species, habitat.animals.length, care, emptiness);
   const cmd = { type: 'care', habitatId: habitat.id, care } as const;
   const result = applyCommand(state, cmd, at);
   const look = careState(result);
+  const wait = look === 'notNeeded' ? waitMs(state, cmd, at) : null;
   const feed = usePointed('care:feed');
   const water = usePointed('care:water');
   const pointed = look === 'ready' && ((care === 'feed' && feed) || (care === 'water' && water));
@@ -53,9 +55,8 @@ export function CareButton({ state, habitat, species, care, emptiness, at, withM
         </span>
       )}
       <span className={`flex h-4 items-center gap-1 truncate text-xs font-semibold ${look === 'short' ? 'text-ink' : 'text-ink-soft'}`}>
-        {/* The dose shows in every state; only a care without stock (groom, cuddle) says why it is not needed. */}
-        {look === 'notNeeded' && !need && !result.ok && t(`error.${result.error}`)}
-        {need && (
+        {wait !== null && whenText(wait)}
+        {wait === null && need && (
           <>
             <Icon name={stockIcon(need.item)} className="size-4 shrink-0" />
             <span className="truncate">

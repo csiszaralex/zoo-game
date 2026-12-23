@@ -201,8 +201,10 @@ A park vonzereje a bekötött kifutók és díszek összege (`attractiveness`).
 
 ### 4.3 Begyűjtés
 
-Kattintás a főépületre vagy egy boltra. Az érme forog a fölött, ahol van mit begyűjteni: kicsi 20%-tól, nagy
-60%-tól, lüktet, ha tele (`src/render/CoinMarkers.tsx`, `src/render/collectLevel.ts`).
+Kattintás a főépületre vagy egy boltra. Az érme forog a fölött, ahol van mit begyűjteni: a boltnál kicsi az első
+kész ciklustól, a főépületnél 20%-tól, mindkettőnél nagy 60%-tól, és lüktet, ha tele (`src/render/CoinMarkers.tsx`,
+`src/render/collectLevel.ts`). A túl korai kattintásra semleges üzenet mondja meg, hány perc múlva lesz mit begyűjteni
+(`src/game/waiting.ts:waitMs`).
 
 ## 5. Állatok és gondozás
 
@@ -447,8 +449,9 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   által foglalt és a szinten lehetséges mezők száma áll (3.3). Részletek egérrel fölé állva
   vagy billentyűfókusszal (`src/ui/valueInfo.ts:buildInfo`). A pénzhiány a menüben nem látszik, csak lerakáskor.
 - **Kifutó:** vonzerő bontásban (futó gondozási bónusznál a hátralévő idővel), négy mérő 5 fokú skálán (a fok a
-  telítettség felfelé kerekítve, `src/game/meters.ts:meterStep`; a 0–2. fok, azaz 40% és alatta, piros) és négy
-  gondozógomb (az etetés és itatás adagjával), állatlista kölyök-, bölcsőde- és párosításjelzéssel, állatvásárlás
+  telítettség felfelé kerekítve, `src/game/meters.ts:meterStep`; a 0–2. fok, azaz 40% és alatta, piros; az 5. fok csak addig
+  látszik, amíg még nem lehet gondozni) és négy gondozógomb (az etetés és itatás adagjával, vagy azzal, hogy hány perc
+  múlva lehet gondozni), állatlista kölyök-, bölcsőde- és párosításjelzéssel, állatvásárlás
   (hím/nőstény), kifutó eladása. A gondozógomb ugyanaz, mint a pálya körmenüjében (`src/ui/CareButton.tsx`).
 - **Állat:** név (szerkeszthető), nem, kor, származás, család (eladottak szürkén), párosítás (partnerenként díj,
   esély, idő, rokonsági címke), bölcsőde, gének (génes fajoknál), áthelyezés (a célt a pályán kiemeli), eladás
@@ -468,7 +471,7 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   fokon van, a kifutó közepe fölött buborék jelenik meg a legalacsonyabb fokú mérő ikonjával (egyenlőségnél a
   `CARE_TYPES` sorrendje dönt, `src/ui/careBubble.ts:careBubbleOf`); futó gondozási bónusznál kis csillag van rajta.
   Buborék csak alap módban látszik, építés közben nem. A buborékra kattintva körmenü nyílik a kifutó négy
-  gondozásával (ikon, a mérő 5 fokú skálája, az etetés és itatás adagja); a kattintás a pályát nem éri el, így panelt
+  gondozásával (ikon, a mérő 5 fokú skálája, az etetés és itatás adagja vagy a várakozás ideje); a kattintás a pályát nem éri el, így panelt
   sem nyit és nem zár be. A körmenü gondozás után nyitva marad, akkor is, ha közben a buborék eltűnik. Bezárja az
   Escape, a kattintás a pályára (talajra, objektumra vagy a semmibe), bármely panel megnyitása, az építési mód és a
   kifutó megszűnése. A buborék és a körmenü a panelek és a szintlépés ablak alatt marad (`MAP_LABEL_Z_RANGE`).

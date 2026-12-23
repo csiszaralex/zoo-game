@@ -26,11 +26,21 @@ export function ageText(a: Animal, at: number): string {
   return isAdult(a, at) ? text : t('animalPanel.cubAge', { age: text });
 }
 
-/** A time span left, in whole minutes rounded up: "59 p", "1 ó 1 p". */
-export function durationText(ms: number): string {
+/** A time span left, in whole minutes rounded up, in the short or the "in ... minutes" wording. */
+function spanText(ms: number, kind: 'duration' | 'wait'): string {
   const minutes = Math.max(1, Math.ceil(ms / MINUTE_MS));
-  if (minutes < 60) return t('duration.minutes', { minutes });
-  return t('duration.hoursMinutes', { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
+  if (minutes < 60) return t(`${kind}.minutes`, { minutes });
+  return t(`${kind}.hoursMinutes`, { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
+}
+
+/** A time span left: "59 p", "1 ó 1 p". */
+export function durationText(ms: number): string {
+  return spanText(ms, 'duration');
+}
+
+/** When something will be ready: "6 perc múlva", "1 óra 1 perc múlva". */
+export function whenText(ms: number): string {
+  return spanText(ms, 'wait');
 }
 
 /**

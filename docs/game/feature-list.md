@@ -90,10 +90,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Legyen: további egyszeri „először” jutalmak (például az első gondozási bónusz). A balance tesztek kapjanak egy folyamatosan játszott
   első órát.
 
-**B4. „Mikor?” a „nem” helyett** (kell, S, új)
-- Ma: a frissen lerakott bolt pirosan írja, hogy „Még nincs mit begyűjteni”, a gondozógomb pedig azt, hogy most nincs rá szükség.
-- Legyen: „6 perc múlva” semleges színnel. Az érme az első kész ciklus után jelenjen meg a bolt fölött: ma csak a 12 órás tároló 20%-ánál
-  látszik ✔, vagyis 2 óra 24 perc után. A mérő ne mutasson 5/5-öt, ha már lehet gondozni.
+**B4. „Mikor?” a „nem” helyett** (KÉSZ)
+- A túl korai begyűjtés és gondozás azt írja, hány perc múlva lehet. A bolt érméje az első kész ciklus után megjelenik, és a mérő nem mutat
+  5/5-öt, ha már lehet gondozni (`how-the-game-works.md` 4.3 és 10.2).
 
 **B5. Érthető kártyák** (jó, S, új)
 - Legyen: a kifutó kártyáján látszik, mely állatok szeretik. A vételi listában elöl a megnyitott és ide illő állatok, a zároltak
