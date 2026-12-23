@@ -92,6 +92,7 @@ export const COMMAND_ERRORS = [
   'centreBusy',
   'overCapacity',
   'shopLimit',
+  'decorOnPath',
 ] as const;
 export type CommandError = (typeof COMMAND_ERRORS)[number];
 
@@ -240,7 +241,7 @@ function sell(state: GameState, cmd: Extract<Command, { type: 'sell' }>, now: nu
   if (!obj) return fail('notFound');
   let coins: number;
   if (obj.kind === 'path') {
-    if (pathOnlyDecorOn(state, obj)) return fail('occupied');
+    if (pathOnlyDecorOn(state, obj)) return fail('decorOnPath');
     coins = getPath(obj.pathType).resale;
   } else if (obj.kind === 'habitat') {
     if (obj.animals.length > 0) return fail('habitatNotEmpty');

@@ -114,6 +114,7 @@ export const hu = {
   'error.centreBusy': 'A Tenyészközpontban épp van állat.',
   'error.overCapacity': 'Előbb használd fel a készletet: eladás után nem férne el.',
   'error.shopLimit': 'Ezen a szinten nem fér el több bolt. A boltoknak jutó mezők száma a szinttel nő.',
+  'error.decorOnPath': 'Előbb a rajta álló díszt add el.',
 
   'care.feed': 'Etetés',
   'care.water': 'Itatás',
