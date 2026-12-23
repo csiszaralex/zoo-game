@@ -58,7 +58,7 @@ describe('invariants', () => {
         case 4:
           return rnd() < 0.5
             ? { type: 'buyStock', item: pick(items), amount: 1 + int(20) }
-            : { type: 'care', habitatId: habId(), care: pick(CARE_TYPES) };
+            : { type: 'care', habitatId: habId(), care: pick(CARE_TYPES), buyMissing: true };
         case 5:
         case 12: {
           // Mostly the species already living there, so habitats also fill up (habitatFull).

@@ -111,10 +111,8 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Alex döntése: jó, de a rendszeres játékot is jutalmazni kell (ezért volt a betegség ötlete). Büntetés helyett az E5 adja a jutalmat, ezért
   a kettő együtt készül. A „Mindet” gomb elvetve marad (`2026-12-11-care-design.md`).
 
-**C2. „Tele” gomb a Készlet panelen** (kell, S, a #41 folytatása)
-- Ma: az étel alapkapacitása 200, így a +200 csomag már 1 egység készletnél is letiltott ✔. A legjobb kedvezmény tároló nélkül szinte
-  elérhetetlen.
-- Legyen: „Tele: +N” gomb az N-hez járó kedvezménnyel. A gondozás hiányzó készletnél vegye meg a hiányt egy kattintással, a kiírt áron.
+**C2. „Tele” gomb a Készlet panelen** (KÉSZ)
+- „Tele: +N” gomb az N-hez járó kedvezménnyel, és a gondozógomb egy kattintással megveszi a hiányzó készletet (`how-the-game-works.md` 5.4).
 
 **C3. „Míg távol voltál”** (kell, M, új)
 - Ma: 9 óra után két üzenet jelenik meg 3 másodpercre, nevek nélkül.

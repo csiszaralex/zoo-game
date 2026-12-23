@@ -269,7 +269,7 @@ export const hu = {
   'habitatPanel.buy': 'Állat vásárlása',
   'habitatPanel.sellHabitat': 'Kifutó eladása',
   'habitatPanel.cub': 'kölyök',
-  'habitatPanel.careShort': 'Kell {amount} {item}',
+  'habitatPanel.careBuy': '+{amount} {item}',
 
   'animalPanel.name': 'Név',
   'animalPanel.sex': 'Nem',
@@ -344,6 +344,8 @@ export const hu = {
 
   'stockPanel.title': 'Készlet',
   'stockPanel.buy': '+{amount}',
+  'stockPanel.fill': 'Tele: +{amount}',
+  'stockPanel.full': 'Tele van',
   'stockPanel.discount': '−{percent}%',
 
   'settings.title': 'Beállítások',

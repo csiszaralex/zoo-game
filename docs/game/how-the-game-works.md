@@ -308,7 +308,11 @@ létszám ezt osztja szét (`deriveSpecies`):
 | +200 | 25% | 150 | 450 | 900 |
 
 A kedvezmény az egész vásárlásra jár, egész érmére kerekítve (`src/game/economy.ts:stockCost`). Ami nem fér el, az
-elutasít (`stockFull`), nem tölt a plafonig: a +200 étel ezért tároló nélkül csak üres készletnél vehető meg.
+elutasít (`stockFull`): a +200 étel ezért tároló nélkül csak üres készletnél vehető meg. A „Tele” gomb pontosan a
+plafonig vásárol, a mennyiséghez járó kedvezménnyel (199 egységre tehát 10%).
+
+Ha etetéshez vagy itatáshoz kevés a készlet, a gondozógomb egy kattintással megveszi a hiányzó egységeket is, a gombon
+kiírt áron (`stockCost`), és azonnal fel is használja őket (`care` parancs, `buyMissing`).
 
 ## 6. Szemét és kukák
 
@@ -457,7 +461,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   esély, idő, rokonsági címke), bölcsőde, gének (génes fajoknál), áthelyezés (a célt a pályán kiemeli), eladás
   (figyelmeztet, ha nem marad pár).
 - **Tenyészközpont:** a helyek és a bennük lévő állat hátralévő ideje, fajtánként egy „Új hely” gomb, eladás.
-- **Készlet:** tételenként mennyiség / kapacitás, sáv, +10, +50 és +200, a gombon a kedvezménnyel és az árral.
+- **Készlet:** tételenként mennyiség / kapacitás, sáv, +10, +50, +200 és „Tele”, a gombon a kedvezménnyel és az árral.
 - **Beállítások:** mentés exportálása és importálása (megerősítéssel), korábbi mentések (12.), készítők.
 
 Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a parancs is használ
