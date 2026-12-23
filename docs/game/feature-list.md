@@ -26,8 +26,7 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
    pedig semmire nem költhető ✔.
 4. **A legérdekesebb rendszer, a tenyésztés visszafog.** Aki helyet csinál a kölyköknek, lassabban halad, mint aki nem
    tenyészt ✔ (lásd E1).
-5. **A játék néma, és nincs végigfutó teszt.** Hang nincs ✔, és a futó játékot semmi nem próbálja ki
-   automatikusan ✔ (A8).
+5. **A játék néma.** Hang nincs ✔ (C4).
 
 **Mikor kész?** Akkor, ha:
 
@@ -71,10 +70,10 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
   pillanatban 5538-ról 5304-re vitte ✔. Nagy vételnél felfelé ugrik.
 - Legyen: `settleAdmissions` minden vétel, eladás, lerakás és áthelyezés előtt.
 
-**A8. Végigfutó teszt a kész játékon** (kell, M, új)
-- Ma: a tesztek a szabályokat fedik, a futó játékot semmi nem próbálja ki. A main ág nem védett ✔.
-- Legyen: böngészős teszt a CI-ben (új játék, kifutó, állat, újratöltés után megvan, import, hibás mentés, második lap), és csak
-  zöld CI-vel lehessen a main ágba merge-ölni.
+**A8. Végigfutó teszt a kész játékon** (a teszt KÉSZ, a main védelme hátravan)
+- A CI böngészőben is kipróbálja a kész játékot (`e2e/game.e2e.ts`, `pnpm test:e2e`): kifutó, állatpár és újratöltés, második
+  lap, export és import, olvashatatlan mentés, hiányzó WebGL.
+- Hátravan: csak zöld CI-vel lehessen a main ágba merge-ölni (GitHub-beállítás).
 
 ### B. Az első óra
 
@@ -329,7 +328,7 @@ Alex jóváhagyta, a négy issue lezárva.
 
 ## 4. Javasolt sorrend
 
-1. **Biztos alap:** A1–A4 és A6 (kész), A8, #72. Előbb legyen biztonságos, mert innentől egyre értékesebbek a mentések.
+1. **Biztos alap:** A1–A4, A6 és A8 (kész), #72. Előbb legyen biztonságos, mert innentől egyre értékesebbek a mentések.
 2. **Jó első óra:** B1–B4, C2, C5, D1. Ettől marad itt egy új játékos.
 3. **Jó mindennapok:** C1 az E5-tel, C3, C4, a C6 legjobbjai.
 4. **Gyűjtés és egyéniség:** D2, D3, F1, F2.
