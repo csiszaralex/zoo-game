@@ -1,4 +1,4 @@
-import { CARE_SCALE_STEPS, CARE_TYPES, CARE_URGENT_STEP, FIRST_ANIMAL_FULLNESS, getSpecies, type CareType, type SpeciesDef, type StockItem } from '../data';
+import { CARE_MIN_EMPTINESS, CARE_SCALE_STEPS, CARE_TYPES, CARE_URGENT_STEP, FIRST_ANIMAL_FULLNESS, getSpecies, type CareType, type SpeciesDef, type StockItem } from '../data';
 import type { HabitatObj, MeterState } from './types';
 
 /** A record with one entry per care type (CARE_TYPES), each from `value`. */
@@ -23,9 +23,13 @@ export function fullness(meter: MeterState, drainMs: number, now: number): numbe
   return Math.min(1, Math.max(0, 1 - (now - meter.lastFilledAt) / drainMs));
 }
 
-/** The step of a meter on the care scale: fullness rounded up, so 0 only when empty and the top step only above 80%. */
+/**
+ * The step of a meter on the care scale: fullness rounded up, so 0 only when empty. The top step only shows while the
+ * meter cannot be cared for yet (CARE_MIN_EMPTINESS): a full scale never stands beside an enabled care button.
+ */
 export function meterStep(fullness: number): number {
-  return Math.min(CARE_SCALE_STEPS, Math.max(0, Math.ceil(fullness * CARE_SCALE_STEPS)));
+  const top = 1 - fullness < CARE_MIN_EMPTINESS ? CARE_SCALE_STEPS : CARE_SCALE_STEPS - 1;
+  return Math.min(top, Math.max(0, Math.ceil(fullness * CARE_SCALE_STEPS)));
 }
 
 /** Whether a meter step is urgent (CARE_URGENT_STEP or lower). */

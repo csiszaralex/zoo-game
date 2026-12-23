@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Group } from 'three';
 import { connectedObjectIds, footprint, pendingMainBuilding, pendingShop, type GameState } from '../game';
 import { now, useGameStore } from '../store/gameStore';
-import { collectLevel, mainFill, shopFill, type CollectLevel } from './collectLevel';
+import { collectLevel, mainFill, shopCollectLevel, shopFill, type CollectLevel } from './collectLevel';
 import { MAIN_BUILDING_PROP, objectProp } from './objectProps';
 import { PALETTE } from './palette';
 import { propHeight } from './props';
@@ -24,7 +24,7 @@ interface Marker {
   level: Exclude<CollectLevel, 'none'>;
 }
 
-/** A coin over the main building and every shop whose coins are worth collecting (collectLevel). */
+/** A coin over the main building and every shop with coins to collect (collectLevel, shopCollectLevel). */
 export function coinMarkers(state: GameState, at: number): Marker[] {
   const markers: Marker[] = [];
   const add = (key: string, tiles: Parameters<typeof tilesCenter>[0], height: number, level: CollectLevel) => {
@@ -36,7 +36,7 @@ export function coinMarkers(state: GameState, at: number): Marker[] {
   const connected = connectedObjectIds(state);
   for (const o of state.objects) {
     if (o.kind !== 'shop') continue;
-    add(String(o.id), footprint(o), propHeight(objectProp(o)), collectLevel(shopFill(o, at), pendingShop(o, connected.has(o.id), at)));
+    add(String(o.id), footprint(o), propHeight(objectProp(o)), shopCollectLevel(shopFill(o, at), pendingShop(o, connected.has(o.id), at)));
   }
   return markers;
 }

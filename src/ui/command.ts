@@ -1,12 +1,26 @@
-import { applyCommand, type Command, type GameState } from '../game';
+import { applyCommand, waitMs, type Command, type CommandError, type GameState } from '../game';
 import { t } from '../i18n/t';
 import { now, useGameStore } from '../store/gameStore';
+import { whenText } from './animalInfo';
 import { pushToast } from './Toasts';
 
-/** Dispatches a command; a refused one shows its error as a toast. Returns whether it succeeded. */
+/**
+ * How a refused command reads: the error, or for a collect that only came too early when there will be something to
+ * collect, which is not the player's mistake and so gets the neutral tone.
+ */
+export function refusal(state: GameState, cmd: Command, error: CommandError, at: number): { text: string; tone: 'info' | 'error' } {
+  const wait = error === 'nothingToCollect' ? waitMs(state, cmd, at) : null;
+  if (wait === null) return { text: t(`error.${error}`), tone: 'error' };
+  return { text: t('wait.collect', { when: whenText(wait) }), tone: 'info' };
+}
+
+/** Dispatches a command; a refused one shows why as a toast (refusal). Returns whether it succeeded. */
 export function runCommand(cmd: Command): boolean {
   const result = useGameStore.getState().dispatch(cmd);
-  if (!result.ok) pushToast(t(`error.${result.error}`), 'error');
+  if (!result.ok) {
+    const { text, tone } = refusal(useGameStore.getState().state, cmd, result.error, now());
+    pushToast(text, tone);
+  }
   return result.ok;
 }
 

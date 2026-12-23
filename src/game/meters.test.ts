@@ -33,8 +33,8 @@ describe('careStockNeed', () => {
 });
 
 describe('meterStep', () => {
-  it('rounds the fullness up to fifths: 0 only when empty, 5 only above 80%', () => {
-    expect([0, 0.01, 0.2, 0.21, 0.4, 0.41, 0.8, 0.81, 1].map(meterStep)).toEqual([0, 1, 1, 2, 2, 3, 4, 5, 5]);
+  it('rounds the fullness up to fifths: 0 only when empty, 5 only while no care is possible yet', () => {
+    expect([0, 0.01, 0.2, 0.21, 0.4, 0.41, 0.8, 0.89, 0.91, 1].map(meterStep)).toEqual([0, 1, 1, 2, 2, 3, 4, 4, 5, 5]);
   });
   it('calls steps 0 to 2 urgent: 40% full or less', () => {
     expect([0, 1, 2, 3, 5].map(isUrgentStep)).toEqual([true, true, true, false, false]);

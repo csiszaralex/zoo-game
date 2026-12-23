@@ -1,7 +1,7 @@
 import { SHOP_ACCRUAL_CAP_MS, mainBuildingCapMs } from '../data';
 import type { GameState, ShopObj } from '../game';
 
-/** How full a coin store is before the coin marker shows (Alex: from 20 % a small coin, from 60 % a big one). */
+/** How full a coin store is before the coin marker shows (Alex: from 20 % a small coin, from 60 % a big one); a shop's small one comes sooner (shopCollectLevel). */
 const SMALL_FROM = 0.2;
 const LARGE_FROM = 0.6;
 
@@ -12,6 +12,11 @@ export function collectLevel(fill: number, pending: number): CollectLevel {
   if (pending <= 0 || fill < SMALL_FROM) return 'none';
   if (fill < LARGE_FROM) return 'small';
   return fill < 1 ? 'large' : 'full';
+}
+
+/** The coin marker over a shop: a small coin from its first finished cycle on, then as collectLevel. */
+export function shopCollectLevel(fill: number, pending: number): CollectLevel {
+  return pending > 0 && fill < SMALL_FROM ? 'small' : collectLevel(fill, pending);
 }
 
 /** How full the main building's admissions are: the time since the last collection over its level cap. */

@@ -336,6 +336,9 @@ export const hu = {
   'relation.siblings': 'testvérek',
   'relation.halfSiblings': 'féltestvérek',
   'relation.related': 'rokonok',
+  'wait.minutes': '{minutes} perc múlva',
+  'wait.hoursMinutes': '{hours} óra {minutes} perc múlva',
+  'wait.collect': '{when} lesz mit begyűjteni.',
   'duration.minutes': '{minutes} p',
   'duration.hoursMinutes': '{hours} ó {minutes} p',
 
