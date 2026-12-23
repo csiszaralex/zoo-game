@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto';
-import { clear, set } from 'idb-keyval';
+import { clear, get, set } from 'idb-keyval';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNewGame } from './game';
-import { SAVE_KEY } from './save/storage';
+import { SAVE_KEY, listSetAside } from './save/storage';
 import { initGameStore, useGameStore } from './store/gameStore';
-import { boot, startGame } from './boot';
+import { boot, bootNewGame, startGame } from './boot';
 
 beforeEach(async () => {
   await clear();
@@ -17,20 +17,38 @@ afterEach(() => {
 });
 
 describe('startGame', () => {
-  it('seeds the store and reports no backup for a readable save', async () => {
+  it('seeds the store and starts on a readable save', async () => {
     const saved = { ...createNewGame(1_000, 'saved', 1), coins: 4321 };
     await set(SAVE_KEY, JSON.stringify(saved));
-    expect(await startGame()).toEqual({ kind: 'ready', corruptBackupKey: null });
+    expect(await startGame()).toEqual({ kind: 'ready' });
     expect(useGameStore.getState().state).toEqual(saved);
   });
 
-  it('reports the backup key of a corrupt save and starts a new game', async () => {
+  it('leaves the store and the save alone when the save is unreadable, until a new game is asked for', async () => {
+    const before = { ...createNewGame(1_000, 'before', 1), coins: 1 };
+    initGameStore(before, { schedule: () => {}, flush: async () => {}, cancel: () => {} });
     await set(SAVE_KEY, '{not json');
-    const r = await startGame();
-    expect(r.kind).toBe('ready');
-    if (r.kind !== 'ready') return;
-    expect(r.corruptBackupKey).toMatch(/^save-corrupt-\d+$/);
-    expect(useGameStore.getState().state.playerId).not.toBe('');
+    expect(await startGame()).toEqual({ kind: 'corrupt', raw: '{not json' });
+    expect(useGameStore.getState().state).toBe(before);
+
+    expect(await bootNewGame()).toEqual({ kind: 'ready' });
+    expect(useGameStore.getState().state.playerId).not.toBe('before');
+    expect((await listSetAside()).map((s) => s.raw)).toEqual(['{not json']);
+    // A later mount of the app (StrictMode, a hot update) finds the running game, not the recovery screen again.
+    expect(await boot()).toEqual({ kind: 'ready' });
+  });
+
+  it('starts no new game when the unreadable save cannot be set aside', async () => {
+    const before = { ...createNewGame(1_000, 'before', 1), coins: 1 };
+    initGameStore(before, { schedule: () => {}, flush: async () => {}, cancel: () => {} });
+    await set(SAVE_KEY, '{not json');
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+      throw new DOMException('disk full', 'QuotaExceededError');
+    });
+    await expect(bootNewGame()).rejects.toThrow('disk full');
+    vi.restoreAllMocks();
+    expect(useGameStore.getState().state).toBe(before);
+    expect(await get(SAVE_KEY)).toBe('{not json');
   });
 
   it('does not touch the store when another tab holds the lock', async () => {
@@ -51,6 +69,6 @@ describe('boot', () => {
     const first = boot();
     const second = boot();
     expect(second).toBe(first);
-    expect(await first).toEqual({ kind: 'ready', corruptBackupKey: null });
+    expect(await first).toEqual({ kind: 'ready' });
   });
 });

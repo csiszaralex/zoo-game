@@ -21,3 +21,8 @@ function downloadBlob(blob: Blob, fileName: string): void {
 export function downloadSave(): void {
   downloadBlob(exportSave(useGameStore.getState().state), `zoo-save-${localDay(now())}.json`);
 }
+
+/** Downloads an unreadable save exactly as it is stored, as `zoo-save-damaged-<local date of at>.json`. */
+export function downloadRaw(raw: string, at: number): void {
+  downloadBlob(new Blob([raw], { type: 'application/json' }), `zoo-save-damaged-${localDay(at)}.json`);
+}

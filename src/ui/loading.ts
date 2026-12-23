@@ -16,13 +16,13 @@ export interface LoadingSignals {
  */
 export const LOADING_QUIET_MS = 400;
 
-/** The loading screen goes after this long from page start (ms) even if something still loads, so it never sticks. */
+/** The loading screen goes after this long from when it came up (ms) even if something still loads, so it never sticks. */
 export const LOADING_MAX_MS = 20_000;
 
 /** Whether anything the loading screen waits for is still missing. */
 export const loadingBusy = (s: LoadingSignals): boolean =>
   !s.booted || !s.firstFrame || s.modelsActive || s.imagesPending > 0;
 
-/** Whether the loading screen may go at `now` (ms from page start), with everything idle since `idleSince` (ms). */
+/** Whether the loading screen may go at `now` (ms since it came up), with everything idle since `idleSince` (ms). */
 export const loadingDone = (now: number, idleSince: number): boolean =>
   now >= LOADING_MAX_MS || now - idleSince >= LOADING_QUIET_MS;

@@ -26,8 +26,8 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
    pedig semmire nem költhető ✔.
 4. **A legérdekesebb rendszer, a tenyésztés visszafog.** Aki helyet csinál a kölyköknek, lassabban halad, mint aki nem
    tenyészt ✔ (lásd E1).
-5. **A játék néma, és nem elég biztonságos.** Hang nincs ✔, egy olvashatatlan
-   mentés helyére pedig új játék íródik ✔.
+5. **A játék néma, és nem elég biztonságos.** Hang nincs ✔, és megjelenítési hibánál
+   üres az oldal ✔.
 
 **Mikor kész?** Akkor, ha:
 
@@ -41,11 +41,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 
 ### A. Biztonság: semmi ne vesszen el
 
-**A1. Olvashatatlan mentés helyreállítása** (kell, M, #3)
-- Ma: a hibás mentésről készül másolat, de új játék indul, és rögtön be is ütemezi a saját mentését ✔ (`loadGame`,
-  `initGameStore`). A másolat a felületről nem érhető el.
-- Legyen: helyreállító képernyő három gombbal: mentés letöltése, újrapróbálás, új játék. Új játék csak kifejezett kérésre
-  indul. A Beállításokban látszanak és visszatölthetők a félretett mentések.
+**A1. Olvashatatlan mentés helyreállítása** (KÉSZ, #3)
+- Helyreállító képernyő három gombbal, új játék csak kifejezett kérésre, a félretett mentések a Beállításokban
+  (`how-the-game-works.md` 12.).
 
 **A2. Hibaképernyő az üres oldal helyett** (kell, M, #5)
 - Ma: indulási hibánál 20 másodperc töltés, utána üres oldal. Megjelenítési hibánál azonnal üres oldal. WebGL hiányára nincs
@@ -333,7 +331,7 @@ Alex jóváhagyta, a négy issue lezárva.
 
 ## 4. Javasolt sorrend
 
-1. **Biztos alap:** A6 (kész), A1–A4, A8, #72. Előbb legyen biztonságos, mert innentől egyre értékesebbek a mentések.
+1. **Biztos alap:** A1, A3 és A6 (kész), A2, A4, A8, #72. Előbb legyen biztonságos, mert innentől egyre értékesebbek a mentések.
 2. **Jó első óra:** B1–B4, C2, C5, D1. Ettől marad itt egy új játékos.
 3. **Jó mindennapok:** C1 az E5-tel, C3, C4, a C6 legjobbjai.
 4. **Gyűjtés és egyéniség:** D2, D3, F1, F2.

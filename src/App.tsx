@@ -3,10 +3,9 @@ import { Scene, type ObjectClickTarget, type Placement, type PlacementVerdict } 
 import { keepsPath, pathLinePlan } from './render/pathLine';
 import { placeCommand } from './render/placement';
 import type { TileXY } from './render/tiles';
-import { boot, type BootResult } from './boot';
+import { boot, bootNewGame, type BootResult } from './boot';
 import { t } from './i18n/t';
 import { useGameStore } from './store/gameStore';
-import { Button } from './ui/Button';
 import { BuildMenu, DemolishBar, MoveBar, PlacementBar } from './ui/BuildMenu';
 import { CentrePanel } from './ui/CentrePanel';
 import { runCommand } from './ui/command';
@@ -33,6 +32,7 @@ import {
   type BuildTool,
   type Mode,
 } from './ui/mode';
+import { RecoveryScreen } from './ui/RecoveryScreen';
 import { SaveFailedBar } from './ui/SaveFailedBar';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { StockPanel } from './ui/StockPanel';
@@ -53,7 +53,6 @@ export function App() {
   // Whether the scene has drawn its first frame (the loading screen waits for it).
   const [firstFrame, setFirstFrame] = useState(false);
   const onFirstFrame = useCallback(() => setFirstFrame(true), []);
-  const [corruptKey, setCorruptKey] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>(NO_MODE);
   const placement = placementOf(mode);
   const [panel, setPanel] = useState<OpenPanel>(null);
@@ -75,9 +74,7 @@ export function App() {
     let active = true;
     boot()
       .then((r) => {
-        if (!active) return;
-        setBooted(r);
-        if (r.kind === 'ready') setCorruptKey(r.corruptBackupKey);
+        if (active) setBooted(r);
       })
       .catch((err: unknown) => console.error('Starting the game failed', err));
     return () => {
@@ -259,6 +256,7 @@ export function App() {
   const cancelMode = useCallback(() => back(mode), [mode, back]);
 
   if (booted?.kind === 'locked') return <LockedScreen />;
+  if (booted?.kind === 'corrupt') return <RecoveryScreen raw={booted.raw} onNewGame={() => bootNewGame().then(setBooted)} />;
   const loadingScreen = <LoadingScreen booted={booted !== null} firstFrame={firstFrame} />;
   if (!booted) return loadingScreen;
   return (
@@ -320,7 +318,6 @@ export function App() {
           {mode.kind === 'move' && <MoveBar picked={mode.placement} verdict={verdict} onExit={exitMode} />}
           {mode.kind === 'demolish' && <DemolishBar onExit={exitMode} />}
           <Toasts />
-          {corruptKey && <CorruptSaveNotice backupKey={corruptKey} onDismiss={() => setCorruptKey(null)} />}
         </div>
       </div>
       <LevelUpDialog />
@@ -334,16 +331,6 @@ function LockedScreen() {
     <div className="flex h-screen w-screen flex-col items-center justify-center gap-2 bg-mint p-6 text-center text-ink">
       <p className="text-xl font-extrabold">{t('boot.locked')}</p>
       <p className="text-sm font-semibold text-ink-soft">{t('boot.lockedHint')}</p>
-    </div>
-  );
-}
-
-/** Start-up notice that the stored save was unreadable, naming the IndexedDB key it was backed up to. */
-function CorruptSaveNotice({ backupKey, onDismiss }: { backupKey: string; onDismiss: () => void }) {
-  return (
-    <div className="pointer-events-auto absolute inset-x-2 bottom-2 mx-auto flex max-w-xl flex-wrap items-center gap-3 rounded-board border-4 border-sun bg-sun-soft p-3 text-sm text-ink shadow-board">
-      <p className="flex-1 font-semibold">{t('boot.corrupt', { key: backupKey })}</p>
-      <Button onClick={onDismiss}>{t('boot.dismiss')}</Button>
     </div>
   );
 }
