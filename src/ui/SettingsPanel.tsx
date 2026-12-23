@@ -1,9 +1,10 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { GameState } from '../game';
 import { t } from '../i18n/t';
-import { exportSave, importSave } from '../save/exportImport';
-import { flushSave, initGameStore, now, useGameStore } from '../store/gameStore';
+import { importSave } from '../save/exportImport';
+import { flushSave, initGameStore } from '../store/gameStore';
 import { Button } from './Button';
+import { downloadSave } from './download';
 import { Panel } from './Panel';
 import { forgetSales, pushToast } from './Toasts';
 
@@ -11,21 +12,6 @@ import { forgetSales, pushToast } from './Toasts';
 interface PendingImport {
   fileName: string;
   state: GameState;
-}
-
-/** Downloads the current state as `zoo-save-<local date>.json`. */
-function downloadSave(): void {
-  const url = URL.createObjectURL(exportSave(useGameStore.getState().state));
-  const a = document.createElement('a');
-  a.href = url;
-  // sv-SE formats a date as YYYY-MM-DD.
-  a.download = `zoo-save-${new Date(now()).toLocaleDateString('sv-SE')}.json`;
-  // Attached while clicked and revoked only after the click's task: some browsers ignore a detached
-  // anchor or cancel the download when the URL is revoked synchronously.
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 /**

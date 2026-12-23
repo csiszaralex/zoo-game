@@ -53,9 +53,8 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Legyen: „Valami elromlott” képernyő újratöltéssel, mentésletöltéssel és másolható hibajelentéssel (verzió, böngésző, videokártya, hiba, személyes
   adat nélkül). WebGL-ellenőrzés indulás előtt. Az azonosító ne `crypto.randomUUID`-dal készüljön.
 
-**A3. Látható mentési hiba** (kell, S, #3)
-- Ma: a sikertelen írás csak a konzolba kerül ✔ (`createDebouncedSaver`), és nem próbálja újra.
-- Legyen: újrapróbálás, közben állandó sáv: „A mentés most nem sikerül”, exportáló gombbal.
+**A3. Látható mentési hiba** (KÉSZ, #3)
+- A sikertelen mentést a játék újrapróbálja, közben sáv figyelmeztet letöltő gombbal (`how-the-game-works.md` 12.).
 
 **A4. Napi másolatok és tartós tárolás** (kell, M, #3)
 - Legyen: három napi másolat és egy import előtti, a Beállításokból visszatölthetők. Az első valódi haladás után a játék tartós

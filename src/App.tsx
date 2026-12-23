@@ -33,6 +33,7 @@ import {
   type BuildTool,
   type Mode,
 } from './ui/mode';
+import { SaveFailedBar } from './ui/SaveFailedBar';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { StockPanel } from './ui/StockPanel';
 import { Toasts } from './ui/Toasts';
@@ -290,6 +291,7 @@ export function App() {
           tool={tool}
           onTool={onTool}
         />
+        <SaveFailedBar />
         <div className="relative min-h-0 flex-1">
           <ActionDock building={tool !== null} onBuildMode={onBuildMode} />
           {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}
