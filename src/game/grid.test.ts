@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENTRANCE } from '../data';
-import { canPlace, connectedObjectIds, footprint } from './grid';
+import { canPlace, connectedObjectIds, detachedBy, footprint } from './grid';
 import { testHabitat, testPath } from './testAnimal';
 import type { GameState, PlacedObject } from './types';
 
@@ -132,5 +132,19 @@ describe('connectedObjectIds', () => {
   it('non-pathOnly decor adjacent to a reachable path is connected', () => {
     const s = makeState([...chain(), decor(20, 6, 12, 'rock')]);
     expect(connectedObjectIds(s).has(20)).toBe(true);
+  });
+});
+
+describe('detachedBy', () => {
+  it('counts the habitats, shops and decorations that lose their only way, not the paths', () => {
+    const s = makeState([path(1, 7, 13), path(2, 7, 12), path(3, 7, 11), habitat(10, 8, 10), decor(20, 6, 11, 'rock'), decor(21, 6, 13, 'rock')]);
+    expect(detachedBy(s, 2)).toBe(2);
+    expect(detachedBy(s, 10)).toBe(0);
+  });
+
+  it('is 0 when another way remains, or when they had none before', () => {
+    const ring = [path(1, 7, 13), path(2, 7, 12), path(3, 8, 12), path(4, 7, 11), path(5, 8, 11)];
+    expect(detachedBy(makeState([...ring, decor(20, 9, 11, 'rock')]), 3)).toBe(0);
+    expect(detachedBy(makeState([path(1, 3, 3), decor(20, 3, 4, 'rock')]), 1)).toBe(0);
   });
 });

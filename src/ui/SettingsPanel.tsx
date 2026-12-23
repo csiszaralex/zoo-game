@@ -5,7 +5,7 @@ import { exportSave, importSave } from '../save/exportImport';
 import { flushSave, initGameStore, now, useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { Panel } from './Panel';
-import { pushToast } from './Toasts';
+import { forgetSales, pushToast } from './Toasts';
 
 /** A parsed, valid save waiting for the player to confirm the overwrite. */
 interface PendingImport {
@@ -55,6 +55,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const confirmImport = () => {
     if (!pending) return;
     initGameStore(pending.state);
+    forgetSales();
     setPending(null);
     flushSave()
       .then(() => pushToast(t('settings.imported')))

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Placement } from '../render/placement';
-import { placementBarHint } from './BuildMenu';
+import { ENTRANCE } from '../data';
+import { createNewGame } from '../game';
+import { testAnimal, testHabitat, testPath } from '../game/testAnimal';
+import { demolishBarText, placementBarHint } from './BuildMenu';
 
 const path: Placement = { kind: 'path', defId: 'dirt', size: 1 };
 const meadow: Placement = { kind: 'habitat', defId: 'meadow', size: 2 };
@@ -19,5 +22,28 @@ describe('placementBarHint', () => {
     expect(placementBarHint(meadow, null, occupied)).toEqual({ hint: 'Ez a hely foglalt.', tone: 'bad' });
     expect(placementBarHint(meadow, null, { ok: true, unconnected: true })?.tone).toBe('warn');
     expect(placementBarHint(meadow, null, { ok: true, unconnected: false })).toEqual({ hint: 'Kattints egy mezőre a lerakáshoz.', tone: 'plain' });
+  });
+});
+
+describe('demolishBarText', () => {
+  const path = testPath(1, ENTRANCE.x, ENTRANCE.y - 1);
+  const habitat = { ...testHabitat(2, []), x: ENTRANCE.x + 1, y: ENTRANCE.y - 2 };
+  const state = { ...createNewGame(0, 'p1', 1), objects: [path, habitat], nextId: 3 };
+
+  it('explains the mode while nothing is under the pointer', () => {
+    expect(demolishBarText(state, null, 0)).toMatchObject({ title: 'Bontás', tone: 'plain' });
+    expect(demolishBarText(state, 99, 0).title).toBe('Bontás');
+  });
+
+  it('names the target and what its sale pays, or why it cannot be sold', () => {
+    expect(demolishBarText(state, 2, 0)).toEqual({ title: 'Szavanna bontása', hint: 'Az eladás 20 érmét ad.', tone: 'plain' });
+    const lived = { ...state, objects: [path, { ...habitat, animals: [testAnimal(9, 'x', 'm')] }] };
+    expect(demolishBarText(lived, 2, 0)).toMatchObject({ hint: 'Előbb add el az állatokat.', tone: 'bad' });
+  });
+
+  it('warns when the sale would cut something off the entrance', () => {
+    const r = demolishBarText(state, 1, 0);
+    expect(r.tone).toBe('warn');
+    expect(r.hint).toContain('Ennyi épület és dísz maradna út nélkül: 1.');
   });
 });

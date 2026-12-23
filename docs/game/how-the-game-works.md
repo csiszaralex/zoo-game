@@ -160,8 +160,14 @@ nincs visszatérítés (`src/game/commands.ts:replacePath`):
   (`src/game/commands.ts:place`).
 - Az áthelyezés ingyenes, ösvényre és a főépületre nem vonatkozik, és a boltok mezőkorlátja sem tiltja.
 - Eladás: a kifutót csak üresen, a centrumot csak futó feladat nélkül, a tárolót csak akkor, ha a készlet utána is
-  elfér; ösvény alól előbb a rajta álló díszt kell eladni. Egy ösvény eladása szétvághatja a bekötést, erre nincs
-  figyelmeztetés. Megerősítés és visszavonás nincs.
+  elfér; ösvény alól előbb a rajta álló díszt kell eladni. Az ár mellé a bekötött bolt a benne
+  gyűlt, még be nem gyűjtött bevételt is kifizeti (`src/game/commands.ts:sell`). Egy ösvény eladása szétvághatja a
+  bekötést, erre a bontó mód alsó sávja figyelmeztet (`src/game/grid.ts:detachedBy`, 10.1).
+- Visszavonás: minden eladás (állaté is) kb. 8 másodpercig visszavonható az értesítés gombjával
+  (`src/ui/Toasts.tsx:UNDO_TOAST_MS`), egymás után többet egyenként, a legutóbbival kezdve. Az eladott dolog
+  pontosan úgy tér vissza, ahogy volt (szemét, kuka tartalma, begyűjtetlen bevétel), és az érte kapott érme
+  visszamegy (`src/game/commands.ts:undoSale`). Nem megy, ha a helye közben foglalt lett, az érme elfogyott, a kifutó
+  megtelt vagy más fajé lett, vagy ha közben másik centrum vagy a korlátot elérő bolt épült. Megerősítő ablak ezért nincs.
 
 ## 4. Látogatók és bevétel
 
@@ -256,7 +262,8 @@ létszám ezt osztja szét (`deriveSpecies`):
   állat azonnal felnőtt, nevet kap a javasolt kifutója névlistájából (`src/data/names.ts`, `src/game/zoo.ts:pickName`),
   és minden élő génjére 10% eséllyel hordozó (lásd 8.2).
 - Az állat átnevezhető (legfeljebb 20 karakter), másik azonos fajú kifutóba ingyen áthelyezhető, eladható. Az eladott
-  állat a törzskönyvbe kerül (`GameState.studbook`), így a családfa megmarad.
+  állat a törzskönyvbe kerül (`GameState.studbook`), így a családfa megmarad; a visszavont eladás kiveszi onnan, és a
+  még futó gondozási bónuszt is visszaadja, ha az utolsó állat eladása törölte.
 
 ### 5.3 Gondozás
 
@@ -413,8 +420,10 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   „Vonzerő …, … látogató/óra, szemét −…%”), az érme és a prémium.
 - **Bal oldali gombsor:** Építés, Bontás, Áthelyezés, Készlet, Beállítások.
 - **Jobb oldali panel**, egyszerre egy: Építés, Kifutó, Állat, Tenyészközpont, Készlet, Beállítások.
-- **Alsó módsáv** lerakás, áthelyezés, bontás közben, súgóval és „Kész” gombbal.
-- **Értesítések** felül középen, 3 másodpercig; **szintlépés ablak** a jutalommal és a „Megnyílt” rácsával.
+- **Alsó módsáv** lerakás, áthelyezés, bontás közben, súgóval és „Kész” gombbal. Bontáskor a pirossal kiemelt dolog
+  nevét, az eladásért járó érmét vagy a tiltás okát írja ki, és azt, hány kifutó, bolt és dísz maradna út nélkül
+  (`src/ui/BuildMenu.tsx:demolishBarText`).
+- **Értesítések** felül középen, 3 másodpercig (az eladásé 8 másodpercig, „Visszavonás” gombbal, 3.4); **szintlépés ablak** a jutalommal és a „Megnyílt” rácsával.
 
 ### 10.2 Panelek
 
@@ -558,12 +567,9 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
    piros rombusz jelzi, a piros szellemkép nem mondja meg, miért nem lehet lerakni (a pénzhiányra is piros, ok
    nélkül). A be nem kötött bolt kattintásra „Még nincs mit begyűjteni.” üzenetet ad, ami félrevezet. Az üres
    kifutó állatlistája az 1. szinten 33 szürke kártyát mutat.
-6. **Kockázatos műveletek megerősítés nélkül:** az eladás és a bontás azonnali és visszavonhatatlan, 20%-os
-   visszatérítéssel, és a bontó mód nem írja ki az összeget; egy ösvény eladása csendben leválaszthat egy egész
-   részt; a bolt eladásakor a be nem gyűjtött bevétele (akár 12 óra) elvész (`src/game/commands.ts:sell`). Az
-   importnak van megerősítése, de az előző játékról nem készül másolat.
-7. **Kevés visszajelzés.** Az eladás, lerakás, állat- és készletvásárlás sikerét semmi nem jelzi (a `GameEvent`-nek
-   nincs `sold` eseménye, a parancsfuttató csak a hibát írja ki); a pályán a kurzor sosem változik; a CSS-ben nincs
+6. **Kockázatos műveletek:** az importnak van megerősítése, de az előző játékról nem készül másolat. Az eladás és a
+   bontás már visszavonható, és a bontó mód előre kiírja az összeget és a leválasztást (3.4, 10.1).
+7. **Kevés visszajelzés.** A lerakás sikerét semmi nem jelzi; a pályán a kurzor sosem változik; a CSS-ben nincs
    animáció; hang nincs. A fehér szöveg a zöld és a piros gombon kb. 4,1:1 és 4,0:1 kontrasztú (a WCAG AA 4,5:1).
 8. **A tenyésztés jutalma homályos.** A ritkaság és a magától születés üteme sehol nem látszik; a bölcsőde olyankor is
    fizettet, amikor nem gyorsít; a színváltozat eladva veszteséges és ritka (a #37 előtti szimulátor 60 nap 3 204

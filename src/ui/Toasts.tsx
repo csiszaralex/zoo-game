@@ -1,20 +1,23 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { CARE_BONUS_FACTOR, CARE_BONUS_MS, HOUR_MS } from '../data';
-import { findAnimal, type GameEvent, type HabitatObj } from '../game';
+import { findAnimal, type GameEvent, type HabitatObj, type Sale } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
+import { Button } from './Button';
 
 /** How long a toast stays on screen, its exit animation included. */
 export const TOAST_MS = 3000;
-/** How long the exit animation of a toast plays (animate-toast-out, src/index.css), at the end of TOAST_MS. */
+/** How long a toast with an undo button stays: the player has to notice the mistake and reach the button. */
+export const UNDO_TOAST_MS = 8000;
+/** How long the exit animation of a toast plays (animate-toast-out, src/index.css), at the end of its time. */
 export const TOAST_OUT_MS = 250;
 
 type Tone = 'info' | 'error';
 
 /**
- * What a tally toast counts: 'coins' collected, 'xp' earned, coins from sales ('sold'), or one stock item bought
- * (`stock:<item>`).
+ * What a tally toast counts: 'coins' collected, 'xp' earned, coins given back for undone sales ('undone'), or
+ * one stock item bought (`stock:<item>`).
  */
 type TallyKey = string;
 
@@ -24,9 +27,11 @@ interface Toast {
   tone: Tone;
   /** Set on a gain toast: what it counts and the sum shown. */
   tally?: { key: TallyKey; total: number };
+  /** Set on the sales toast: the sales it sums up, oldest first; its button takes back the last one. */
+  sales?: readonly Sale[];
   /** It took the place of a toast on screen (a repeated text, a growing tally): it pulses instead of sliding in. */
   replaced?: boolean;
-  /** Its exit animation plays (the last TOAST_OUT_MS of TOAST_MS). */
+  /** Its exit animation plays (the last TOAST_OUT_MS of its time). */
   leaving?: boolean;
 }
 
@@ -73,7 +78,7 @@ export interface Tally {
 }
 
 /**
- * Shows a tally. Events of one kind in quick succession (two shops collected, two cares, a row of paths sold) add up
+ * Shows a tally. Events of one kind in quick succession (two shops collected, two cares) add up
  * in one toast that stays for TOAST_MS from the last one; replacing it with the same text would look as if the second
  * click did nothing.
  */
@@ -82,8 +87,49 @@ function pushTally({ key, amount, text }: Tally): void {
   show({ text: text(total), tone: 'info', tally: { key, total } }, (x) => x.tally?.key === key);
 }
 
-/** Adds a toast for TOAST_MS, first taking off the ones it replaces; it starts leaving TOAST_OUT_MS before the end. */
-function show(toast: Omit<Toast, 'id'>, replaces: (x: Toast) => boolean): void {
+const isSalesToast = (x: Toast): boolean => x.sales !== undefined;
+
+/** The sales the toast on screen can take back, oldest first. */
+function undoableSales(): readonly Sale[] {
+  return useToastStore.getState().toasts.find(isSalesToast)?.sales ?? [];
+}
+
+/** Shows what `sales` paid together, with the undo button, for UNDO_TOAST_MS. */
+function showSales(sales: readonly Sale[]): void {
+  const coins = sales.reduce((sum, s) => sum + s.coins, 0);
+  show({ text: t('toast.sold', { coins }), tone: 'info', sales }, isSalesToast, UNDO_TOAST_MS);
+}
+
+/** Adds a sale to the sales toast: sales in quick succession are summed up in it and taken back one by one. */
+export function pushSale(sale: Sale): void {
+  showSales([...undoableSales(), sale]);
+}
+
+/**
+ * Takes back the last sale of the sales toast; the rest stays in it with a new UNDO_TOAST_MS. A refused undo (its place
+ * is taken, the coins are spent) shows why and leaves the toast.
+ */
+export function undoLastSale(): void {
+  const sales = undoableSales();
+  const last = sales.at(-1);
+  if (!last) return;
+  const result = useGameStore.getState().dispatch({ type: 'undoSale', sale: last });
+  if (!result.ok) {
+    pushToast(t(`error.${result.error}`), 'error');
+    return;
+  }
+  if (sales.length > 1) showSales(sales.slice(0, -1));
+  else forgetSales();
+  pushTally({ key: 'undone', amount: last.coins, text: (total) => t('toast.undone', { coins: total }) });
+}
+
+/** Takes the sales toast off: its sales belong to a game that an imported save replaced, or are all taken back. */
+export function forgetSales(): void {
+  useToastStore.setState((s) => ({ toasts: s.toasts.filter((x) => !isSalesToast(x)) }));
+}
+
+/** Adds a toast for `ms`, first taking off the ones it replaces; it starts leaving TOAST_OUT_MS before the end. */
+function show(toast: Omit<Toast, 'id'>, replaces: (x: Toast) => boolean, ms: number = TOAST_MS): void {
   const id = nextToastId++;
   useToastStore.setState((s) => {
     const kept = s.toasts.filter((x) => !replaces(x));
@@ -91,10 +137,10 @@ function show(toast: Omit<Toast, 'id'>, replaces: (x: Toast) => boolean): void {
   });
   setTimeout(() => {
     useToastStore.setState((s) => ({ toasts: s.toasts.map((x) => (x.id === id ? { ...x, leaving: true } : x)) }));
-  }, TOAST_MS - TOAST_OUT_MS);
+  }, ms - TOAST_OUT_MS);
   setTimeout(() => {
     useToastStore.setState((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) }));
-  }, TOAST_MS);
+  }, ms);
 }
 
 /** The animation of a toast: sliding in, a pulse when it replaced one, sliding out; none with reduced motion. */
@@ -129,7 +175,7 @@ export function eventText(e: GameEvent): string | null {
     }
     case 'animalBought':
       return t('toast.animalBought', { name: e.name, species: defName('species', e.speciesId) });
-    // These add up in one toast (tallyOf, pushTally).
+    // These add up in one toast (tallyOf, pushTally; a sale in pushSale).
     case 'collected':
     case 'xpGained':
     case 'cleaned':
@@ -149,9 +195,8 @@ export function eventText(e: GameEvent): string | null {
 
 const coinsText = (total: number) => t('toast.collected', { coins: total });
 const xpText = (total: number) => t('toast.xpGained', { amount: total });
-const soldText = (total: number) => t('toast.sold', { coins: total });
 
-/** The tally a game event adds to, or null for an event that is not added up. */
+/** The tally a game event adds to, or null for an event that is not added up here (sales have pushSale). */
 export function tallyOf(e: GameEvent): Tally | null {
   switch (e.type) {
     case 'collected':
@@ -160,12 +205,11 @@ export function tallyOf(e: GameEvent): Tally | null {
       return { key: 'xp', amount: e.amount, text: xpText };
     case 'cleaned':
       return { key: 'xp', amount: e.xp, text: xpText };
-    case 'sold':
-      return { key: 'sold', amount: e.coins, text: soldText };
     case 'stockBought': {
       const item = defName('stock', e.item).toLocaleLowerCase('hu');
       return { key: `stock:${e.item}`, amount: e.amount, text: (total) => t('toast.stockBought', { amount: total, item }) };
     }
+    case 'sold':
     case 'levelUp':
     case 'born':
     case 'pairingFailed':
@@ -180,7 +224,8 @@ export function tallyOf(e: GameEvent): Tally | null {
 /**
  * Toast stack at the top of the area under the HUD (below the level details box while it is open, see
  * setToastClearance): command errors (via pushToast) and the game events collected, xpGained, cleaned, sold,
- * stockBought, animalBought, born, pairingFailed, grownUp, geneTested and careBonus.
+ * stockBought, animalBought, born, pairingFailed, grownUp, geneTested and careBonus. The stack lets clicks through to
+ * the map; only the sales toast's undo button takes them.
  */
 export function Toasts() {
   const toasts = useToastStore((s) => s.toasts);
@@ -200,6 +245,7 @@ export function Toasts() {
         births.push(e);
         return;
       }
+      if (e.type === 'sold') pushSale(e.sale);
       const tally = tallyOf(e);
       if (tally) pushTally(tally);
       const text = eventText(e);
@@ -216,12 +262,19 @@ export function Toasts() {
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className={`max-w-md rounded-full px-4 py-2 text-center text-sm font-bold text-white shadow-board ring-2 ring-white motion-reduce:animate-none ${
+          className={`flex max-w-md items-center gap-3 rounded-full py-2 ${toast.sales ? 'pl-4 pr-2' : 'px-4'} text-center text-sm font-bold text-white shadow-board ring-2 ring-white motion-reduce:animate-none ${
             toast.tone === 'error' ? 'bg-berry' : 'bg-leaf'
           } ${toastAnimation(toast)}`}
           style={toast.leaving ? { animationDuration: `${TOAST_OUT_MS}ms` } : undefined}
         >
           {toast.text}
+          {toast.sales && !toast.leaving && (
+            <span className="pointer-events-auto">
+              <Button onClick={undoLastSale}>
+                {toast.sales.length > 1 ? t('toast.undoMany', { count: toast.sales.length }) : t('toast.undo')}
+              </Button>
+            </span>
+          )}
         </div>
       ))}
     </div>
