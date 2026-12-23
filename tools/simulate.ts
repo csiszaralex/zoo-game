@@ -6,19 +6,24 @@
 //   pnpm simulate --calibrate  regenerates src/data/xpTable.ts: re-measures the reference player (one run per
 //                              CALIBRATION_SEEDS seed, src/sim/calibrate.ts)
 //                              with the current table until the table stops changing (fixed point)
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { ALL_SPECIES, HOUR_MS, targetMinutes } from '../src/data';
 import { xpToNext } from '../src/game';
-import { referenceXpTable } from '../src/sim/calibrate';
-import { REFERENCE_PLAYER, SIM_EPOCH, shopShare, simulateDetailed, unlockToFieldDays } from '../src/sim/referencePlayer';
+import { CALIBRATION_SEEDS, calibrationSessions, measuredXpTable, XP_TABLE_TOLERANCE } from '../src/sim/calibrate';
+import { findStableTable } from '../src/sim/fixedPoint';
+import { REFERENCE_PLAYER, SIM_EPOCH, shopShare, simulateDetailed, unlockToFieldDays, type SessionRecord } from '../src/sim/referencePlayer';
 
 const TABLE_FILE = fileURLToPath(new URL('../src/data/xpTable.ts', import.meta.url));
 const SELF = fileURLToPath(import.meta.url);
 const MAX_ROUNDS = 40;
-/** Calibration stops when no level's rate moves by more than this share between two rounds. */
-const CONVERGED = 0.02;
+/**
+ * Calibration stops when no level's measured rate is off the table by more than this share. The freshness test makes
+ * the same comparison and allows XP_TABLE_TOLERANCE, so a new table starts with room for small data changes.
+ */
+const CONVERGED = XP_TABLE_TOLERANCE / 2;
 
 function writeTable(table: readonly number[]): void {
   const lines = [
@@ -36,29 +41,43 @@ function readTable(): number[] {
   return m[1].split(',').map(Number);
 }
 
-const rateAt = (t: readonly number[], level: number): number => t[Math.min(level, t.length) - 1] as number;
+/**
+ * The xp table the reference player earns with the table on disk. Every seed runs in its own fresh process, all at
+ * once: fresh because the game imports the table statically, at once because a run takes a quarter of a minute.
+ */
+async function measureTable(): Promise<number[]> {
+  const runs = await Promise.all(
+    CALIBRATION_SEEDS.map(async (seed) => {
+      const args = ['--import', 'tsx', SELF, '--measure-seed', String(seed)];
+      const { stdout } = await promisify(execFile)(process.execPath, args, { maxBuffer: 64 * 1024 * 1024 });
+      return sessionsFromJson(stdout);
+    }),
+  );
+  return measuredXpTable(runs.flat());
+}
 
-function calibrate(): void {
-  // Each round runs in a fresh process because the game imports the table statically.
-  let current = readTable();
-  for (let round = 1; round <= MAX_ROUNDS; round++) {
-    const out = execFileSync(process.execPath, ['--import', 'tsx', SELF, '--measure'], { encoding: 'utf8' });
-    const measured = JSON.parse(out) as number[];
-    // After the first round the step is halved (the mean of the measured and the current rate): the measured rate
-    // feeds back into the level curve, and a full step can swing between two tables without converging.
-    const next = round === 1 ? measured : measured.map((r, i) => Math.round(((r + rateAt(current, i + 1)) / 2) * 10) / 10);
-    let drift = 0;
-    // Convergence is judged on the measured table, which is what the freshness test compares (balance.test.ts).
-    for (let l = 1; l <= Math.max(measured.length, current.length); l++) {
-      drift = Math.max(drift, Math.abs(rateAt(measured, l) / rateAt(current, l) - 1));
-    }
-    console.log(`round ${round}: ${measured.length} levels, max change ${(drift * 100).toFixed(1)}%`);
-    // The table on disk is the one this round measured with; when the measurement agrees with it, it stays.
-    if (drift <= CONVERGED) return;
-    writeTable(next);
-    current = next;
-  }
-  console.log(`not converged after ${MAX_ROUNDS} rounds`);
+const sessionsToJson = (sessions: readonly SessionRecord[]): string =>
+  JSON.stringify(sessions.map((s) => ({ ...s, levelMinutes: [...s.levelMinutes] })));
+
+const sessionsFromJson = (text: string): SessionRecord[] =>
+  (JSON.parse(text) as (Omit<SessionRecord, 'levelMinutes'> & { levelMinutes: [number, number][] })[]).map((s) => ({
+    ...s,
+    levelMinutes: new Map(s.levelMinutes),
+  }));
+
+async function calibrate(): Promise<void> {
+  const { converged, table } = await findStableTable(readTable(), measureTable, {
+    tolerance: CONVERGED,
+    maxRounds: MAX_ROUNDS,
+    onRound({ round, measured, drift, next }) {
+      console.log(`round ${round}: ${measured.length} levels, max change ${(drift.share * 100).toFixed(1)}% (level ${drift.level})`);
+      // The next round measures with the table on disk; a stable one stays there.
+      if (next) writeTable(next);
+    },
+  });
+  if (converged) return;
+  writeTable(table);
+  console.log(`not converged after ${MAX_ROUNDS} rounds, the closest table was written`);
   process.exitCode = 1;
 }
 
@@ -109,8 +128,11 @@ function report(showXp: boolean, strategy: 'mixed' | 'single', seed: number): vo
   console.log(`End of day ${REFERENCE_PLAYER.days} (seed ${seed}): level ${final.level}, ${final.coins} coins, ${habitats} habitats, ${shops} shops (${ms.toFixed(0)} ms)`);
 }
 
-if (process.argv.includes('--calibrate')) calibrate();
-else if (process.argv.includes('--measure')) console.log(JSON.stringify(referenceXpTable()));
+if (process.argv.includes('--calibrate')) await calibrate();
+else if (process.argv.includes('--measure-seed')) {
+  // Used by measureTable.
+  console.log(sessionsToJson(calibrationSessions(Number(process.argv[process.argv.indexOf('--measure-seed') + 1]))));
+}
 else {
   const at = process.argv.indexOf('--seed');
   const seed = at < 0 ? REFERENCE_PLAYER.seed : Number(process.argv[at + 1]);

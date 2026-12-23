@@ -527,10 +527,15 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   amelyen a munkamenet időt töltött, az ott töltött percek súlyával (`measuredXpTable`, `src/sim/calibrate.ts`). Így
   egy szinthatár kis eltolódása csak kicsit mozdít a mérésen; korábban az egész munkamenet a kezdő szintjéé volt, és
   a munkamenetnél rövidebb 8. és 9. szint mérése ugrott (#38).
+- A kalibrálás addig mér és igazít, amíg a tábla 5%-on belül egyezik a vele mért értékekkel (`findStableTable`,
+  `src/sim/fixedPoint.ts`). Maga a mérés is ugrál: a tábla fél százalékos változása sok szinten több százalékot mozdít.
+  Ezért minden kör az addigi mérések későbbi felének átlagával mér tovább (#72). Ha 40 kör alatt sem áll be, a
+  legközelebbi táblát írja ki, és hibával lép ki. A tesztben a friss tábla határa 10% (`XP_TABLE_TOLERANCE`), így egy
+  ennél kisebb elcsúszást csak a szintidők tesztjei vennének észre.
 - A balance tesztek (`src/sim/balance.test.ts`) őrzik: egy szint legfeljebb 2 naptári nap; az 1–9. legfeljebb 15
   aktív perc; a 10. szinttől a célidő ± egy munkamenet (12 perc); a telek a 8. szintnél nem előbb telik meg; a
   farkas a 21. napig megjelenik; tenyésztés, bölcsőde és génteszt történik; a 30. napra legalább 4 bölcsődehely; az
-  XP-tábla 2%-on belül friss; minden faj legfeljebb 5,5 nappal a nyílása után kifutóba kerül; a boltok a begyűjtött pénz 20 és 35%-át hozzák.
+  XP-tábla 10%-on belül friss; minden faj legfeljebb 5,5 nappal a nyílása után kifutóba kerül; a boltok a begyűjtött pénz 20 és 35%-át hozzák.
 
 ## 14. Átgondolás
 

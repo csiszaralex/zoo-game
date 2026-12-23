@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ALL_SHOPS, ALL_SPECIES, BIN_ID, HOUR_MS, MINUTE_MS, SPECIES_WITH_MODEL, getShop, hasModel, liveGenesOf, targetMinutes } from '../data';
 import { advanceTime, groundTrash, shopTileLimit, shopTilesUsed, type GameState } from '../game';
 import { MEASURED_XP_PER_ACTIVE_MINUTE } from '../data/xpTable';
-import { referenceXpTable } from './calibrate';
+import { referenceXpTable, XP_TABLE_TOLERANCE } from './calibrate';
+import { tableDrift } from './fixedPoint';
 import { REFERENCE_PLAYER, SIM_EPOCH, shopShare, simulateDetailed, unlockToFieldDays, type LevelRecord, type SimResult } from './referencePlayer';
 
 const DAY_H = 24;
@@ -228,11 +229,7 @@ describe('xp table', () => {
   it('the committed xp table is fresh', () => {
     // Fails when data changed without `pnpm simulate --calibrate`. Both tables are flat after their last entry; the
     // measurement is the calibration's own, over CALIBRATION_SEEDS.
-    const measured = referenceTable;
-    const committed = MEASURED_XP_PER_ACTIVE_MINUTE;
-    const at = (t: readonly number[], l: number): number => t[Math.min(l, t.length) - 1] as number;
-    for (let l = 1; l <= Math.max(measured.length, committed.length); l++) {
-      expect(Math.abs(at(committed, l) / at(measured, l) - 1), `level ${l}`).toBeLessThanOrEqual(0.02);
-    }
+    const { share, level } = tableDrift(referenceTable, MEASURED_XP_PER_ACTIVE_MINUTE);
+    expect(share, `level ${level}`).toBeLessThanOrEqual(XP_TABLE_TOLERANCE);
   });
 });
