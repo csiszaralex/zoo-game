@@ -1,4 +1,4 @@
-import { CARE_SCALE_STEPS, CARE_TYPES, CARE_URGENT_STEP, getSpecies, type CareType, type SpeciesDef, type StockItem } from '../data';
+import { CARE_SCALE_STEPS, CARE_TYPES, CARE_URGENT_STEP, FIRST_ANIMAL_FULLNESS, getSpecies, type CareType, type SpeciesDef, type StockItem } from '../data';
 import type { HabitatObj, MeterState } from './types';
 
 /** A record with one entry per care type (CARE_TYPES), each from `value`. */
@@ -9,6 +9,12 @@ function perCare<T>(value: (care: CareType) => T): Record<CareType, T> {
 /** Every care meter filled at `now`: a new habitat, or an empty one getting its first animal. */
 export function fullMeters(now: number): Record<CareType, MeterState> {
   return perCare(() => ({ lastFilledAt: now }));
+}
+
+/** The meters of a zoo's very first animal at its arrival: hungry and thirsty (FIRST_ANIMAL_FULLNESS), otherwise full. */
+export function firstAnimalMeters(species: SpeciesDef, now: number): Record<CareType, MeterState> {
+  const hungry = (care: CareType) => ({ lastFilledAt: now - Math.round((1 - FIRST_ANIMAL_FULLNESS) * species.drainMs[care]) });
+  return { ...fullMeters(now), feed: hungry('feed'), water: hungry('water') };
 }
 
 /** 1 right after filling, 0 after drainMs; clamped to [0, 1]. A clock before lastFilledAt counts as full. */

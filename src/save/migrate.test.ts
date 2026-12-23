@@ -128,6 +128,12 @@ describe('migrate', () => {
     expect(migrate(JSON.parse(JSON.stringify(old))).mainBuilding).toEqual({ lastCollectedAt: T0 - 5, settledAt: T0 - 5, banked: 0 });
   });
 
+  it('a save from before the first steps loads without them; a running list is kept', () => {
+    const { firstSteps: _f, ...old } = createNewGame(T0, 'p1', 1);
+    expect(migrate(JSON.parse(JSON.stringify(old))).firstSteps).toBeNull();
+    expect(migrate(JSON.parse(JSON.stringify({ ...old, firstSteps: ['habitat'] }))).firstSteps).toEqual(['habitat']);
+  });
+
   it('a habitat without careBonusUntil loads with no care bonus', () => {
     const s = richState();
     const objects = s.objects.map((o) => {

@@ -36,6 +36,12 @@ function animalsById(state: GameState): ReadonlyMap<number, Animal> {
   return byId;
 }
 
+/** Whether a cub was ever born in the zoo. */
+export function hadCub(state: GameState): boolean {
+  const born = (a: Animal) => a.motherId !== null;
+  return state.studbook.some(born) || state.objects.some((o) => o.kind === 'habitat' && o.animals.some(born));
+}
+
 export function childrenOf(state: GameState, id: number): Animal[] {
   return everyone(state).filter((a) => a.motherId === id || a.fatherId === id);
 }

@@ -40,6 +40,7 @@ import {
   shopTileLimit,
   shopTilesUsed,
   stockCost,
+  type Animal,
   type Command,
   type GameEvent,
   type CentreObj,
@@ -70,6 +71,19 @@ export interface SimOptions {
    * 'single' looks at the XP score alone and stacks the best species (spec breeding-4: one species must not pay off).
    */
   strategy?: 'mixed' | 'single';
+  /**
+   * Whether the run starts like a real new game (default): the first animal arrives hungry, the first cub is quick and
+   * sure, the first steps pay. The xp table is measured without it (calibrationSessions): a one-time gift is no income.
+   */
+  headStart?: boolean;
+}
+
+/** A new game without the head start of SimOptions.headStart: no first steps, and an animal born in the zoo already left it. */
+function withoutHeadStart(state: GameState): GameState {
+  const left: Animal = {
+    id: 0, speciesId: 'zebra', sex: 'f', name: '', bornAt: SIM_EPOCH, motherId: -1, fatherId: -2, adultAt: SIM_EPOCH, genes: {}, restUntil: 0, geneTested: false,
+  };
+  return { ...state, firstSteps: null, studbook: [left] };
 }
 
 /** A species replaces another in an upgrade only when it is worth this much more: no swapping back and forth. */
@@ -645,7 +659,8 @@ export function simulateDetailed(opts: SimOptions): SimResult {
   let level = 1;
   let sessionXp = 0;
   const collected = { shops: 0, main: 0 };
-  const player = new Player(createNewGame(SIM_EPOCH, 'sim', opts.seed), opts, (events, now) => {
+  const start = createNewGame(SIM_EPOCH, 'sim', opts.seed);
+  const player = new Player(opts.headStart === false ? withoutHeadStart(start) : start, opts, (events, now) => {
     for (const e of events) {
       if (e.type === 'collected') collected[e.target === 'main' ? 'main' : 'shops'] += e.coins;
       if (e.type === 'born') milestones.breeding.births++;

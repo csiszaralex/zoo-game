@@ -22,6 +22,7 @@ function zooWithShop(): GameState {
       { id: 20, kind: 'shop', x: 8, y: 13, defId: 'feedingStation', lastCollectedAt: T0 },
     ],
     nextId: 100,
+    firstSteps: null,
   };
 }
 

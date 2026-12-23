@@ -6,6 +6,10 @@ import { SAVE_KEY } from '../src/save/storage';
 /** The middle of the map area at the viewport of playwright.config.ts; bare ground in a new game. */
 export const MAP_MIDDLE = { x: 640, y: 360 };
 
+/** The path tile in front of the entrance, and one beside a habitat placed at MAP_MIDDLE, in the same column of tiles. */
+export const GATE = { x: 460, y: 460 };
+export const BESIDE_HABITAT = { x: 580, y: 391 };
+
 /** A page that fails its test when the game throws or a file of it is missing. */
 export const test = base.extend({
   page: async ({ page }, runTest) => {

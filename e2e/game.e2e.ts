@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
+import type { FirstStep } from '../src/data';
 import type { GameState } from '../src/game';
 import { defName, t } from '../src/i18n/t';
-import { MAP_MIDDLE, button, gameLoaded, openGame, storeBeforeStart, storedGame, storedText, test } from './zoo';
+import { BESIDE_HABITAT, GATE, MAP_MIDDLE, button, gameLoaded, openGame, storeBeforeStart, storedGame, storedText, test } from './zoo';
 
 test('a new player builds a habitat and buys a pair, and finds them again after a reload', async ({ page }) => {
   await openGame(page);
@@ -23,6 +24,47 @@ test('a new player builds a habitat and buys a pair, and finds them again after 
   await gameLoaded(page);
   await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
   await expect(page.getByText(t('habitatPanel.animals', { count: 2, max: 6 }))).toBeVisible();
+});
+
+test('the first steps lead a new player from the habitat to the first care, and can be skipped', async ({ page }) => {
+  await openGame(page);
+  const step = (id: FirstStep) => expect(page.getByRole('heading', { name: t(`firstStep.${id}`) })).toBeVisible();
+  await step('habitat');
+  await page.getByRole('button', { name: t('hud.buildMode') }).click();
+  await page.getByRole('button', { name: defName('habitat', 'savanna') }).first().click();
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+
+  await step('path');
+  await page.getByRole('button', { name: t('build.cat.path') }).click();
+  await page.getByRole('button', { name: defName('path', 'dirt') }).first().click();
+  await page.mouse.click(GATE.x, GATE.y);
+  await page.mouse.click(BESIDE_HABITAT.x, BESIDE_HABITAT.y);
+
+  await step('pair');
+  await button(page, t('build.done')).click();
+  await page.keyboard.press('Escape');
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  await button(page, t('sex.m')).first().click();
+  await button(page, t('sex.f')).first().click();
+
+  await step('stock');
+  await page.keyboard.press('k');
+  const smallest = page.getByRole('button', { name: t('stockPanel.buy', { amount: 10 }) });
+  await smallest.nth(0).click();
+  await smallest.nth(1).click();
+
+  await step('care');
+  await page.keyboard.press('Escape');
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  await page.getByRole('button', { name: t('care.feed') }).last().click();
+  await page.getByRole('button', { name: t('care.water') }).last().click();
+  // Both cares reach level 2, where the first shop opens.
+  await button(page, t('levelUp.ok')).click();
+
+  await step('collect');
+  await button(page, t('firstSteps.skip')).click();
+  await expect(page.getByRole('heading', { name: t('firstStep.collect') })).toHaveCount(0);
+  await expect.poll(async () => (await storedGame(page))?.firstSteps).toBeNull();
 });
 
 test('a second tab does not run the game', async ({ page, context }) => {

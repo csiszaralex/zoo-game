@@ -70,25 +70,25 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
   pillanatban 5538-ról 5304-re vitte ✔. Nagy vételnél felfelé ugrik.
 - Legyen: `settleAdmissions` minden vétel, eladás, lerakás és áthelyezés előtt.
 
-**A8. Végigfutó teszt a kész játékon** (a teszt KÉSZ, a main védelme hátravan)
+**A8. Végigfutó teszt a kész játékon** (KÉSZ)
 - A CI böngészőben is kipróbálja a kész játékot (`e2e/game.e2e.ts`, `pnpm test:e2e`): kifutó, állatpár és újratöltés, második
   lap, export és import, olvashatatlan mentés, hiányzó WebGL.
-- Hátravan: csak zöld CI-vel lehessen a main ágba merge-ölni (GitHub-beállítás).
+- A main ágba csak PR-rel és zöld `check` és `browser` után lehet merge-ölni (GitHub-szabály: „main: green CI”).
 
 ### B. Az első óra
 
-**B1. Első lépések** (kell, M, új, a D1-gyel együtt tervezve)
-- Legyen: kihagyható, állapotból számolt lista, amely mindig a következő gombra mutat: szavanna, két zebra, ösvény, víz és fű, első
-  etetés, első bolt, első begyűjtés, első kölyök. Lépésenként kis jutalom.
+**B1. Első lépések** (KÉSZ)
+- Kihagyható, állapotból számolt lista nyolc lépéssel az első kölyökig, kiemelt gombokkal és nyíllal a pályán. Lépésenként 50 érme,
+  a végén 5 prémium (`how-the-game-works.md` 7.4).
 
-**B2. Azonnal legyen mit csinálni** (kell, S, új, a szintgörbét ellenőrizni)
-- Ma: a zebra első gondozása kb. 4,5 perc után lehetséges, a buborék a 27. perc körül jön.
-- Legyen: egy új játék első állatai éhesen és szomjasan érkeznek, így az első percben megvan az első etetés.
+**B2. Azonnal legyen mit csinálni** (KÉSZ)
+- A park legelső állata éhesen és szomjasan érkezik (`how-the-game-works.md` 5.2).
 
 **B3. Kitöltött 12–60. perc** (kell, M, új)
 - Ma: folyamatos játéknál a 3. szint a 12., a 6. szint a 61. percben jön (szimuláció).
-- Legyen: egyszeri „először” jutalmak (első bolt, első bónusz, első kölyök), és egy korai, biztos születés. A balance tesztek kapjanak egy
-  folyamatosan játszott első órát.
+- Kész belőle: a korai, biztos első kölyök, és az első lépések jutalma (B1).
+- Legyen: további egyszeri „először” jutalmak (például az első gondozási bónusz). A balance tesztek kapjanak egy folyamatosan játszott
+  első órát.
 
 **B4. „Mikor?” a „nem” helyett** (kell, S, új)
 - Ma: a frissen lerakott bolt pirosan írja, hogy „Még nincs mit begyűjteni”, a gondozógomb pedig azt, hogy most nincs rá szükség.

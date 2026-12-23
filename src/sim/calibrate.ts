@@ -65,9 +65,12 @@ export const CALIBRATION_SEEDS: readonly number[] = [1, 2, 3];
  */
 export const XP_TABLE_TOLERANCE = 0.1;
 
-/** The sessions of one reference player run that the table is measured on: its last, still open level is left out. */
+/**
+ * The sessions of one reference player run that the table is measured on: its last, still open level is left out, and so
+ * is a new game's head start (SimOptions.headStart), which would make the first levels much longer.
+ */
 export function calibrationSessions(seed: number, opts: SimOptions = REFERENCE_PLAYER): SessionRecord[] {
-  const run = simulateDetailed({ ...opts, seed }).sessions;
+  const run = simulateDetailed({ ...opts, seed, headStart: false }).sessions;
   const top = Math.max(...run.map((s) => s.level));
   // The minutes a session spent at the run's open level are dropped with it (its XP share goes with them).
   return run

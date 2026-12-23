@@ -2,6 +2,7 @@ import { Stats } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CareBubbles } from './CareBubbles';
+import { FirstStepMarker } from './FirstStepMarker';
 import { FOG_FAR, FOG_NEAR, installSquareFog } from './fog';
 import { Ground } from './Ground';
 import { IsoCamera } from './IsoCamera';
@@ -251,6 +252,8 @@ export function Scene({
       {placement && hover && !(paintMode && anchor) && <PlacementGhost placement={placement} tile={hover} ok={verdict?.ok ?? false} />}
       {pathType && anchor && <PathLineGhost anchor={anchor} tile={hover ?? anchor} type={pathType} />}
       <ObjectHighlight />
+      {/* Also while laying a path: the first path starts at the arrow. */}
+      {(showBubbles || pathType) && <FirstStepMarker />}
       <CareBubbles show={showBubbles} ringHabitatId={ringHabitatId} onBubbleClick={onBubbleClick} />
       {DEBUG && <Stats className={STATS_CLASS} />}
     </Canvas>

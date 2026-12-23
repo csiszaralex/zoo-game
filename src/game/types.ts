@@ -1,4 +1,4 @@
-import type { CareType, CentreSlotKind, PathTypeId, Sex, StockItem } from '../data';
+import type { CareType, CentreSlotKind, FirstStep, PathTypeId, Sex, StockItem } from '../data';
 
 export interface MeterState {
   lastFilledAt: number;
@@ -99,4 +99,6 @@ export interface GameState {
   studbook: Animal[];
   /** When the next piece of trash drops (src/game/trash.ts); null while there are no visitors or no room for it. */
   trashAt: number | null;
+  /** The first steps already paid (src/game/firstSteps.ts); null once all are, or when the player skipped the list. */
+  firstSteps: FirstStep[] | null;
 }

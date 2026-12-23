@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BREEDING, TRASH_VISITORS_PER_PIECE, getSpecies, namesFor } from '../data';
 import { createNewGame } from './newGame';
-import { testAnimal, testHabitat, testPath } from './testAnimal';
+import { SOLD_CUB, testAnimal, testHabitat, testPath } from './testAnimal';
 import { applyCommand } from './commands';
 import { pendingMainBuilding } from './economy';
 import { advanceTime, freeSlots, kinshipFactor, pairSince } from './time';
@@ -12,7 +12,7 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
 const adult = (id: number, sex: 'm' | 'f', speciesId = 'zebra'): Animal => ({ ...testAnimal(id, speciesId, sex), bornAt: T0, adultAt: T0 });
-const zoo = (h: HabitatObj, seed = 1): GameState => ({ ...createNewGame(T0, 'p1', seed), objects: [h], nextId: 100 });
+const zoo = (h: HabitatObj, seed = 1): GameState => ({ ...createNewGame(T0, 'p1', seed), firstSteps: null, objects: [h], nextId: 100 });
 const habitatOf = (s: GameState) => s.objects[0] as HabitatObj;
 const run = (s: GameState, now: number) => advanceTime(s, now);
 
@@ -136,6 +136,7 @@ describe('pairing end', () => {
   const SUCCESS_RNG = 7;
   const paired = (rng: number): GameState => ({
     ...zoo(testHabitat(1, [adult(1, 'm'), adult(2, 'f')], { pairing: { maleId: 1, femaleId: 2, endsAt: T0 + HOUR } })),
+    studbook: [SOLD_CUB],
     rng,
   });
 
@@ -154,6 +155,12 @@ describe('pairing end', () => {
     expect(h.animals).toHaveLength(2);
     for (const a of h.animals) expect(a.restUntil).toBe(T0 + HOUR + BREEDING.restMs);
     expect(r.events).toContainEqual({ type: 'pairingFailed', habitatId: 1 });
+  });
+
+  it('the first cub of a zoo is sure: the draw that fails any other pairing gives it', () => {
+    const r = run({ ...paired(FAIL_RNG), studbook: [] }, T0 + HOUR);
+    expect(habitatOf(r.state).animals).toHaveLength(3);
+    expect(r.events[0]).toMatchObject({ type: 'born' });
   });
 
   it('nothing happens before the pairing ends', () => {

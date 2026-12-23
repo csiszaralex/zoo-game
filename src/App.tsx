@@ -9,6 +9,7 @@ import { useGameStore } from './store/gameStore';
 import { BuildMenu, DemolishBar, MoveBar, PlacementBar } from './ui/BuildMenu';
 import { CentrePanel } from './ui/CentrePanel';
 import { runCommand } from './ui/command';
+import { FirstStepsCard } from './ui/FirstStepsCard';
 import { ErrorScreen } from './ui/ErrorScreen';
 import { AnimalPanel } from './ui/AnimalPanel';
 import { HabitatPanel } from './ui/HabitatPanel';
@@ -313,6 +314,7 @@ export function App() {
         <SaveFailedBar />
         <div className="relative min-h-0 flex-1">
           <ActionDock building={tool !== null} onBuildMode={onBuildMode} />
+          <FirstStepsCard />
           {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}
           {panel?.kind === 'stock' && <StockPanel focus={panel.focus} onClose={closePanel} />}
           {panel?.kind === 'settings' && <SettingsPanel onClose={closePanel} />}

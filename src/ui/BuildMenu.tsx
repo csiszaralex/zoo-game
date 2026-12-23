@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, SPECIES_WITH_MODEL } from '../data';
 import { applyCommand, detachedBy, shopTileLimit, shopTilesUsed, type GameState } from '../game';
 import { defName, t, type HuKey } from '../i18n/t';
@@ -7,6 +8,7 @@ import { useHighlightStore } from '../render/highlight';
 import { now, useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { Price, SpeciesCard } from './Cards';
+import { pointsOf } from './firstSteps';
 import { Icon } from './Icon';
 import { KeyHint } from './KeyHint';
 import { isFreeKey } from '../render/keys';
@@ -127,6 +129,8 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
   const hasCentre = useGameStore((s) => s.state.objects.some((o) => o.kind === 'centre'));
   // The shop tab says how many shop tiles are taken of what the level allows (place refuses a shop over it: shopLimit).
   const shopTiles = useGameStore((s) => shopTilesUsed(s.state));
+  // The tab and the card the next first step points at (pointsOf).
+  const points: readonly string[] = useGameStore(useShallow((s) => pointsOf(s.state)));
   const [category, setCategoryState] = useState<Category>(lastCategory);
   const setCategory = (c: Category) => {
     lastCategory = c;
@@ -153,6 +157,7 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
             key={c.kind}
             onClick={() => setCategory(c.kind)}
             pressed={c.kind === category}
+            pointed={c.kind !== category && points.includes(`tab:${c.kind}`)}
             shape="tab"
             className="relative"
           >
@@ -185,6 +190,7 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
                 <Button
                   onClick={() => onPick(item.placement)}
                   reason={locked ? t('build.unlockAt', { level: item.unlockLevel }) : built ? t('error.alreadyBuilt') : null}
+                  pointed={points.includes(`card:${item.key}`)}
                   shape="card"
                 >
                   <span

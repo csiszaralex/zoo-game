@@ -1,6 +1,7 @@
-import { BREEDING, getSpecies, liveGenesOf, type Sex, type SpeciesDef } from '../data';
+import { BREEDING, FIRST_PAIRING_MS, getSpecies, liveGenesOf, type Sex, type SpeciesDef } from '../data';
 import type { GameEvent } from './commands';
-import { isAdult, kinship } from './family';
+import { hadCub, isAdult, kinship } from './family';
+import { payFirstSteps } from './firstSteps';
 import { inheritGenes } from './genetics';
 import { addXp } from './progression';
 import { drawRandom, pickRandom } from './random';
@@ -56,8 +57,19 @@ export function geneTestFee(species: SpeciesDef): number {
   return Math.round(species.cost * BREEDING.geneTestFeeRate);
 }
 
-/** Chance that a paid pairing gives a cub: the rarity's chance lowered by the pair's kinship. */
+/** Whether a pairing started now is the zoo's first try for a cub: none was ever born and no pairing runs. It is short and sure. */
+function isFirstPairing(state: GameState): boolean {
+  return !hadCub(state) && !state.objects.some((o) => o.kind === 'habitat' && o.pairing);
+}
+
+/** How long a paid pairing started now takes. */
+export function pairingMs(state: GameState, species: SpeciesDef): number {
+  return isFirstPairing(state) ? FIRST_PAIRING_MS : BREEDING.pairMs[species.rarity - 1]!;
+}
+
+/** Chance that a paid pairing started now gives a cub: the rarity's chance lowered by the pair's kinship; 1 for the first. */
 export function pairChance(state: GameState, maleId: number, femaleId: number): number {
+  if (isFirstPairing(state)) return 1;
   const male = state.objects.flatMap((o) => (o.kind === 'habitat' ? o.animals : [])).find((a) => a.id === maleId);
   if (!male) return 0;
   return BREEDING.pairChance[getSpecies(male.speciesId).rarity - 1]! * kinshipFactor(state, maleId, femaleId);
@@ -142,7 +154,8 @@ function pairingEnd(state: GameState, h: HabitatObj, at: number): { state: GameS
   const pairing = h.pairing!;
   const cleared = { ...h, pairing: null };
   const draw = drawRandom(state);
-  const chance = pairChance(state, pairing.maleId, pairing.femaleId);
+  // While the zoo had no cub its pairing cannot fail, a second one started beside the first included.
+  const chance = hadCub(state) ? pairChance(state, pairing.maleId, pairing.femaleId) : 1;
   const next = withHabitat(draw.state, cleared);
   const male = h.animals.find((a) => a.id === pairing.maleId)!;
   const female = h.animals.find((a) => a.id === pairing.femaleId)!;
@@ -257,5 +270,7 @@ export function advanceTime(state: GameState, now: number): { state: GameState; 
     events.push(...r.events);
     next = reschedule(r.state, due.at);
   }
-  return { state: next, events };
+  // Every command is followed by advanceTime (gameStore dispatch), so a step is paid right when it is reached.
+  const steps = payFirstSteps(next);
+  return { state: steps.state, events: [...events, ...steps.events] };
 }
