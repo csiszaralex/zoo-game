@@ -53,27 +53,36 @@ export function measuredXpTable(sessions: readonly SessionRecord[], flatToleranc
 
 /**
  * Seeds of the reference player runs the xp table is measured on. One run decides discretely (which species, how many
- * habitats of one species) and can swing between two tables without a fixed point; the runs of several seeds together
- * describe the typical player, and their mean settles.
+ * habitats of one species); the runs of several seeds together describe the typical player. The table still jumps from
+ * one measurement to the next, which findStableTable (fixedPoint.ts) averages out.
  */
 export const CALIBRATION_SEEDS: readonly number[] = [1, 2, 3];
 
 /**
- * The xp table measured on the sessions of one reference player run per CALIBRATION_SEEDS seed, each run's last,
- * still open level left out. `pnpm simulate --calibrate` writes it; the freshness test compares against it.
+ * The committed xp table is fresh while no level's measured rate is off it by more than this share (balance.test.ts).
+ * Not tighter, because the measurement itself jumps: half a percent of change in the table moves many levels by
+ * several percent (#72). The level times have their own bounds in the balance tests.
+ */
+export const XP_TABLE_TOLERANCE = 0.1;
+
+/** The sessions of one reference player run that the table is measured on: its last, still open level is left out. */
+export function calibrationSessions(seed: number, opts: SimOptions = REFERENCE_PLAYER): SessionRecord[] {
+  const run = simulateDetailed({ ...opts, seed }).sessions;
+  const top = Math.max(...run.map((s) => s.level));
+  // The minutes a session spent at the run's open level are dropped with it (its XP share goes with them).
+  return run
+    .filter((s) => s.level < top)
+    .map((s) => {
+      const kept = new Map([...s.levelMinutes].filter(([level]) => level < top));
+      const minutes = [...kept.values()].reduce((sum, m) => sum + m, 0);
+      return { ...s, xp: (s.xp * minutes) / s.minutes, minutes, levelMinutes: kept };
+    });
+}
+
+/**
+ * The xp table measured on one reference player run per CALIBRATION_SEEDS seed. `pnpm simulate --calibrate` measures
+ * the same, one process per seed; the freshness test compares against it.
  */
 export function referenceXpTable(opts: SimOptions = REFERENCE_PLAYER): number[] {
-  const sessions = CALIBRATION_SEEDS.flatMap((seed) => {
-    const run = simulateDetailed({ ...opts, seed }).sessions;
-    const top = Math.max(...run.map((s) => s.level));
-    // The minutes a session spent at the run's open level are dropped with it (its XP share goes with them).
-    return run
-      .filter((s) => s.level < top)
-      .map((s) => {
-        const kept = new Map([...s.levelMinutes].filter(([level]) => level < top));
-        const minutes = [...kept.values()].reduce((sum, m) => sum + m, 0);
-        return { ...s, xp: (s.xp * minutes) / s.minutes, minutes, levelMinutes: kept };
-      });
-  });
-  return measuredXpTable(sessions);
+  return measuredXpTable(CALIBRATION_SEEDS.flatMap((seed) => calibrationSessions(seed, opts)));
 }

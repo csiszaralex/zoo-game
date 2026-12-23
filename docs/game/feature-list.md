@@ -7,7 +7,7 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 
 - **Fontosság:** *kell* = enélkül nem kész, *jó* = sokat ad hozzá, *ráér* = később vagy talán soha.
 - **Méret:** S = egy feladat, M = egy terv néhány feladattal, L = több terv.
-- **Kalibrálás:** az XP-táblát újra kell mérni (`pnpm simulate --calibrate`), előtte a #72-t érdemes megoldani.
+- **Kalibrálás:** az XP-táblát újra kell mérni (`pnpm simulate --calibrate`).
 - **Bizonyíték:** a ✔ jelű állítást a négy átnézés után külön is ellenőriztük a kódban, futtatva vagy képen. A többi az
   átnézők mérése vagy olvasata, a megvalósítás előtt érdemes újra megnézni.
 
@@ -328,7 +328,7 @@ Alex jóváhagyta, a négy issue lezárva.
 
 ## 4. Javasolt sorrend
 
-1. **Biztos alap:** A1–A4, A6 és A8 (kész), #72. Előbb legyen biztonságos, mert innentől egyre értékesebbek a mentések.
+1. **Biztos alap (kész):** A1–A4, A6, A8, #72. Előbb legyen biztonságos, mert innentől egyre értékesebbek a mentések.
 2. **Jó első óra:** B1–B4, C2, C5, D1. Ettől marad itt egy új játékos.
 3. **Jó mindennapok:** C1 az E5-tel, C3, C4, a C6 legjobbjai.
 4. **Gyűjtés és egyéniség:** D2, D3, F1, F2.
