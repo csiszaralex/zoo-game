@@ -490,6 +490,9 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   játék és semmi nem íródik felül: a helyreállító képernyő (`src/ui/RecoveryScreen.tsx`) újrapróbálást, letöltést és új
   játékot kínál. Új játéknál a régi mentés előbb félrekerül (`save-corrupt-<idő>`, `startOver`), és a Beállításokból
   letölthető, illetve ha a játék már el tudja olvasni, visszatölthető. A verzió 1, migráció még nincs (tesztfázis).
+- Ha a játék nem tud elindulni (20 másodperc után is), vagy a megjelenítés hibába fut, a hibaképernyő
+  (`src/ui/ErrorScreen.tsx`) újratöltést, mentésletöltést és másolható hibajelentést ad: verzió, idő, böngésző,
+  videokártya és a hiba, a mentés tartalma nélkül. WebGL 2 nélkül a játék el sem indul, ugyanez a képernyő mondja meg, mit lehet tenni.
 - Export és import a Beállításokban; az import felülírja a játékot, az előzőről nem készül másolat.
 
 ## 13. Szimulátor és egyensúly
@@ -580,13 +583,11 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
    születéséből 2 látható változatot kapott); a hordozók célzott keresését semmi nem segíti.
 9. **A tartalom a 34. szintnél véget ér,** a szintlépés utána nem nyit semmit; a telek a 19. szint körül megtelik.
 10. **Stabilitás** (a 2–9. szakasz kódja alapján, a tesztek 549/549 zöldek):
-    - egy induláskori hiba (például nem nyitható IndexedDB) és bármely megjelenítési hiba üres képernyőt hagy, mert
-      nincs általános hibahatár (`src/App.tsx`, csak a modellek körül van `ModelErrorBoundary`);
     - egy visszaállított (régebbi) build az új mezők miatt minden újabb mentést olvashatatlannak vesz, mert a
       verziószám nem nő;
     - a mentés előtt nincs ellenőrzés: egy NaN `null`-ként íródik ki, és a következő betöltés bukik;
     - tartós tárolást a játék nem kér (`navigator.storage.persist`), és nincs biztonsági másolat;
-    - nincs WebGL-hiány és elvesztett grafikus környezet kezelés;
+    - az elvesztett grafikus környezetet a játék nem kezeli;
     - kisebbek: a színváltozat textúrájának hibája kezeletlen ígéret, a törzskönyv korlát nélkül nő, az óra
       előre-majd-vissza állítása a bevételt befagyasztja;
     - nem gond (mérve): a több hét távollét utáni felzárkózás 150–170 ms, korlátos; a deploy után nincs elavult

@@ -74,6 +74,9 @@ export const useGameStore = create<GameStore>()((set, get) => {
   };
 });
 
+/** Whether a loaded or new game is in the store, not the placeholder. */
+export const isGameRunning = (): boolean => saver !== null;
+
 /** Writes the pending state now instead of after the debounce, e.g. right after an import. */
 export function flushSave(): Promise<void> {
   if (!saver) throw new Error('initGameStore must be called before flushSave');

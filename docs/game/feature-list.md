@@ -26,8 +26,8 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
    pedig semmire nem költhető ✔.
 4. **A legérdekesebb rendszer, a tenyésztés visszafog.** Aki helyet csinál a kölyköknek, lassabban halad, mint aki nem
    tenyészt ✔ (lásd E1).
-5. **A játék néma, és nem elég biztonságos.** Hang nincs ✔, és megjelenítési hibánál
-   üres az oldal ✔.
+5. **A játék néma, és nem elég biztonságos.** Hang nincs ✔, és a mentésről nem
+   készül másolat ✔.
 
 **Mikor kész?** Akkor, ha:
 
@@ -45,11 +45,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Helyreállító képernyő három gombbal, új játék csak kifejezett kérésre, a félretett mentések a Beállításokban
   (`how-the-game-works.md` 12.).
 
-**A2. Hibaképernyő az üres oldal helyett** (kell, M, #5)
-- Ma: indulási hibánál 20 másodperc töltés, utána üres oldal. Megjelenítési hibánál azonnal üres oldal. WebGL hiányára nincs
-  üzenet.
-- Legyen: „Valami elromlott” képernyő újratöltéssel, mentésletöltéssel és másolható hibajelentéssel (verzió, böngésző, videokártya, hiba, személyes
-  adat nélkül). WebGL-ellenőrzés indulás előtt. Az azonosító ne `crypto.randomUUID`-dal készüljön.
+**A2. Hibaképernyő az üres oldal helyett** (KÉSZ, #5)
+- Indulási és megjelenítési hibánál, valamint WebGL 2 nélkül hibaképernyő jön újratöltéssel, mentésletöltéssel és másolható
+  hibajelentéssel (`how-the-game-works.md` 12.).
 
 **A3. Látható mentési hiba** (KÉSZ, #3)
 - A sikertelen mentést a játék újrapróbálja, közben sáv figyelmeztet letöltő gombbal (`how-the-game-works.md` 12.).
@@ -331,7 +329,7 @@ Alex jóváhagyta, a négy issue lezárva.
 
 ## 4. Javasolt sorrend
 
-1. **Biztos alap:** A1, A3 és A6 (kész), A2, A4, A8, #72. Előbb legyen biztonságos, mert innentől egyre értékesebbek a mentések.
+1. **Biztos alap:** A1–A3 és A6 (kész), A4, A8, #72. Előbb legyen biztonságos, mert innentől egyre értékesebbek a mentések.
 2. **Jó első óra:** B1–B4, C2, C5, D1. Ettől marad itt egy új játékos.
 3. **Jó mindennapok:** C1 az E5-tel, C3, C4, a C6 legjobbjai.
 4. **Gyűjtés és egyéniség:** D2, D3, F1, F2.
