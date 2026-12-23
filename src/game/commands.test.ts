@@ -193,7 +193,7 @@ describe('sell', () => {
     let s = { ...fresh(), level: 3 };
     s = ok(s, { type: 'place', kind: 'path', x: 3, y: 3 });
     s = ok(s, { type: 'place', kind: 'decor', defId: 'bench', x: 3, y: 3 });
-    expect(applyCommand(s, { type: 'sell', id: 1 }, NOW)).toEqual({ ok: false, error: 'occupied' });
+    expect(applyCommand(s, { type: 'sell', id: 1 }, NOW)).toEqual({ ok: false, error: 'decorOnPath' });
     const afterBench = ok(s, { type: 'sell', id: 2 });
     const afterPath = ok(afterBench, { type: 'sell', id: 1 });
     expect(afterPath.coins).toBe(afterBench.coins + DIRT.resale);
