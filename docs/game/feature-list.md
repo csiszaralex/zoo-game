@@ -126,9 +126,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
   Külön hangerő a zajnak és a hatásoknak, némítás, első kattintás előtt csend. Fontos információ sosem csak hangban. CC0 vagy
   licencelt hangok, forrással.
 
-**C5. A körmenü mindig látszódjon** (kell, S, új)
-- Ma: 1536×730-as nézetben a legfelső kifutó körmenüje a felső sáv alá csúszik, az Etetés és az Itatás nem érhető el ✔.
-- Legyen: a menü a látható területen belül marad, közben a többi buborék eltűnik.
+**C5. A körmenü mindig látszódjon** (KÉSZ)
+- A menü a képernyő szabad részén marad, és amíg nyitva van, a többi buborék eltűnik. A felső sáv a buborékot sem takarja
+  (`how-the-game-works.md` 10.3).
 
 **C6. Kisebb kényelmi javítások** (jó, darabonként S)
 
