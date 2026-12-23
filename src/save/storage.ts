@@ -41,10 +41,20 @@ function readSave(raw: unknown): GameState | null {
   }
 }
 
+/** 128 random bits as hex. Not crypto.randomUUID, which a page without https lacks. */
+const newPlayerId = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+
 /** The only place a fresh playerId and seed are generated. */
 function newGame(now: number): GameState {
   const [seed = 0] = crypto.getRandomValues(new Uint32Array(1));
-  return createNewGame(now, crypto.randomUUID(), seed);
+  return createNewGame(now, newPlayerId(), seed);
+}
+
+/** The stored save as text, readable or not, or null when there is none. */
+export async function storedSave(): Promise<string | null> {
+  const raw = await get<unknown>(SAVE_KEY);
+  return raw === undefined ? null : textOf(raw);
 }
 
 /** Loads the save stored under SAVE_KEY. Writes nothing: an unreadable save stays where it is (startOver). */

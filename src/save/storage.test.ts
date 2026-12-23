@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '../game';
 import type { GameState } from '../game';
 import { testAnimal } from '../game/testAnimal';
-import { SAVE_KEY, SAVE_RETRY_MS, acquireSingleTabLock, createDebouncedSaver, listSetAside, loadGame, saveGame, startOver } from './storage';
+import { SAVE_KEY, SAVE_RETRY_MS, acquireSingleTabLock, createDebouncedSaver, listSetAside, loadGame, saveGame, startOver, storedSave } from './storage';
 
 const T0 = 1_000_000;
 const NOW = 2_000_000;
@@ -25,7 +25,23 @@ describe('loadGame / saveGame', () => {
     const r = await loadGame(NOW);
     if (r.kind !== 'new') throw new Error(`expected a new game, got ${r.kind}`);
     expect(r.state.createdAt).toBe(NOW);
-    expect(r.state.playerId).not.toBe('');
+    expect(r.state.playerId).toMatch(/^[0-9a-f]{32}$/);
+  });
+
+  it('a new game starts on a page without https, where crypto.randomUUID is missing', async () => {
+    const real = globalThis.crypto;
+    vi.stubGlobal('crypto', { getRandomValues: (a: Uint8Array<ArrayBuffer>) => real.getRandomValues(a) });
+    try {
+      expect((await loadGame(NOW)).kind).toBe('new');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('storedSave gives the stored text as it is, or null without a save', async () => {
+    expect(await storedSave()).toBeNull();
+    await set(SAVE_KEY, '{not json');
+    expect(await storedSave()).toBe('{not json');
   });
 
   it('invalid JSON returns kind corrupt with the raw text and writes nothing', async () => {

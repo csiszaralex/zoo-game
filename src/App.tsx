@@ -9,6 +9,7 @@ import { useGameStore } from './store/gameStore';
 import { BuildMenu, DemolishBar, MoveBar, PlacementBar } from './ui/BuildMenu';
 import { CentrePanel } from './ui/CentrePanel';
 import { runCommand } from './ui/command';
+import { ErrorScreen } from './ui/ErrorScreen';
 import { AnimalPanel } from './ui/AnimalPanel';
 import { HabitatPanel } from './ui/HabitatPanel';
 import { escapeStep, followState, ringAfter, ringFollowState, type OpenPanel } from './ui/panels';
@@ -37,6 +38,7 @@ import { SaveFailedBar } from './ui/SaveFailedBar';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { StockPanel } from './ui/StockPanel';
 import { Toasts } from './ui/Toasts';
+import { hasWebgl2 } from './ui/webgl';
 
 declare global {
   interface Window {
@@ -48,8 +50,13 @@ declare global {
 /** How often the game time advances while the page is open (births and pairings fall due). */
 const TICK_MS = 5000;
 
+/** A start that takes longer than this (ms) counts as failed: a browser may leave a storage request unanswered. */
+const BOOT_TIMEOUT_MS = 20_000;
+
 export function App() {
   const [booted, setBooted] = useState<BootResult | null>(null);
+  const [bootError, setBootError] = useState<{ error: unknown } | null>(null);
+  const [drawable] = useState(hasWebgl2);
   // Whether the scene has drawn its first frame (the loading screen waits for it).
   const [firstFrame, setFirstFrame] = useState(false);
   const onFirstFrame = useCallback(() => setFirstFrame(true), []);
@@ -71,16 +78,26 @@ export function App() {
   );
 
   useEffect(() => {
+    if (!drawable) return;
     let active = true;
+    const timer = setTimeout(() => setBootError({ error: new Error('Starting the game timed out') }), BOOT_TIMEOUT_MS);
     boot()
       .then((r) => {
-        if (active) setBooted(r);
+        if (!active) return;
+        setBooted(r);
+        // A start that was only slow takes the error screen away again.
+        setBootError(null);
       })
-      .catch((err: unknown) => console.error('Starting the game failed', err));
+      .catch((error: unknown) => {
+        console.error('Starting the game failed', error);
+        if (active) setBootError({ error });
+      })
+      .finally(() => clearTimeout(timer));
     return () => {
       active = false;
+      clearTimeout(timer);
     };
-  }, []);
+  }, [drawable]);
 
   // Time passes on start (births while the game was closed get their toasts, as the subscribers are listening by
   // now) and every TICK_MS; every command lets it pass too (gameStore dispatch).
@@ -255,6 +272,10 @@ export function App() {
   const exitMode = useCallback(() => back(mode.kind === 'place' ? { ...mode, anchor: null } : mode), [mode, back]);
   const cancelMode = useCallback(() => back(mode), [mode, back]);
 
+  if (!drawable) {
+    return <ErrorScreen error={new Error('WebGL 2 is not available')} title={t('crash.noWebglTitle')} text={t('crash.noWebgl')} />;
+  }
+  if (bootError) return <ErrorScreen error={bootError.error} title={t('crash.title')} text={t('crash.text')} />;
   if (booted?.kind === 'locked') return <LockedScreen />;
   if (booted?.kind === 'corrupt') return <RecoveryScreen raw={booted.raw} onNewGame={() => bootNewGame().then(setBooted)} />;
   const loadingScreen = <LoadingScreen booted={booted !== null} firstFrame={firstFrame} />;
