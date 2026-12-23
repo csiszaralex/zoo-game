@@ -26,7 +26,7 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
    pedig semmire nem költhető ✔.
 4. **A legérdekesebb rendszer, a tenyésztés visszafog.** Aki helyet csinál a kölyköknek, lassabban halad, mint aki nem
    tenyészt ✔ (lásd E1).
-5. **A játék néma, és nem elég biztonságos.** Hang nincs ✔, egy elütött kattintás elvághatja a fél parkot ✔, egy olvashatatlan
+5. **A játék néma, és nem elég biztonságos.** Hang nincs ✔, egy olvashatatlan
    mentés helyére pedig új játék íródik ✔.
 
 **Mikor kész?** Akkor, ha:
@@ -65,12 +65,11 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Ma: a séma többször változott, a verziószám 1 maradt, ezért egy visszaállított régebbi kiadás hibásnak látja az új mentést.
 - Legyen: minden sémaváltozás új verzió átírással, és verziónként egy befagyasztott tesztmentés. A tesztidőszak alatt még nem kell.
 
-**A6. Visszavonás eladásnál és bontásnál** (kell, M, #2)
-- Ma: bontás közben egy félrekattintás eladott egy ösvényt 1 érméért, a vonzerő pedig 676-ról 388-ra esett ✔. Nem volt megerősítés és
-  visszavonás.
-- Legyen: kb. 8 másodperces „Eladva, visszavonás” üzenet. A bontó mód rámutatáskor kiírja az összeget és hogy hány épület válik le.
-  Állatnál, centrumnál és leválasztó ösvénynél megerősítés. A bolt eladása előbb kifizeti a várakozó bevételt. A találati terület a modell
-  legyen, ne csak a mezője.
+**A6. Visszavonás eladásnál és bontásnál** (KÉSZ, #2)
+- Az eladás kb. 8 másodpercig visszavonható, a bontó mód előre kiírja az összeget és a leválasztást, a bolt kifizeti a várakozó bevételt
+  (`how-the-game-works.md` 3.4 és 10.1).
+- Szándékosan kimaradt: a megerősítő ablak (a visszavonás mellett csak plusz kattintás lenne), és hogy a modell is kattintható legyen bontáskor
+  (a sáv már megnevezi, mit adnál el).
 
 **A7. A várakozó pénz ne ugorjon** (jó, M, új, kalibrálást ellenőrizni)
 - Ma: a be nem gyűjtött belépőpénz a pillanatnyi vonzerővel számolódik újra. Egy 5 napos parkban az összes állat eladása ugyanabban a
@@ -116,7 +115,8 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Ma: lásd az összkép 2. pontját.
 - Legyen: kiválasztasz egy gondozást (például etetés), és nyomva tartva végighúzod a kifutókon. Amin áthaladsz, azt gondozod. Az út és a sorrend a
   tiéd marad, a kattintások többsége eltűnik. Ugyanígy működjön a begyűjtés és a takarítás.
-- Megjegyzés: a „Mindet” gombot Alex korábban elvetette (`2026-12-11-care-design.md`). Ez más mozdulat, de döntést igényel.
+- Alex döntése: jó, de a rendszeres játékot is jutalmazni kell (ezért volt a betegség ötlete). Büntetés helyett az E5 adja a jutalmat, ezért
+  a kettő együtt készül. A „Mindet” gomb elvetve marad (`2026-12-11-care-design.md`).
 
 **C2. „Tele” gomb a Készlet panelen** (kell, S, a #41 folytatása)
 - Ma: az étel alapkapacitása 200, így a +200 csomag már 1 egység készletnél is letiltott ✔. A legjobb kedvezmény tároló nélkül szinte
@@ -166,7 +166,8 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Legyen: tesztelt szülőknél a párosítás kiírja a változat esélyét. A hordozó jelet kap a listában. Az album megmondja, mi hiányzik („van
   egy hordozód, kell egy nem rokon második”). Az új változat külön ünneplést kap, és a panel a saját színű portréját mutatja.
 
-**D4. Fajmentő program** (kell, L, új, a #54 céljának egyik fele)
+**D4. Fajmentő program** (talán, L, új)
+- Alex döntése: lehet, de a szafari (G5) és a sok új faj (G2) fontosabb cél.
 - Miért: ez adna végtelen célt, és értelmet a sok kölyöknek. 60 nap alatt 2274 felnőttet ad el a szimulált játékos.
 - Legyen: a játékos a nálunk született felnőtteket szabadon engedheti. Fajonként egy vad táj telik meg élettel. Az új vérvonal többet
   ér, ezért a rokonság végre számít. A szakaszok látványt, táblát és címet adnak, a végük után a cél lineárisan nő tovább. XP nem jár érte.
@@ -187,8 +188,8 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 | nem tenyészt | 70 | 9,6 millió |
 
 - Két külön hiba: a szimulált játékos rosszul játszik, és a szabály is rossz, mert a kölyök elfoglalja egy XP-t adó felnőtt helyét.
-- Legyen: kifutónként egy kölyökhely a felnőttek létszámán kívül, olcsóbb párosítás (ma a faj árának 50%-a), és a D4 mint jobb cél az
-  eladásnál. Előbb a referenciajátékos szabályát kell javítani, mert **az XP-tábla ma a gyengébb játékmódra van hangolva**: aki jobban játszik,
+- Legyen: olcsóbb párosítás (ma a faj árának 50%-a) és több értelem a kölyöknek (album, tippek, szafari). A szintlépés sebessége
+  változhat. Külön kölyökhely nem lesz: Alex kétszer is elvetette (`2026-12-06-breeding-4-design.md`). Előbb a referenciajátékos szabályát kell javítani, mert **az XP-tábla ma a gyengébb játékmódra van hangolva**: aki jobban játszik,
   a tervezettnél gyorsabban halad.
 
 **E2. Számítson a kifutó típusa** (kell, S–M, #44 és #17, kalibrálást ellenőrizni)
@@ -198,16 +199,22 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 
 **E3. Mire jó a prémium?** (kell, S–M, #43 átalakítva)
 - Ma: a 60. napra 190 gyűlik össze, és semmi nem költi ✔.
-- Legyen: tartós kényelem és szépség: hosszabb belépőgyűjtés, díszszínek, névtáblák, különleges burkolat. Időátugrás és biztos párosítás
-  ne legyen. Amíg nincs kész, a felületről érdemes elrejteni.
+- Alex döntése: a prémium taktikai készlet legyen, ahol az a kérdés, mikor és mire használod el. Időátugrás is lehet.
+- Javaslat (még nem elfogadott): kevés jön, és minden felhasználás ugyanabból a készletből megy, ezért választani kell:
+  - *időátugrás:* egy futó párosítás, bölcsőde vagy génteszt azonnal kész, a hátralévő idő szerinti áron, így nem mindegy, mikor használod;
+  - *biztosíték:* egy párosítás biztosan sikerül, a ritka fajoknál és változatoknál ér a legtöbbet;
+  - *nyílt nap:* néhány órán át több látogató, és akkor éri meg, ha a park tiszta és gondozott;
+  - *szafari:* plusz lépés vagy második esély egy nyomhoz (G5).
+- Korlát: érmét, XP-t és fajt közvetlenül ne lehessen venni belőle. Az árakat a prémium bevételéhez (szintenként 3) kell mérni.
 
 **E4. Parkjellem a 35. szinttől** (jó, M, új)
 - Legyen: öt szintenként választás három tartós tulajdonságból, például éjszakai park (tovább gyűlik a belépő), családi park (a kölykök
   jobban vonzanak), kutatópark (olcsóbb génteszt). Érméért később cserélhető, XP-t nem érint.
 
-**E5. A nap első látogatása** (jó, S, új, kalibrálás)
+**E5. A rendszeres játék jutalma** (kell, S–M, új, kalibrálás)
+- Alex kérése: a rendszeres játék érjen többet, de betegség nélkül.
 - Ma: napi egy 12 perces belépéssel a 60. napra a 32. szint jön ki, a leglassabb szint 72 óra.
-- Legyen: a nap első gondozási köre többet ér, hogy a ritkán belépő is két napon belül szintet lépjen. A balance tesztek kapjanak napi
+- Legyen: a nap első gondozási köre többet ér. Aki kihagy egy napot, semmit nem veszít, és nincs megszakadó sorozat. A balance tesztek kapjanak napi
   egyszeri játékost is.
 
 **E6. Változatos díszek** (jó, S, új)
@@ -256,8 +263,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Legyen: érméért vehető sávok kb. a 20. szinttől, saját tájelemmel (patak, domb, öreg fák), lineárisan növő áron. Csak a C1 és a H2
   után, mert minden új kifutó újabb kattintás és rajzolnivaló.
 
-**G2. Új fajok, szakaszosan** (jó, L, #69, #50, #17, kalibrálás)
-- Ma: 34 faj van, köztük egy madár és egy majom sincs.
+**G2. Sok új faj, szakaszosan** (kell, fő cél, L, #69, #50, #17, kalibrálás)
+- Alex döntése: a sok-sok új faj a játék egyik fő célja.
+- Ma: 34 faj van, köztük egy madár és egy majom sincs, és a 34. szint fölött nem nyílik új.
 - Legyen: először flamingó, majd pingvin, egy majom és egy nagy futómadár. Utána a rét, a sziklás és a sarki kifutó hosszú üres szakaszai. Ne
   szintenként egy, hanem elosztva. Mindegyikhez albumlap és színváltozat.
 
@@ -267,12 +275,19 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 **G4. Évszakok és évfordulók** (jó, M, #60 átalakítva)
 - Legyen: évente visszatérő díszek, a mentés születésnapja. Eseményvaluta, lejáró ajánlat és kizárólagos állat ne legyen.
 
+**G5. Szafari** (kell, fő cél, L, #58)
+- Alex döntése: a szafari a játék másik fő célja.
+- Az eredeti terv: kártyarács, lépésenként fogyó üzemanyag, terep, csapdák, nyomok, naponta egy út, régiónként más állatok.
+- Legyen: rövid, döntésekkel teli út, amely új fajt, ritka génhordozót vagy friss vérvonalat ad, így a tenyésztést és az albumot is szolgálja.
+  A részletekhez külön terv kell.
+
 ### H. Mindenkinek: gépek, kezek, szemek
 
-**H1. Döntés a tabletről és a telefonról** (kell, S a döntés, M–L a munka, #4)
+**H1. Tablet és telefon** (jó, S az üzenet, M–L a teljes támogatás, #4)
+- Alex döntése: a játék elsődlegesen laptopra készül.
 - Ma: érintésre a lerakás és a bontás azonnal megtörténik, előnézet nélkül. A leírások csak rámutatásra jönnek elő.
-- Legyen: vagy teljes támogatás (első koppintás előnézet, második megerősítés, (i) gomb, `h-dvh`, álló nézet), vagy barátságos „számítógépen a legjobb”
-  üzenet. Alex sorrendje: előbb a laptop.
+- Legyen: a kiadáshoz barátságos „számítógépen a legjobb” üzenet. A teljes támogatás (első koppintás előnézet, második megerősítés, (i) gomb,
+  `h-dvh`, álló nézet) később jöhet.
 
 **H2. Sebesség és minőségi szintek** (kell, M–L, #4 és új)
 - Ma: a teli parkban 38 képkocka másodpercenként (`docs/perf/2026-12-animals-and-visuals.md`), a végigjátszáskor a 49. szintű parkban 23–24
@@ -302,41 +317,42 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 |---|---|---|
 | Szabad építés mód (külön mentés, minden nyitva) | új | kisgyerekeknek és építőknek |
 | Dísz elrakása eladás helyett | új | ma 20%-ot ér vissza |
-| Expedíció: térkép döntésekkel, benzin nélkül | #58 átalakítva | csak ha a D4 bevált |
 | Elnevezhető parkrészek | új | az F2 után |
 | Génlabor külön épületben | #51 | a G1 után, ma nincs hely |
 | Keresztezés | #53 | a D2 után, előbb a mostani változatok legyenek láthatók |
 | Jövőbe állított óra javítása | #3 | ma befagyasztja a bevételt |
 
-## 3. Amit nem csinálnék meg
+## 3. Amit nem csinálunk meg
+
+Alex jóváhagyta, a négy issue lezárva.
 
 - **Szerencsekerék (#57):** döntés nélküli ajándék, és a mindennapos benézést jutalmazza.
 - **Bérelt asszisztensek (#55):** ha fizetni kell azért, hogy ne kelljen kattintani, akkor a kattintás a baj. A C1 ezt oldja meg.
 - **Betegség (#56):** a ritkán belépőt büntetné, és még egy kötelező kör lenne.
-- **Második állatkert (#59):** megkettőzi a gondozást. A növekedés érzését a G1 és a D4 is megadja.
+- **Második állatkert (#59):** megkettőzi a gondozást. A növekedés érzését a G1 és a G5 is megadja.
 - **Sorozatok, lejáró ajánlatok, ranglisták, prémiumhoz kötött faj vagy telek.**
 
 ## 4. Javasolt sorrend
 
-1. **Biztos alap:** A6, A1–A4, A8, #72. Előbb legyen biztonságos, mert innentől egyre értékesebbek a mentések.
+1. **Biztos alap:** A6 (kész), A1–A4, A8, #72. Előbb legyen biztonságos, mert innentől egyre értékesebbek a mentések.
 2. **Jó első óra:** B1–B4, C2, C5, D1. Ettől marad itt egy új játékos.
-3. **Jó mindennapok:** C1, C3, C4, a C6 legjobbjai.
+3. **Jó mindennapok:** C1 az E5-tel, C3, C4, a C6 legjobbjai.
 4. **Gyűjtés és egyéniség:** D2, D3, F1, F2.
-5. **Egyetlen közös kalibrálás:** E1, E2, E5, és mellettük E3.
-6. **Végtelen cél és hely:** D4, H2, G1, E4.
+5. **Fő célok:** G2 első szakasza, G5, és velük együtt E1, E2, E3. Az új fajok, az E1 és az E2 egy közös kalibrálást kapnak.
+6. **Hely és hosszú táv:** H2, G1, a G2 további szakaszai, E4, talán D4.
 7. **Kiadás:** A5, H1, H4, H7.
-8. **Utána, kedv szerint:** F3–F8, G2–G4, H3, H5, H6, H8.
+8. **Utána, kedv szerint:** F3–F8, G3, G4, H3, H5, H6, H8.
 
-**Ha csak öt dolog készül el:** A6 (visszavonás), B1 (első lépések), C1 (végighúzás), C4 (hang), D2 és D3 (album tippekkel).
+**Ha csak öt dolog készül el még:** B1 (első lépések), C1 (végighúzás), D2 és D3 (album tippekkel), G2 (új fajok), G5 (szafari).
 
-## 5. Alex döntései kellenek
+## 5. Alex döntései (2026-12-22)
 
-1. **C1:** jó-e a végighúzás, vagy maradjon a kattintás?
-2. **D4:** legyen-e a fajmentő program a hosszú távú cél?
-3. **E1:** kapjon-e a kölyök külön helyet, és lehet-e gyorsabb vagy lassabb a mostani szintgörbénél az új kalibrálás?
-4. **E3:** maradjon-e a prémium csak kényelem és szépség?
-5. **H1:** laptopra készül a játék, vagy tabletre és telefonra is?
-6. **3. fejezet:** lezárhatók-e az ott felsorolt issue-k?
+1. **C1:** jó a végighúzás, és a rendszeres játék kapjon jutalmat (E5).
+2. **D4:** talán. A fő cél a szafari (G5) és a sok új faj (G2).
+3. **E1:** külön kölyökhely nem lesz, a szintlépés sebessége változhat.
+4. **E3:** a prémium stratégiai készlet, az időátugrás is belefér. A konkrét felhasználásokról még dönteni kell.
+5. **H1:** elsődlegesen laptopra készül.
+6. **3. fejezet:** az issue-k lezárva.
 
 ## 6. Mit nem tudunk
 
