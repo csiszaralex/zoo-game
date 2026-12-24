@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENTRANCE } from '../data';
 import { canPlace, connectedObjectIds, detachedBy, footprint } from './grid';
+import { newGoals } from './goals';
 import { testHabitat, testPath } from './testAnimal';
 import type { GameState, PlacedObject } from './types';
 
@@ -21,6 +22,7 @@ function makeState(objects: PlacedObject[] = []): GameState {
     nextId: 100,
     studbook: [],
     firstSteps: null,
+    goals: newGoals(false),
     trashAt: null,
   };
 }

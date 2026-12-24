@@ -10,6 +10,7 @@ export { careBonusActive, earnsCareBonus } from './careBonus';
 export { waitMs } from './waiting';
 export { careStockNeed, fullness, habitatNeeds, isUrgentStep, meterStep } from './meters';
 export { firstStepHabitat, nextFirstStep } from './firstSteps';
+export { goalCoins, goalDone, newGoals, ownGoalChoices, ownGoalSpecies, trackGoals, type DoneGoal } from './goals';
 export { childrenOf, findAnimal, isAdult, kinship, relation, siblingsOf, type Relation } from './family';
 export { animalAttractiveness, animalResale, drawBoughtGenes, inheritGenes, visibleVariant } from './genetics';
 export { advanceTime, freeSlots, geneTestFee, giveBirth, kinshipFactor, nurseryFee, pairChance, pairFee, pairingMs, pairSince } from './time';

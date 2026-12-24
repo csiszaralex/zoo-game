@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { advanceTime, applyCommand, createNewGame } from '../game';
+import { advanceTime, applyCommand, createNewGame, trackGoals } from '../game';
 import type { Command, CommandResult, GameEvent, GameState } from '../game';
 import { createSaveWriter } from '../save/copies';
 import { createStorageKeeper } from '../save/keepStorage';
@@ -69,15 +69,19 @@ export const useGameStore = create<GameStore>()((set, get) => {
       const passed = advanceTime(before, t);
       const result = applyCommand(passed.state, cmd, t);
       const after = result.ok ? advanceTime(result.state, t) : { state: passed.state, events: [] };
-      const events = [...passed.events, ...(result.ok ? result.events : []), ...after.events];
-      commit(before, after.state, events);
-      return result.ok ? { ok: true, state: after.state, events } : result;
+      const happened = [...passed.events, ...(result.ok ? result.events : []), ...after.events];
+      const goals = trackGoals(after.state, happened, t);
+      const events = [...happened, ...goals.events];
+      commit(before, goals.state, events);
+      return result.ok ? { ok: true, state: goals.state, events } : result;
     },
     tick() {
       if (!saver) return;
       const before = get().state;
-      const passed = advanceTime(before, now());
-      commit(before, passed.state, passed.events);
+      const t = now();
+      const passed = advanceTime(before, t);
+      const goals = trackGoals(passed.state, passed.events, t);
+      commit(before, goals.state, [...passed.events, ...goals.events]);
     },
     subscribeEvents(fn) {
       listeners.add(fn);

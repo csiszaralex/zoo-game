@@ -1,4 +1,5 @@
 import { ALL_STOCK, START_COINS, START_PREMIUM, type StockItem } from '../data';
+import { newGoals } from './goals';
 import type { GameState } from './types';
 
 export function createNewGame(now: number, playerId: string, seed: number): GameState {
@@ -20,5 +21,6 @@ export function createNewGame(now: number, playerId: string, seed: number): Game
     studbook: [],
     trashAt: null,
     firstSteps: [],
+    goals: newGoals(true),
   };
 }

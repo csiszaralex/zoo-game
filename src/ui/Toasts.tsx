@@ -5,6 +5,7 @@ import { findAnimal, type GameEvent, type HabitatObj, type Sale } from '../game'
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
+import { goalTitle } from './goals';
 
 /** How long a toast stays on screen, its exit animation included. */
 export const TOAST_MS = 3000;
@@ -186,6 +187,10 @@ export function eventText(e: GameEvent): string | null {
       const vars = { step: t(`firstStep.${e.step}`), coins: e.coins, premium: e.premium };
       return t(e.premium > 0 ? 'toast.firstStepLast' : 'toast.firstStep', vars);
     }
+    case 'goalDone': {
+      const vars = { goal: goalTitle(e.goal), coins: e.coins, premium: e.premium };
+      return t(e.premium > 0 ? 'toast.goalPremium' : 'toast.goal', vars);
+    }
     case 'careBonus': {
       const habitat = useGameStore.getState().state.objects.find((o): o is HabitatObj => o.id === e.habitatId && o.kind === 'habitat');
       return t('toast.careBonus', {
@@ -222,6 +227,7 @@ export function tallyOf(e: GameEvent): Tally | null {
     case 'animalBought':
     case 'careBonus':
     case 'firstStep':
+    case 'goalDone':
       return null;
   }
 }
@@ -229,7 +235,7 @@ export function tallyOf(e: GameEvent): Tally | null {
 /**
  * Toast stack at the top of the area under the HUD (below the level details box while it is open, see
  * setToastClearance): command errors (via pushToast) and the game events collected, xpGained, cleaned, sold,
- * stockBought, animalBought, born, pairingFailed, grownUp, geneTested, careBonus and firstStep. The stack lets clicks through to
+ * stockBought, animalBought, born, pairingFailed, grownUp, geneTested, careBonus, firstStep and goalDone. The stack lets clicks through to
  * the map; only the sales toast's undo button takes them.
  */
 export function Toasts() {

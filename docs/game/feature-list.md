@@ -84,11 +84,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 **B2. Azonnal legyen mit csinálni** (KÉSZ)
 - A park legelső állata éhesen és szomjasan érkezik (`how-the-game-works.md` 5.2).
 
-**B3. Kitöltött 12–60. perc** (kell, M, új)
-- Ma: folyamatos játéknál a 3. szint a 12., a 6. szint a 61. percben jön (szimuláció).
-- Kész belőle: a korai, biztos első kölyök, és az első lépések jutalma (B1).
-- Legyen: további egyszeri „először” jutalmak (például az első gondozási bónusz). A balance tesztek kapjanak egy folyamatosan játszott
-  első órát.
+**B3. Kitöltött 12–60. perc** (KÉSZ)
+- Biztos első kölyök, az első lépések jutalma, és hat egyszeri kezdő cél (`how-the-game-works.md` 7.5). A balance tesztek egy folyamatosan
+  játszott első órát is mérnek.
 
 **B4. „Mikor?” a „nem” helyett** (KÉSZ)
 - A túl korai begyűjtés és gondozás azt írja, hány perc múlva lehet. A bolt érméje az első kész ciklus után megjelenik, és a mérő nem mutat
@@ -142,10 +140,8 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 
 ### D. Cél és gyűjtés
 
-**D1. Három cél, nyomás nélkül** (kell, M, #45 átalakítva)
-- Legyen: egy cél mostanra („adj bónuszt 3 kifutónak”), egy a hétre („nevelj kölyköt új fajból”), és egy, amit a játékos tűz ki (faj, színváltozat).
-  Nem járnak le, ingyen cserélhetők, nincs sorozat, jutalmuk érme és prémium, XP nem.
-- Eltérés az issue-tól: a 4 órás frissülés kimarad, mert a gyakori benézést jutalmazza.
+**D1. Három cél, nyomás nélkül** (KÉSZ, #45 átalakítva)
+- Egy cél mostanra, egy a hétre, egy saját (`how-the-game-works.md` 7.5).
 
 **D2. Állatkönyv és album** (kell, M, #46)
 - Ma: 21 színváltozat van, de semmi nem jelzi, hogy léteznek. 60 szimulált nap kb. 2400 születéséből három magon 2, 1 és 4 változat jött

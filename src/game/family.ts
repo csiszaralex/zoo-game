@@ -18,7 +18,7 @@ export function findAnimal(state: GameState, id: number): { animal: Animal; habi
 }
 
 /** Every animal that ever lived in the zoo: the live ones and the studbook, by id. */
-function everyone(state: GameState): Animal[] {
+export function everyone(state: GameState): Animal[] {
   return [...state.objects.flatMap((o) => (o.kind === 'habitat' ? o.animals : [])), ...state.studbook].sort((a, b) => a.id - b.id);
 }
 

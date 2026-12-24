@@ -8,6 +8,7 @@ export type OpenPanel =
   | { kind: 'build' }
   | { kind: 'stock'; focus?: StockItem }
   | { kind: 'settings' }
+  | { kind: 'goals' }
   | { kind: 'habitat'; id: number }
   | { kind: 'animal'; habitatId: number; animalId: number }
   | { kind: 'centre'; id: number }

@@ -40,6 +40,7 @@ import {
   shopTileLimit,
   shopTilesUsed,
   stockCost,
+  trackGoals,
   type Animal,
   type Command,
   type GameEvent,
@@ -73,7 +74,7 @@ export interface SimOptions {
   strategy?: 'mixed' | 'single';
   /**
    * Whether the run starts like a real new game (default): the first animal arrives hungry, the first cub is quick and
-   * sure, the first steps pay. The xp table is measured without it (calibrationSessions): a one-time gift is no income.
+   * sure, the first steps and the goals (trackGoals) pay. The xp table is measured without it (calibrationSessions): a one-time gift is no income.
    */
   headStart?: boolean;
 }
@@ -148,6 +149,8 @@ export interface SimResult {
   milestones: Milestones;
   /** Coins collected over the run: from shops, and from the main building (admissions). */
   collected: { shops: number; main: number };
+  /** What the goals (trackGoals) paid over the run; none without the head start. */
+  goalRewards: { coins: number; premium: number };
   final: GameState;
 }
 
@@ -268,6 +271,8 @@ class Player {
   readonly breeding = { births: 0, pairings: 0, nursery: 0, geneTests: 0, sold: 0 };
   private readonly onEvents: (events: GameEvent[], now: number) => void;
   private readonly speciesScore: (s: SpeciesDef) => number;
+  /** SimOptions.headStart: without it the goals pay nothing either. */
+  private readonly withGoals: boolean;
   private readonly species: readonly SpeciesDef[];
   /** REPEAT_ATTRACTIVENESS for the mixed strategy, 1 for the single one. */
   private readonly repeatFactor: number;
@@ -275,7 +280,9 @@ class Player {
   private readonly savesUp: boolean;
 
   constructor(state: GameState, opts: SimOptions, onEvents: (events: GameEvent[], now: number) => void) {
-    this.state = state;
+    this.withGoals = opts.headStart !== false;
+    // This player lays bins only, so the decoration goal would hold up the goals after it for ever.
+    this.state = { ...state, goals: { ...state.goals, opening: state.goals.opening.filter((g) => g !== 'decor') } };
     this.onEvents = onEvents;
     this.repeatFactor = opts.strategy === 'single' ? 1 : REPEAT_ATTRACTIVENESS;
     this.savesUp = opts.strategy !== 'single';
@@ -288,15 +295,22 @@ class Player {
     const r = applyCommand(this.state, cmd, now);
     if (!r.ok) return false;
     this.state = r.state;
-    this.onEvents(r.events, now);
+    this.report(r.events, now);
     return true;
+  }
+
+  /** Counts `events` toward the goals, as the game store does after every command and tick, and passes them on. */
+  private report(events: GameEvent[], now: number): void {
+    const goals = this.withGoals ? trackGoals(this.state, events, now) : { state: this.state, events: [] };
+    this.state = goals.state;
+    this.onEvents([...events, ...goals.events], now);
   }
 
   step(now: number): void {
     // Births, pairing and centre job ends and the trash since the last step, as the game does on every tick.
     const passed = advanceTime(this.state, now);
     this.state = passed.state;
-    this.onEvents(passed.events, now);
+    this.report(passed.events, now);
     this.collectAll(now);
     this.cleanAll(now);
     this.careAll(now);
@@ -330,7 +344,7 @@ class Player {
     }
     const passed = advanceTime(this.state, now);
     this.state = passed.state;
-    this.onEvents(passed.events, now);
+    this.report(passed.events, now);
   }
 
   /**
@@ -659,10 +673,15 @@ export function simulateDetailed(opts: SimOptions): SimResult {
   let level = 1;
   let sessionXp = 0;
   const collected = { shops: 0, main: 0 };
+  const goalRewards = { coins: 0, premium: 0 };
   const start = createNewGame(SIM_EPOCH, 'sim', opts.seed);
   const player = new Player(opts.headStart === false ? withoutHeadStart(start) : start, opts, (events, now) => {
     for (const e of events) {
       if (e.type === 'collected') collected[e.target === 'main' ? 'main' : 'shops'] += e.coins;
+      if (e.type === 'goalDone') {
+        goalRewards.coins += e.coins;
+        goalRewards.premium += e.premium;
+      }
       if (e.type === 'born') milestones.breeding.births++;
       if (e.type === 'careBonus') milestones.careBonuses++;
       if (e.type === 'cleaned' && firstStep) milestones.trashFromClosedHours += e.xp;
@@ -714,5 +733,5 @@ export function simulateDetailed(opts: SimOptions): SimResult {
       calendarHours: ((reached.get(l + 1) as number) - at) / HOUR_MS,
     });
   }
-  return { levels, xpByLevel, sessions, milestones, collected, final: player.state };
+  return { levels, xpByLevel, sessions, milestones, collected, goalRewards, final: player.state };
 }
