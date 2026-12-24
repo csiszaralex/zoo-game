@@ -18,7 +18,7 @@ function mulberry32(seed: number): () => number {
 const MIN = 60_000;
 
 describe('invariants', () => {
-  it('invariant: 3000 random commands never make coins or stock negative, and the end state round-trips migrate', () => {
+  it('invariant: 4000 random commands never make coins or stock negative, and the end state round-trips migrate', () => {
     const rnd = mulberry32(20261126);
     const int = (n: number): number => Math.floor(rnd() * n);
     const pick = <T>(xs: readonly T[]): T => xs[int(xs.length)] as T;
@@ -86,7 +86,7 @@ describe('invariants', () => {
       }
     };
 
-    for (let i = 0; i < 3000; i++) {
+    for (let i = 0; i < 4000; i++) {
       // Mostly forward; one step in ten moves the clock back (a device clock correction).
       now += rnd() < 0.1 ? -int(60 * MIN) : int(40 * MIN);
       const cmd = randomCommand();

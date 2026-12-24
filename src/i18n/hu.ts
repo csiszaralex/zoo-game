@@ -120,6 +120,7 @@ export const hu = {
   'care.water': 'Itatás',
   'care.groom': 'Ápolás',
   'care.cuddle': 'Simogatás',
+  'care.firstOfDay': 'ma először: {factor}× XP',
 
   'meter.feed': 'Étel',
   'meter.water': 'Víz',

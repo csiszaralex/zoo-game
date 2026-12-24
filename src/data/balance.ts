@@ -17,6 +17,8 @@ export const CARE_SCALE_STEPS = 5;
 export const CARE_URGENT_STEP = 2;
 /** A care leaving every meter of a habitat at least this full (0..1) starts its care bonus (src/game/careBonus.ts). */
 export const CARE_BONUS_THRESHOLD = 0.9;
+/** The first care of each kind a habitat gets in a day pays this many times its XP (firstCareOfDay, src/game/meters.ts). */
+export const FIRST_CARE_OF_DAY_FACTOR = 2;
 /** How long a care bonus lasts from the care that started or last extended it. */
 export const CARE_BONUS_MS = 6 * HOUR_MS;
 /** The care bonus multiplies the habitat's whole attractiveness by this (attractivenessOf). */

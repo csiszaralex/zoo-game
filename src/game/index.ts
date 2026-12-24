@@ -8,7 +8,7 @@ export { xpToNext, addXp } from './progression';
 export { drawRandom, mulberry32, pickRandom } from './random';
 export { careBonusActive, earnsCareBonus } from './careBonus';
 export { waitMs } from './waiting';
-export { careStockNeed, fullness, habitatNeeds, isUrgentStep, meterStep } from './meters';
+export { careStockNeed, firstCareOfDay, fullness, habitatNeeds, isUrgentStep, meterStep } from './meters';
 export { firstStepHabitat, nextFirstStep } from './firstSteps';
 export { goalCoins, goalDone, newGoals, ownGoalChoices, ownGoalSpecies, trackGoals, type DoneGoal } from './goals';
 export { childrenOf, findAnimal, isAdult, kinship, relation, siblingsOf, type Relation } from './family';
