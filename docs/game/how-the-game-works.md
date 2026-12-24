@@ -284,6 +284,10 @@ létszám ezt osztja szét (`deriveSpecies`):
   `careBonusUntil` pillanatáig él. Egy futó bónusz alatti újabb ilyen gondozás meghosszabbítja (a lejárat a gondozás
   ideje + 6 óra), értesítés csak az új bónuszról jön (`careBonus` esemény). Ha a kifutó utolsó állata is elmegy
   (eladás, áthelyezés), a bónusz törlődik.
+- **A nap első gondozása dupla XP** (`FIRST_CARE_OF_DAY_FACTOR`, `src/game/meters.ts:firstCareOfDay`): kifutónként és
+  gondozásfajtánként az a gondozás, amelynek a mérőjét utoljára egy korábbi napon töltötték fel. A nap UTC szerint vált
+  (magyar idő szerint hajnali 1 vagy 2 órakor). A gondozógombon „ma először: 2× XP” áll. Kihagyott nap után sem jár több vagy
+  kevesebb. Az állat érkezése is állítja a mérőket, ezért amelyik kifutó ma kapta az első állatát, ott másnap jár először.
 - **Az üres mérő nem büntet:** a bónuszon kívül a vonzerő, a látogatók és a bevétel nem olvassa a mérőket. A mérő
   0-nál megáll, ezért a hanyagság elvesztett XP és elmaradt bónusz: egy kattintás több XP-t ad, de óránként
   ugyanannyi jár, és a teljesen üres mérő utáni idő nem számít.
@@ -381,7 +385,7 @@ nyílnak, háromszintenként. Röviden:
 - **Cél a hétre**, az első lépések után: 3 prémium, hetente egyszer. Hétfőn jön új.
 - **Saját cél:** egy faj vagy színváltozat, amely még sosem élt a parkban. 5 prémium, amikor megérkezik vagy megszületik.
 - Egyik sem jár le, mind ingyen cserélhető (a haladás elvész), és XP egyikért sem jár. A nap és a hét UTC szerint vált.
-- A célok a begyűjtött pénz kb. 3,3%-át adják hozzá, és 60 nap alatt 24–27 prémiumot, saját cél nélkül (mérés:
+- A célok a begyűjtött pénz kb. 3,3%-át adják hozzá, és 60 nap alatt 27 prémiumot, saját cél nélkül (mérés:
   `simulateDetailed(REFERENCE_PLAYER).goalRewards`, 1–3. mag).
 - A korábbi mentések kezdő célok nélkül töltődnek be.
 
@@ -458,6 +462,8 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   gombot sárga keret emeli ki (`src/ui/firstSteps.ts:pointsOf`), a pályán nyíl mutat a helyre (`src/render/FirstStepMarker.tsx`).
 - **Cél-kártya** ugyanott, az első lépések után: a mostani cél, a haladás és a jutalom (7.5). Kattintásra a Célok panel nyílik.
   Amíg a körmenü nyitva van, a kártya nem látszik.
+- **Végighúzás-eszközök** alul középen (`src/ui/SweepBar.tsx`), amint van állat a parkban: etetés, itatás, ápolás, simogatás,
+  begyűjtés és takarítás (10.3). Építési módban és nyitott körmenünél nem látszanak.
 - **Alsó módsáv** lerakás, áthelyezés, bontás közben, súgóval és „Kész” gombbal. Bontáskor a pirossal kiemelt dolog
   nevét, az eladásért járó érmét vagy a tiltás okát írja ki, és azt, hány kifutó, bolt és dísz maradna út nélkül
   (`src/ui/BuildMenu.tsx:demolishBarText`).
@@ -499,6 +505,11 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   eső buborék is lejjebb csúszik (`bubbleCentre`). A körmenü gondozás után nyitva marad, akkor is, ha közben a buborék eltűnik. Bezárja az
   Escape, a kattintás a pályára (talajra, objektumra vagy a semmibe), bármely panel megnyitása, az építési mód és a
   kifutó megszűnése. A buborék és a körmenü a panelek és a szintlépés ablak alatt marad (`MAP_LABEL_Z_RANGE`).
+- **Végighúzás** (`src/ui/sweep.ts`): egy eszközt kiválasztva (gombbal vagy az 1–5 billentyűvel) a bal húzás mindenre
+  lefuttatja, amin áthalad, a kattintás pedig arra, ami az egér alatt van. A nézetet ilyenkor a jobb húzás vagy két ujj
+  mozgatja. Gondozásnál minden kifutó fölött buborék áll, ahol az a gondozás elvégezhető. Amit nem kell, azt szó nélkül
+  átugorja. Ha kevés a készlet, tételenként és húzásonként egyszer szól, és nem vásárol. Az eszközt az Escape, a jobb kattintás vagy
+  ugyanaz a gomb teszi el.
 - **Lerakás:** a szellemkép zöld vagy piros (ok nélkül; az ok a kattintás után értesítésként jön). Kifutó, bolt,
   centrum, tároló egyszer rakódik le; dísz és ösvény után a mód marad. Ösvény: kattintás a kezdő- és a végpontra
   (árral), vagy húzás; érintésen koppintásonként egy mező.
@@ -557,11 +568,13 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   1,09-szor) annyit hoz; a 19. szinttől 6 szintenként nyíló 1×1-es típusok közül a következő legalább 1,02^6 (kb.
   1,13)-szor annyit hoz, ezért mindegyikre megéri cserélni. A teszt őrzi, hogy a 60. nap végén egyik 1×1-es boltja
   se legyen egy típusnál többel a legjobb megnyílt mögött.
-- Mai eredménye (`pnpm simulate`, 1-es mag): 10. szint a 1,5., 13. a 3,8., 20. a 10,3., 30. a 20,8., 40. a 33,5. napon;
-  a 60. nap végén 61. szint. Mind a 34 faj kifutóba kerül, az utolsó (oroszlán) a 26,8. napon. 2 373 születés, 2 658
-  párosítás, 643 bölcsődehasználat, 136 génteszt, 2 274 eladott felnőtt, 3 874 elindított gondozási bónusz.
-- **A boltok aránya a begyűjtött pénzből** (`SimResult.collected`, a teljes 60 napra, 1-es mag): a boltok 4 503 387, a
-  főépület 12 912 631 érmét hozott, vagyis a boltok aránya 25,9% (a 2. magon 26,4%, a 3.-on 26,3%; `pnpm simulate --seed 2`
+- Mai eredménye (`pnpm simulate`, 1-es mag): 10. szint a 1,5., 13. a 3,3., 20. a 8,5., 30. a 19,3., 40. a 31,3. napon;
+  a 60. nap végén 64. szint (a 2. és a 3. magon 64. és 63.). Mind a 34 faj kifutóba kerül, az utolsó (oroszlán) a 24,5. napon. 2 448 születés, 2 748
+  párosítás, 692 bölcsődehasználat, 144 génteszt, 2 329 eladott felnőtt, 3 953 elindított gondozási bónusz.
+- **Napi egy 12 perces belépéssel** (a 20 órás, `src/sim/levelBounds.test.ts`) a 60. napra a 36. szint jön ki mindhárom magon, a
+  leglassabb szint 72 óra. A nap első gondozásának dupla XP-je (5.3) előtt a 31. vagy a 32. szint volt.
+- **A boltok aránya a begyűjtött pénzből** (`SimResult.collected`, a teljes 60 napra, 1-es mag): a boltok 4 762 043, a
+  főépület 13 442 656 érmét hozott, vagyis a boltok aránya 26,2% (a 2. magon 26,1%, a 3.-on 26,6%; `pnpm simulate --seed 2`
   és `--seed 3`, a boltok mezőkorlátjával és a 720 perc osztójára igazított ciklusokkal). A boltgörbe növekedését
   (`SHOP_GROWTH_EARLY`) erre hangoltuk: kb. negyed. A mérés `simulateDetailed(REFERENCE_PLAYER)` a `collected`
   mezőjéből jön, és a teszt 20 és 35% közt őrzi.
@@ -576,8 +589,9 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   Ezért minden kör az addigi mérések későbbi felének átlagával mér tovább (#72). Ha 40 kör alatt sem áll be, a
   legközelebbi táblát írja ki, és hibával lép ki. A tesztben a friss tábla határa 10% (`XP_TABLE_TOLERANCE`), így egy
   ennél kisebb elcsúszást csak a szintidők tesztjei vennének észre.
-- A balance tesztek (`src/sim/balance.test.ts`) őrzik: egy szint legfeljebb 2 naptári nap; az 1–9. legfeljebb 15
-  aktív perc; a 10. szinttől a célidő ± egy munkamenet (12 perc); a telek a 8. szintnél nem előbb telik meg; a
+- A balance tesztek (`src/sim/balance.test.ts`, a szintidőké `levelBounds.test.ts`) őrzik: egy szint legfeljebb 2 naptári nap; az 1–9. legfeljebb 15
+  aktív perc; a 10. szinttől a célidő ± egy munkamenet (12 perc) a három kalibrációs mag átlagában, mert egy szint néha teljes
+  egészében a nap első, legtöbbet hozó belépésére esik; napi egy belépéssel a 60. napra legalább a 34. szint, szintenként legfeljebb 3 nap; a telek a 8. szintnél nem előbb telik meg; a
   farkas a 21. napig megjelenik; tenyésztés, bölcsőde és génteszt történik; a 30. napra legalább 4 bölcsődehely; az
   XP-tábla 10%-on belül friss; minden faj legfeljebb 5,5 nappal a nyílása után kifutóba kerül; a boltok a begyűjtött pénz 20 és 35%-át hozzák.
 
@@ -598,10 +612,10 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
    óránként ugyanannyi jár, a teljesen üres mérő utáni órák XP-je pedig elvész. A 3 × 12 perces játékos 4,8, 6,8 és
    11,8 órás szünetei alatt a legtöbb mérő kiürül, ezért egy büntetés minden belépéskor sújtaná, állandó adó lenne,
    nem tét. A gondozásra váró kifutót a pályán buborék jelzi, és a körmenüből panel nyitása nélkül lehet gondozni
-   (10.3), de kifutónként mérőnként egy kattintás marad: „Mindet” gomb nincs. A gondozás adja az XP kb. 89%-át
+   (10.3), több kifutót pedig egy húzással; „Mindet” gomb nincs. A nap első gondozása dupla XP-t ad (5.3). A gondozás adja az XP kb. 89%-át
    (mérés: átnéző, instrumentált szimulátor, 30. nap, a #37 előtti referenciajátékossal).
-2. **A pénz és az XP lazán kapcsolódik.** A boltok a látogatóktól függetlenül termelnek, és a referenciajátékos begyűjtött pénzének 25,9%-át adják (mérés:
-   `simulateDetailed(REFERENCE_PLAYER).collected`, 1-es mag, 60 nap; a 2. magon 26,4%, a 3.-on 26,3%), a többi a főépületé; a szintlépés érmejutalma
+2. **A pénz és az XP lazán kapcsolódik.** A boltok a látogatóktól függetlenül termelnek, és a referenciajátékos begyűjtött pénzének 26,2%-át adják (mérés:
+   `simulateDetailed(REFERENCE_PLAYER).collected`, 1-es mag, 60 nap; a 2. magon 26,1%, a 3.-on 26,6%), a többi a főépületé; a szintlépés érmejutalma
    (75–875 a 34. szintig, `levelUpCoins` a most elhagyott szinttel számol) jelentéktelen az árakhoz képest. Az
    egyetlen erős kapocs a fizetős párosítás: a szimulátor a 30. napon kb. 249 ezer bevételből 202 ezret párosításra
    költ, ez adja az XP 12%-át (a #37 előtti mérés, azóta a játékos gyűjt a késői fajokra). A legnagyobb bevétel a főépület, de a felhalmozási plafonja (1,1–4,7 óra) mindhárom
@@ -611,13 +625,13 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
    fajai közül csak a leopárdot építette meg. Most félreteszi a legtöbbet érő, még ki nem állított faj árát, amíg
    gyűjt, csak azt építi és csak arra cserél, a párosítás, a bölcsőde, a géntesztek és a meglévő kifutók feltöltése
    pedig csak a fölötte lévő pénzt költi (`savingFor`, `src/sim/referencePlayer.ts`). Mind a 34 faj kifutóba kerül, az
-   XP-tábla velük kalibrált. A nyílás és a kiállítás között legfeljebb 4,0 nap telik el (a három kalibrációs magon 4,003,
-   3,500 és 3,504 nap, mind a szamár, a 2. szinten nyíló faj; a boltszám-korlát előtt 4,2 nap volt, a korlát a 2–5.
+   XP-tábla velük kalibrált. A nyílás és a kiállítás között legfeljebb 4,5 nap telik el (a három kalibrációs magon 3,50,
+   4,21 és 4,50 nap, mind a szamár, a 2. szinten nyíló faj; a boltszám-korlát előtt 4,2 nap volt, a korlát a 2–5.
    szinten 2 boltmezőt enged, ez lassítja a korai gyűjtést; a 10. szint fölött nyíló fajok egy napon belül kerülnek
    kifutóba, a pénz nem fogja vissza őket; mérés: `simulateDetailed`, az 1., 2. és 3. mag, 60 nap, a kiállítás ideje mínusz a
    nyílási szint elérése), a teszt határa 5,5 nap (Alex döntése, #39). Két helyen marad várakozás: az első 3 napban 10 faj nyílik, és a gyenge szamár, alpaka és
    mosómedve a jobbak után kerül sorra; a végén a panda, az elefánt és az oroszlán 3 nap alatt nyílik, darabja kb. 250
-   ezer érme, miközben a begyűjtött bevétel (boltok és főépület) naponta 269–279 ezer érme (mérés:
+   ezer érme, miközben a begyűjtött bevétel (boltok és főépület) naponta 269–279 ezer érme (a nap első gondozásának dupla XP-je előtti mérés:
    `simulateDetailed` az 1., 2. és 3. magon, a `collected` összege a 32. szint elérésének napja előtti és a 35. szint
    elérésének napja utáni éjfélig futtatva, a különbség a napok számával osztva: 278 671, 269 194 és 272 998). A párosítások száma 60 nap alatt 3606-ról 2384-re esett. A
    halmozó stratégia (`--single`) nem gyűjt, ott a 34 fajból 9–11 kerül kifutóba.

@@ -17,7 +17,7 @@ import { cameraKeyOf, isFreeKey, isTypingTarget } from './keys';
 /**
  * Pointer mapping. Normal: MapControls' defaults (left drag / one finger pans, wheel / pinch zooms; the
  * rotate slots never rotate since enableRotate is false). Paint mode: left drag and one finger are left to the
- * scene for drag painting (an unmapped slot does nothing in OrbitControls), so the view pans with the right
+ * scene for drag painting and sweeping (an unmapped slot does nothing in OrbitControls), so the view pans with the right
  * button or two fingers instead; wheel and pinch still zoom.
  */
 const NORMAL_BUTTONS = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE };

@@ -10,6 +10,9 @@ export const MAP_MIDDLE = { x: 640, y: 360 };
 export const GATE = { x: 460, y: 460 };
 export const BESIDE_HABITAT = { x: 580, y: 391 };
 
+/** The main building, beside the entrance. */
+export const MAIN_BUILDING = { x: 470, y: 530 };
+
 /** A page that fails its test when the game throws or a file of it is missing. */
 export const test = base.extend({
   page: async ({ page }, runTest) => {

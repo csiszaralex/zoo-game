@@ -2,7 +2,7 @@ import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useCallback, type SyntheticEvent } from 'react';
 import { Vector3, type Camera, type Object3D } from 'three';
-import { CARE_TYPES, getSpecies } from '../data';
+import { CARE_MIN_EMPTINESS, CARE_TYPES, getSpecies, type CareType } from '../data';
 import { footprint, habitatNeeds, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
@@ -40,6 +40,8 @@ interface CareBubblesProps {
   /** The habitat whose ring menu is open, or null. */
   ringHabitatId: number | null;
   onBubbleClick: (habitatId: number) => void;
+  /** The care of the picked sweep tool, or null: every habitat it can be done in shows its icon, which takes no clicks. */
+  sweepCare: CareType | null;
 }
 
 const projected = new Vector3();
@@ -63,7 +65,7 @@ const centreOf = (h: HabitatObj): [number, number, number] => {
  * gone, until App closes it. While it is open the other bubbles are away, and the ring with its own bubble stays on the
  * free part of the screen (ringCentre).
  */
-export function CareBubbles({ show, ringHabitatId, onBubbleClick }: CareBubblesProps) {
+export function CareBubbles({ show, ringHabitatId, onBubbleClick, sweepCare }: CareBubblesProps) {
   const state = useGameStore((s) => s.state);
   const at = useNow();
   const pointed = usePointed('bubble');
@@ -89,6 +91,23 @@ export function CareBubbles({ show, ringHabitatId, onBubbleClick }: CareBubblesP
   const ringSpecies = ringHabitat?.animals[0] ? getSpecies(ringHabitat.animals[0].speciesId) : null;
   return (
     <>
+      {sweepCare &&
+        habitats
+          .filter((h) => habitatNeeds(h, at)[sweepCare] >= CARE_MIN_EMPTINESS)
+          .map((h) => (
+            <Html
+              key={`sweep-${h.id}`}
+              position={centreOf(h)}
+              center
+              className="pointer-events-none"
+              zIndexRange={MAP_LABEL_Z_RANGE}
+              calculatePosition={bubbleInView}
+            >
+              <span className="grid size-11 place-items-center rounded-full bg-board/90 shadow-board ring-1 ring-edge" data-sweep={h.id}>
+                <Icon name={careIcon(sweepCare)} className="size-8" />
+              </span>
+            </Html>
+          ))}
       {show &&
         habitats.map((h) => {
           if (ringHabitat && h.id !== ringHabitat.id) return null;

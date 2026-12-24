@@ -20,9 +20,14 @@ export function setHighlight(id: number | null, tone: HighlightTone = 'point'): 
  * decoration on a path (the bench) before the path under it (a click sells the bench first), or null.
  */
 export function objectAt(state: GameState, tile: TileXY): number | 'main' | null {
-  if (MAIN_BUILDING_TILES.some((t) => t.x === tile.x && t.y === tile.y)) return 'main';
+  return objectsAt(state, tile)[0] ?? null;
+}
+
+/** Everything that stands on `tile`, in the order of objectAt: a path comes after what stands on it. */
+export function objectsAt(state: GameState, tile: TileXY): (number | 'main')[] {
+  if (MAIN_BUILDING_TILES.some((t) => t.x === tile.x && t.y === tile.y)) return ['main'];
   const here = state.objects.filter((o) => footprint(o).some((f) => f.x === tile.x && f.y === tile.y));
-  return (here.find((o) => o.kind !== 'path') ?? here[0])?.id ?? null;
+  return [...here.filter((o) => o.kind !== 'path'), ...here.filter((o) => o.kind === 'path')].map((o) => o.id);
 }
 
 /** Footprint of object `id` (corner tile and size); null when nothing is highlighted (null id) or the object is gone. */

@@ -4,6 +4,7 @@ import { movePlacement, type MovePlacement } from '../render/placement';
 import type { ObjectClickTarget, Placement } from '../render/Scene';
 import { objectAt } from '../render/highlight';
 import type { TileXY } from '../render/tiles';
+import type { SweepTool } from './sweep';
 
 /**
  * What a click on the map does besides the defaults: place the picked item, sell the clicked object, or move one
@@ -15,7 +16,9 @@ export type Mode =
   /** `anchor`: in path placement, the first end of the line the next click lays (Scene, pathLinePlan). */
   | { kind: 'place'; placement: Placement; anchor?: TileXY | null }
   | { kind: 'demolish' }
-  | { kind: 'move'; placement: MovePlacement | null };
+  | { kind: 'move'; placement: MovePlacement | null }
+  /** Outside build mode: a drag or click cares for, or tidies, what it touches (src/ui/sweep.ts). */
+  | { kind: 'sweep'; tool: SweepTool };
 
 export const NO_MODE: Mode = { kind: 'none' };
 
@@ -97,6 +100,15 @@ export function objectClickAction(
   return { type: 'close' };
 }
 
+/** The command a click on `target` runs outside the map modes, or null when it runs none (it opens or closes a panel). */
+export function clickCommand(target: ObjectClickTarget, state: GameState): Command | null {
+  const { type } = objectClickAction(target, state);
+  if (type === 'collect') return { type: 'collect', target };
+  if (type === 'clean' && target !== 'main') return { type: 'cleanTrash', pathId: target };
+  if (type === 'empty' && target !== 'main') return { type: 'emptyBin', binId: target };
+  return null;
+}
+
 /**
  * Whether a click on `target` does something in `mode`, so the pointer shows a hand over it: without a mode when it
  * collects, opens or cleans (objectClickAction, not a mere close), in move mode before a pick when the object can be
@@ -110,7 +122,7 @@ export function clickHasEffect(mode: Mode, target: ObjectClickTarget, state: Gam
 
 /**
  * Right click or Escape on the map: a path line's anchor is dropped first (so a separate line can be started), placing
- * returns to the build menu (`menu`: build mode stays on), demolish and move leave build mode.
+ * returns to the build menu (`menu`: build mode stays on), demolish and move leave build mode, a sweep tool is put away.
  */
 export function stepBack(mode: Mode): { mode: Mode; menu: boolean } {
   if (mode.kind === 'place' && mode.anchor) return { mode: { ...mode, anchor: null }, menu: false };
