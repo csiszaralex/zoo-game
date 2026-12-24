@@ -13,6 +13,11 @@ export function tileCenter(x: number, y: number): [number, number, number] {
   return [x - GRID_HALF + 0.5, 0, y - GRID_HALF + 0.5];
 }
 
+/** The apron tile (row GRID_SIZE, just beyond the grid) at world x `wx`: worldToTile knows no such tile. */
+export function apronTile(wx: number): TileXY {
+  return { x: Math.floor(wx + GRID_HALF), y: GRID_SIZE };
+}
+
 /** Inverse of tileCenter on the ground plane: the tile containing world point (wx, wz), or null outside the grid. */
 export function worldToTile(wx: number, wz: number): TileXY | null {
   const x = Math.floor(wx + GRID_HALF);

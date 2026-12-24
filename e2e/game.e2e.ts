@@ -1,9 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
-import type { FirstStep } from '../src/data';
-import type { GameState } from '../src/game';
+import { CARE_TYPES, HOUR_MS, type CareType, type FirstStep } from '../src/data';
+import { createNewGame, type GameState, type HabitatObj } from '../src/game';
+import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
 import { defName, t } from '../src/i18n/t';
-import { BESIDE_HABITAT, GATE, MAP_MIDDLE, button, gameLoaded, openGame, storeBeforeStart, storedGame, storedText, test } from './zoo';
+import { BESIDE_HABITAT, GATE, MAIN_BUILDING, MAP_MIDDLE, button, gameLoaded, openGame, storeBeforeStart, storedGame, storedText, test } from './zoo';
 
 test('a new player builds a habitat and buys a pair, and finds them again after a reload', async ({ page }) => {
   await openGame(page);
@@ -113,4 +114,53 @@ test('a browser without WebGL 2 gets an explanation instead of a blank page', as
   });
   await page.goto('/');
   await expect(page.getByText(t('crash.noWebglTitle'))).toBeVisible();
+});
+
+test('a sweep tool cares for every habitat a drag passes, and tidies the main building', async ({ page }) => {
+  // Two habitats side by side (the first at MAP_MIDDLE) whose animals were last cared for two days ago.
+  const then = Date.now() - 2 * 24 * HOUR_MS;
+  const start = createNewGame(then, 'e2e', 1);
+  const pair = (id: number) => [testAnimal(id, 'zebra', 'm'), testAnimal(id + 1, 'zebra', 'f')];
+  const meters = Object.fromEntries(CARE_TYPES.map((c) => [c, { lastFilledAt: then }])) as HabitatObj['meters'];
+  const objects = [
+    testHabitat(1, pair(11), { x: 7, y: 6, meters }),
+    testHabitat(2, pair(21), { x: 10, y: 6, meters }),
+    ...[8, 9, 10, 11, 12, 13].map((y, i) => testPath(30 + i, 7, y)),
+  ];
+  const stock = { ...start.stock, grass: 100, water: 0 };
+  await storeBeforeStart(page, JSON.stringify({ ...start, level: 20, firstSteps: null, nextId: 100, objects, stock }));
+  await openGame(page);
+  const filledToday = async (care: CareType) =>
+    (await storedGame(page))?.objects.flatMap((o) => (o.kind === 'habitat' && o.meters[care].lastFilledAt > then ? [o.id] : []));
+  const sweep = async () => {
+    await page.mouse.move(MAP_MIDDLE.x, MAP_MIDDLE.y);
+    await page.mouse.down();
+    await page.mouse.move(MAP_MIDDLE.x + 72, MAP_MIDDLE.y + 41, { steps: 12 });
+    await page.mouse.up();
+  };
+
+  await page.keyboard.press('1');
+  await expect(page.locator('[data-sweep]')).toHaveCount(2);
+  await sweep();
+  await expect(page.locator('[data-sweep]')).toHaveCount(0);
+  await expect.poll(() => filledToday('feed')).toEqual([1, 2]);
+
+  // Without water nothing happens, and the game says so once.
+  await button(page, t('sweep.water')).click();
+  await sweep();
+  await expect(page.getByText(t('sweep.short', { item: defName('stock', 'water') }))).toHaveCount(1);
+  expect(await filledToday('water')).toEqual([]);
+
+  const coins = (await storedGame(page))?.coins ?? 0;
+  await page.keyboard.press('5');
+  await page.mouse.move(MAIN_BUILDING.x + 90, MAIN_BUILDING.y - 50);
+  await page.mouse.down();
+  await page.mouse.move(MAIN_BUILDING.x, MAIN_BUILDING.y, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(async () => (await storedGame(page))?.coins ?? 0).toBeGreaterThan(coins);
+
+  // Escape puts the tool away: a click opens the habitat again.
+  await page.keyboard.press('Escape');
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  await expect(page.getByText(t('habitatPanel.animals', { count: 2, max: 6 }))).toBeVisible();
 });

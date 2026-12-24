@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { StockItem } from './data';
 import { Scene, type ObjectClickTarget, type Placement, type PlacementVerdict } from './render/Scene';
 import { keepsPath, pathLinePlan } from './render/pathLine';
 import { placeCommand } from './render/placement';
 import type { TileXY } from './render/tiles';
 import { boot, bootNewGame, type BootResult } from './boot';
-import { t } from './i18n/t';
-import { useGameStore } from './store/gameStore';
+import { defName, t } from './i18n/t';
+import { objectsAt } from './render/highlight';
+import { now, useGameStore } from './store/gameStore';
 import { BuildMenu, DemolishBar, MoveBar, PlacementBar } from './ui/BuildMenu';
 import { CentrePanel } from './ui/CentrePanel';
 import { runCommand } from './ui/command';
@@ -25,6 +27,7 @@ import {
   NO_MODE,
   buildToolOf,
   chooseTool,
+  clickCommand,
   clickHasEffect,
   demolishAt,
   isOnPicked,
@@ -40,7 +43,9 @@ import { RecoveryScreen } from './ui/RecoveryScreen';
 import { SaveFailedBar } from './ui/SaveFailedBar';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { StockPanel } from './ui/StockPanel';
-import { Toasts } from './ui/Toasts';
+import { SweepBar, useSweepOffered } from './ui/SweepBar';
+import { SWEEP_TOOLS, sweepStep, type SweepTool } from './ui/sweep';
+import { Toasts, pushToast } from './ui/Toasts';
 import { hasWebgl2 } from './ui/webgl';
 
 declare global {
@@ -164,6 +169,29 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [ring, mode, back]);
 
+  // What the sweep in progress already did, and the stock items it said are short: each once per drag or click.
+  const swept = useRef({ done: new Set<ObjectClickTarget>(), short: new Set<StockItem>() });
+  const onSweepStart = useCallback(() => {
+    swept.current = { done: new Set(), short: new Set() };
+  }, []);
+  const onSweep = useCallback(
+    (targets: readonly ObjectClickTarget[]) => {
+      if (mode.kind !== 'sweep') return;
+      const { done, short } = swept.current;
+      for (const target of targets) {
+        if (done.has(target)) continue;
+        const next = sweepStep(useGameStore.getState().state, mode.tool, target, now());
+        if (!next) continue;
+        done.add(target);
+        if ('cmd' in next) runCommand(next.cmd);
+        else if (!short.has(next.short)) {
+          short.add(next.short);
+          pushToast(t('sweep.short', { item: defName('stock', next.short) }), 'error');
+        }
+      }
+    },
+    [mode],
+  );
   // A habitat, shop, storage or breeding centre placement ends after one success (placesOnce) and returns to the build
   // menu; decorations and paths stay on, so several can be placed in a row. A successful move drops the picked object
   // and move mode waits for the next one, as does a tap on the picked object itself. Scene never calls this while
@@ -176,6 +204,10 @@ export function App() {
         if (cmd) runCommand(cmd);
         return;
       }
+      if (mode.kind === 'sweep') {
+        onSweep(objectsAt(useGameStore.getState().state, { x, y }));
+        return;
+      }
       const picked = mode.kind === 'move' ? mode.placement : null;
       if (!placement) closeUnlessBuilding();
       else if (picked && isOnPicked(picked, useGameStore.getState().state, x, y)) {
@@ -185,7 +217,7 @@ export function App() {
         else if (placesOnce(placement)) back({ kind: 'place', placement });
       }
     },
-    [placement, mode, closeUnlessBuilding, back],
+    [placement, mode, closeUnlessBuilding, back, onSweep],
   );
   // Path painting skips tiles whose path stays (keepsPath: the same type or a dearer one): dragging along it is not an error.
   const pathType = placement?.kind === 'path' ? placement.defId : null;
@@ -221,14 +253,18 @@ export function App() {
         if (picked) setMode({ kind: 'move', placement: picked });
         return;
       }
-      const action = objectClickAction(target, useGameStore.getState().state);
-      if (action.type === 'collect') runCommand({ type: 'collect', target });
-      else if (action.type === 'clean' && target !== 'main') runCommand({ type: 'cleanTrash', pathId: target });
-      else if (action.type === 'empty' && target !== 'main') runCommand({ type: 'emptyBin', binId: target });
+      if (mode.kind === 'sweep') {
+        onSweep([target]);
+        return;
+      }
+      const { state } = useGameStore.getState();
+      const action = objectClickAction(target, state);
+      const cmd = clickCommand(target, state);
+      if (cmd) runCommand(cmd);
       else if (action.type === 'open') setPanel(action.panel);
       else closeUnlessBuilding();
     },
-    [mode, closeUnlessBuilding],
+    [mode, closeUnlessBuilding, onSweep],
   );
 
   // Whether a click on an object does something now, so the scene shows a hand over it.
@@ -254,8 +290,16 @@ export function App() {
     setMode(r.mode);
     setPanel(r.menu ? { kind: 'build' } : null);
   }, []);
+  // Picking a sweep tool closes the panel and the ring menu; picking the active one again puts it away.
+  const onSweepTool = useCallback((s: SweepTool) => {
+    setRing(null);
+    setPanel(null);
+    setMode((m) => (m.kind === 'sweep' && m.tool === s ? NO_MODE : { kind: 'sweep', tool: s }));
+  }, []);
+  const sweepOffered = useSweepOffered();
   // Keyboard shortcuts (src/ui/shortcuts.ts): a tool's letter switches to it or, when active, leaves build mode, as the
-  // buttons do; K opens the stock panel like a HUD stock pill, or closes it. The build menu takes its tab digits itself.
+  // buttons do; K opens the stock panel like a HUD stock pill, or closes it. Outside build mode the digits pick the sweep
+  // tools; the build menu takes its tab digits itself.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!isFreeKey(e)) return;
@@ -266,11 +310,14 @@ export function App() {
         else onBuildMode();
       } else if (shortcut?.type === 'stock') {
         setPanel((p) => (p?.kind === 'stock' ? null : { kind: 'stock' }));
+      } else if (shortcut?.type === 'tab' && tool === null && sweepOffered) {
+        const picked = SWEEP_TOOLS[shortcut.index];
+        if (picked) onSweepTool(picked);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tool, onTool, onBuildMode]);
+  }, [tool, onTool, onBuildMode, onSweepTool, sweepOffered]);
   // The mode bar's Done: placing returns to the build menu, demolish and move leave build mode.
   const exitMode = useCallback(() => back(mode.kind === 'place' ? { ...mode, anchor: null } : mode), [mode, back]);
   const cancelMode = useCallback(() => back(mode), [mode, back]);
@@ -298,6 +345,9 @@ export function App() {
         onPathClick={onPathClick}
         onPathDrag={onPathDrag}
         demolishing={mode.kind === 'demolish'}
+        sweepTool={mode.kind === 'sweep' ? mode.tool : null}
+        onSweepStart={onSweepStart}
+        onSweep={onSweep}
         onMissClick={onMissClick}
         hasClickEffect={hasClickEffect}
         showBubbles={showBubbles}
@@ -319,6 +369,7 @@ export function App() {
           <FirstStepsCard />
           {/* The ring menu may need the card's place (ringCentre leaves room for the first steps card only). */}
           {ring === null && <GoalsCard onOpen={() => setPanel({ kind: 'goals' })} />}
+          {tool === null && ring === null && <SweepBar tool={mode.kind === 'sweep' ? mode.tool : null} onTool={onSweepTool} />}
           {panel?.kind === 'goals' && <GoalsPanel onClose={closePanel} />}
           {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}
           {panel?.kind === 'stock' && <StockPanel focus={panel.focus} onClose={closePanel} />}

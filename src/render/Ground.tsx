@@ -10,7 +10,7 @@ import { PALETTE, PATH_COLORS } from './palette';
 import { isDragClick } from './pointer';
 import { PropGroups, type PropPlacement } from './PropInstances';
 import { propDef } from './props';
-import { APRON_DEPTH, GRID_HALF, tileCenter, worldToTile, type TileXY } from './tiles';
+import { APRON_DEPTH, GRID_HALF, apronTile, tileCenter, worldToTile, type TileXY } from './tiles';
 
 const TILE_COUNT = GRID_SIZE * GRID_SIZE;
 const TILE_THICKNESS = 0.2;
@@ -27,6 +27,8 @@ interface GroundProps {
   /** Raw pointer down / move for drag painting; the tile is null when the pointer is off the grid (move: it left). */
   onTilePointerDown?: (tile: TileXY | null, e: PointerEvent) => void;
   onTilePointerMove?: (tile: TileXY | null, e: PointerEvent) => void;
+  /** Whether the apron reports its tiles (apronTile) to the pointer down / move handlers too: a sweep reaches the main building there. */
+  withApron?: boolean;
 }
 
 function tileOf(e: ThreeEvent<PointerEvent | MouseEvent>): TileXY | null {
@@ -50,7 +52,7 @@ const GATE: ReadonlyMap<string, readonly PropPlacement[]> = new Map([
  * The grass grid (one instanced mesh, a grass texture per tile), the apron below the bottom edge, the cobbled approach
  * and the entrance gate.
  */
-export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePointerMove }: GroundProps) {
+export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePointerMove, withApron = false }: GroundProps) {
   const tiles = useRef<InstancedMesh>(null);
   const approachType = useGameStore((s) => entrancePathType(s.state));
 
@@ -106,7 +108,13 @@ export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePoin
         plane just above the ground around the grid (Scenery), with the same Lambert material and color, so it shows no
         seam; like that ground, it receives the shadows of the main building and the gate.
       */}
-      <mesh position={[0, APRON_Y, APRON_Z]} rotation-x={-Math.PI / 2} receiveShadow>
+      <mesh
+        position={[0, APRON_Y, APRON_Z]}
+        rotation-x={-Math.PI / 2}
+        receiveShadow
+        onPointerDown={withApron ? (e) => onTilePointerDown?.(apronTile(e.point.x), e.nativeEvent) : undefined}
+        onPointerMove={withApron ? (e) => onTilePointerMove?.(apronTile(e.point.x), e.nativeEvent) : undefined}
+      >
         <planeGeometry args={[GRID_SIZE, APRON_DEPTH]} />
         <meshLambertMaterial color={PALETTE.meadow} />
       </mesh>

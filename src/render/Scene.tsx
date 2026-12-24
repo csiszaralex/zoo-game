@@ -11,10 +11,11 @@ import { PALETTE } from './palette';
 import { PlacedObjects, type ObjectClickTarget } from './PlacedObjects';
 import { placementVerdict, type Placement, type PlacementVerdict } from './placement';
 import { PathLineGhost, PlacementGhost } from './PlacementGhost';
-import { objectAt, setHighlight } from './highlight';
+import { objectAt, objectsAt, setHighlight } from './highlight';
 import { hoveredTargets } from './hoverCursor';
 import { pathLinePlan } from './pathLine';
 import { now, useGameStore } from '../store/gameStore';
+import type { SweepTool } from '../ui/sweep';
 import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
 import { isCancelClick, isMissClick } from './pointer';
 import { Scenery } from './Scenery';
@@ -47,6 +48,15 @@ interface SceneProps {
   onPathDrag: () => void;
   /** Demolish mode: the object under the pointer is highlighted red (what a click would sell). */
   demolishing: boolean;
+  /**
+   * The sweep tool picked (src/ui/sweep.ts), or null. With one, a left drag hands what it passes to onSweep, clicks go to
+   * onTileClick and onObjectClick as usual, and the right button pans the camera.
+   */
+  sweepTool: SweepTool | null;
+  /** A press on the map with a sweep tool: a new drag or click begins. */
+  onSweepStart: () => void;
+  /** What a drag with a sweep tool passes, again and again while the pointer is over it. */
+  onSweep: (targets: readonly ObjectClickTarget[]) => void;
   /** A left click (not a drag) that hit nothing clickable, e.g. the forest around the grid (isMissClick). */
   onMissClick: () => void;
   /** Whether a click on an object does something now (clickHasEffect): the pointer shows a hand over it. */
@@ -107,6 +117,9 @@ export function Scene({
   onPathClick,
   onPathDrag,
   demolishing,
+  sweepTool,
+  onSweepStart,
+  onSweep,
   onMissClick,
   hasClickEffect,
   showBubbles,
@@ -127,17 +140,30 @@ export function Scene({
   // The path type being laid, or null outside path placement.
   const pathType = placement?.kind === 'path' ? placement.defId : null;
   const paintMode = pathType !== null;
-  // The path-painting drag in progress; strokeStep decides what each pointer event paints.
+  const sweeping = sweepTool !== null;
+  /** The left button and one finger belong to a drag over the tiles (strokeStep), not to the camera. */
+  const dragMode = paintMode || sweeping;
+  // The path-painting or sweeping drag in progress; strokeStep decides what each pointer event paints.
   const stroke = useRef<Stroke | null>(null);
+  // What a sweep's press hit, swept once the press turns into a drag.
+  const pressed = useRef<ObjectClickTarget[]>([]);
   const step = useCallback(
     (input: PaintInput) => {
       const r = strokeStep(stroke.current, input);
       stroke.current = r.stroke;
+      if (sweeping) {
+        // A press without a drag is a click, which the objects and the ground report themselves.
+        if (input.type === 'move' && r.paint.length > 0) {
+          const { state } = useGameStore.getState();
+          onSweep(r.paint.flatMap((t) => objectsAt(state, t)));
+        }
+        return;
+      }
       for (const t of r.paint) onTilePaint(t.x, t.y);
       if (r.paint.length > 0) onPathDrag();
       if (r.click) onPathClick(r.click);
     },
-    [onTilePaint, onPathClick, onPathDrag],
+    [sweeping, onSweep, onTilePaint, onPathClick, onPathDrag],
   );
   const state = useGameStore((s) => s.state);
   const anchor = paintMode ? pathAnchor : null;
@@ -158,13 +184,13 @@ export function Scene({
   // One dry run per hovered tile and state: it colours the ghost and tells the mode bar why a tile is red.
   const verdict = useMemo(() => (placement && hover ? placementVerdict(state, placement, hover, now()) : null), [placement, hover, state]);
   useEffect(() => onPlacementVerdict(verdict), [verdict, onPlacementVerdict]);
-  // A stroke in progress is dropped only when path placement starts or ends. Not when `step` changes: a drag that
+  // A stroke in progress is dropped only when path placement or sweeping starts or ends. Not when `step` changes: a drag that
   // drops the line anchor (onPathDrag) changes the mode and so `step`, and the drag must go on painting.
   useEffect(() => {
     stroke.current = null;
-  }, [paintMode]);
+  }, [paintMode, sweeping]);
   useEffect(() => {
-    if (!paintMode) return;
+    if (!dragMode) return;
     // Release anywhere ends the stroke; a second pointer landing anywhere (pinch, two-finger pan) discards it.
     const onUp = (e: PointerEvent) => step({ type: 'up', pointerId: e.pointerId });
     const onPointerCancel = (e: PointerEvent) => step({ type: 'cancel', pointerId: e.pointerId });
@@ -178,15 +204,15 @@ export function Scene({
       window.removeEventListener('pointercancel', onPointerCancel);
       window.removeEventListener('pointerdown', onDown);
     };
-  }, [paintMode, step]);
+  }, [dragMode, step]);
 
   const onTilePointerDown = (tile: TileXY | null, e: PointerEvent) => {
-    if (!paintMode) return;
-    if (tile) onTileHover(tile);
+    if (!dragMode) return;
+    if (tile && paintMode) onTileHover(tile);
     step({ type: 'down', pointerId: e.pointerId, pointerType: e.pointerType, button: e.button, tile });
   };
   const onTilePointerMove = (tile: TileXY | null, e: PointerEvent) => {
-    if (paintMode) step({ type: 'move', pointerId: e.pointerId, tile });
+    if (dragMode) step({ type: 'move', pointerId: e.pointerId, tile });
   };
 
   return (
@@ -198,6 +224,17 @@ export function Scene({
       onPointerDown={(e) => {
         if (e.button === 2) rightDown.current = { x: e.clientX, y: e.clientY };
         if (e.button === 0) leftDown.current = { x: e.clientX, y: e.clientY };
+        if (e.button === 0 && sweeping) {
+          pressed.current = hoveredTargets();
+          onSweepStart();
+        }
+      }}
+      onPointerMove={() => {
+        // A sweep takes the model under the pointer too, not only the ground's tile: a tall building or animal hides
+        // the tiles behind it. The scene's own handlers ran before this one, so hoveredTargets is up to date.
+        if (!sweeping || !stroke.current || stroke.current.pending) return;
+        onSweep([...pressed.current, ...hoveredTargets()]);
+        pressed.current = [];
       }}
       onPointerUp={(e) => {
         const down = rightDown.current;
@@ -217,7 +254,7 @@ export function Scene({
     >
       <fog attach="fog" args={[PALETTE.haze, FOG_NEAR, FOG_FAR]} />
       <FirstFrame onFirstFrame={onFirstFrame} />
-      <IsoCamera paintMode={paintMode} />
+      <IsoCamera paintMode={dragMode} />
       {/*
         Warm sky light from above (a bluish one turned the grid's green grey), bounce light from the green meadow
         below (the meadow around the grid, not the darker forest floor farther out).
@@ -242,6 +279,7 @@ export function Scene({
         onTileHover={onTileHover}
         onTilePointerDown={onTilePointerDown}
         onTilePointerMove={onTilePointerMove}
+        withApron={sweeping}
       />
       <Scenery />
       {/* In demolish mode the ground takes the clicks too: a click sells what stands on the tile (demolishAt), the
@@ -254,7 +292,7 @@ export function Scene({
       <ObjectHighlight />
       {/* Also while laying a path: the first path starts at the arrow. */}
       {(showBubbles || pathType) && <FirstStepMarker />}
-      <CareBubbles show={showBubbles} ringHabitatId={ringHabitatId} onBubbleClick={onBubbleClick} />
+      <CareBubbles show={showBubbles} sweepCare={sweepTool === 'tidy' ? null : sweepTool} ringHabitatId={ringHabitatId} onBubbleClick={onBubbleClick} />
       {DEBUG && <Stats className={STATS_CLASS} />}
     </Canvas>
     </div>

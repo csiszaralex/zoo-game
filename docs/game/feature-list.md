@@ -102,12 +102,11 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 
 ### C. Kényelem és visszajelzés
 
-**C1. Gondozás végighúzással** (kell, M, új, a #55 helyett)
-- Ma: lásd az összkép 2. pontját.
-- Legyen: kiválasztasz egy gondozást (például etetés), és nyomva tartva végighúzod a kifutókon. Amin áthaladsz, azt gondozod. Az út és a sorrend a
-  tiéd marad, a kattintások többsége eltűnik. Ugyanígy működjön a begyűjtés és a takarítás.
-- Alex döntése: jó, de a rendszeres játékot is jutalmazni kell (ezért volt a betegség ötlete). Büntetés helyett az E5 adja a jutalmat, ezért
-  a kettő együtt készül. A „Mindet” gomb elvetve marad (`2026-12-11-care-design.md`).
+**C1. Gondozás végighúzással** (KÉSZ, a #55 helyett)
+- Öt eszköz a térkép alján: négy gondozás, valamint a begyűjtés és takarítás. A bal húzás mindenre lefuttatja, amin áthalad
+  (`how-the-game-works.md` 10.3).
+- Alex döntése: jó, de a rendszeres játékot is jutalmazni kell (ezért volt a betegség ötlete). Büntetés helyett az E5 adja a jutalmat, a
+  kettő együtt készült el. A „Mindet” gomb elvetve marad (`2026-12-11-care-design.md`).
 
 **C2. „Tele” gomb a Készlet panelen** (KÉSZ)
 - „Tele: +N” gomb az N-hez járó kedvezménnyel, és a gondozógomb egy kattintással megveszi a hiányzó készletet (`how-the-game-works.md` 5.4).
@@ -198,11 +197,10 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Legyen: öt szintenként választás három tartós tulajdonságból, például éjszakai park (tovább gyűlik a belépő), családi park (a kölykök
   jobban vonzanak), kutatópark (olcsóbb génteszt). Érméért később cserélhető, XP-t nem érint.
 
-**E5. A rendszeres játék jutalma** (kell, S–M, új, kalibrálás)
+**E5. A rendszeres játék jutalma** (KÉSZ)
 - Alex kérése: a rendszeres játék érjen többet, de betegség nélkül.
-- Ma: napi egy 12 perces belépéssel a 60. napra a 32. szint jön ki, a leglassabb szint 72 óra.
-- Legyen: a nap első gondozási köre többet ér. Aki kihagy egy napot, semmit nem veszít, és nincs megszakadó sorozat. A balance tesztek kapjanak napi
-  egyszeri játékost is.
+- A nap első gondozása kifutónként és gondozásfajtánként dupla XP-t ad (`how-the-game-works.md` 5.3), sorozat és büntetés nélkül. Napi egy 12 perces
+  belépéssel a 60. napra a 32. helyett a 36. szint jön ki, és ezt balance teszt őrzi.
 
 **E6. Változatos díszek** (jó, S, új)
 - Ma: a díszek kb. 4 óra alatt megtérülnek, akárhány egyforma van belőlük, a szökőkút pedig mindet veri.
