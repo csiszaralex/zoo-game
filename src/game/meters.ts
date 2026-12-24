@@ -1,4 +1,5 @@
 import { CARE_MIN_EMPTINESS, CARE_SCALE_STEPS, CARE_TYPES, CARE_URGENT_STEP, FIRST_ANIMAL_FULLNESS, getSpecies, type CareType, type SpeciesDef, type StockItem } from '../data';
+import { dayOf } from './day';
 import type { HabitatObj, MeterState } from './types';
 
 /** A record with one entry per care type (CARE_TYPES), each from `value`. */
@@ -21,6 +22,15 @@ export function firstAnimalMeters(species: SpeciesDef, now: number): Record<Care
 export function fullness(meter: MeterState, drainMs: number, now: number): number {
   if (now <= meter.lastFilledAt) return 1;
   return Math.min(1, Math.max(0, 1 - (now - meter.lastFilledAt) / drainMs));
+}
+
+/**
+ * Whether a care of `h` at `now` would be its first of that kind today: its meter was last filled on an earlier day. Such
+ * a care pays FIRST_CARE_OF_DAY_FACTOR times the XP. Animals bought or moved in set the meters too (fullMeters,
+ * arrivalMeters), so a habitat that got its first animal today starts tomorrow.
+ */
+export function firstCareOfDay(h: HabitatObj, care: CareType, now: number): boolean {
+  return dayOf(h.meters[care].lastFilledAt) < dayOf(now);
 }
 
 /**

@@ -4,6 +4,7 @@ import {
 } from '../data';
 import { careBonusActive } from './careBonus';
 import type { Command, CommandResult, GameEvent } from './commands';
+import { dayOf } from './day';
 import { groundTrash, visitorsPerHour } from './economy';
 import { everyone } from './family';
 import { visibleVariant } from './genetics';
@@ -13,8 +14,6 @@ import type { Animal, GameState, Goals, HabitatObj, OwnGoal } from './types';
 // one for the week and one the player picks. They never expire and are swapped for free. Progress is read from the game
 // events and the state; nothing here draws a random number or gives XP, so the rest of the game runs the same with them.
 
-const DAY_MS = 24 * HOUR_MS;
-const dayOf = (now: number): number => Math.floor(now / DAY_MS);
 /** Weeks start on Monday (the epoch was a Thursday). */
 const weekOf = (now: number): number => Math.floor((dayOf(now) + 3) / 7);
 

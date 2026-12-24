@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { CARE_MIN_EMPTINESS, getSpecies } from '../data';
+import { CARE_MIN_EMPTINESS, getSpecies, type CareType } from '../data';
 import { applyCommand, type Command } from './commands';
 import { stockCost } from './economy';
-import { habitatNeeds } from './meters';
+import { firstCareOfDay, habitatNeeds } from './meters';
 import { createNewGame } from './newGame';
 import { SOLD_CUB } from './testAnimal';
 import type { GameState, HabitatObj } from './types';
@@ -149,6 +149,40 @@ describe('care', () => {
     if (!r.ok) throw new Error(r.error);
     expect(r.state.stock).toEqual(s.stock);
     expect(r.events[0]).toMatchObject({ type: 'xpGained', amount: 2 * zebra.xp.cuddle, care: 'cuddle' });
+  });
+});
+
+describe('the first care of the day', () => {
+  // 10:00 on a day; the habitat's meters are set by hand.
+  const DAY = 86_400_000;
+  const now = 20_000 * DAY + 10 * 3_600_000;
+  const filledAt = (at: number) => {
+    const s = setup(2, 100, 100);
+    const h = habitat(s);
+    const meters = { ...h.meters, cuddle: { lastFilledAt: at }, groom: { lastFilledAt: at } };
+    return { ...s, objects: s.objects.map((o) => (o.id === h.id ? { ...h, meters } : o)) } as GameState;
+  };
+  const xpOf = (s: GameState, care: CareType, at: number) => {
+    const r = applyCommand(s, { type: 'care', habitatId: habitat(s).id, care }, at);
+    if (!r.ok) throw new Error(r.error);
+    const gain = r.events.find((e) => e.type === 'xpGained');
+    return { state: r.state, xp: gain?.type === 'xpGained' ? gain.amount : 0 };
+  };
+
+  it('pays double, each kind on its own, and only once', () => {
+    const fed = xpOf(filledAt(now - DAY), 'cuddle', now);
+    expect(fed.xp).toBe(2 * 2 * zebra.xp.cuddle);
+    const later = now + zebra.drainMs.cuddle;
+    expect(Math.floor(later / DAY)).toBe(20_000);
+    expect(xpOf(fed.state, 'cuddle', later).xp).toBe(2 * zebra.xp.cuddle);
+    expect(firstCareOfDay(habitat(fed.state), 'groom', now)).toBe(true);
+  });
+
+  it('starts at midnight UTC and does not grow over skipped days', () => {
+    const h = habitat(filledAt(20_001 * DAY - 1));
+    expect(firstCareOfDay(h, 'cuddle', 20_001 * DAY - 1)).toBe(false);
+    expect(firstCareOfDay(h, 'cuddle', 20_001 * DAY)).toBe(true);
+    expect(xpOf(filledAt(now - 9 * DAY), 'cuddle', now).xp).toBe(2 * 2 * zebra.xp.cuddle);
   });
 });
 

@@ -1,5 +1,5 @@
-import type { CareType, SpeciesDef } from '../data';
-import { applyCommand, careStockNeed, meterStep, stockCost, waitMs, type GameState, type HabitatObj } from '../game';
+import { FIRST_CARE_OF_DAY_FACTOR, type CareType, type SpeciesDef } from '../data';
+import { applyCommand, careStockNeed, firstCareOfDay, meterStep, stockCost, waitMs, type GameState, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
 import { whenText } from './animalInfo';
 import { Button } from './Button';
@@ -28,7 +28,7 @@ interface CareButtonProps {
 /**
  * One care of a habitat (the habitat panel and the map's ring menu): it runs the `care` command, is enabled only when the
  * care can be done now (careState 'ready'), and shows the stock dose (careStockNeed) or, while the care is not needed yet,
- * when it will be. Units the stock lacks are bought with the same click, at the price the button shows.
+ * when it will be. The day's first care of its kind (firstCareOfDay) says that it pays more. Units the stock lacks are bought with the same click, at the price the button shows.
  */
 export function CareButton({ state, habitat, species, care, emptiness, at, withMeter = false, className = '' }: CareButtonProps) {
   const need = careStockNeed(species, habitat.animals.length, care, emptiness);
@@ -46,8 +46,13 @@ export function CareButton({ state, habitat, species, care, emptiness, at, withM
       onClick={() => runCommand(cmd)}
       disabled={look !== 'ready'}
       pointed={pointed}
-      className={`${look === 'short' ? 'ring-2 ring-sun disabled:opacity-90' : ''} ${className}`}
+      className={`relative ${look === 'short' ? 'ring-2 ring-sun disabled:opacity-90' : ''} ${className}`}
     >
+      {look !== 'notNeeded' && firstCareOfDay(habitat, care, at) && (
+        <span className="absolute -top-2 right-1 rounded-full bg-sun px-1.5 text-[10px] leading-4 font-extrabold text-ink ring-1 ring-white">
+          {t('care.firstOfDay', { factor: FIRST_CARE_OF_DAY_FACTOR })}
+        </span>
+      )}
       <span className="flex items-center gap-1.5">
         <Icon name={careIcon(care)} className="size-7" />
         {t(`care.${care}`)}

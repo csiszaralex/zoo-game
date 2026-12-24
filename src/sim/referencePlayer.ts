@@ -9,6 +9,7 @@ import {
   CENTRE_SLOT_KINDS,
   REPEAT_ATTRACTIVENESS,
   ENTRANCE,
+  FIRST_CARE_OF_DAY_FACTOR,
   GRID_SIZE,
   HOUR_MS,
   getDecoration,
@@ -224,7 +225,7 @@ function bestUnlocked<T extends { unlockLevel: number }>(list: readonly T[], lev
   return best;
 }
 
-/** Wall-clock gaps between the end of one session and the start of the next, over a day. */
+/** Wall-clock gaps between the end of one session and the start of the next, over a day; the last one leads to the day's first session. */
 function sessionGapsMs(opts: SimOptions): number[] {
   const starts = opts.sessions.map((s) => ({ start: s.startHour * HOUR_MS, end: s.startHour * HOUR_MS + s.minutes * 60_000 }));
   starts.sort((a, b) => a.start - b.start);
@@ -237,7 +238,7 @@ function sessionGapsMs(opts: SimOptions): number[] {
 /**
  * Expected XP per active minute of a full habitat of the species for this session pattern: every
  * meter pays its drained share at the start of a session (min(1, gap / drain), averaged over the
- * gaps) and then refills continuously during the session (minutes / drain).
+ * gaps, the day's first session at FIRST_CARE_OF_DAY_FACTOR) and then refills continuously during the session (minutes / drain).
  */
 function habitatXpPerActiveMinute(s: SpeciesDef, opts: SimOptions): number {
   const gaps = sessionGapsMs(opts);
@@ -245,7 +246,7 @@ function habitatXpPerActiveMinute(s: SpeciesDef, opts: SimOptions): number {
   let perAnimal = 0;
   for (const care of CARE_TYPES) {
     const drain = s.drainMs[care];
-    const burst = gaps.reduce((sum, g) => sum + Math.min(1, g / drain), 0) / gaps.length;
+    const burst = gaps.reduce((sum, g, i) => sum + Math.min(1, g / drain) * (i === gaps.length - 1 ? FIRST_CARE_OF_DAY_FACTOR : 1), 0) / gaps.length;
     perAnimal += s.xp[care] * (burst + (minutes * 60_000) / drain);
   }
   return (perAnimal * s.maxAdults) / minutes;

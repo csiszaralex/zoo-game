@@ -3,6 +3,7 @@ import {
   BREEDING,
   CARE_BONUS_MS,
   CARE_MIN_EMPTINESS,
+  FIRST_CARE_OF_DAY_FACTOR,
   CENTRE_SLOTS,
   nextCentreSlot,
   MAX_NAME_LENGTH,
@@ -29,7 +30,7 @@ import { pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, sh
 import { careBonusActive, earnsCareBonus } from './careBonus';
 import { canPlace, connectedObjectIds, footprint, sizeOf, type GridError } from './grid';
 import { setOwnGoal, swapGoal, type DoneGoal } from './goals';
-import { arrivalMeters, careStockNeed, firstAnimalMeters, fullMeters, habitatNeeds } from './meters';
+import { arrivalMeters, careStockNeed, firstAnimalMeters, firstCareOfDay, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
 import { animalResale, drawBoughtGenes } from './genetics';
 import { isAdult } from './family';
@@ -559,7 +560,7 @@ function care(state: GameState, cmd: Extract<Command, { type: 'care' }>, now: nu
   const careBonusUntil = earns ? now + CARE_BONUS_MS : h.careBonusUntil;
   const filled = { ...withHabitat(starts ? settleAdmissions(state, now) : state, { ...cared, careBonusUntil }), stock, coins };
   const bonusEvents: GameEvent[] = starts ? [{ type: 'careBonus', habitatId: h.id, until: careBonusUntil }] : [];
-  const amount = Math.round(species.xp[cmd.care] * count * emptiness);
+  const amount = Math.round(species.xp[cmd.care] * count * emptiness * (firstCareOfDay(h, cmd.care, now) ? FIRST_CARE_OF_DAY_FACTOR : 1));
   if (amount === 0) return success(filled, bonusEvents);
   const gained = addXp(filled, amount);
   const xpEvent: GameEvent = { type: 'xpGained', amount, habitatId: h.id, care: cmd.care };
