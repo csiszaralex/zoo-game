@@ -137,6 +137,45 @@ describe('gameStore time', () => {
   }
   const animalIds = () => (useGameStore.getState().state.objects[0] as HabitatObj).animals.map((a) => a.id);
 
+  it('coming back after an hour keeps the time away and its events for the card, before the subscribers hear of them', () => {
+    initGameStore({ ...dueBirth(), firstSteps: null }, stubSaver());
+    const store = useGameStore.getState();
+    let known = false;
+    const unsubscribe = store.subscribeEvents((e) => {
+      if (e.type === 'born') known = useGameStore.getState().away?.events.includes(e) ?? false;
+    });
+    vi.spyOn(Date, 'now').mockReturnValue(T0 + HOUR);
+    store.tick();
+    unsubscribe();
+    expect(known).toBe(true);
+    expect(useGameStore.getState().away?.ms).toBe(HOUR);
+    expect(useGameStore.getState().away?.events[0]).toMatchObject({ type: 'born', animalId: 100 });
+
+    // Away again with the card still open: it goes on.
+    vi.spyOn(Date, 'now').mockReturnValue(T0 + 3 * HOUR);
+    store.tick();
+    expect(useGameStore.getState().away).toMatchObject({ ms: 3 * HOUR });
+    expect(useGameStore.getState().away?.events[0]).toMatchObject({ animalId: 100 });
+
+    store.closeAway();
+    store.tick();
+    expect(useGameStore.getState().away).toBeNull();
+  });
+
+  it('a shorter absence, the first steps and a save that does not know when it was played bring no card', () => {
+    const awayAfter = (state: GameState, ms: number) => {
+      initGameStore(state, stubSaver());
+      vi.spyOn(Date, 'now').mockReturnValue(T0 + ms);
+      useGameStore.getState().tick();
+      return useGameStore.getState().away;
+    };
+    const running = { ...dueBirth(), firstSteps: null };
+    expect(awayAfter(running, HOUR - 1)).toBeNull();
+    expect(awayAfter(dueBirth(), 9 * HOUR)).toBeNull();
+    expect(awayAfter({ ...running, playedAt: 0 }, 9 * HOUR)).toBeNull();
+    expect(awayAfter(running, 9 * HOUR)).not.toBeNull();
+  });
+
   it('dispatch lets due births happen before the command runs', () => {
     initGameStore(dueBirth(), stubSaver());
     vi.spyOn(Date, 'now').mockReturnValue(T0 + HOUR);

@@ -15,6 +15,7 @@ import { FirstStepsCard } from './ui/FirstStepsCard';
 import { GoalsCard } from './ui/GoalsCard';
 import { GoalsPanel } from './ui/GoalsPanel';
 import { ErrorScreen } from './ui/ErrorScreen';
+import { AwayCard } from './ui/AwayCard';
 import { AnimalPanel } from './ui/AnimalPanel';
 import { HabitatPanel } from './ui/HabitatPanel';
 import { escapeStep, followState, ringAfter, ringFollowState, type OpenPanel } from './ui/panels';
@@ -107,13 +108,21 @@ export function App() {
     };
   }, [drawable]);
 
-  // Time passes on start (births while the game was closed get their toasts, as the subscribers are listening by
-  // now) and every TICK_MS; every command lets it pass too (gameStore dispatch).
+  // Time passes on start (the subscribers are listening by now) and every TICK_MS; every command lets it pass too
+  // (gameStore dispatch). A hidden page stands still and catches up when the player looks at it again, so nothing is
+  // announced to nobody, and a long absence is noticed (gameStore's `away`).
   useEffect(() => {
     if (booted?.kind !== 'ready') return;
-    useGameStore.getState().tick();
-    const timer = setInterval(() => useGameStore.getState().tick(), TICK_MS);
-    return () => clearInterval(timer);
+    const tick = () => {
+      if (!document.hidden) useGameStore.getState().tick();
+    };
+    tick();
+    const timer = setInterval(tick, TICK_MS);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
   }, [booted]);
 
   useEffect(() => {
@@ -297,6 +306,12 @@ export function App() {
     setMode((m) => (m.kind === 'sweep' && m.tool === s ? NO_MODE : { kind: 'sweep', tool: s }));
   }, []);
   const sweepOffered = useSweepOffered();
+  // Where the card of a returning player leads: out of any map mode, to a panel.
+  const openFromCard = (p: OpenPanel) => {
+    setRing(null);
+    setMode(NO_MODE);
+    setPanel(p);
+  };
   // Keyboard shortcuts (src/ui/shortcuts.ts): a tool's letter switches to it or, when active, leaves build mode, as the
   // buttons do; K opens the stock panel like a HUD stock pill, or closes it. Outside build mode the digits pick the sweep
   // tools; the build menu takes its tab digits itself.
@@ -399,6 +414,14 @@ export function App() {
           <Toasts />
         </div>
       </div>
+      <AwayCard
+        onOpenAnimal={(habitatId, animalId) => openFromCard({ kind: 'animal', habitatId, animalId })}
+        onCare={(care) => {
+          openFromCard(null);
+          setMode({ kind: 'sweep', tool: care });
+        }}
+        onStock={() => openFromCard({ kind: 'stock' })}
+      />
       <LevelUpDialog />
     </div>
   );

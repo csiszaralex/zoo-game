@@ -6,6 +6,7 @@ import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { goalTitle } from './goals';
+import { isAwayNews } from './whileAway';
 
 /** How long a toast stays on screen, its exit animation included. */
 export const TOAST_MS = 3000;
@@ -246,6 +247,8 @@ export function Toasts() {
     // together (e.g. a closed game catching up).
     let births: Extract<GameEvent, { type: 'born' }>[] = [];
     return useGameStore.getState().subscribeEvents((e) => {
+      // The card that greets a returning player tells these.
+      if (isAwayNews(e) && useGameStore.getState().away?.events.includes(e)) return;
       if (e.type === 'born') {
         if (births.length === 0) {
           queueMicrotask(() => {

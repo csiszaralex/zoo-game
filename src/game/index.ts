@@ -6,6 +6,7 @@ export { NEIGHBOUR_DIRS, canPlace, connectedObjectIds, detachedBy, footprint, si
 export type { GridError } from './grid';
 export { xpToNext, addXp } from './progression';
 export { drawRandom, mulberry32, pickRandom } from './random';
+export { awayMs, markPlayed } from './away';
 export { careBonusActive, earnsCareBonus } from './careBonus';
 export { waitMs } from './waiting';
 export { careStockNeed, firstCareOfDay, fullness, habitatNeeds, isUrgentStep, meterStep } from './meters';

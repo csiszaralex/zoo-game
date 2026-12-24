@@ -99,6 +99,8 @@ export interface GameState {
   version: 1;
   playerId: string;
   createdAt: number;
+  /** When the player was last seen playing, to the minute (src/game/away.ts); 0 in a save from before the field. */
+  playedAt: number;
   seed: number;
   /** The game's random state (mulberry32, src/game/random.ts); starts from `seed`, every draw advances it. */
   rng: number;

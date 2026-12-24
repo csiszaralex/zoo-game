@@ -172,6 +172,13 @@ describe('migrate', () => {
   });
 });
 
+describe('playedAt', () => {
+  it('a save from before it loads as one that does not know when it was played', () => {
+    const { playedAt: _, ...old } = richState();
+    expect(migrate(JSON.parse(JSON.stringify(old))).playedAt).toBe(0);
+  });
+});
+
 describe('goals', () => {
   it('a save from before the goals loads without the opening ones', () => {
     const { goals: _, ...old } = richState();
