@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '../game';
+import { createNewGame, newGoals } from '../game';
 import type { GameState } from '../game';
 import { migrate } from './migrate';
 import { testAnimal, testPath } from '../game/testAnimal';
@@ -169,5 +169,19 @@ describe('migrate', () => {
     expect(() => migrate(withObjects(habitat, shop, { ...decor, defId: 'dragon' }, path))).toThrow();
     const mixed = { ...habitat, animals: [...habitat.animals, testAnimal(9, 'donkey', 'm')] };
     expect(() => migrate(withObjects(mixed, shop, decor, path))).toThrow();
+  });
+});
+
+describe('goals', () => {
+  it('a save from before the goals loads without the opening ones', () => {
+    const { goals: _, ...old } = richState();
+    expect(migrate(JSON.parse(JSON.stringify(old))).goals).toEqual(newGoals(false));
+  });
+
+  it('rejects an own goal that is not in the catalog', () => {
+    const s = richState();
+    const withOwn = (id: string) => ({ ...s, goals: { ...s.goals, own: { kind: 'species', id } } });
+    expect(migrate(JSON.parse(JSON.stringify(withOwn('lion')))).goals.own?.id).toBe('lion');
+    expect(() => migrate(withOwn('dragon'))).toThrow();
   });
 });

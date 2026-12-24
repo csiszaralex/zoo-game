@@ -28,6 +28,7 @@ import {
 import { pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, shopTileLimit, shopTilesUsed, stockCapacity, stockCost } from './economy';
 import { careBonusActive, earnsCareBonus } from './careBonus';
 import { canPlace, connectedObjectIds, footprint, sizeOf, type GridError } from './grid';
+import { setOwnGoal, swapGoal, type DoneGoal } from './goals';
 import { arrivalMeters, careStockNeed, firstAnimalMeters, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
 import { animalResale, drawBoughtGenes } from './genetics';
@@ -35,7 +36,7 @@ import { isAdult } from './family';
 import { freeSlots, geneTestFee, nurseryFee, pairChance, pairFee, pairingMs } from './time';
 import { allAnimals, centreOf, findHabitat, inCentre, pickName, withHabitat } from './zoo';
 import { assertType } from './typeAssert';
-import type { Animal, CentreObj, DecorObj, GameState, HabitatObj, PathObj, PlacedObject } from './types';
+import type { Animal, CentreObj, DecorObj, GameState, HabitatObj, PathObj, PlacedObject, OwnGoal } from './types';
 
 /**
  * What a sale took away, for undoing it (undoSale): the object or the animal as it was, and the `coins` it paid. An
@@ -66,7 +67,10 @@ export type Command =
   | { type: 'emptyBin'; binId: number }
   | { type: 'undoSale'; sale: Sale }
   /** Gives up the first steps (src/game/firstSteps.ts) and the rewards not paid yet. */
-  | { type: 'skipFirstSteps' };
+  | { type: 'skipFirstSteps' }
+  /** Swaps the goal for now or for the week (src/game/goals.ts). */
+  | { type: 'swapGoal'; goal: 'now' | 'week' }
+  | { type: 'setOwnGoal'; own: OwnGoal | null };
 
 export const COMMAND_ERRORS = [
   'outOfBounds',
@@ -121,7 +125,9 @@ export type GameEvent =
   /** A care started habitat `habitatId`'s care bonus, running until `until`; extending a running one says nothing. */
   | { type: 'careBonus'; habitatId: number; until: number }
   /** A first step was reached and paid (payFirstSteps); the one that ends the list also pays premium. */
-  | { type: 'firstStep'; step: FirstStep; coins: number; premium: number };
+  | { type: 'firstStep'; step: FirstStep; coins: number; premium: number }
+  /** A goal was reached and paid (trackGoals). */
+  | { type: 'goalDone'; goal: DoneGoal; coins: number; premium: number };
 
 export type CommandResult =
   | { ok: true; state: GameState; events: GameEvent[] }
@@ -651,5 +657,9 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return undoSale(state, cmd, now);
     case 'skipFirstSteps':
       return state.firstSteps === null ? fail('notNeeded') : success({ ...state, firstSteps: null });
+    case 'swapGoal':
+      return swapGoal(state, cmd, now);
+    case 'setOwnGoal':
+      return setOwnGoal(state, cmd);
   }
 }

@@ -10,6 +10,8 @@ import { BuildMenu, DemolishBar, MoveBar, PlacementBar } from './ui/BuildMenu';
 import { CentrePanel } from './ui/CentrePanel';
 import { runCommand } from './ui/command';
 import { FirstStepsCard } from './ui/FirstStepsCard';
+import { GoalsCard } from './ui/GoalsCard';
+import { GoalsPanel } from './ui/GoalsPanel';
 import { ErrorScreen } from './ui/ErrorScreen';
 import { AnimalPanel } from './ui/AnimalPanel';
 import { HabitatPanel } from './ui/HabitatPanel';
@@ -315,6 +317,9 @@ export function App() {
         <div className="relative min-h-0 flex-1">
           <ActionDock building={tool !== null} onBuildMode={onBuildMode} />
           <FirstStepsCard />
+          {/* The ring menu may need the card's place (ringCentre leaves room for the first steps card only). */}
+          {ring === null && <GoalsCard onOpen={() => setPanel({ kind: 'goals' })} />}
+          {panel?.kind === 'goals' && <GoalsPanel onClose={closePanel} />}
           {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}
           {panel?.kind === 'stock' && <StockPanel focus={panel.focus} onClose={closePanel} />}
           {panel?.kind === 'settings' && <SettingsPanel onClose={closePanel} />}

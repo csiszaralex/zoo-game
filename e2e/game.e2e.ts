@@ -65,6 +65,12 @@ test('the first steps lead a new player from the habitat to the first care, and 
   await button(page, t('firstSteps.skip')).click();
   await expect(page.getByRole('heading', { name: t('firstStep.collect') })).toHaveCount(0);
   await expect.poll(async () => (await storedGame(page))?.firstSteps).toBeNull();
+
+  // The goals take over from the first steps.
+  await page.getByRole('button', { name: t('goal.opening.species') }).click();
+  await page.getByRole('button', { name: defName('species', 'alpaca') }).first().click();
+  await expect(button(page, t('goals.pickOther'))).toBeVisible();
+  await expect.poll(async () => (await storedGame(page))?.goals.own).toEqual({ kind: 'species', id: 'alpaca' });
 });
 
 test('a second tab does not run the game', async ({ page, context }) => {

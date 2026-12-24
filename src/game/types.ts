@@ -1,4 +1,4 @@
-import type { CareType, CentreSlotKind, FirstStep, PathTypeId, Sex, StockItem } from '../data';
+import type { CareType, CentreSlotKind, FirstStep, NowGoal, OpeningGoal, PathTypeId, WeekGoal, Sex, StockItem } from '../data';
 
 export interface MeterState {
   lastFilledAt: number;
@@ -75,6 +75,26 @@ export interface StorageObj extends Base {
 }
 export type PlacedObject = HabitatObj | ShopObj | DecorObj | PathObj | CentreObj | StorageObj;
 
+/** The goal the player picked: a species or a colour variant (by gene id) the zoo never had. */
+export interface OwnGoal {
+  kind: 'species' | 'variant';
+  id: string;
+}
+
+/** The goals (src/game/goals.ts). A reached goal (`progress` at `target`) was paid and waits for the next one. */
+export interface Goals {
+  /** The opening goals not reached yet; the first one is on show. */
+  opening: OpeningGoal[];
+  now: { kind: NowGoal; target: number; progress: number } | null;
+  /** The last day a goal for now was paid (days since the epoch), and how many that day. */
+  nowDay: number;
+  nowPaid: number;
+  week: { kind: WeekGoal; target: number; progress: number } | null;
+  /** The last week a goal for the week was paid. */
+  weekPaid: number;
+  own: OwnGoal | null;
+}
+
 export interface GameState {
   version: 1;
   playerId: string;
@@ -101,4 +121,5 @@ export interface GameState {
   trashAt: number | null;
   /** The first steps already paid (src/game/firstSteps.ts); null once all are, or when the player skipped the list. */
   firstSteps: FirstStep[] | null;
+  goals: Goals;
 }

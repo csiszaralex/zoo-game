@@ -9,13 +9,13 @@ import { REFERENCE_PLAYER, SIM_EPOCH, shopShare, simulateDetailed, unlockToField
 const DAY_H = 24;
 /**
  * Most days between reaching a species' unlock level and fielding it (#37: the mixed player saves up for the next species
- * and spends on nothing else meanwhile). Measured worst on the calibration seeds 1 to 3: 5.5038, 4.0045 and 4.5069 days,
+ * and spends on nothing else meanwhile). Measured worst on the calibration seeds 1 to 3: 4.003, 3.500 and 3.504 days,
  * all the donkey, which unlocks at level 2 and waits behind the better species savingFor picks first; the shop tile limit
- * (shopTileLimit: two tiles up to level 5) stretched it from 4.2 days. Alex set 5.5 days (#39), then 5.6 when the head start
- * of a new game (SimOptions.headStart) moved seed 1 from 5.0014 to 5.5038. Early on ten species unlock in three days
+ * (shopTileLimit: two tiles up to level 5) stretched it from 4.2 days. Alex set 5.5 days (#39); it was 5.5038 on seed 1
+ * before the goals (trackGoals) paid coins. Early on ten species unlock in three days
  * and the weak ones wait for the better ones; at the end three species of ~250k coins each unlock in three days.
  */
-const MAX_UNLOCK_TO_FIELD_DAYS = 5.6;
+const MAX_UNLOCK_TO_FIELD_DAYS = 5.5;
 /** One session of the reference player: its active minutes come in whole sessions. */
 const SESSION_MINUTES = Math.max(...REFERENCE_PLAYER.sessions.map((x) => x.minutes));
 const result = simulateDetailed(REFERENCE_PLAYER);
@@ -94,6 +94,28 @@ describe('reference player balance with only the species that have a model (same
 // Economy target (controller's ruling, the spec gives no numbers): coins stay a real constraint
 // while there is phase-1 content to buy. Coins piling up after the last upgrade is accepted for
 // phase 1; phase 4 adds expansions as the sink.
+describe('a first hour played in one go (B3)', () => {
+  const hour = simulateDetailed({ ...REFERENCE_PLAYER, days: 1, sessions: [{ startHour: 8, minutes: 60 }] });
+
+  it('reaches level 5 within half an hour', () => {
+    // Measured 25.5 minutes on seeds 1 to 3.
+    // `levels` lists the finished levels only, so the end of level 4 is read.
+    const level4 = hour.levels.find((l) => l.level === 4);
+    const reached = level4 ? level4.reachedAt + level4.calendarHours * HOUR_MS : Infinity;
+    expect((reached - (SIM_EPOCH + 8 * HOUR_MS)) / MINUTE_MS).toBeLessThanOrEqual(30);
+  });
+
+  it('gets paid for goals on the way', () => expect(hour.goalRewards.coins).toBeGreaterThanOrEqual(200));
+});
+
+describe('goals', () => {
+  // Measured 3.3 percent on seeds 1 to 3 over 60 days.
+  it('pay a small part of what the zoo collects', () => {
+    const { shops, main } = result.collected;
+    expect(result.goalRewards.coins / (shops + main)).toBeLessThanOrEqual(0.05);
+  });
+});
+
 describe('reference player economy', () => {
   const { milestones } = result;
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { ALL_DECORATIONS, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ALL_STORAGE, CARE_TYPES, FIRST_STEPS, PATH_TYPES, type StockItem } from '../data';
-import type { GameState } from '../game';
+import { ALL_DECORATIONS, ALL_GENES, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ALL_STORAGE, CARE_TYPES, FIRST_STEPS, NOW_GOALS, OPENING_GOALS, PATH_TYPES, WEEK_GOALS, type StockItem } from '../data';
+import { newGoals, type GameState } from '../game';
 import { assertType } from '../game/typeAssert';
 
 // Zod mirror of GameState (src/game/types.ts). The compile-time check at the bottom fails if the two drift apart.
@@ -82,6 +82,21 @@ const placedObjectSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
+const goalOf = <K extends string>(kinds: readonly [K, ...K[]]) =>
+  z.strictObject({ kind: z.enum(kinds), target: z.number().int().positive(), progress: z.number().int().min(0) }).nullable();
+const goalsSchema = z.strictObject({
+  opening: z.array(z.enum(OPENING_GOALS)),
+  now: goalOf(NOW_GOALS),
+  nowDay: z.number(),
+  nowPaid: z.number(),
+  week: goalOf(WEEK_GOALS),
+  weekPaid: z.number(),
+  own: z.strictObject({ kind: z.enum(['species', 'variant']), id: z.string() })
+    // The panel and trackGoals look the id up in its catalog.
+    .refine((o) => (o.kind === 'species' ? ALL_SPECIES : ALL_GENES).some((d) => d.id === o.id), { message: 'unknown own goal' })
+    .nullable(),
+});
+
 export const gameStateSchema = z.strictObject({
   version: z.literal(1),
   playerId: z.string(),
@@ -103,6 +118,8 @@ export const gameStateSchema = z.strictObject({
   trashAt: z.number().nullable().default(null),
   // A save from before the first steps is a running game: it loads without them.
   firstSteps: z.array(z.enum(FIRST_STEPS)).nullable().default(null),
+  // Nor does it get the opening goals: it goes on with the ones for now and for the week.
+  goals: goalsSchema.default(() => newGoals(false)),
 });
 
 // Strict type identity (not just mutual assignability, which would let an extra optional field slip through).

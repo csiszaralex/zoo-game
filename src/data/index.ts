@@ -11,6 +11,7 @@ import type { CentreDef, DecorationDef, HabitatDef, PathDef, ShopDef, SpeciesDef
 
 export * from './balance';
 export * from './firstSteps';
+export * from './goals';
 export { PENDING_MODELS, SPECIES_WITH_MODEL, hasModel } from './models';
 export { ALL_GENES, getGene, liveGenesOf } from './genes';
 export { MAX_NAME_LENGTH, NAMES, namesFor } from './names';
