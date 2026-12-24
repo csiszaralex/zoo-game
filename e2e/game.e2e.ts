@@ -116,8 +116,39 @@ test('a browser without WebGL 2 gets an explanation instead of a blank page', as
   await expect(page.getByText(t('crash.noWebglTitle'))).toBeVisible();
 });
 
+test('a player who was away gets the waiting coins, the new cub and a first thing to do on one card', async ({ page }) => {
+  // Nine hours away; the pairing ended meanwhile, and the zoo's first pairing always succeeds.
+  const then = Date.now() - 9 * HOUR_MS;
+  const start = createNewGame(then, 'e2e', 1);
+  const pair = [testAnimal(11, 'zebra', 'm'), testAnimal(12, 'zebra', 'f')];
+  const meters = Object.fromEntries(CARE_TYPES.map((c) => [c, { lastFilledAt: then }])) as HabitatObj['meters'];
+  const pairing = { maleId: 11, femaleId: 12, endsAt: then + HOUR_MS };
+  const objects = [testHabitat(1, pair, { x: 7, y: 6, meters, pairing }), ...[8, 9, 10, 11, 12, 13].map((y, i) => testPath(30 + i, 7, y))];
+  const stock = { ...start.stock, grass: 100, water: 100 };
+  await storeBeforeStart(page, JSON.stringify({ ...start, level: 20, firstSteps: null, nextId: 100, objects, stock }));
+  await openGame(page);
+
+  const card = page.getByRole('dialog', { name: t('away.title') });
+  await expect(card.getByText(t('away.hours', { hours: 9 }))).toBeVisible();
+  await button(page, t('away.collect')).click();
+  await expect(card.getByText(t('away.collected'))).toBeVisible();
+  await expect.poll(async () => (await storedGame(page))?.coins ?? 0).toBeGreaterThan(start.coins);
+
+  // The cub's row opens its sheet.
+  const cub = (await storedGame(page))?.objects.flatMap((o) => (o.kind === 'habitat' ? o.animals : [])).find((a) => a.id === 100);
+  await card.getByRole('button', { name: cub?.name }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByRole('textbox')).toHaveValue(cub?.name ?? '');
+
+  // Nothing new since: a reload does not greet the player again.
+  await page.reload();
+  await gameLoaded(page);
+  await expect(card).toHaveCount(0);
+});
+
 test('a sweep tool cares for every habitat a drag passes, and tidies the main building', async ({ page }) => {
-  // Two habitats side by side (the first at MAP_MIDDLE) whose animals were last cared for two days ago.
+  // Two habitats side by side (the first at MAP_MIDDLE) whose animals were last cared for two days ago. The player was
+  // here just now (playedAt), so no card greets them.
   const then = Date.now() - 2 * 24 * HOUR_MS;
   const start = createNewGame(then, 'e2e', 1);
   const pair = (id: number) => [testAnimal(id, 'zebra', 'm'), testAnimal(id + 1, 'zebra', 'f')];
@@ -128,7 +159,7 @@ test('a sweep tool cares for every habitat a drag passes, and tidies the main bu
     ...[8, 9, 10, 11, 12, 13].map((y, i) => testPath(30 + i, 7, y)),
   ];
   const stock = { ...start.stock, grass: 100, water: 0 };
-  await storeBeforeStart(page, JSON.stringify({ ...start, level: 20, firstSteps: null, nextId: 100, objects, stock }));
+  await storeBeforeStart(page, JSON.stringify({ ...start, playedAt: Date.now(), level: 20, firstSteps: null, nextId: 100, objects, stock }));
   await openGame(page);
   const filledToday = async (care: CareType) =>
     (await storedGame(page))?.objects.flatMap((o) => (o.kind === 'habitat' && o.meters[care].lastFilledAt > then ? [o.id] : []));

@@ -19,7 +19,7 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 /**
- * Whether a modal dialog (aria-modal, e.g. LevelUpDialog) is open. Checked on the document, not on the key's target:
+ * Whether a modal dialog (aria-modal, src/ui/Dialog.tsx) is open. Checked on the document, not on the key's target:
  * a click on the dialog's backdrop moves the focus to the body, and the map behind must still not react.
  */
 function modalOpen(): boolean {

@@ -445,7 +445,13 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   események (születés, párosítás vége, centrum feladat vége, szemét) a mentett véletlenszám-állapotból, időrendben
   dolgozódnak fel (`src/game/time.ts:advanceTime`); az eredmény nem függ attól, milyen gyakran fut. A gondozási
   bónusz lejárata (5.3) ugyanebben a sorban, időrendben következik.
-- A játék nyitva 5 másodpercenként és minden parancs előtt és után lép (`src/App.tsx:TICK_MS`).
+- A játék nyitva 5 másodpercenként és minden parancs előtt és után lép (`src/App.tsx:TICK_MS`). Rejtett lapon nem lép,
+  visszatéréskor egyszerre pótolja az időt.
+- **„Míg távol voltál” kártya** (`src/ui/AwayCard.tsx`): ha a játékost legalább egy órája nem látta a játék (`playedAt` a mentésben,
+  `src/game/away.ts`; bezárt játék, rejtett lap és alvó gép egyaránt), egy ablak mutatja a váró érméket „Begyűjtöm” gombbal, az új
+  kölyköket, a bölcsődében felnőtt és a tesztelt állatokat (kattintásra a lapjuk nyílik), és azt a gondozást, amelyre a legtöbb kifutó vár
+  (kattintásra a végighúzó eszköze lesz kiválasztva). Ezekről ilyenkor nem jön értesítés, a sikertelen párosításról igen. Az első lépések
+  közben (7.4) nincs kártya.
 - Távollétre plafonok: belépő a szint szerinti 1,1–4,7 óra, boltok 12 óra, szemét a telítettségig (a lassulás miatt
   ez hónapokig tart, 6. fejezet); a születéseknek és párosításoknak nincs plafonja.
 
@@ -467,7 +473,8 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 - **Alsó módsáv** lerakás, áthelyezés, bontás közben, súgóval és „Kész” gombbal. Bontáskor a pirossal kiemelt dolog
   nevét, az eladásért járó érmét vagy a tiltás okát írja ki, és azt, hány kifutó, bolt és dísz maradna út nélkül
   (`src/ui/BuildMenu.tsx:demolishBarText`).
-- **Értesítések** felül középen, 3 másodpercig (az eladásé 8 másodpercig, „Visszavonás” gombbal, 3.4); **szintlépés ablak** a jutalommal és a „Megnyílt” rácsával.
+- **Értesítések** felül középen, 3 másodpercig (az eladásé 8 másodpercig, „Visszavonás” gombbal, 3.4); **szintlépés ablak** a jutalommal és a „Megnyílt” rácsával;
+  visszatéréskor a **„Míg távol voltál” kártya** (9.).
 
 ### 10.2 Panelek
 

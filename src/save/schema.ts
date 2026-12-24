@@ -101,6 +101,8 @@ export const gameStateSchema = z.strictObject({
   version: z.literal(1),
   playerId: z.string(),
   createdAt: z.number(),
+  // A save from before the field does not know it: no card at the first start (awayMs).
+  playedAt: z.number().default(0),
   seed: z.number(),
   rng: z.number(),
   coins: z.number(),

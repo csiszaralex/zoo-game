@@ -5,6 +5,11 @@ import type { CareType, SpeciesSize } from './types';
 export const MINUTE_MS = 60_000;
 export const HOUR_MS = 60 * MINUTE_MS;
 
+/** Away at least this long, the player gets a summary of what waits for them (AwayCard) instead of toasts. */
+export const AWAY_CARD_MS = HOUR_MS;
+/** How often a running game notes that the player is here (markPlayed, src/game/away.ts). */
+export const PLAYED_AT_STEP_MS = MINUTE_MS;
+
 export const START_COINS = 1000;
 export const START_PREMIUM = 10;
 export const GRID_SIZE = 15;

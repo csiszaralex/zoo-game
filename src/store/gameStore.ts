@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { advanceTime, applyCommand, createNewGame, trackGoals } from '../game';
+import { AWAY_CARD_MS } from '../data';
+import { advanceTime, applyCommand, awayMs, createNewGame, markPlayed, trackGoals } from '../game';
 import type { Command, CommandResult, GameEvent, GameState } from '../game';
 import { createSaveWriter } from '../save/copies';
 import { createStorageKeeper } from '../save/keepStorage';
@@ -8,11 +9,20 @@ import { createDebouncedSaver, type DebouncedSaver } from '../save/storage';
 /** Successful commands within this window are written to IndexedDB once. */
 export const SAVE_DEBOUNCE_MS = 1000;
 
+/** What happened while the player was away: how long that was (ms), and the events of that time. */
+export interface Away {
+  ms: number;
+  events: readonly GameEvent[];
+}
+
 interface GameStore {
   state: GameState;
+  /** Set when the player comes back after AWAY_CARD_MS, until closeAway (AwayCard); null during the first steps. */
+  away: Away | null;
+  closeAway(): void;
   /** Lets the time up to now pass (advanceTime), runs the command, then lets newly possible events be scheduled. */
   dispatch(cmd: Command): CommandResult;
-  /** Lets the time up to now pass; App calls it on start and every few seconds. */
+  /** Lets the time up to now pass; App calls it on start and every few seconds while the page is visible. */
   tick(): void;
   subscribeEvents(fn: (e: GameEvent) => void): () => void;
 }
@@ -59,14 +69,29 @@ export const useGameStore = create<GameStore>()((set, get) => {
     }
     for (const e of events) for (const fn of listeners) fn(e);
   };
+  /**
+   * The time up to `t` passing. After a long absence its events also go to `away`, set before the subscribers hear of
+   * them, so Toasts can leave them to the card. Coming back again with the card still open adds to it.
+   */
+  const pass = (before: GameState, t: number) => {
+    const passed = advanceTime(before, t);
+    const ms = awayMs(before, t);
+    if (ms >= AWAY_CARD_MS && before.firstSteps === null) {
+      const prev = get().away;
+      set({ away: { ms: ms + (prev?.ms ?? 0), events: [...(prev?.events ?? []), ...passed.events] } });
+    }
+    return { ...passed, state: markPlayed(passed.state, t) };
+  };
   return {
+    away: null,
+    closeAway: () => set({ away: null }),
     // Placeholder until initGameStore runs; dispatch refuses to work before that.
     state: createNewGame(0, '', 0),
     dispatch(cmd) {
       if (!saver) throw new Error('initGameStore must be called before dispatch');
       const t = now();
       const before = get().state;
-      const passed = advanceTime(before, t);
+      const passed = pass(before, t);
       const result = applyCommand(passed.state, cmd, t);
       const after = result.ok ? advanceTime(result.state, t) : { state: passed.state, events: [] };
       const happened = [...passed.events, ...(result.ok ? result.events : []), ...after.events];
@@ -79,7 +104,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
       if (!saver) return;
       const before = get().state;
       const t = now();
-      const passed = advanceTime(before, t);
+      const passed = pass(before, t);
       const goals = trackGoals(passed.state, passed.events, t);
       commit(before, goals.state, [...passed.events, ...goals.events]);
     },
@@ -113,7 +138,7 @@ export function flushSave(): Promise<void> {
 export function initGameStore(state: GameState, s: DebouncedSaver = createStoreSaver()): void {
   if (saver !== s) saver?.cancel();
   saver = s;
-  useGameStore.setState({ state });
+  useGameStore.setState({ state, away: null });
   s.schedule(state);
   detachFlushListeners?.();
   detachFlushListeners = null;

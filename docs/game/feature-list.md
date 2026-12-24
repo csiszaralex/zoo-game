@@ -111,10 +111,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 **C2. „Tele” gomb a Készlet panelen** (KÉSZ)
 - „Tele: +N” gomb az N-hez járó kedvezménnyel, és a gondozógomb egy kattintással megveszi a hiányzó készletet (`how-the-game-works.md` 5.4).
 
-**C3. „Míg távol voltál”** (kell, M, új)
-- Ma: 9 óra után két üzenet jelenik meg 3 másodpercre, nevek nélkül.
-- Legyen: egy kártya kb. egy óra távollét után: várakozó érmék egy gombbal, a kölykök névvel és ugrással, kész párosítások és tesztek, egy
-  javasolt első lépés. Csak jó hírek.
+**C3. „Míg távol voltál”** (KÉSZ)
+- Egy óra távollét után kártya: a váró érmék egy gombbal, a kölykök névvel és ugrással, a bölcsőde és a géntesztek eredménye, és egy
+  javaslat, mivel érdemes kezdeni (`how-the-game-works.md` 9.).
 
 **C4. Hang** (kell, M, új)
 - Legyen: halk parkzaj, rövid hang kattintásra, érmére, gondozásra, születésre, szintlépésre, építésre, és néhány állathangcsoport.
