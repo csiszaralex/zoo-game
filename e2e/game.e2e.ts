@@ -147,8 +147,8 @@ test('a sweep tool cares for every habitat a drag passes, and tidies the main bu
 
   // Without water nothing happens, and the game says so once.
   await button(page, t('sweep.water')).click();
-  await sweep();
-  await expect(page.getByText(t('sweep.short', { item: defName('stock', 'water') }))).toHaveCount(1);
+  // Looked for while the drag runs: on a slow machine the drag can outlast the message (TOAST_MS).
+  await Promise.all([expect(page.getByText(t('sweep.short', { item: defName('stock', 'water') }))).toHaveCount(1), sweep()]);
   expect(await filledToday('water')).toEqual([]);
 
   const coins = (await storedGame(page))?.coins ?? 0;
