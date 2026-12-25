@@ -205,10 +205,8 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 
 ### F. Élet és alkotás
 
-**F1. Egyéniség** (kell, M, új, #48 és #49 mellett)
-- Ma: egy faj két állata között csak a járás sebessége tér el, kb. 10%-kal.
-- Legyen: kb. 8 jellem (álmos, kíváncsi, barátkozós, falánk, félénk…), egy mondattal az állatlapon, és látható különbséggel: mennyit pihen,
-  milyen közel megy a többihez, hogyan fogadja a simogatást. Bevételre nem hat, hogy senki ne adja el a „rosszat”.
+**F1. Egyéniség** (KÉSZ, #48)
+- Nyolc jellem, és a csordában vagy magányosan élő fajok eltérő viselkedése (`how-the-game-works.md` 11.). Az apró testmozgások (#49) még hátravannak.
 
 **F2. Több dísz, forgatás** (kell, M, új, a pénzmérleget ellenőrizni)
 - Ma: 10 dísz és egy kuka van, az utolsó a 18. szinten nyílik ✔, forgatni semmit nem lehet. A 35–60. szint 26 szintjéből 18 semmit nem

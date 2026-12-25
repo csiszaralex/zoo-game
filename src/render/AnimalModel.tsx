@@ -17,6 +17,8 @@ import {
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { loadVariantTexture } from './variants';
 import { CARE_TYPES, getSpecies } from '../data';
+import type { Personality } from '../game';
+import { BEHAVIOURS, companyOf, nextStop } from './behaviour';
 import type { AnimalAnchors } from './CareEffects';
 import { OVERLAY_LIFT } from './Ground';
 import { useModelFile } from './modelFile';
@@ -74,6 +76,8 @@ interface Motion {
   heading: number;
   targetX: number;
   targetZ: number;
+  /** The heading to turn to while idling; null keeps the one it arrived with. */
+  look: number | null;
   /** Clock time (s) at which idling ends; NaN until the first frame sets it. */
   idleUntil: number;
   eatUntil: number;
@@ -94,6 +98,7 @@ interface AnimalModelProps {
   fenceHalfW: number;
   fenceHalfD: number;
   careCounts: CareCounts;
+  personality: Personality;
   /** Filled by this animal with its position each frame, for the habitat's CareEffects. */
   anchors: AnimalAnchors;
   /** Size relative to an adult (animalScale in HabitatView): below 1 for a cub. */
@@ -106,7 +111,8 @@ interface AnimalModelProps {
  * One animated animal wandering inside its habitat: walks to a random point, idles, and eats after the habitat
  * is fed or watered, and hops after a cuddle (hearts and sparkles are CareEffects). The idle and eat lengths and
  * the walk speed come from the species' temperament (TEMPERS in temper.ts), and each animal walks a little
- * faster or slower than its species (personalFactor). Motion state is render-only (never stored or saved) and lives in this
+ * faster or slower than its species (personalFactor). Its personality (BEHAVIOURS in behaviour.ts) changes how long it
+ * rests and eats, where it walks and how it takes a cuddle. Motion state is render-only (never stored or saved) and lives in this
  * component, which is keyed by the animal id. Coordinates are local to the habitat group.
  */
 export const AnimalModel = memo(function AnimalModel({
@@ -116,6 +122,7 @@ export const AnimalModel = memo(function AnimalModel({
   fenceHalfW,
   fenceHalfD,
   careCounts,
+  personality,
   anchors,
   sizeScale,
   variantTexture,
@@ -126,7 +133,10 @@ export const AnimalModel = memo(function AnimalModel({
   const [halfW, halfD] = animalArea(fenceHalfW, fenceHalfD, def.length);
   const group = useRef<Group>(null);
   const temper = TEMPERS[def.temper];
-  const rate = walkRate(temper, animalId);
+  const behaviour = BEHAVIOURS[personality];
+  const company = companyOf(speciesId);
+  const rate = walkRate(temper, animalId) * behaviour.speed;
+  const eatS = temper.eatS * behaviour.eat;
 
   const model = useMemo(() => {
     // Each Meshy model is a single skinned mesh, so the clone is drawn with one call per pass.
@@ -195,6 +205,7 @@ export const AnimalModel = memo(function AnimalModel({
       heading: between(-Math.PI, Math.PI),
       targetX: x,
       targetZ: z,
+      look: null,
       idleUntil: Number.NaN,
       eatUntil: 0,
       careSeen: CARE_TYPES.map((c) => careCounts.get(habitatId)?.[c] ?? 0),
@@ -258,9 +269,9 @@ export const AnimalModel = memo(function AnimalModel({
         if (reaction === 'hop') m.hopStart = t;
         else if (reaction === 'eat') {
           if (m.mode !== 'eat') m.resume = m.mode;
-          if (m.mode === 'idle') m.idleUntil += temper.eatS;
+          if (m.mode === 'idle') m.idleUntil += eatS;
           m.mode = 'eat';
-          m.eatUntil = t + temper.eatS;
+          m.eatUntil = t + eatS;
           play(clips.eat);
         }
       }
@@ -271,7 +282,11 @@ export const AnimalModel = memo(function AnimalModel({
       play(clips[m.mode]);
     }
     if (m.mode === 'idle' && t >= m.idleUntil) {
-      [m.targetX, m.targetZ] = randomPointInArea(halfW, halfD);
+      const others = [...anchors].filter(([id]) => id !== animalId).map(([, a]) => a);
+      const stop = nextStop(behaviour, company, [halfW, halfD], def.length, others);
+      m.targetX = stop.x;
+      m.targetZ = stop.z;
+      m.look = stop.look;
       m.mode = 'walk';
       play(clips.walk);
     }
@@ -280,9 +295,17 @@ export const AnimalModel = memo(function AnimalModel({
       const dz = m.targetZ - m.z;
       const dist = Math.hypot(dx, dz);
       if (dist < ARRIVE_EPS) {
-        m.mode = 'idle';
-        m.idleUntil = t + between(temper.idleMinS, temper.idleMaxS);
-        play(clips.idle);
+        m.idleUntil = t + between(temper.idleMinS, temper.idleMaxS) * behaviour.rest;
+        if (Math.random() < behaviour.graze) {
+          m.resume = 'idle';
+          m.idleUntil += temper.eatS;
+          m.mode = 'eat';
+          m.eatUntil = t + temper.eatS;
+          play(clips.eat);
+        } else {
+          m.mode = 'idle';
+          play(clips.idle);
+        }
       } else {
         // The models face +Z, so heading 0 looks along +Z and atan2(dx, dz) faces the target.
         const want = Math.atan2(dx, dz);
@@ -296,8 +319,10 @@ export const AnimalModel = memo(function AnimalModel({
         m.z += (dz / dist) * step;
       }
     }
+    if (m.mode === 'idle' && m.look !== null) m.heading = turnToward(m.heading, m.look, TURN_RATE * dt);
     // The hop height is in world units; the group is scaled by def.scale, so it goes onto the position, not the model.
-    const hop = t - m.hopStart < HOP_S ? hopHeight(t - m.hopStart) : 0;
+    const hopping = t - m.hopStart;
+    const hop = hopping < HOP_S * behaviour.hops ? hopHeight(hopping % HOP_S) * behaviour.hopHeight : 0;
     g.position.set(m.x, OVERLAY_LIFT + hop, m.z);
     const anchor = anchors.get(animalId);
     if (anchor) {

@@ -556,8 +556,12 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - Füves telek, a kifutók saját színű talajjal, kerítéssel és típusukhoz illő kellékekkel (`src/render/habitatProps.ts`);
   mocsár és sarki kifutónál vízcsík.
 - Az állatok rigelt modellek három animációval (állás, járás, evés), a kerítésen belül véletlen pontokra sétálnak;
-  fajonként másképp mozognak (vérmérséklet-profilok: `src/render/temper.ts`, saját klipcsomagok: `CLIP_SETS`);
+  fajonként másképp mozognak (vérmérséklet-profilok: `src/render/temper.ts`, saját klipcsomagok: `CLIP_SETS`), a csordában élő
+  fajok gyakran egymás mellé, a magányosak egymástól távol állnak meg (`src/render/behaviour.ts:companyOf`);
   a kölyök kisebb, a bölcsődében lévő nem látszik; a színváltozat saját textúrát kap. Gondozásra reagálnak: evés, ugrás szívecskékkel, csillogás.
+- Minden állatnak van egy jelleme a nyolcból (`src/game/personality.ts`): álmos, izgága, kíváncsi, barátkozós, magányos, falánk, félénk,
+  bújós. Az azonosítójából és a születése idejéből jön, nem mentett adat, nem öröklődik. A mozgásán látszik (`src/render/behaviour.ts:BEHAVIOURS`),
+  a bevételre nem hat. Az állatlap és az érkezéséről szóló üzenet írja ki.
 - Látogatók: 10 látogató/óránként egy alak, legfeljebb 40, a bekötött ösvényeken sétálnak.
 - Szemét kupacokban az ösvényen, a teli kuka fölött piros jel.
 - Erdő a telek körül, bekötőút és parkoló a látogatók számához igazodó autókkal, köd.

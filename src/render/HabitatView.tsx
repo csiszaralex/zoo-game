@@ -1,7 +1,7 @@
 import { Suspense, useState } from 'react';
 import { DataTexture, LinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
 import { getHabitat, hasModel } from '../data';
-import { footprint, isAdult } from '../game';
+import { footprint, isAdult, personalityOf } from '../game';
 import type { Animal, HabitatObj } from '../game';
 import { now } from '../store/gameStore';
 import { AnimalModel } from './AnimalModel';
@@ -139,6 +139,7 @@ export function HabitatView({ obj, connected, clickProps, careCounts, away }: Ha
               fenceHalfW={hw}
               fenceHalfD={hd}
               careCounts={careCounts}
+              personality={personalityOf(a)}
               anchors={anchors}
               sizeScale={animalScale(a, now())}
               variantTexture={variantTextureUrl(a)}
