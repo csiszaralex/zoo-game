@@ -483,7 +483,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   Amíg a körmenü nyitva van, a kártya nem látszik.
 - **Végighúzás-eszközök** alul középen (`src/ui/SweepBar.tsx`), amint van állat a parkban: etetés, itatás, ápolás, simogatás,
   begyűjtés és takarítás (10.3). Építési módban és nyitott körmenünél nem látszanak.
-- **Alsó módsáv** lerakás, áthelyezés, bontás közben, súgóval és „Kész” gombbal. Bontáskor a pirossal kiemelt dolog
+- **Alsó módsáv** lerakás, áthelyezés, bontás közben, súgóval, boltnál és dísznél „Forgatás”, mindig „Kész” gombbal. Bontáskor a pirossal kiemelt dolog
   nevét, az eladásért járó érmét vagy a tiltás okát írja ki, és azt, hány kifutó, bolt és dísz maradna út nélkül
   (`src/ui/BuildMenu.tsx:demolishBarText`).
 - **Értesítések** felül középen, 3 másodpercig (az eladásé 8 másodpercig, „Visszavonás” gombbal, 3.4); **szintlépés ablak** a jutalommal és a „Megnyílt” rácsával;
@@ -535,11 +535,13 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   ugyanaz a gomb teszi el.
 - **Lerakás:** a szellemkép zöld vagy piros (ok nélkül; az ok a kattintás után értesítésként jön). Kifutó, bolt,
   centrum, tároló egyszer rakódik le; dísz és ösvény után a mód marad. Ösvény: kattintás a kezdő- és a végpontra
-  (árral), vagy húzás; érintésen koppintásonként egy mező.
+  (árral), vagy húzás; érintésen koppintásonként egy mező. Boltnál, dísznél, centrumnál és tárolónál a szellemkép a modellt is mutatja.
+- **Forgatás** (R vagy a módsáv gombja): bolt és dísz 90 fokonként fordul. Lerakáskor a következő darab is úgy áll, áthelyezéskor a
+  kijelölt tárgy a helyén azonnal elfordul. Csak a kinézetet érinti (`turn` a mentésben); a lámpa és a kuka a mező sarkában marad.
 - **Kamera:** rögzített izometrikus nézet (45°, 35°), forgatás nincs; mozgatás bal húzással vagy nyilakkal,
   nagyítás görgővel vagy csippentéssel; a jobb kattintás kilép a módból; Escape sorban bezár (szintdoboz,
   körmenü, mód, panel), egyszerre csak egyet.
-- Nincs kötött bemutató (az első lépéseket a 7.4 írja le), nincs visszavonás, nincs gyorsbillentyű az építéshez.
+- Nincs kötött bemutató (az első lépéseket a 7.4 írja le). A betűs gyorsbillentyűk listája: `src/ui/shortcuts.ts`.
 
 ### 10.4 Hang
 

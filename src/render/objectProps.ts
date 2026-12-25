@@ -1,5 +1,5 @@
 import { getDecoration } from '../data';
-import { footprint, type PlacedObject } from '../game';
+import { footprint, type PlacedObject, type QuarterTurn } from '../game';
 import type { PropPlacement } from './PropInstances';
 import { propDef } from './props';
 import { MAIN_BUILDING_TILES, PATH_HEIGHT, extent, tilesCenter, type TileXY } from './tiles';
@@ -98,13 +98,31 @@ function piece(kind: string, target: ObjectClickTarget, tiles: readonly TileXY[]
   };
 }
 
-/** Prop kind of a shop, decoration or the breeding centre, or undefined for a path or habitat (or an id with no model). */
-export function objectProp(obj: PlacedObject): string | undefined {
+/** What the model of an object depends on: a placed object, or one still being placed (PlacementGhost). */
+export type PropObject = Pick<PlacedObject, 'id' | 'kind' | 'x' | 'y'> & { defId: string; turn?: QuarterTurn };
+
+/** Prop kind of a shop, decoration, storage building or the breeding centre, or undefined for a path or habitat (or an id with no model). */
+export function objectProp(obj: PlacedObject | PropObject): string | undefined {
   if (obj.kind === 'centre') return CENTRE_PROP;
   if (obj.kind === 'shop') return SHOP_PROPS[obj.defId];
   if (obj.kind === 'decor') return DECOR_PROPS[obj.defId];
   if (obj.kind === 'storage') return STORAGE_PROPS[obj.defId];
   return undefined;
+}
+
+/**
+ * The model of one object and its prop kind, or null without one. The player's quarter turns (PlacedObject turn) add to
+ * the turn a natural decoration has by its id; the lantern and the bin turn in their corner and stay in it, because the
+ * trash of the tile lies outside that corner only (trashLayout).
+ */
+export function objectPropPiece(obj: PropObject): { kind: string; piece: ObjectPropPiece } | null {
+  const kind = objectProp(obj);
+  if (!kind) return null;
+  const decor = obj.kind === 'decor';
+  const lift = decor && getDecoration(obj.defId).pathOnly ? PATH_HEIGHT : 0;
+  const own = decor && TURNED_DECORATIONS.has(obj.defId) ? obj.id * GOLDEN_ANGLE : 0;
+  const rotY = (own + ((obj.turn ?? 0) * Math.PI) / 2) % (2 * Math.PI);
+  return { kind, piece: piece(kind, obj.id, footprint(obj), lift, rotY, decor ? CORNER_OFFSET[obj.defId] : 0) };
 }
 
 /**
@@ -120,16 +138,8 @@ export function objectPropPieces(objects: readonly PlacedObject[]): Map<string, 
     else groups.set(kind, [p]);
   };
   for (const obj of objects) {
-    const kind = objectProp(obj);
-    if (!kind) continue;
-    const tiles = footprint(obj);
-    if (obj.kind === 'decor') {
-      const lift = getDecoration(obj.defId).pathOnly ? PATH_HEIGHT : 0;
-      const rotY = TURNED_DECORATIONS.has(obj.defId) ? (obj.id * GOLDEN_ANGLE) % (2 * Math.PI) : 0;
-      add(kind, piece(kind, obj.id, tiles, lift, rotY, CORNER_OFFSET[obj.defId]));
-    } else {
-      add(kind, piece(kind, obj.id, tiles, 0, 0));
-    }
+    const model = obj.kind === 'path' ? null : objectPropPiece(obj);
+    if (model) add(model.kind, model.piece);
   }
   add(MAIN_BUILDING_PROP, piece(MAIN_BUILDING_PROP, 'main', MAIN_BUILDING_TILES, 0, 0));
   return groups;

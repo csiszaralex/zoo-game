@@ -325,3 +325,28 @@ test('a finished page of the animal book gives a golden statue, which stands aft
   await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
   await expect(page.getByText(t('album.rewardStands'))).toBeVisible();
 });
+
+test('a shop is turned while it is placed, and again where it stands', async ({ page }) => {
+  const start = createNewGame(Date.now(), 'e2e', 1);
+  await storeBeforeStart(page, JSON.stringify({ ...start, level: 20, coins: 100_000, firstSteps: null }));
+  await openGame(page);
+  const turn = async () => (await storedGame(page))?.objects.flatMap((o) => (o.kind === 'shop' ? [o.turn] : []));
+  const turnButton = page.getByRole('button', { name: t('build.turn') });
+
+  await page.keyboard.press('e');
+  await button(page, t('build.cat.shop')).click();
+  await page.getByRole('button', { name: defName('shop', 'feedingStation') }).first().click();
+  await page.keyboard.press('r');
+  await turnButton.click();
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  await expect.poll(turn).toEqual([2]);
+
+  // Moving: nothing to turn until something is picked; then it turns at once, with no click on a new place.
+  await page.keyboard.press('a');
+  await expect(turnButton).toHaveCount(0);
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  await turnButton.click();
+  await expect.poll(turn).toEqual([3]);
+  await page.keyboard.press('r');
+  await expect.poll(turn).toEqual([0]);
+});

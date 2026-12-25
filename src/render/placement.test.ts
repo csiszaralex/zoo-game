@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getHabitat, getPath } from '../data';
 import { applyCommand, createNewGame, type GameState } from '../game';
 import { testPath } from '../game/testAnimal';
-import { movePlacement, placeCommand, placementVerdict, type Placement } from './placement';
+import { movePlacement, placeCommand, placementVerdict, turnedPlacement, type Placement } from './placement';
 
 const DIRT = getPath('dirt');
 
@@ -18,6 +18,20 @@ describe('placeCommand', () => {
   it('builds the place command of a path and of a definition', () => {
     expect(placeCommand(path, 3, 4)).toEqual({ type: 'place', kind: 'path', defId: 'dirt', x: 3, y: 4 });
     expect(placeCommand(meadow, 3, 4)).toEqual({ type: 'place', kind: 'habitat', defId: 'meadow', x: 3, y: 4 });
+  });
+});
+
+describe('turnedPlacement', () => {
+  it('turns a shop or a decoration by a quarter, and the place command carries it', () => {
+    const rock: Placement = { kind: 'decor', defId: 'rock', size: 1 };
+    const twice = turnedPlacement(turnedPlacement(rock));
+    expect(placeCommand(twice, 3, 4)).toMatchObject({ kind: 'decor', defId: 'rock', turn: 2 });
+    expect(turnedPlacement({ ...rock, turn: 3 })).toEqual({ ...rock, turn: 0 });
+  });
+
+  it('leaves a habitat and a path as they are', () => {
+    expect(turnedPlacement(meadow)).toBe(meadow);
+    expect(turnedPlacement(path)).toBe(path);
   });
 });
 

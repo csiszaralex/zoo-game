@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StockItem } from './data';
 import { Scene, type ObjectClickTarget, type Placement, type PlacementVerdict } from './render/Scene';
 import { keepsPath, pathLinePlan } from './render/pathLine';
-import { placeCommand } from './render/placement';
+import { canTurn, placeCommand, turnedPlacement } from './render/placement';
 import type { TileXY } from './render/tiles';
 import { boot, bootNewGame, type BootResult } from './boot';
 import { defName, t } from './i18n/t';
@@ -333,6 +333,15 @@ export function App() {
     setPanel(null);
     setMode((m) => (m.kind === 'sweep' && m.tool === s ? NO_MODE : { kind: 'sweep', tool: s }));
   }, []);
+  // Turning what is being placed; a picked object turns at once where it stands, so it needs no second click.
+  const onTurn = useCallback(() => {
+    if (!placement || !canTurn(placement)) return;
+    if (mode.kind === 'place') setMode({ ...mode, placement: turnedPlacement(placement) });
+    else if (mode.kind === 'move' && mode.placement) {
+      const id = mode.placement.moveId;
+      if (runCommand({ type: 'turn', id })) setMode({ kind: 'move', placement: moveTarget(id, useGameStore.getState().state) });
+    }
+  }, [mode, placement]);
   const sweepOffered = useSweepOffered();
   // Where the card of a returning player leads: out of any map mode, to a panel.
   const openFromCard = (p: OpenPanel) => {
@@ -341,7 +350,7 @@ export function App() {
     setPanel(p);
   };
   // Keyboard shortcuts (src/ui/shortcuts.ts): a tool's letter switches to it or, when active, leaves build mode, as the
-  // buttons do; K opens the stock panel like a HUD stock pill, or closes it, F the animal book; M mutes. Outside build mode the digits pick the sweep
+  // buttons do; K opens the stock panel like a HUD stock pill, or closes it, F the animal book; M mutes; R turns what is being placed or moved. Outside build mode the digits pick the sweep
   // tools; the build menu takes its tab digits itself.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -359,6 +368,8 @@ export function App() {
         const muted = !useSoundSettings.getState().muted;
         setSound({ muted });
         pushToast(t(muted ? 'sound.nowMuted' : 'sound.nowOn'));
+      } else if (shortcut?.type === 'turn') {
+        onTurn();
       } else if (shortcut?.type === 'tab' && tool === null && sweepOffered) {
         const picked = SWEEP_TOOLS[shortcut.index];
         if (picked) onSweepTool(picked);
@@ -366,7 +377,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tool, onTool, onBuildMode, onSweepTool, sweepOffered]);
+  }, [tool, onTool, onBuildMode, onTurn, onSweepTool, sweepOffered]);
   // The mode bar's Done: placing returns to the build menu, demolish and move leave build mode.
   const exitMode = useCallback(() => back(mode.kind === 'place' ? { ...mode, anchor: null } : mode), [mode, back]);
   const cancelMode = useCallback(() => back(mode), [mode, back]);
@@ -446,8 +457,8 @@ export function App() {
               onClose={closePanel}
             />
           )}
-          {mode.kind === 'place' && <PlacementBar placement={mode.placement} preview={pathPreview} verdict={verdict} onExit={exitMode} />}
-          {mode.kind === 'move' && <MoveBar picked={mode.placement} verdict={verdict} onExit={exitMode} />}
+          {mode.kind === 'place' && <PlacementBar placement={mode.placement} preview={pathPreview} verdict={verdict} onTurn={onTurn} onExit={exitMode} />}
+          {mode.kind === 'move' && <MoveBar picked={mode.placement} verdict={verdict} onTurn={onTurn} onExit={exitMode} />}
           {mode.kind === 'demolish' && <DemolishBar onExit={exitMode} />}
           <Toasts />
         </div>

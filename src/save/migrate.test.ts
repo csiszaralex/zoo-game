@@ -114,6 +114,13 @@ describe('migrate', () => {
     expect(loaded.coins).toBe(s.coins + 100);
   });
 
+  it('keeps the quarter turns of a shop and a decoration, and rejects any other turn', () => {
+    const s = richState();
+    const turned = (turn: number) => ({ ...s, objects: s.objects.map((o) => (o.kind === 'shop' || o.kind === 'decor' ? { ...o, turn } : o)) });
+    expect(migrate(JSON.parse(JSON.stringify(turned(3))))).toEqual(turned(3));
+    expect(() => migrate(turned(4))).toThrow();
+  });
+
   it('a bench on a path stays', () => {
     const s = richState();
     const onPath = s.objects.map((o) => (o.kind === 'decor' ? { ...o, x: 7, y: 13 } : o));

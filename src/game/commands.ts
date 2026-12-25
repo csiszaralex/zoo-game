@@ -38,7 +38,7 @@ import { isAdult } from './family';
 import { freeSlots, geneTestFee, nurseryFee, pairChance, pairFee, pairingMs } from './time';
 import { allAnimals, centreOf, findHabitat, inCentre, pickName, withHabitat } from './zoo';
 import { assertType } from './typeAssert';
-import type { Animal, CentreObj, DecorObj, GameState, HabitatObj, PathObj, PlacedObject, OwnGoal } from './types';
+import type { Animal, CentreObj, DecorObj, GameState, HabitatObj, PathObj, PlacedObject, OwnGoal, QuarterTurn } from './types';
 
 /**
  * What a sale took away, for undoing it (undoSale): the object or the animal as it was, and the `coins` it paid. An
@@ -50,8 +50,11 @@ export type Sale =
   | { kind: 'animal'; habitatId: number; animal: Animal; careBonusUntil: number; coins: number };
 
 export type Command =
-  | { type: 'place'; kind: PlacedObject['kind']; defId?: string; x: number; y: number }
+  /** `turn` counts for a shop or a decoration only. */
+  | { type: 'place'; kind: PlacedObject['kind']; defId?: string; x: number; y: number; turn?: QuarterTurn }
   | { type: 'move'; id: number; x: number; y: number }
+  /** Turns a shop or a decoration by 90 degrees where it stands. */
+  | { type: 'turn'; id: number }
   | { type: 'sell'; id: number }
   | { type: 'buyStock'; item: StockItem; amount: number }
   | { type: 'buyAnimal'; habitatId: number; speciesId: string; sex: Sex }
@@ -167,14 +170,14 @@ function defFor(kind: PlaceCmd['kind'], defId: string | undefined): Def | null {
 }
 
 function newObject(cmd: PlaceCmd, id: number, now: number): PlacedObject | null {
-  const { kind, x, y, defId } = cmd;
+  const { kind, x, y, defId, turn } = cmd;
   if (kind === 'path') return { id, kind, x, y, pathType: getPath(defId ?? 'dirt').id, trash: 0 };
   if (defId === undefined) return null;
   if (kind === 'habitat') return { id, kind, x, y, defId, animals: [], meters: fullMeters(now), birthAt: null, pairing: null, careBonusUntil: 0 };
-  if (kind === 'shop') return { id, kind, x, y, defId, lastCollectedAt: now };
+  if (kind === 'shop') return { id, kind, x, y, defId, turn, lastCollectedAt: now };
   if (kind === 'centre') return { id, kind, x, y, defId, slots: [{ kind: CENTRE_SLOTS[0]!.kind, job: null }] };
   if (kind === 'storage' || kind === 'trophy') return { id, kind, x, y, defId };
-  return { id, kind, x, y, defId, fill: 0 };
+  return { id, kind, x, y, defId, turn, fill: 0 };
 }
 
 const hasTrophy = (state: GameState, speciesId: string): boolean => state.objects.some((o) => o.kind === 'trophy' && o.defId === speciesId);
@@ -248,6 +251,16 @@ function move(state: GameState, cmd: Extract<Command, { type: 'move' }>): Comman
     ...state,
     objects: state.objects.map((o) => (o.id === obj.id ? { ...o, x: cmd.x, y: cmd.y } : o)),
   });
+}
+
+/** The quarter turn after `turn`; four make a full circle. */
+export const nextTurn = (turn: QuarterTurn = 0): QuarterTurn => ((turn + 1) % 4) as QuarterTurn;
+
+function turnObject(state: GameState, cmd: Extract<Command, { type: 'turn' }>): CommandResult {
+  const obj = state.objects.find((o) => o.id === cmd.id);
+  if (obj?.kind !== 'shop' && obj?.kind !== 'decor') return fail('notFound');
+  const turned = { ...obj, turn: nextTurn(obj.turn) };
+  return success({ ...state, objects: state.objects.map((o) => (o.id === obj.id ? turned : o)) });
 }
 
 function pathOnlyDecorOn(state: GameState, path: PlacedObject): boolean {
@@ -640,6 +653,8 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return place(state, cmd, now);
     case 'move':
       return move(state, cmd);
+    case 'turn':
+      return turnObject(state, cmd);
     case 'sell':
       return sell(state, cmd, now);
     case 'buyStock':

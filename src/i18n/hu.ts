@@ -279,6 +279,7 @@ export const hu = {
   'build.pathLine': 'Ez a szakasz {coins} érme.',
   'build.pathBlocked': '{count} mező foglalt, oda nem kerül ösvény.',
   'build.done': 'Kész',
+  'build.turn': 'Forgatás',
   'build.unconnected': 'Ide nem vezet ösvény a bejárattól, így nem hoz semmit.',
   'build.shopTiles': 'Boltok által foglalt mezők: {used} / {limit}',
   'build.animalHint': 'Állatot a kifutójában vehetsz: kattints egy kifutóra a pályán.',

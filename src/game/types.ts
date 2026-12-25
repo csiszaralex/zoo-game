@@ -40,14 +40,20 @@ export interface HabitatObj extends Base {
   /** Until when the care bonus runs (still at that instant, src/game/careBonus.ts); 0 when there is none. */
   careBonusUntil: number;
 }
+/** How many times a shop or a decoration is turned by 90 degrees: only its look, a footprint is always square. */
+export type QuarterTurn = 0 | 1 | 2 | 3;
 export interface ShopObj extends Base {
   kind: 'shop';
   defId: string;
+  /** Absent when never turned, as in a save from before turning. */
+  turn?: QuarterTurn;
   lastCollectedAt: number;
 }
 export interface DecorObj extends Base {
   kind: 'decor';
   defId: string;
+  /** As ShopObj.turn. */
+  turn?: QuarterTurn;
   /** Pieces of trash in a bin (0..BIN_CAPACITY); always 0 for any other decoration. */
   fill: number;
 }

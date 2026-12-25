@@ -4,6 +4,7 @@ import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREED
 import { applyCommand, detachedBy, shopTileLimit, shopTilesUsed, type GameState } from '../game';
 import { defName, t, type HuKey } from '../i18n/t';
 import type { Placement, PlacementVerdict } from '../render/Scene';
+import { canTurn } from '../render/placement';
 import { useHighlightStore } from '../render/highlight';
 import { now, useGameStore } from '../store/gameStore';
 import { Button } from './Button';
@@ -13,7 +14,7 @@ import { habitatName } from './habitatName';
 import { Icon } from './Icon';
 import { KeyHint } from './KeyHint';
 import { isFreeKey } from '../render/keys';
-import { appShortcutOf } from './shortcuts';
+import { TURN_KEY, appShortcutOf } from './shortcuts';
 import { KIND_ICON, placementIcon, type IconName } from './icons';
 import { Panel } from './Panel';
 import { buildInfo } from './valueInfo';
@@ -252,18 +253,20 @@ function verdictHint(verdict: PlacementVerdict | null): { hint: string; tone: Hi
   return verdict.unconnected ? { hint: t('build.unconnected'), tone: 'warn' } : null;
 }
 
-/** Bottom bar of a map mode: its icon and title, a hint, and the exit button (Escape also exits). */
+/** Bottom bar of a map mode: its icon and title, a hint, the turn button when there is something to turn, and the exit button (Escape also exits). */
 function ModeBar({
   icon,
   title,
   hint,
   tone = 'plain',
+  onTurn,
   onExit,
 }: {
   icon: IconName;
   title: string;
   hint: string;
   tone?: HintTone;
+  onTurn?: () => void;
   onExit: () => void;
 }) {
   return (
@@ -275,6 +278,12 @@ function ModeBar({
         <span className="truncate font-extrabold">{title}</span>
         <span className={`self-start text-xs ${HINT_CLASS[tone]}`}>{hint}</span>
       </div>
+      {onTurn && (
+        <Button onClick={onTurn} shape="wide" className="relative">
+          {t('build.turn')}
+          <KeyHint k={TURN_KEY} />
+        </Button>
+      )}
       <Button onClick={onExit} variant="primary" shape="wide">
         {t('build.done')}
       </Button>
@@ -287,6 +296,7 @@ export function PlacementBar({
   placement,
   preview,
   verdict,
+  onTurn,
   onExit,
 }: {
   placement: Placement;
@@ -294,11 +304,13 @@ export function PlacementBar({
   preview: { cost: number; blocked: number } | null;
   /** What a click on the hovered tile would do (Scene); not shown for a path (placementBarHint). */
   verdict: PlacementVerdict | null;
+  /** Offered for what can be turned (canTurn). */
+  onTurn: () => void;
   onExit: () => void;
 }) {
   const title = t('build.placing', { name: placementName(placement) });
   const hint = placementBarHint(placement, preview, verdict);
-  return <ModeBar icon={placementIcon(placement)} title={title} hint={hint.hint} tone={hint.tone} onExit={onExit} />;
+  return <ModeBar icon={placementIcon(placement)} title={title} hint={hint.hint} tone={hint.tone} onTurn={canTurn(placement) ? onTurn : undefined} onExit={onExit} />;
 }
 
 /**
@@ -325,18 +337,21 @@ export function placementBarHint(
 export function MoveBar({
   picked,
   verdict,
+  onTurn,
   onExit,
 }: {
   picked: Placement | null;
   /** What a click on the hovered tile would do with the picked object (Scene). */
   verdict: PlacementVerdict | null;
+  /** Offered once an object that can be turned is picked (canTurn). */
+  onTurn: () => void;
   onExit: () => void;
 }) {
   const hint = (picked && verdictHint(verdict)) || {
     hint: picked ? t('move.placeHint', { name: placementName(picked) }) : t('move.pickHint'),
     tone: 'plain' as const,
   };
-  return <ModeBar icon="move" title={t('move.title')} hint={hint.hint} tone={hint.tone} onExit={onExit} />;
+  return <ModeBar icon="move" title={t('move.title')} hint={hint.hint} tone={hint.tone} onTurn={picked && canTurn(picked) ? onTurn : undefined} onExit={onExit} />;
 }
 
 /**
