@@ -58,6 +58,32 @@ Az összerakott modellek darabjai és helyük a `COMPOSITES` táblában vannak (
 | Új dísz: szökőkút | `fountain-round` | Fantasy Town |
 | Új dísz: lámpa | `lantern` | Fantasy Town |
 | Új dísz: virágágyás | `flower_yellowB`, `flower_redA` | Nature Kit |
+| `hedge` (sövény) | `hedge-large` | Fantasy Town |
+| `hedgeGate` (sövénykapu) | `hedge-large-gate` | Fantasy Town |
+| `purpleFlowers` (lila virágágyás) | `flower_purpleA`, `flower_purpleC` | Nature Kit |
+| `yellowFlowers` (sárga virágágyás) | `flower_yellowA`, `flower_yellowC` | Nature Kit |
+| `pottedPlant` (cserepes növény) | `pot_large`, `plant_bushLarge`, `flower_redA`, `flower_yellowA` | Nature Kit |
+| `pumpkinPatch` (tökágyás) | `crops_dirtDoubleRow` | Nature Kit |
+| `mushroomRing` (gombakör) | `mushroom_red`, `mushroom_tanTall`, `mushroom_redTall`, `mushroom_tan`, `grass_leafs` | Nature Kit |
+| `logPile` (farönkrakás) | `log_stackLarge`, `mushroom_tanGroup` | Nature Kit |
+| `stump` (öreg fatönk) | `stump_roundDetailed`, `mushroom_redGroup`, `grass_leafs` | Nature Kit |
+| `palm` (pálma) | `tree_palmDetailedTall`, `plant_flatShort` | Nature Kit |
+| `palmGrove` (pálmaliget) | `tree_palmDetailedTall`, `tree_palmBend`, `tree_palmDetailedShort`, `plant_bushLarge`, `rock_tallH`, `plant_flatTall` | Nature Kit |
+| `cactusGarden` (kaktuszkert) | `platform_beach`, `cactus_tall`, `cactus_short`, `stone_tallF`, `stone_smallFlatA`, `flower_redB` | Nature Kit |
+| `sandstone` (homokkő szikla) | `stone_tallA`, `stone_tallJ`, `stone_tallH`, `stone_smallFlatA`, `grass_large` | Nature Kit |
+| `tent` (sátor) | `tent_detailedOpen`, `log`, `pot_small`, `sign` | Nature Kit |
+| `campfire` (tábortűz) | `campfire_stones`, `campfire_logs`, `plant_flatTall` | Nature Kit |
+| `canoes` (kenuk) | `log`, `canoe`, `canoe_paddle` | Nature Kit |
+| `autumnTree` (őszi fa) | `tree_detailed_fall` | Nature Kit |
+| `snowyPine` (havas fenyő) | `tree_pineRoundA`, `stone_smallFlatA` | Nature Kit |
+| `snowyGrove` (havas fenyves) | `tree_pineTallC_detailed`, `tree_pineRoundA`, `tree_pineRoundC`, `stone_smallFlatA` | Nature Kit |
+| `obelisk` (obeliszk) | `statue_block`, `statue_obelisk`, `plant_bushLarge` | Nature Kit |
+| `ruins` (romos oszlopsor) | `platform_stone`, `statue_column`, `statue_columnDamaged`, `statue_block`, `stone_smallFlatA`, `stone_largeA`, `plant_bushLarge`, `grass_large` | Nature Kit |
+| `windmill` (szélmalom) | `wall-rounded`, `roof-high-point`, `windmill`, `fence`, `crops_wheatStageB`, `plant_bushLarge` | Fantasy Town, Nature Kit |
+| `watermill` (vízimalom) | `roof-high-gable`, `fountain-center`, `watermill`, `wall-door`, `wall-window-shutters`, `wall`, `lily_large`, `plant_bushLarge`, `plant_flatTall`, `log_stack` | Fantasy Town, Nature Kit |
+| `pine` (fenyő) | `tree_pineRoundA` | Nature Kit |
+
+A témák szerinti díszek összerakása a `DECOR_COMPOSITES` táblában van (`tools/models/decorProps.ts`). A csomagban nincs havas fa: ugyanaz a fenyő fehéren, kicsit feljebb tolva ül a zöldön, így minden ág teteje fehér, alatta zöld perem marad. A láng egy narancsra és sárgára színezett levélcsomó. A csomag `windmill` és `watermill` fájlja csak a vitorla és a kerék, a torony és a ház falakból és tetőből készült.
 
 ### Kifutótípusok díszei (4. feladat)
 

@@ -121,6 +121,21 @@ describe('definition data', () => {
   });
 });
 
+describe('decorations', () => {
+  it('no decoration but the bin is a better deal than the first ones: at least 20 coins per point of attractiveness', () => {
+    for (const d of ALL_DECORATIONS.filter((d) => d.attractiveness > 0)) expect(d.cost / d.attractiveness, d.id).toBeGreaterThanOrEqual(20);
+  });
+
+  it('none gives more per tile than the fountain', () => {
+    const { attractiveness } = getDecoration('fountain');
+    for (const d of ALL_DECORATIONS) expect(d.attractiveness / d.size ** 2, d.id).toBeLessThanOrEqual(attractiveness);
+  });
+
+  it('the street furniture is exactly what stands on a path', () => {
+    for (const d of ALL_DECORATIONS) expect(d.theme === 'street', d.id).toBe(d.pathOnly);
+  });
+});
+
 describe('big shops and decorations', () => {
   it('big shops and decorations have their sizes', () => {
     const size = (id: string) => (ALL_SHOPS.find((d) => d.id === id) ?? ALL_DECORATIONS.find((d) => d.id === id))?.size;

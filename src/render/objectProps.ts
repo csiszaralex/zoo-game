@@ -48,6 +48,30 @@ export const DECOR_PROPS: Readonly<Record<string, string>> = {
   treeGroup: 'tree-group',
   statue: 'statue',
   pond: 'pond',
+  hedge: 'hedge-row',
+  purpleFlowers: 'purple-flowers',
+  mushroomRing: 'mushroom-ring',
+  stump: 'old-stump',
+  pottedPlant: 'potted-plant',
+  logPile: 'log-pile',
+  hedgeGate: 'hedge-arch',
+  tent: 'camp-tent',
+  campfire: 'campfire',
+  yellowFlowers: 'yellow-flowers',
+  palm: 'palm-tree',
+  cactusGarden: 'cactus-garden',
+  pumpkinPatch: 'pumpkin-patch',
+  sandstone: 'sandstone',
+  pine: 'tree_pineRoundA',
+  autumnTree: 'autumn-tree',
+  windmill: 'windmill',
+  canoes: 'canoes',
+  obelisk: 'obelisk',
+  snowyPine: 'snowy-pine',
+  palmGrove: 'palm-grove',
+  snowyGrove: 'snowy-grove',
+  ruins: 'ruins',
+  watermill: 'watermill',
 };
 
 /** Prop kind of each storage building, by StorageDef.id (COMPOSITES in tools/models/import-props.ts). */
@@ -73,7 +97,20 @@ const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const CORNER_OFFSET: Readonly<Record<string, number>> = { lantern: 0.36, bin: 0.22 };
 
 /** Decorations turned by their id; the built ones (bench, lantern, fountain) and the shops stay square to the grid. */
-export const TURNED_DECORATIONS: ReadonlySet<string> = new Set(['rock', 'bush', 'tree', 'flowerBed']);
+export const TURNED_DECORATIONS: ReadonlySet<string> = new Set([
+  'rock',
+  'bush',
+  'tree',
+  'flowerBed',
+  'purpleFlowers',
+  'yellowFlowers',
+  'mushroomRing',
+  'stump',
+  'palm',
+  'pine',
+  'autumnTree',
+  'snowyPine',
+]);
 
 /**
  * One placed model and what a click on it opens. Its clickSize covers its footprint and the model's height, so the

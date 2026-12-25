@@ -1,4 +1,4 @@
-import { ALL_DECORATIONS, BIN_ID } from './decorations';
+import { ALL_DECORATIONS, BIN_ID, DECOR_THEMES } from './decorations';
 import { ALL_HABITATS } from './habitats';
 import { ALL_SHOPS } from './shops';
 import { ALL_SPECIES } from './species';
@@ -21,7 +21,7 @@ export { expectedXpPerActiveMinute } from './xpIncome';
 export { shopEarnPerTileHour } from './shops';
 export { STOCK_PACKS, stockDiscountPercent } from './stock';
 export * from './types';
-export { BIN_ID };
+export { BIN_ID, DECOR_THEMES };
 export { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_PATHS, ALL_STOCK, ALL_STORAGE };
 
 function lookup<T extends { id: string }>(list: readonly T[], kind: string): (id: string) => T {

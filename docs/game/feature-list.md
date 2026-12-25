@@ -208,11 +208,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 **F1. Egyéniség** (KÉSZ, #48)
 - Nyolc jellem, és a csordában vagy magányosan élő fajok eltérő viselkedése (`how-the-game-works.md` 11.). Az apró testmozgások (#49) még hátravannak.
 
-**F2. Több dísz, forgatás** (kell, M, új, a pénzmérleget ellenőrizni)
-- Ma: 10 dísz és egy kuka van, az utolsó a 18. szinten nyílik ✔, a forgatás KÉSZ (R). A 35–60. szint 26 szintjéből 18 semmit nem
-  nyit.
-- Legyen: 24 új dísz témák szerint (kert, erdő, szavanna és sivatag, kemping, tél, nagy látványosságok), a 12. és a 60. szint között
-  elosztva úgy, hogy ne maradjon üres szint. Többségük a már használt Kenney csomagokból.
+**F2. Több dísz, forgatás** (KÉSZ)
+- A boltok és a díszek 90 fokonként forgathatók (R), és 24 új dísz van hat témában (kert, erdő, szavanna és sivatag, kemping, tél,
+  látványosságok). 60-ig minden szint nyit valamit.
 
 **F3. Reagáló látogatók** (jó, M, új)
 - Legyen: megállnak a kerítésnél, az állat felé fordulnak, néha ikonbuborék jelenik meg fölöttük (szív, kuka, pad, étel). Kattintásra egy mondat egy

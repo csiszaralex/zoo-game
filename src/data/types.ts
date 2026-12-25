@@ -69,8 +69,12 @@ export interface ShopDef {
   size: 1 | 2;
 }
 
+/** What a decoration goes with; `street` is the street furniture, exactly the pathOnly ones. */
+export type DecorTheme = 'garden' | 'forest' | 'savanna' | 'camp' | 'winter' | 'sights' | 'street';
+
 export interface DecorationDef {
   id: string;
+  theme: DecorTheme;
   unlockLevel: number;
   cost: number;
   resale: number;

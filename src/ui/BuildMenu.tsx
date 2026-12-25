@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, SPECIES_WITH_MODEL } from '../data';
+import { ALL_DECORATIONS, DECOR_THEMES, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, SPECIES_WITH_MODEL } from '../data';
 import { applyCommand, detachedBy, shopTileLimit, shopTilesUsed, type GameState } from '../game';
 import { defName, t, type HuKey } from '../i18n/t';
 import type { Placement, PlacementVerdict } from '../render/Scene';
@@ -11,11 +11,11 @@ import { Button } from './Button';
 import { Price, SpeciesCard } from './Cards';
 import { pointsOf } from './firstSteps';
 import { habitatName } from './habitatName';
-import { Icon } from './Icon';
+import { DefPicture, Icon } from './Icon';
 import { KeyHint } from './KeyHint';
 import { isFreeKey } from '../render/keys';
 import { TURN_KEY, appShortcutOf } from './shortcuts';
-import { KIND_ICON, placementIcon, type IconName } from './icons';
+import { KIND_ICON } from './icons';
 import { Panel } from './Panel';
 import { buildInfo } from './valueInfo';
 
@@ -48,7 +48,7 @@ interface Item {
   info: string;
 }
 
-function itemsOf(kind: Exclude<Category, 'animal'>): Item[] {
+function itemsOf(kind: Exclude<Category, 'animal' | 'decor'>): Item[] {
   switch (kind) {
     case 'habitat':
       return ALL_HABITATS.map((d) => ({
@@ -61,9 +61,7 @@ function itemsOf(kind: Exclude<Category, 'animal'>): Item[] {
         info: buildInfo(kind, d.id),
       }));
     case 'shop':
-    case 'decor':
-      // Street furniture (pathOnly) is on the path tab instead.
-      return (kind === 'shop' ? ALL_SHOPS : ALL_DECORATIONS.filter((d) => !d.pathOnly)).map((d) => catalogItem(kind, d));
+      return ALL_SHOPS.map((d) => catalogItem(kind, d));
     case 'centre':
       return [
         {
@@ -99,6 +97,15 @@ function itemsOf(kind: Exclude<Category, 'animal'>): Item[] {
         ...ALL_DECORATIONS.filter((d) => d.pathOnly).map((d) => catalogItem('decor', d)),
       ];
   }
+}
+
+/** The cards of a tab, the decorations under a heading for each theme (DECOR_THEMES). */
+function sectionsOf(kind: Exclude<Category, 'animal'>): { title?: HuKey; items: Item[] }[] {
+  if (kind !== 'decor') return [{ items: itemsOf(kind) }];
+  return DECOR_THEMES.map((theme) => ({
+    title: `build.theme.${theme}` as const,
+    items: ALL_DECORATIONS.filter((d) => d.theme === theme).map((d) => catalogItem('decor', d)),
+  }));
 }
 
 /** The card of a shop or decoration. */
@@ -183,48 +190,57 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
           ))}
         </>
       ) : (
-        <div className="grid grid-cols-2 gap-2.5 pb-1">
-          {itemsOf(category).map((item) => {
-            const locked = item.unlockLevel > level;
-            const built = item.placement.kind === 'centre' && hasCentre;
-            return (
-              // The bubble shows on hover and on keyboard focus, above the card, without moving the grid.
-              <div key={item.key} className="group relative flex flex-col">
-                <Button
-                  onClick={() => onPick(item.placement)}
-                  reason={locked ? t('build.unlockAt', { level: item.unlockLevel }) : built ? t('error.alreadyBuilt') : null}
-                  pointed={points.includes(`card:${item.key}`)}
-                  shape="card"
-                >
-                  <span
-                    className="relative grid h-20 place-items-center rounded-card bg-mint"
-                    style={item.tileColor ? { backgroundColor: item.tileColor } : undefined}
-                  >
-                    <span className="grid size-14 place-items-center rounded-full bg-white/90">
-                      <Icon name={placementIcon(item.placement)} className="size-10" />
-                    </span>
-                    <span className="absolute left-1 top-1 rounded-full bg-white/90 px-1.5 text-xs font-bold text-ink-soft">
-                      {t('build.size', { size: item.placement.size })}
-                    </span>
-                    {locked && (
-                      <span className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-white">
-                        <Icon name="lock" className="size-5" />
+        sectionsOf(category).map((section) => (
+          <section key={section.title ?? category} className="flex flex-col gap-1.5">
+            {section.title && <h3 className="text-sm font-extrabold">{t(section.title)}</h3>}
+            <div className="grid grid-cols-2 gap-2.5 pb-1">
+              {section.items.map((item) => {
+                const locked = item.unlockLevel > level;
+                const built = item.placement.kind === 'centre' && hasCentre;
+                return (
+                  // The bubble shows on hover and on keyboard focus, above the card, without moving the grid.
+                  <div key={item.key} className="group relative flex flex-col">
+                    <Button
+                      onClick={() => onPick(item.placement)}
+                      reason={locked ? t('build.unlockAt', { level: item.unlockLevel }) : built ? t('error.alreadyBuilt') : null}
+                      pointed={points.includes(`card:${item.key}`)}
+                      shape="card"
+                    >
+                      <span
+                        className="relative grid h-20 place-items-center rounded-card bg-mint"
+                        style={item.tileColor ? { backgroundColor: item.tileColor } : undefined}
+                      >
+                        {item.placement.kind === 'decor' ? (
+                          <DefPicture kind="decor" id={item.placement.defId} className="size-19" />
+                        ) : (
+                          <span className="grid size-14 place-items-center rounded-full bg-white/90">
+                            <DefPicture kind={item.placement.kind} id={item.placement.defId} className="size-10" />
+                          </span>
+                        )}
+                        <span className="absolute left-1 top-1 rounded-full bg-white/90 px-1.5 text-xs font-bold text-ink-soft">
+                          {t('build.size', { size: item.placement.size })}
+                        </span>
+                        {locked && (
+                          <span className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-white">
+                            <Icon name="lock" className="size-5" />
+                          </span>
+                        )}
                       </span>
-                    )}
+                      <span className="truncate text-center text-sm font-extrabold">{item.name}</span>
+                      <Price coins={item.cost} className="justify-center text-sm" />
+                    </Button>
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute inset-x-1 bottom-full z-10 mb-1 hidden rounded-card bg-ink px-2.5 py-1.5 text-xs font-semibold text-white shadow-board group-focus-within:block group-hover:block"
+                    >
+                      {item.info}
                   </span>
-                  <span className="truncate text-center text-sm font-extrabold">{item.name}</span>
-                  <Price coins={item.cost} className="justify-center text-sm" />
-                </Button>
-                <span
-                  role="tooltip"
-                  className="pointer-events-none absolute inset-x-1 bottom-full z-10 mb-1 hidden rounded-card bg-ink px-2.5 py-1.5 text-xs font-semibold text-white shadow-board group-focus-within:block group-hover:block"
-                >
-                  {item.info}
-              </span>
-              </div>
-            );
-          })}
-        </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ))
       )}
     </Panel>
   );
@@ -253,16 +269,16 @@ function verdictHint(verdict: PlacementVerdict | null): { hint: string; tone: Hi
   return verdict.unconnected ? { hint: t('build.unconnected'), tone: 'warn' } : null;
 }
 
-/** Bottom bar of a map mode: its icon and title, a hint, the turn button when there is something to turn, and the exit button (Escape also exits). */
+/** Bottom bar of a map mode: its picture and title, a hint, the turn button when there is something to turn, and the exit button (Escape also exits). */
 function ModeBar({
-  icon,
+  picture,
   title,
   hint,
   tone = 'plain',
   onTurn,
   onExit,
 }: {
-  icon: IconName;
+  picture: ReactNode;
   title: string;
   hint: string;
   tone?: HintTone;
@@ -272,7 +288,7 @@ function ModeBar({
   return (
     <div className="pointer-events-auto absolute inset-x-2 bottom-2 mx-auto flex max-w-xl items-center gap-3 rounded-board border-4 border-leaf bg-board p-2 text-ink shadow-board">
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-mint">
-        <Icon name={icon} className="size-7" />
+        {picture}
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-extrabold">{title}</span>
@@ -310,7 +326,7 @@ export function PlacementBar({
 }) {
   const title = t('build.placing', { name: placementName(placement) });
   const hint = placementBarHint(placement, preview, verdict);
-  return <ModeBar icon={placementIcon(placement)} title={title} hint={hint.hint} tone={hint.tone} onTurn={canTurn(placement) ? onTurn : undefined} onExit={onExit} />;
+  return <ModeBar picture={<DefPicture kind={placement.kind} id={placement.defId} className={placement.kind === 'decor' ? 'size-10' : 'size-7'} />} title={title} hint={hint.hint} tone={hint.tone} onTurn={canTurn(placement) ? onTurn : undefined} onExit={onExit} />;
 }
 
 /**
@@ -351,7 +367,7 @@ export function MoveBar({
     hint: picked ? t('move.placeHint', { name: placementName(picked) }) : t('move.pickHint'),
     tone: 'plain' as const,
   };
-  return <ModeBar icon="move" title={t('move.title')} hint={hint.hint} tone={hint.tone} onTurn={picked && canTurn(picked) ? onTurn : undefined} onExit={onExit} />;
+  return <ModeBar picture={<Icon name="move" className="size-7" />} title={t('move.title')} hint={hint.hint} tone={hint.tone} onTurn={picked && canTurn(picked) ? onTurn : undefined} onExit={onExit} />;
 }
 
 /**
@@ -377,5 +393,5 @@ export function DemolishBar({ onExit }: { onExit: () => void }) {
   const state = useGameStore((s) => s.state);
   const target = useHighlightStore((s) => (s.tone === 'demolish' ? s.id : null));
   const { title, hint, tone } = demolishBarText(state, target, now());
-  return <ModeBar icon="demolish" title={title} hint={hint} tone={tone} onExit={onExit} />;
+  return <ModeBar picture={<Icon name="demolish" className="size-7" />} title={title} hint={hint} tone={tone} onExit={onExit} />;
 }
