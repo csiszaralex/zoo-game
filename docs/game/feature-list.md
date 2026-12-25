@@ -122,7 +122,7 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - A menü a képernyő szabad részén marad, és amíg nyitva van, a többi buborék eltűnik. A felső sáv a buborékot sem takarja
   (`how-the-game-works.md` 10.3).
 
-**C6. Kisebb kényelmi javítások** (jó, darabonként S)
+**C6. Kisebb kényelmi javítások** (jó, darabonként S; a beállítások sora van hátra)
 
 | Mi | Miért | Issue |
 |---|---|---|
@@ -131,7 +131,7 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 | Sürgősség szerinti, kizoomolva kisebb buborékok (KÉSZ) | 35 egyforma buborék takarja az állatokat | új |
 | Kifutónév a fajjal („Rét, rókák”) (KÉSZ, átnevezés nélkül) | több „Rét” között nem tudni, melyikről szól az üzenet | új |
 | Egyszer kiírt XP (KÉSZ) | ma lebegve és üzenetben is megjelenik | új |
-| A betöltés a modellek megjelenéséig tart | a késői park üres kifutókkal nyílt (dev szerveren látva) | új |
+| A betöltés a modellek megjelenéséig tart (NEM KELL) | a kész játék már megvárja: 42 kifutóval, lassított letöltésnél is minden modell a töltőképernyő alatt jött meg (2026-12-25) | – |
 | Beállítások: hang, minőség, mozgáscsökkentés, új játék, súgó | ma csak export, import és stáblista van | új |
 
 ### D. Cél és gyűjtés
