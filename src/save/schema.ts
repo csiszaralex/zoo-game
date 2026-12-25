@@ -34,6 +34,9 @@ const animalSchema = z.strictObject({
 
 const base = { id: z.number(), x: z.number(), y: z.number() };
 
+/** Quarter turns of a shop or a decoration; a save from before turning has none. */
+const turn = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]).optional();
+
 const placedObjectSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     ...base,
@@ -60,8 +63,8 @@ const placedObjectSchema = z.discriminatedUnion('kind', [
           h.animals.some((a) => a.id === h.pairing!.femaleId && a.sex === 'f')),
       { message: 'pairing names animals not in the habitat' },
     ),
-  z.strictObject({ ...base, kind: z.literal('shop'), defId: catalogId(ALL_SHOPS, 'shop'), lastCollectedAt: z.number() }),
-  z.strictObject({ ...base, kind: z.literal('decor'), defId: catalogId(ALL_DECORATIONS, 'decoration'), fill: z.number().int().min(0).default(0) }),
+  z.strictObject({ ...base, kind: z.literal('shop'), defId: catalogId(ALL_SHOPS, 'shop'), turn, lastCollectedAt: z.number() }),
+  z.strictObject({ ...base, kind: z.literal('decor'), defId: catalogId(ALL_DECORATIONS, 'decoration'), turn, fill: z.number().int().min(0).default(0) }),
   z.strictObject({
     ...base,
     kind: z.literal('path'),

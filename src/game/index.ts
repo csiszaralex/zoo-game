@@ -1,6 +1,6 @@
 export type * from './types';
 export { createNewGame } from './newGame';
-export { applyCommand, COMMAND_ERRORS } from './commands';
+export { applyCommand, COMMAND_ERRORS, nextTurn } from './commands';
 export type { Command, CommandResult, CommandError, GameEvent, Sale } from './commands';
 export { NEIGHBOUR_DIRS, canPlace, connectedObjectIds, detachedBy, footprint, sizeOf as objectSize, tileKey } from './grid';
 export type { GridError } from './grid';

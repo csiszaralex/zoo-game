@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PlacedObject } from '../game';
 import { testPath } from '../game/testAnimal';
 import { clickBoxes } from './clickBoxes';
-import { MAIN_BUILDING_PROP, objectPropPieces } from './objectProps';
+import { MAIN_BUILDING_PROP, objectPropPiece, objectPropPieces } from './objectProps';
 import { propDef } from './props';
 import { MAIN_BUILDING_TILES, PATH_HEIGHT, extent, tilesCenter } from './tiles';
 
@@ -12,6 +12,18 @@ const OBJECTS: PlacedObject[] = [
   testPath(3, 8, 8),
   { id: 4, kind: 'decor', defId: 'bench', x: 8, y: 8, fill: 0 },
 ];
+
+describe('objectPropPiece', () => {
+  it('a quarter turn turns the model by 90 degrees where it stands, on top of the turn a tree has by its id', () => {
+    for (const obj of OBJECTS) {
+      if (obj.kind === 'path') continue;
+      const still = objectPropPiece(obj)!.piece;
+      const turned = objectPropPiece({ ...obj, turn: 1 })!.piece;
+      expect(turned.pos).toEqual(still.pos);
+      expect(Math.sin(turned.rotY - still.rotY)).toBeCloseTo(1);
+    }
+  });
+});
 
 describe('clickBoxes', () => {
   it('gives every shop, decoration and the main building a click box with its click target, with no model loaded', () => {

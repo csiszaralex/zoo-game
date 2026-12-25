@@ -287,7 +287,7 @@ export function Scene({
       <PlacedObjects onObjectClick={onObjectClick} interactive={placement === null && !demolishing} />
       <HoverCursor hasClickEffect={hasClickEffect} />
       {placement === null && !demolishing && hover && <BinFillLabel state={state} tile={hover} />}
-      {placement && hover && !(paintMode && anchor) && <PlacementGhost placement={placement} tile={hover} ok={verdict?.ok ?? false} />}
+      {placement && hover && !(paintMode && anchor) && <PlacementGhost placement={placement} tile={hover} id={(placement.kind === 'path' ? undefined : placement.moveId) ?? state.nextId} ok={verdict?.ok ?? false} />}
       {pathType && anchor && <PathLineGhost anchor={anchor} tile={hover ?? anchor} type={pathType} />}
       <ObjectHighlight />
       {/* Also while laying a path: the first path starts at the arrow. */}

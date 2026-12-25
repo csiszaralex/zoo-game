@@ -200,6 +200,28 @@ describe('sell', () => {
   });
 });
 
+describe('turn', () => {
+  it('a shop is placed turned, and four turns bring it back; nothing else about the zoo changes', () => {
+    const placed = ok({ ...fresh(), level: 2 }, { type: 'place', kind: 'shop', defId: 'feedingStation', x: 1, y: 1, turn: 3 });
+    expect(placed.objects[0]).toMatchObject({ turn: 3 });
+    const once = ok(placed, { type: 'turn', id: 1 });
+    expect(once).toEqual({ ...placed, objects: [{ ...placed.objects[0], turn: 0 }] });
+    let s = placed;
+    for (let i = 0; i < 4; i++) s = ok(s, { type: 'turn', id: 1 });
+    expect(s).toEqual(placed);
+  });
+
+  it('a decoration that never turned starts from its first position, and keeps its turn when moved', () => {
+    const s = ok(ok(fresh(), { type: 'place', kind: 'decor', defId: 'rock', x: 2, y: 2 }), { type: 'turn', id: 1 });
+    expect(ok(s, { type: 'move', id: 1, x: 4, y: 4 }).objects[0]).toMatchObject({ x: 4, y: 4, turn: 1 });
+  });
+
+  it('nothing else turns', () => {
+    const s = ok(ok(fresh(), { type: 'place', kind: 'habitat', defId: 'meadow', x: 0, y: 0 }), { type: 'place', kind: 'path', x: 5, y: 5 });
+    for (const id of [1, 2, 99]) expect(applyCommand(s, { type: 'turn', id }, NOW)).toEqual({ ok: false, error: 'notFound' });
+  });
+});
+
 describe('sale and purchase events', () => {
   const events = (state: GameState, cmd: Command) => {
     const r = applyCommand(state, cmd, NOW);
