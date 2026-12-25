@@ -45,10 +45,10 @@ export function chooseTool(tool: BuildTool): { mode: Mode; menu: boolean } {
 
 /**
  * Whether a placement ends after one success: a habitat, a shop, a centre or a storage building is placed once (a
- * second one is a second pick in the build menu); decorations and paths repeat.
+ * second one is a second pick in the build menu) and so is a golden statue (one of each); decorations and paths repeat.
  */
 export function placesOnce(p: Placement): boolean {
-  return p.kind === 'habitat' || p.kind === 'shop' || p.kind === 'centre' || p.kind === 'storage';
+  return p.kind === 'habitat' || p.kind === 'shop' || p.kind === 'centre' || p.kind === 'storage' || p.kind === 'trophy';
 }
 
 /** The placement being made (in move mode the picked object's), or null when there is none. */
@@ -79,7 +79,7 @@ export function isOnPicked(placement: MovePlacement, state: GameState, x: number
 
 /**
  * What a click on an object does at `at` outside the map modes: the main building collects, and so does a shop with
- * coins to collect; a shop without any, a habitat and the breeding centre open their panel, a littered path is cleaned and a bin with trash emptied, and any other path or
+ * coins to collect; a shop without any, a habitat and the breeding centre open their panel, a golden statue opens its page in the animal book, a littered path is cleaned and a bin with trash emptied, and any other path or
  * decoration closes the open panel, like a click on the bare ground.
  */
 export function objectClickAction(
@@ -88,7 +88,7 @@ export function objectClickAction(
   at: number,
 ):
   | { type: 'collect' }
-  | { type: 'open'; panel: { kind: 'habitat' | 'centre' | 'shop'; id: number } }
+  | { type: 'open'; panel: { kind: 'habitat' | 'centre' | 'shop'; id: number } | { kind: 'album'; speciesId: string } }
   | { type: 'clean' }
   | { type: 'empty' }
   | { type: 'close' } {
@@ -101,6 +101,7 @@ export function objectClickAction(
   if (obj?.kind === 'path' && obj.trash > 0) return { type: 'clean' };
   if (obj?.kind === 'decor' && obj.defId === BIN_ID && obj.fill > 0) return { type: 'empty' };
   if (obj?.kind === 'habitat' || obj?.kind === 'centre') return { type: 'open', panel: { kind: obj.kind, id: obj.id } };
+  if (obj?.kind === 'trophy') return { type: 'open', panel: { kind: 'album', speciesId: obj.defId } };
   return { type: 'close' };
 }
 

@@ -20,6 +20,7 @@ import { GoalsPanel } from './ui/GoalsPanel';
 import { ErrorScreen } from './ui/ErrorScreen';
 import { AlbumPanel } from './ui/AlbumPanel';
 import { AwayCard } from './ui/AwayCard';
+import { CelebrationDialog } from './ui/CelebrationDialog';
 import { AnimalPanel } from './ui/AnimalPanel';
 import { HabitatPanel } from './ui/HabitatPanel';
 import { escapeStep, followState, ringAfter, ringFollowState, type OpenPanel } from './ui/panels';
@@ -44,7 +45,6 @@ import {
   type BuildTool,
   type Mode,
 } from './ui/mode';
-import { NewVariantDialog } from './ui/NewVariantDialog';
 import { RecoveryScreen } from './ui/RecoveryScreen';
 import { SaveFailedBar } from './ui/SaveFailedBar';
 import { SettingsPanel } from './ui/SettingsPanel';
@@ -182,7 +182,9 @@ export function App() {
   const back = useCallback((m: Mode) => {
     const r = stepBack(m);
     setMode(r.mode);
-    if (r.menu) setPanel({ kind: 'build' });
+    // A golden statue is placed from its page in the animal book, everything else from the build menu.
+    const placed = m.kind === 'place' ? m.placement : null;
+    if (r.menu) setPanel(placed?.kind === 'trophy' ? { kind: 'album', speciesId: placed.defId } : { kind: 'build' });
   }, []);
   // A click on bare ground (or on nothing) closes the open panel, but not the build menu: build mode stays on until
   // it is switched off.
@@ -419,7 +421,7 @@ export function App() {
           {ring === null && <GoalsCard onOpen={() => setPanel({ kind: 'goals' })} />}
           {tool === null && ring === null && <SweepBar tool={mode.kind === 'sweep' ? mode.tool : null} onTool={onSweepTool} />}
           {panel?.kind === 'goals' && <GoalsPanel onClose={closePanel} />}
-          {panel?.kind === 'album' && <AlbumPanel speciesId={panel.speciesId} onOpen={(speciesId) => setPanel({ kind: 'album', speciesId })} onClose={closePanel} />}
+          {panel?.kind === 'album' && <AlbumPanel speciesId={panel.speciesId} onOpen={(speciesId) => setPanel({ kind: 'album', speciesId })} onPlace={pick} onClose={closePanel} />}
           {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}
           {panel?.kind === 'stock' && <StockPanel focus={panel.focus} onClose={closePanel} />}
           {panel?.kind === 'settings' && <SettingsPanel onClose={closePanel} />}
@@ -458,7 +460,7 @@ export function App() {
         }}
         onStock={() => openFromCard({ kind: 'stock' })}
       />
-      <NewVariantDialog />
+      <CelebrationDialog />
       <LevelUpDialog />
     </div>
   );

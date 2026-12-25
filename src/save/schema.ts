@@ -69,6 +69,7 @@ const placedObjectSchema = z.discriminatedUnion('kind', [
     trash: z.number().int().min(0).default(0),
   }),
   z.strictObject({ ...base, kind: z.literal('storage'), defId: catalogId(ALL_STORAGE, 'storage') }),
+  z.strictObject({ ...base, kind: z.literal('trophy'), defId: catalogId(ALL_SPECIES, 'species') }),
   z.strictObject({
     ...base,
     kind: z.literal('centre'),

@@ -26,6 +26,7 @@ import {
   type SpeciesDef,
   type StockItem,
 } from '../data';
+import { albumOf, pageDone } from './album';
 import { pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, shopTileLimit, shopTilesUsed, stockCapacity, stockCost } from './economy';
 import { careBonusActive, earnsCareBonus } from './careBonus';
 import { canPlace, connectedObjectIds, footprint, sizeOf, type GridError } from './grid';
@@ -102,6 +103,8 @@ export const COMMAND_ERRORS = [
   'overCapacity',
   'shopLimit',
   'decorOnPath',
+  'pageNotDone',
+  'trophyStands',
 ] as const;
 export type CommandError = (typeof COMMAND_ERRORS)[number];
 
@@ -155,6 +158,8 @@ function defFor(kind: PlaceCmd['kind'], defId: string | undefined): Def | null {
     if (kind === 'shop') return { ...getShop(defId), pathOnly: false };
     if (kind === 'centre') return { ...getCentre(defId), pathOnly: false };
     if (kind === 'storage') return { ...getStorage(defId), pathOnly: false };
+    // A golden statue is free and has no level of its own: the finished page is its condition (place).
+    if (kind === 'trophy') return { ...getSpecies(defId), unlockLevel: 0, cost: 0, size: 1, pathOnly: false };
     return getDecoration(defId);
   } catch {
     return null;
@@ -168,15 +173,21 @@ function newObject(cmd: PlaceCmd, id: number, now: number): PlacedObject | null 
   if (kind === 'habitat') return { id, kind, x, y, defId, animals: [], meters: fullMeters(now), birthAt: null, pairing: null, careBonusUntil: 0 };
   if (kind === 'shop') return { id, kind, x, y, defId, lastCollectedAt: now };
   if (kind === 'centre') return { id, kind, x, y, defId, slots: [{ kind: CENTRE_SLOTS[0]!.kind, job: null }] };
-  if (kind === 'storage') return { id, kind, x, y, defId };
+  if (kind === 'storage' || kind === 'trophy') return { id, kind, x, y, defId };
   return { id, kind, x, y, defId, fill: 0 };
 }
+
+const hasTrophy = (state: GameState, speciesId: string): boolean => state.objects.some((o) => o.kind === 'trophy' && o.defId === speciesId);
 
 function place(state: GameState, cmd: PlaceCmd, now: number): CommandResult {
   const def = defFor(cmd.kind, cmd.defId);
   if (!def) return fail('notFound');
   if (def.unlockLevel > state.level) return fail('locked');
   if (cmd.kind === 'centre' && state.objects.some((o) => o.kind === 'centre')) return fail('alreadyBuilt');
+  if (cmd.kind === 'trophy') {
+    if (!pageDone(albumOf(state), cmd.defId!)) return fail('pageNotDone');
+    if (hasTrophy(state, cmd.defId!)) return fail('trophyStands');
+  }
   // The shop tile limit holds for new shops only: move does not check it, so an older zoo over it keeps its shops.
   if (cmd.kind === 'shop' && shopTilesUsed(state) + def.size ** 2 > shopTileLimit(state.level)) return fail('shopLimit');
   if (cmd.kind === 'path') {
@@ -269,6 +280,8 @@ function sell(state: GameState, cmd: Extract<Command, { type: 'sell' }>, now: nu
     coins = getStorage(obj.defId).resale;
   } else if (obj.kind === 'shop') {
     coins = getShop(obj.defId).resale + pendingShop(obj, connectedObjectIds(state).has(obj.id), now);
+  } else if (obj.kind === 'trophy') {
+    coins = 0;
   } else {
     coins = getDecoration(obj.defId).resale;
   }
@@ -296,6 +309,7 @@ function undoSale(state: GameState, cmd: Extract<Command, { type: 'undoSale' }>,
   const obj = sale.object;
   if (state.objects.some((o) => o.id === obj.id)) return fail('notNeeded');
   if (obj.kind === 'centre' && state.objects.some((o) => o.kind === 'centre')) return fail('alreadyBuilt');
+  if (obj.kind === 'trophy' && hasTrophy(state, obj.defId)) return fail('trophyStands');
   if (obj.kind === 'shop' && shopTilesUsed(state) + sizeOf(obj) ** 2 > Math.max(shopTileLimit(state.level), sale.shopTiles)) return fail('shopLimit');
   const pathOnly = obj.kind === 'decor' && getDecoration(obj.defId).pathOnly;
   const gridError = canPlace(state, obj.kind, sizeOf(obj), obj.x, obj.y, undefined, { pathOnly });

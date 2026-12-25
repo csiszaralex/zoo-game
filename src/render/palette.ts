@@ -56,6 +56,9 @@ export const PALETTE = {
   binFull: '#e5533d',
   /** The curb along a path's edge (pathCurbs). */
   curb: '#b9a27a',
+  /** The golden statues (TrophyView), and the glow that keeps their shaded side golden. */
+  gold: '#ffc02e',
+  goldGlow: '#3d2600',
   fence: '#8b6a4a',
   wood: '#a47c55',
   wall: '#f1e3c8',

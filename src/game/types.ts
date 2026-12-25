@@ -73,7 +73,13 @@ export interface StorageObj extends Base {
   kind: 'storage';
   defId: string;
 }
-export type PlacedObject = HabitatObj | ShopObj | DecorObj | PathObj | CentreObj | StorageObj;
+/** The golden statue of a species whose page in the animal book is finished (pageDone, src/game/album.ts); it only looks good. */
+export interface TrophyObj extends Base {
+  kind: 'trophy';
+  /** The species id. */
+  defId: string;
+}
+export type PlacedObject = HabitatObj | ShopObj | DecorObj | PathObj | CentreObj | StorageObj | TrophyObj;
 
 /** The goal the player picked: a species or a colour variant (by gene id) the zoo never had. */
 export interface OwnGoal {

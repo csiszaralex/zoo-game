@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getGene } from '../data';
-import { albumOf, newVariantOf, variantStep } from './album';
+import { albumOf, finishedPage, newVariantOf, pageDone, variantStep } from './album';
+import { applyCommand } from './commands';
+import { attractiveness } from './economy';
 import { createNewGame } from './newGame';
 import { SOLD_CUB, testAnimal, testHabitat } from './testAnimal';
 import type { Animal, GameState } from './types';
@@ -37,6 +39,44 @@ describe('newVariantOf', () => {
     expect(newVariantOf(state, 13)).toBeNull();
     expect(newVariantOf(state, 10)).toBeNull();
     expect(newVariantOf(state, 99)).toBeNull();
+  });
+});
+
+describe('the finished page and its golden statue', () => {
+  const parents = [testAnimal(1, 'lion', 'f'), testAnimal(2, 'lion', 'm')];
+  const cub = (id: number, white: boolean): Animal => ({ ...testAnimal(id, 'lion', 'f'), motherId: 1, fatherId: 2, genes: white ? { whiteLion: 2 } : {} });
+  const finished = zoo([...parents, cub(3, false), cub(4, true)], { nextId: 50 });
+  const place = { type: 'place', kind: 'trophy', defId: 'lion', x: 8, y: 8 } as const;
+
+  it('needs a cub and every colour variant, and the animal that brings the last one finishes it', () => {
+    expect(pageDone(albumOf(zoo(parents)), 'lion')).toBe(false);
+    expect(pageDone(albumOf(zoo([...parents, cub(3, false)])), 'lion')).toBe(false);
+    expect(pageDone(albumOf(finished), 'lion')).toBe(true);
+    expect([1, 2, 3, 4].map((id) => finishedPage(finished, id))).toEqual([null, null, null, 'lion']);
+    expect(finishedPage({ ...finished, objects: [testHabitat(1, [...parents, cub(3, true), cub(4, true)])] }, 4)).toBeNull();
+  });
+
+  it('is placed for free, once, and adds no attractiveness', () => {
+    expect(applyCommand(zoo(parents), place, 0)).toEqual({ ok: false, error: 'pageNotDone' });
+    const result = applyCommand({ ...finished, coins: 0, level: 1 }, place, 0);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.state.coins).toBe(0);
+    expect(result.state.objects.at(-1)).toEqual({ id: 50, kind: 'trophy', defId: 'lion', x: 8, y: 8 });
+    expect(attractiveness(result.state, 0)).toBe(attractiveness(finished, 0));
+    expect(applyCommand(result.state, { ...place, x: 10 }, 0)).toEqual({ ok: false, error: 'trophyStands' });
+  });
+
+  it('comes down for nothing, can stand again, and undo does not make a second one', () => {
+    const placed = applyCommand(finished, place, 0);
+    if (!placed.ok) throw new Error(placed.error);
+    const sold = applyCommand(placed.state, { type: 'sell', id: 50 }, 0);
+    if (!sold.ok || sold.events[0]?.type !== 'sold') throw new Error('not sold');
+    expect(sold.state.coins).toBe(finished.coins);
+    const undo = { type: 'undoSale', sale: sold.events[0].sale } as const;
+    expect(applyCommand(sold.state, undo, 0)).toMatchObject({ ok: true });
+    const again = applyCommand(sold.state, { ...place, x: 10 }, 0);
+    if (!again.ok) throw new Error(again.error);
+    expect(applyCommand(again.state, undo, 0)).toEqual({ ok: false, error: 'trophyStands' });
   });
 });
 

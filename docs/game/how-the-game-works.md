@@ -398,7 +398,9 @@ nyílnak, háromszintenként. Röviden:
 - Színváltozatonként: az első ilyen állat saját színű képe, neve és napja. Ami még nem volt, az sziluett a következő lépéssel
   (`src/game/album.ts:variantStep`): faj nyílása, vásárlás, génteszt, nem rokon hordozó, párosítás. Teszteletlen állat génjéről nem árul el semmit.
 - Minden adat az élő és az eladott állatokból jön (`albumOf`), külön mentett adat nincs, ezért a régi parkoké is teljes.
-- A park első ilyen színű állatánál ünneplő ablak nyílik (`src/ui/NewVariantDialog.tsx`). Jutalom egyelőre nincs.
+- A park első ilyen színű állatánál ünneplő ablak nyílik (`src/ui/CelebrationDialog.tsx`), és a kész lapnál is.
+- **Kész lap:** született itt kölyke, és minden színváltozata élt már a parkban (`src/game/album.ts:pageDone`). Jutalma az állat
+  aranyszobra: a lapról ingyen letehető, 1×1-es, fajonként egy, bontáskor nem ad érmét, de újra letehető. Vonzerőt nem ad. Kattintásra a faj lapja nyílik.
 
 ## 8. Tenyésztés
 

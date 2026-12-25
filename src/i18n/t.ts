@@ -3,7 +3,7 @@ import { hu } from './hu';
 export type HuKey = keyof typeof hu;
 
 /** Prefix of a definition's name key in hu: `species.zebra`, `decor.rock`, ...; speciesMany is a species' plural, for use inside a sentence. */
-export type DefKind = 'species' | 'speciesMany' | 'habitat' | 'shop' | 'decor' | 'stock' | 'centre' | 'centreSlot' | 'storage' | 'path';
+export type DefKind = 'species' | 'speciesMany' | 'habitat' | 'shop' | 'decor' | 'stock' | 'centre' | 'centreSlot' | 'storage' | 'path' | 'trophy';
 
 const numberFormat = new Intl.NumberFormat('hu-HU');
 const dict: Readonly<Record<string, string>> = hu;
@@ -33,5 +33,7 @@ export function t(key: HuKey, vars?: Record<string, string | number>): string {
 
 /** Display name of a catalog definition; falls back to the id (src/i18n/i18n.test.ts checks every id has a name). */
 export function defName(kind: DefKind, id: string): string {
+  // A golden statue is named after its species: "Arany róka".
+  if (kind === 'trophy') return t('trophy.name', { species: defName('species', id).toLocaleLowerCase('hu') });
   return dict[`${kind}.${id}`] ?? id;
 }

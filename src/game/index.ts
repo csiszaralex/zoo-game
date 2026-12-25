@@ -13,7 +13,7 @@ export { careStockNeed, firstCareOfDay, fullness, habitatNeeds, isUrgentStep, me
 export { firstStepHabitat, nextFirstStep } from './firstSteps';
 export { goalCoins, goalDone, newGoals, ownGoalChoices, ownGoalSpecies, trackGoals, type DoneGoal } from './goals';
 export { childrenOf, findAnimal, isAdult, kinship, relation, siblingsOf, type Relation } from './family';
-export { albumOf, newVariantOf, variantStep, type Album, type VariantStep } from './album';
+export { albumOf, finishedPage, newVariantOf, pageDone, variantStep, type Album, type VariantStep } from './album';
 export { animalAttractiveness, animalResale, cubVariantChances, drawBoughtGenes, inheritGenes, variantOf, visibleVariant } from './genetics';
 export { advanceTime, freeSlots, geneTestFee, giveBirth, kinshipFactor, nurseryFee, pairChance, pairFee, pairingMs, pairSince } from './time';
 export { centreOf, inCentre } from './zoo';

@@ -86,6 +86,11 @@ export function silhouetteUrl(speciesId: string): string {
   return `/silhouettes/${speciesId}.webp`;
 }
 
+/** Public URL of the picture of a species' golden statue (tools/models/portraits.ts), PORTRAIT_PX square on white. */
+export function trophyUrl(speciesId: string): string {
+  return `/trophies/${speciesId}.webp`;
+}
+
 /** Icon of a care type; also used by its meter. */
 export function careIcon(care: CareType): IconName {
   return `care-${care}`;
@@ -110,11 +115,12 @@ export const KIND_ICON = {
   path: 'path',
   centre: 'centre',
   storage: 'stock',
+  trophy: 'statue',
 } as const satisfies Record<Placement['kind'] | 'animal', IconName>;
 
 /** Icon of a catalog definition: a shop or decoration its own (DEF_ICONS), a habitat or path type its tab's. */
-export function defIcon(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'centreSlot' | 'storage' | 'path', defId: string): IconName {
-  if (kind === 'habitat' || kind === 'path') return KIND_ICON[kind];
+export function defIcon(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'centreSlot' | 'storage' | 'path' | 'trophy', defId: string): IconName {
+  if (kind === 'habitat' || kind === 'path' || kind === 'trophy') return KIND_ICON[kind];
   if (kind === 'centre' || kind === 'centreSlot') return KIND_ICON.centre;
   return DEF_ICONS[kind][defId] ?? 'build';
 }

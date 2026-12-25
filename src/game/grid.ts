@@ -39,6 +39,8 @@ export function sizeOf(o: FootprintSource): number {
       return getCentre(o.defId).size;
     case 'storage':
       return getStorage(o.defId).size;
+    case 'trophy':
+      return 1;
   }
 }
 

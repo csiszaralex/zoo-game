@@ -3,7 +3,7 @@ import { getHabitat, type SpeciesDef } from '../data';
 import { variantOf, type Animal } from '../game';
 import { defName, formatNumber, t } from '../i18n/t';
 import { Icon } from './Icon';
-import { PORTRAIT_PX, portraitUrl, silhouetteUrl, stockIcon } from './icons';
+import { PORTRAIT_PX, portraitUrl, silhouetteUrl, stockIcon, trophyUrl } from './icons';
 import { animalInfo } from './valueInfo';
 
 /**
@@ -46,6 +46,11 @@ export function AnimalPortrait({ animal, className }: { animal: Animal; classNam
 /** The flat shape of a species (public/silhouettes), for one the zoo never had, in the frame of a Portrait. */
 export function Silhouette({ speciesId, className = 'size-16' }: { speciesId: string; className?: string }) {
   return <Picture src={silhouetteUrl(speciesId)} className={`bg-mint ${className}`} />;
+}
+
+/** The picture of a species' golden statue (public/trophies), in the frame of a Portrait. */
+export function TrophyPortrait({ speciesId, className = 'size-16' }: { speciesId: string; className?: string }) {
+  return <Picture src={trophyUrl(speciesId)} className={`bg-white ${className}`} />;
 }
 
 function Picture({ src, className }: { src: string; className: string }) {

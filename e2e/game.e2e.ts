@@ -304,3 +304,24 @@ test('the first cub of a colour variant is celebrated, and the animal book keeps
   await page.getByRole('button', { name: defName('species', 'goat') }).click();
   await expect(page.getByText(factsOf('goat')[0]!)).toBeVisible();
 });
+
+test('a finished page of the animal book gives a golden statue, which stands after a reload and opens its page', async ({ page }) => {
+  // Goats have no colour variant, so a cub finishes their page.
+  const now = Date.now();
+  const cub = { ...testAnimal(13, 'goat', 'f'), motherId: 12, fatherId: 11 };
+  const objects = [testHabitat(1, [testAnimal(11, 'goat', 'm'), testAnimal(12, 'goat', 'f'), cub], { x: 4, y: 4 })];
+  await storeBeforeStart(page, JSON.stringify({ ...createNewGame(now, 'e2e', 1), playedAt: now, level: 20, firstSteps: null, nextId: 100, objects }));
+  await openGame(page);
+
+  await page.keyboard.press('f');
+  await page.getByRole('button', { name: defName('species', 'goat') }).click();
+  await button(page, t('album.placeTrophy')).click();
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  await expect(page.getByText(t('album.rewardStands'))).toBeVisible();
+  await expect.poll(async () => (await storedGame(page))?.objects.some((o) => o.kind === 'trophy' && o.defId === 'goat')).toBe(true);
+
+  await page.reload();
+  await gameLoaded(page);
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  await expect(page.getByText(t('album.rewardStands'))).toBeVisible();
+});

@@ -100,10 +100,13 @@ function undoableSales(): readonly Sale[] {
   return useToastStore.getState().toasts.find(isSalesToast)?.sales ?? [];
 }
 
+/** A golden statue pays nothing, so its sale is not told in coins. */
+const isTrophySale = (s: Sale): boolean => s.kind === 'object' && s.object.kind === 'trophy';
+
 /** Shows what `sales` paid together, with the undo button, for UNDO_TOAST_MS. */
 function showSales(sales: readonly Sale[]): void {
   const coins = sales.reduce((sum, s) => sum + s.coins, 0);
-  show({ text: t('toast.sold', { coins }), tone: 'info', sales }, isSalesToast, UNDO_TOAST_MS);
+  show({ text: sales.every(isTrophySale) ? t('toast.trophySold') : t('toast.sold', { coins }), tone: 'info', sales }, isSalesToast, UNDO_TOAST_MS);
 }
 
 /** Adds a sale to the sales toast: sales in quick succession are summed up in it and taken back one by one. */
@@ -126,7 +129,8 @@ export function undoLastSale(): void {
   }
   if (sales.length > 1) showSales(sales.slice(0, -1));
   else forgetSales();
-  pushTally({ key: 'undone', amount: last.coins, text: (total) => t('toast.undone', { coins: total }) });
+  if (isTrophySale(last)) pushToast(t('toast.trophyUndone'));
+  else pushTally({ key: 'undone', amount: last.coins, text: (total) => t('toast.undone', { coins: total }) });
 }
 
 /** Takes the sales toast off: its sales belong to a game that an imported save replaced, or are all taken back. */
