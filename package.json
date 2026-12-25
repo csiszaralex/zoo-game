@@ -16,6 +16,7 @@
     "import-model": "tsx tools/models/import.ts",
     "import-props": "tsx tools/models/import-props.ts",
     "import-texture": "tsx tools/models/import-texture.ts",
+    "import-portraits": "tsx tools/models/portraits.ts",
     "import-sounds": "tsx tools/sounds/import.ts"
   },
   "dependencies": {
