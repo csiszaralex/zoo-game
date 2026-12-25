@@ -28,6 +28,14 @@ test('a new player builds a habitat and buys a pair, and finds them again after 
 });
 
 test('the first steps lead a new player from the habitat to the first care, and can be skipped', async ({ page }) => {
+  // Noon: a zoo's first animals come hungry, as if last fed hours ago. Soon after midnight UTC that would be yesterday, the
+  // feeding would pay double XP, and the level-up would come one care earlier than below.
+  await page.addInitScript(() => {
+    const real = Date.now.bind(Date);
+    const start = real();
+    const noon = new Date(start).setUTCHours(12, 0, 0, 0);
+    Date.now = () => real() - start + noon;
+  });
   await openGame(page);
   const step = (id: FirstStep) => expect(page.getByRole('heading', { name: t(`firstStep.${id}`) })).toBeVisible();
   await step('habitat');
