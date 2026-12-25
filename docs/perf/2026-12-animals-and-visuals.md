@@ -200,6 +200,19 @@ képernyőképeken mindkét build a teljes parkot rajzolta. A = `main` (`5497ca0
 **Értelmezés:** a különbség a szóráson belül van (A: 44,8–47,4 fps, B: 45,2–47,1 fps). Az új klipek, a vérmérséklet
 és a csorda nem rontja mérhetően az fps-t.
 
+## Apró mozgások: farok, fül, fej (2026-12-25)
+
+`tools/fpsAb.ts` a laptop felbontásán (1707×842 CSS px, DPR 1,5), 3 kör × 2 × 8 s, felváltva, a teli mentéssel
+(`pnpm stress-save --full`: 35 kifutó, 316 állat). A = `ca3ba64` (`main`), B = ugyanez az apró mozgásokkal. A képernyőkép szerint a B
+a teljes parkot rajzolta.
+
+| Mentés | A: fps / p95 | B: fps / p95 | B az A-hoz |
+| --- | --- | --- | --- |
+| Teli mentés (316 állat) | 40,8 / 33,5 ms | 39,4 / 33,5 ms | −3,3% |
+
+**Módszer:** egy projektmappából egyszerre csak egy `vite preview` futhat (`vite:command-lock`), a második csendben leáll, és a mérés a
+Chrome hibaoldalát méri 60 fps-sel. Az A változatot ezért külön mappából kell kiszolgálni, és a képernyőképeket mindig meg kell nézni.
+
 ## Hálózati méret
 
 | Eset | Letöltött adat | Ebből |
