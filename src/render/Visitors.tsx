@@ -31,6 +31,9 @@ import {
   walkCycleLength,
 } from './visitorAnimation';
 import { VISITOR_ANIM, VISITOR_JOINT, jointTexture, visitorMaterial } from './visitorMaterial';
+import { hush, lookTime, mayThink, passChatTime, passGuestTime, setGuests, think, thinkOfWant, watchHeading, type Guest } from './visitorChat';
+import { chooseSight, isSpecial, type Sight } from './visitorInterest';
+import { nearestAnimal } from './animalPlaces';
 import { MAX_VISITORS, entranceTile, nextTile, spreadOffset, turnToward, visitorFigureCount } from './wander';
 
 /** Visitor i is drawn as figure kind i % FIGURE_KINDS, in slot i / FIGURE_KINDS (rounded down) of that kind's mesh. */
@@ -58,27 +61,29 @@ const START_STAGGER_S = 3;
 const PAUSE_CHANCE = 0.25;
 const PAUSE_MIN_S = 0.5;
 const PAUSE_MAX_S = 2.5;
+/** Chance of a heart over a visitor that stops at a habitat, and at one with something special (isSpecial); chance to miss something on reaching a tile. */
+const HEART_CHANCE = 0.35;
+const SPECIAL_HEART_CHANCE = 0.9;
+const WANT_CHANCE = 0.3;
 /** Seconds a figure takes to blend from its idle clip to its walk clip, or back. */
 const CLIP_BLEND_S = 0.2;
 const ARRIVE_EPS = 0.02;
 /** How fast a figure turns toward where it walks (radians per second). */
 const TURN_SPEED = 8;
 
-interface Walker {
+interface Walker extends Guest {
   from: TileXY;
   to: TileXY;
   /** World center of `to`, cached by headFor so the frame loop allocates nothing. */
   toX: number;
   toZ: number;
-  x: number;
-  z: number;
   ox: number;
   oz: number;
   /** The visitor's own walking speed; `speed` is this times the current segment's jitter. */
   baseSpeed: number;
   speed: number;
-  /** Seconds left standing still before walking on. */
-  wait: number;
+  /** The object it looked at last, until it has left it behind; it does not stop there twice. */
+  seenId: number | null;
   /** Walk and idle clip phases in cycles (0..1) and the walk clip's weight (VISITOR_ANIM, visitorMaterial.ts). */
   walkPhase: number;
   idlePhase: number;
@@ -126,6 +131,8 @@ function seat(w: Walker, tiles: readonly TileXY[], keys: ReadonlySet<string>): v
  * in through the gate one by one instead of appearing somewhere on the paths.
  */
 function enter(w: Walker, tiles: readonly TileXY[], keys: ReadonlySet<string>): void {
+  hush(w);
+  w.watch = null;
   const from = entranceTile(tiles);
   const [fx, , fz] = tileCenter(from.x, from.y);
   w.from = from;
@@ -154,6 +161,11 @@ function newWalker(index: number, tiles: readonly TileXY[], keys: ReadonlySet<st
     baseSpeed: between(SPEED_MIN, SPEED_MAX),
     speed: 0,
     wait: 0,
+    watch: null,
+    seenId: null,
+    thoughtS: 0,
+    talkS: 0,
+    lastLine: null,
     walkPhase: Math.random(),
     idlePhase: Math.random(),
     walkWeight: 0,
@@ -164,6 +176,28 @@ function newWalker(index: number, tiles: readonly TileXY[], keys: ReadonlySet<st
   return w;
 }
 
+/** A walker that reached a tile with `sights` beside it: it stops to look at one, for a moment, or walks on; now and then with an icon. */
+function pauseAt(w: Walker, sights: readonly Sight[]): void {
+  if (!sights.some((s) => s.id === w.seenId)) w.seenId = null;
+  w.watch = null;
+  const sight = chooseSight(sights, w.seenId);
+  const animalId = sight?.kind === 'habitat' ? nearestAnimal(sight.id, w.x, w.z) : null;
+  // A habitat whose animals are not drawn (still loading, or all in the nursery) has nothing to look at.
+  if (sight && (sight.kind !== 'habitat' || animalId !== null)) {
+    w.watch = { id: sight.id, animalId, x: sight.x, z: sight.z };
+    w.seenId = sight.id;
+    w.wait = lookTime();
+    if (sight.kind === 'habitat' && mayThink('heart')) {
+      const habitat = useGameStore.getState().state.objects.find((o) => o.id === sight.id);
+      if (habitat?.kind === 'habitat' && Math.random() < (isSpecial(habitat, now()) ? SPECIAL_HEART_CHANCE : HEART_CHANCE)) think(w, 'heart');
+    }
+    return;
+  }
+  if (Math.random() < PAUSE_CHANCE) w.wait = between(PAUSE_MIN_S, PAUSE_MAX_S);
+  if (mayThink('want') && Math.random() < WANT_CHANCE) thinkOfWant(w);
+}
+
+const NO_SIGHTS: readonly Sight[] = [];
 const dummy = new Object3D();
 
 /** A loaded figure kind, as the frame loop drives it. */
@@ -244,14 +278,20 @@ function FigureKind({ kind, onFigure }: { kind: string; onFigure: (figure: Figur
   );
 }
 
+interface VisitorsProps {
+  tiles: readonly TileXY[];
+  sights: ReadonlyMap<string, readonly Sight[]>;
+}
+
 /**
  * Visitor figures (Mini Characters people, VISITOR_PROPS) on random walks over the walkable tiles: one figure per
  * VISITORS_PER_FIGURE visitors per hour, at most MAX_VISITORS. One instanced mesh per figure kind, matrices and
  * animation state written in useFrame; a figure turns to face its way and plays its walk clip while it moves (at the
- * pace of its steps), its idle clip while it stands, blending between them. The walkers' state is render-only and
- * lives in this component.
+ * pace of its steps), its idle clip while it stands, blending between them. Beside a sight (`sights`, by tile key) it often
+ * stops and turns to it, following an animal with its look (pauseAt). The walkers' state is render-only and lives in this
+ * component; VisitorBubbles draws what is over their heads.
  */
-export const Visitors = memo(function Visitors({ tiles }: { tiles: readonly TileXY[] }) {
+export const Visitors = memo(function Visitors({ tiles, sights }: VisitorsProps) {
   // A number: the component re-renders only when the figure count changes.
   const target = useGameStore((s) => visitorFigureCount(visitorsPerHour(s.state, now())));
   const count = tiles.length === 0 ? 0 : target;
@@ -280,6 +320,14 @@ export const Visitors = memo(function Visitors({ tiles }: { tiles: readonly Tile
     }
   }, [keys, tiles]);
 
+  useEffect(
+    () => () => {
+      for (const w of walkersRef.current) hush(w);
+      setGuests([]);
+    },
+    [],
+  );
+
   useFrame((_, dt) => {
     const walkers = walkersRef.current;
     const figures = figuresRef.current;
@@ -288,11 +336,14 @@ export const Visitors = memo(function Visitors({ tiles }: { tiles: readonly Tile
     // brings new ones through the entrance instead of the old ones reappearing where they vanished.
     const entering = filled.current;
     filled.current = true;
-    if (walkers.length > count) walkers.length = count;
+    if (walkers.length > count) for (const gone of walkers.splice(count)) hush(gone);
     while (walkers.length < count) walkers.push(newWalker(walkers.length, tiles, keys, entering));
+    setGuests(walkers);
+    passChatTime(dt);
     for (let i = 0; i < count; i++) {
       const w = walkers[i];
       if (!w) continue;
+      passGuestTime(w, dt);
       const kind = i % FIGURE_KINDS;
       const figure = figures[kind];
       const dx = w.toX + w.ox - w.x;
@@ -301,12 +352,14 @@ export const Visitors = memo(function Visitors({ tiles }: { tiles: readonly Tile
       const walking = w.wait <= 0;
       if (!walking) {
         w.wait -= dt;
+        const look = watchHeading(w);
+        if (look !== null) w.heading = turnToward(w.heading, look, TURN_SPEED * dt);
       } else if (dist < ARRIVE_EPS) {
         const next = nextTile(w.from, w.to, keys);
         w.from = w.to;
         headFor(w, next);
         w.speed = segmentSpeed(w);
-        if (Math.random() < PAUSE_CHANCE) w.wait = between(PAUSE_MIN_S, PAUSE_MAX_S);
+        pauseAt(w, sights.get(tileKey(w.from.x, w.from.y)) ?? NO_SIGHTS);
       } else {
         const step = Math.min(dist, w.speed * dt);
         w.x += (dx / dist) * step;

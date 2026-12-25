@@ -1,10 +1,11 @@
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { DataTexture, LinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
 import { getHabitat, hasModel } from '../data';
 import { footprint, isAdult, personalityOf } from '../game';
 import type { Animal, HabitatObj } from '../game';
 import { now } from '../store/gameStore';
 import { AnimalModel } from './AnimalModel';
+import { registerAnimals } from './animalPlaces';
 import { variantTextureUrl } from './variants';
 import { CareEffects, type AnimalAnchors } from './CareEffects';
 import { fenceHalfSize } from './fence';
@@ -120,6 +121,8 @@ export function HabitatView({ obj, connected, clickProps, careCounts, away }: Ha
   const center = tilesCenter(tiles);
   const [w, d] = extent(tiles);
   const [hw, hd] = fenceHalfSize(w, d);
+  const [cx, , cz] = center;
+  useEffect(() => registerAnimals(obj.id, { x: cx, z: cz, anchors }), [obj.id, cx, cz, anchors]);
 
   return (
     <group position={center} {...clickProps}>

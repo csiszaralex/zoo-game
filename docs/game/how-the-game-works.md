@@ -557,6 +557,9 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   eső buborék is lejjebb csúszik (`bubbleCentre`). A körmenü gondozás után nyitva marad, akkor is, ha közben a buborék eltűnik. Bezárja az
   Escape, a kattintás a pályára (talajra, objektumra vagy a semmibe), bármely panel megnyitása, az építési mód és a
   kifutó megszűnése. A buborék és a körmenü a panelek és a szintlépés ablak alatt marad (`MAP_LABEL_Z_RANGE`).
+- **Kattintás egy látogatóra** (csak alap módban): megáll, és 5 másodpercig egy mondat látszik fölötte valamiről, ami tényleg ott van: a nézett
+  állatról név szerint (jellem, kölyök, színváltozat, gondozási bónusz), boltról, díszről, vagy arról, ami a közelben hiányzik
+  (`src/render/visitorInterest.ts:visitorLines`). Ha a kattintás alatt olyasmi van, ami magától is tesz valamit (bolt, kifutó, szemét), azé a kattintás.
 - **Végighúzás** (`src/ui/sweep.ts`): egy eszközt kiválasztva (gombbal vagy az 1–5 billentyűvel) a bal húzás mindenre
   lefuttatja, amin áthalad, a kattintás pedig arra, ami az egér alatt van. A nézetet ilyenkor a jobb húzás vagy két ujj
   mozgatja. Gondozásnál minden kifutó fölött buborék áll, ahol az a gondozás elvégezhető. Amit nem kell, azt szó nélkül
@@ -593,7 +596,12 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - Minden állatnak van egy jelleme a nyolcból (`src/game/personality.ts`): álmos, izgága, kíváncsi, barátkozós, magányos, falánk, félénk,
   bújós. Az azonosítójából és a születése idejéből jön, nem mentett adat, nem öröklődik. A mozgásán látszik (`src/render/behaviour.ts:BEHAVIOURS`),
   a bevételre nem hat. Az állatlap és az érkezéséről szóló üzenet írja ki.
-- Látogatók: 10 látogató/óránként egy alak, legfeljebb 40, a bekötött ösvényeken sétálnak.
+- Látogatók: 10 látogató/óránként egy alak, legfeljebb 40, a bekötött ösvényeken sétálnak. Lakott kifutó mellett gyakran
+  megállnak 3–8 másodpercre, és a legközelebbi állatot követik a tekintetükkel; ritkábban boltnál és 2×2-es vagy nagyobb dísznél is.
+  Néha 3 másodpercre ikon jelenik meg fölöttük, egyszerre legfeljebb 4 (`src/render/visitorChat.ts`): szív a nézett állatnak
+  (kölyöknél, színváltozatnál és gondozási bónusznál gyakrabban), kuka, ha szemét van mellettük, étel, ha 6 mezőn belül nincs ételes vagy
+  italos bolt, pad, ha 4 mezőn belül nincs pad. Hiányt jelző ikon legfeljebb 8 másodpercenként jön, és csak olyanról, amit a játékos már
+  építhet. Mindez csak látvány: a bevételre, az XP-re és a mentésre nem hat.
 - Szemét kupacokban az ösvényen, a teli kuka fölött piros jel.
 - Erdő a telek körül, bekötőút és parkoló a látogatók számához igazodó autókkal, köd.
 - Teljesítmény: példányosítás (ösvény, kerítés, kellékek, erdő, szemét, látogatók), egy árnyékot vető fény,

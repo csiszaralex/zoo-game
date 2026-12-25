@@ -21,6 +21,7 @@ import { PATH_HEIGHT, tileCenter, tilesCenter } from './tiles';
 import { Trash } from './Trash';
 import { TrophyView } from './TrophyView';
 import { Visitors } from './Visitors';
+import { sightsByTile } from './visitorInterest';
 import { walkableTiles } from './wander';
 import { CoinMarkers } from './CoinMarkers';
 import { FloatingGains } from './FloatingGains';
@@ -45,6 +46,7 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
   const objects = useGameStore((s) => s.state.objects);
   const connected = useMemo(() => connectedObjectIds({ objects }), [objects]);
   const walkable = useMemo(() => walkableTiles(objects, connected), [objects, connected]);
+  const sights = useMemo(() => sightsByTile(objects, walkable), [objects, walkable]);
 
   // Care events per habitat id and care type, read by the animals and CareEffects each frame. Subscribed once
   // here: this component is memoized, so hover changes in Scene never re-subscribe. The counters are mutated in
@@ -102,7 +104,7 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
       <PropGroups groups={models} onPieceClick={onModelClick} pieceTarget={propTarget} />
       <CoinMarkers />
       <FloatingGains />
-      <Visitors tiles={walkable} />
+      <Visitors tiles={walkable} sights={sights} />
     </group>
   );
 });
