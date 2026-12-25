@@ -19,7 +19,7 @@ import {
 import { defName, t, type HuKey } from '../i18n/t';
 import { setHighlight } from '../render/highlight';
 import { useGameStore } from '../store/gameStore';
-import { ageText, centreJobOf, durationText, geneLines, leavesNoPair, moveTargets, pairCandidates } from './animalInfo';
+import { ageText, centreJobOf, durationText, geneLines, leavesNoPair, moveTargets, pairCandidates, variantChances } from './animalInfo';
 import { Button } from './Button';
 import { Portrait, Price } from './Cards';
 import { blockedReason, runCommand } from './command';
@@ -29,6 +29,7 @@ import { Icon } from './Icon';
 import { KIND_ICON, sexIcon } from './icons';
 import { Fact, Panel, PanelSection } from './Panel';
 import { useNow } from './useNow';
+import { variantName } from './variantName';
 
 interface AnimalPanelProps {
   habitatId: number;
@@ -297,6 +298,11 @@ function Pairing({ state, h, animal, pairing, at }: PairingProps) {
               <span className="text-xs font-semibold text-ink-soft">
                 {t('animalPanel.chance', { percent: Math.round(chance * 100) })} · {duration}
               </span>
+              {variantChances(animal, partner).map(({ gene, chance: ofCub }) => (
+                <span key={gene.id} className="text-xs font-bold text-leaf">
+                  {t('animalPanel.variantChance', { variant: variantName(gene.id), percent: Math.round(ofCub * 1000) / 10 })}
+                </span>
+              ))}
               {relation && <span className="text-xs font-bold text-berry">{t(`relation.${relation}`)}</span>}
             </span>
           </Button>

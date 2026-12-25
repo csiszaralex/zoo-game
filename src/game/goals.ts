@@ -1,13 +1,13 @@
 import {
   BIN_ID, GOAL_ADMISSIONS_MS, GOAL_COINS, HOUR_MS, NOW_GOALS, NOW_GOALS_PER_DAY, OPENING_GOALS, OWN_GOAL_PREMIUM, SPECIES_WITH_MODEL, TICKET_PRICE,
-  WEEK_GOALS, WEEK_GOAL_PREMIUM, ALL_GENES, getGene, getSpecies, liveGenesOf, type GeneDef, type NowGoal, type OpeningGoal, type SpeciesDef, type WeekGoal,
+  WEEK_GOALS, WEEK_GOAL_PREMIUM, ALL_GENES, getGene, getSpecies, type GeneDef, type NowGoal, type OpeningGoal, type SpeciesDef, type WeekGoal,
 } from '../data';
 import { careBonusActive } from './careBonus';
 import type { Command, CommandResult, GameEvent } from './commands';
 import { dayOf } from './day';
 import { groundTrash, visitorsPerHour } from './economy';
 import { everyone } from './family';
-import { visibleVariant } from './genetics';
+import { variantOf } from './genetics';
 import type { Animal, GameState, Goals, HabitatObj, OwnGoal } from './types';
 
 // The goals (spec docs/superpowers/specs/2026-12-24-goals-design.md): the opening ones of a new game, then one for now,
@@ -120,9 +120,6 @@ export function goalCoins(state: GameState, now: number): number {
   const admissions = (visitorsPerHour(state, now) * TICKET_PRICE * GOAL_ADMISSIONS_MS) / HOUR_MS;
   return Math.max(GOAL_COINS, Math.round(admissions / 10) * 10);
 }
-
-/** The variant an animal shows, by gene id; null for the usual colour. */
-const variantOf = (a: Animal): string | null => visibleVariant(a, liveGenesOf(a.speciesId))?.id ?? null;
 
 function ownReached(state: GameState, own: OwnGoal): boolean {
   return everyone(state).some((a) => (own.kind === 'species' ? a.speciesId === own.id : variantOf(a) === own.id));

@@ -375,6 +375,7 @@ export const hu = {
   'gene.whiteGiraffe': 'fehér zsiráf',
   'gene.brownPanda': 'barna panda',
   'gene.whiteLion': 'fehér oroszlán',
+  'animalPanel.variantChance': 'Kölyöknél {percent}% esély: {variant}',
   'animalPanel.genes': 'Gének',
   'animalPanel.geneShows': 'látszik',
   'animalPanel.geneCarrier': 'hordozó',
