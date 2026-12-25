@@ -508,7 +508,8 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - **Gondozás a pályán** (`src/render/CareBubbles.tsx`): ha egy állattal rendelkező kifutó valamelyik mérője a 0–2.
   fokon van, a kifutó közepe fölött buborék jelenik meg a legalacsonyabb fokú mérő ikonjával (egyenlőségnél a
   `CARE_TYPES` sorrendje dönt, `src/ui/careBubble.ts:careBubbleOf`); futó gondozási bónusznál kis csillag van rajta.
-  Buborék csak alap módban látszik, építés közben nem. A buborékra kattintva körmenü nyílik a kifutó négy
+  Ikonja a 6 legsürgősebbnek van (`MAX_ICON_BUBBLES`), a többi csak fehér pont, ugyanúgy kattintható; közelről nézve mindegyiknek
+  van ikonja, kizoomolva pedig kisebbek (`bubbleZoom`). Buborék csak alap módban látszik, építés közben nem. A buborékra kattintva körmenü nyílik a kifutó négy
   gondozásával (ikon, a mérő 5 fokú skálája, az etetés és itatás adagja vagy a várakozás ideje); a kattintás a pályát nem éri el, így panelt
   sem nyit és nem zár be. Amíg a körmenü nyitva van, a többi buborék eltűnik, a menü pedig a képernyő szabad részén
   marad akkor is, ha a kifutó a felső sáv alatt vagy a szélen van (`src/render/ringMenu.ts:ringCentre`). A felső sáv alá

@@ -21,7 +21,7 @@ const TOUCH = 'min-h-11 min-w-11';
  * through className: two Tailwind utilities of the same property (px-3 and px-1) win by their order in the generated
  * CSS, not by their order in className, so an override would silently lose.
  */
-export type ButtonShape = 'text' | 'wide' | 'icon' | 'tab' | 'dock' | 'card' | 'badge' | 'pill';
+export type ButtonShape = 'text' | 'wide' | 'icon' | 'tab' | 'dock' | 'card' | 'badge' | 'dot' | 'pill';
 
 const SHAPE_CLASS: Record<ButtonShape, string> = {
   text: `${TOUCH} items-center justify-center rounded-control px-3 py-1.5`,
@@ -32,6 +32,8 @@ const SHAPE_CLASS: Record<ButtonShape, string> = {
   card: `${TOUCH} items-stretch justify-start rounded-control p-2`,
   /** A round button (the HUD level badge). */
   badge: `${TOUCH} items-center justify-center rounded-full p-0`,
+  /** A dot on the map (a care bubble behind the most urgent ones, CareBubbles): 16 px drawn, a transparent ::before around it takes touches on 36 px, less than TOUCH since dots stand close together. */
+  dot: "relative size-4 rounded-full p-0 before:absolute before:-inset-2.5 before:content-['']",
   /**
    * A small pill led by an icon (the HUD stock pills): drawn lower than 44 px, but a transparent ::before, 44 px high
    * and centred on it, takes the touches above and below, so the touch area stays 44x44 px. Leave 44 px of height
@@ -78,7 +80,7 @@ interface ButtonProps {
 }
 
 /**
- * The UI's only button: a touch area of at least 44x44 px (TOUCH, or the pill's ::before), disabled with its reason
+ * The UI's only button: a touch area of at least 44x44 px (TOUCH, or the pill's ::before; only the map's dot has less), disabled with its reason
  * shown.
  * It stands on a 3 px edge (shadow-press*, src/index.css) and sinks onto it while pressed.
  */
