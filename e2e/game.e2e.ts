@@ -300,4 +300,7 @@ test('the first cub of a colour variant is celebrated, and the animal book keeps
   await expect(page.getByText(t('album.step.pair', { male: 'Teszt', female: 'Teszt' }))).toHaveCount(0);
   await button(page, t('album.back')).click();
   await expect(page.getByText(t('album.progress', { species: 1, allSpecies: 34, variants: 1, allVariants: ALL_GENES.length }))).toBeVisible();
+  // A second page after coming back from the first one.
+  await page.getByRole('button', { name: defName('species', 'goat') }).click();
+  await expect(page.getByText(factsOf('goat')[0]!)).toBeVisible();
 });
