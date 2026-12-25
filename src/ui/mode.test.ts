@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getPath } from '../data';
+import { getPath, getShop } from '../data';
 import { applyCommand, createNewGame, type GameState } from '../game';
 import { initGameStore, useGameStore } from '../store/gameStore';
 import { testHabitat, testPath } from '../game/testAnimal';
@@ -150,23 +150,31 @@ describe('clickHasEffect', () => {
 });
 
 describe('objectClickAction', () => {
-  it('collects at a shop and the main building, opens a habitat or the centre, and closes the panel on a path or a decoration', () => {
+  it('collects at the main building, opens a habitat or the centre, and closes the panel on a path or a decoration', () => {
     const state = {
       ...createNewGame(0, 'p1', 1),
       objects: [
         testHabitat(1, []),
-        { id: 2, kind: 'shop' as const, x: 3, y: 3, defId: 'toyBooth', lastCollectedAt: 0 },
         testPath(3, 4, 4),
         { id: 4, kind: 'decor' as const, x: 5, y: 5, defId: 'rock', fill: 0 },
         { id: 5, kind: 'centre' as const, x: 8, y: 8, defId: 'breedingCentre', slots: [] },
       ],
     };
-    expect(objectClickAction('main', state)).toEqual({ type: 'collect' });
-    expect(objectClickAction(2, state)).toEqual({ type: 'collect' });
-    expect(objectClickAction(1, state)).toEqual({ type: 'open', panel: { kind: 'habitat', id: 1 } });
-    expect(objectClickAction(5, state)).toEqual({ type: 'open', panel: { kind: 'centre', id: 5 } });
-    expect(objectClickAction(3, state)).toEqual({ type: 'close' });
-    expect(objectClickAction(4, state)).toEqual({ type: 'close' });
+    expect(objectClickAction('main', state, T0)).toEqual({ type: 'collect' });
+    expect(objectClickAction(1, state, T0)).toEqual({ type: 'open', panel: { kind: 'habitat', id: 1 } });
+    expect(objectClickAction(5, state, T0)).toEqual({ type: 'open', panel: { kind: 'centre', id: 5 } });
+    expect(objectClickAction(3, state, T0)).toEqual({ type: 'close' });
+    expect(objectClickAction(4, state, T0)).toEqual({ type: 'close' });
+  });
+
+  it('a shop collects once coins wait in it, and opens its panel until then or while it is off the paths', () => {
+    const shop = { id: 2, kind: 'shop' as const, x: 8, y: 13, defId: 'toyBooth', lastCollectedAt: 0 };
+    const connected = { ...createNewGame(0, 'p1', 1), objects: [shop, testPath(3, 7, 13)] };
+    const { periodMs } = getShop('toyBooth');
+    const open = { type: 'open', panel: { kind: 'shop', id: 2 } };
+    expect(objectClickAction(2, connected, periodMs - 1)).toEqual(open);
+    expect(objectClickAction(2, connected, periodMs)).toEqual({ type: 'collect' });
+    expect(objectClickAction(2, { ...connected, objects: [shop] }, periodMs)).toEqual(open);
   });
 
   const street = (trash: number, fill: number) => ({
@@ -179,19 +187,19 @@ describe('objectClickAction', () => {
   });
 
   it('a click on a littered path cleans it', () => {
-    expect(objectClickAction(3, street(2, 0))).toEqual({ type: 'clean' });
+    expect(objectClickAction(3, street(2, 0), T0)).toEqual({ type: 'clean' });
   });
 
   it('a click on a clean path still closes the panel', () => {
-    expect(objectClickAction(3, street(0, 0))).toEqual({ type: 'close' });
+    expect(objectClickAction(3, street(0, 0), T0)).toEqual({ type: 'close' });
   });
 
   it('a click on a bin with trash empties it', () => {
-    expect(objectClickAction(7, street(0, 4))).toEqual({ type: 'empty' });
+    expect(objectClickAction(7, street(0, 4), T0)).toEqual({ type: 'empty' });
   });
 
   it('a click on an empty bin closes the panel', () => {
-    expect(objectClickAction(7, street(0, 0))).toEqual({ type: 'close' });
+    expect(objectClickAction(7, street(0, 0), T0)).toEqual({ type: 'close' });
   });
 });
 

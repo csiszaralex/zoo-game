@@ -22,7 +22,7 @@ export const sweepIcon = (tool: SweepTool): IconName => (tool === 'tidy' ? 'coin
  */
 export function sweepStep(state: GameState, tool: SweepTool, target: ObjectClickTarget, at: number): { cmd: Command } | { short: StockItem } | null {
   if (tool === 'tidy') {
-    const cmd = clickCommand(target, state);
+    const cmd = clickCommand(target, state, at);
     return cmd && applyCommand(state, cmd, at).ok ? { cmd } : null;
   }
   const habitat = state.objects.find((o) => o.id === target);

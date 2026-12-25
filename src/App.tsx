@@ -46,6 +46,7 @@ import {
 import { RecoveryScreen } from './ui/RecoveryScreen';
 import { SaveFailedBar } from './ui/SaveFailedBar';
 import { SettingsPanel } from './ui/SettingsPanel';
+import { ShopPanel } from './ui/ShopPanel';
 import { StockPanel } from './ui/StockPanel';
 import { SweepBar, useSweepOffered } from './ui/SweepBar';
 import { SWEEP_TOOLS, sweepStep, type SweepTool } from './ui/sweep';
@@ -289,8 +290,9 @@ export function App() {
         return;
       }
       const { state } = useGameStore.getState();
-      const action = objectClickAction(target, state);
-      const cmd = clickCommand(target, state);
+      const at = now();
+      const action = objectClickAction(target, state, at);
+      const cmd = clickCommand(target, state, at);
       if (cmd) runCommand(cmd);
       else if (action.type === 'open') setPanel(action.panel);
       else closeUnlessBuilding();
@@ -423,6 +425,7 @@ export function App() {
               onClose={closePanel}
             />
           )}
+          {panel?.kind === 'shop' && <ShopPanel key={panel.id} shopId={panel.id} onClose={closePanel} />}
           {panel?.kind === 'centre' && <CentrePanel key={panel.id} centreId={panel.id} onClose={closePanel} />}
           {panel?.kind === 'animal' && (
             <AnimalPanel

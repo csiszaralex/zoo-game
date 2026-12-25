@@ -309,6 +309,15 @@ export const hu = {
   'centreSlot.nursery': 'Bölcsődehely',
   'centreSlot.geneTest': 'Génteszt-hely',
 
+  'shopPanel.income': 'Bevétel',
+  'shopPanel.perHour': '{coins} érme óránként',
+  'shopPanel.portion': 'Egy adag',
+  'shopPanel.next': 'Következő adag',
+  'shopPanel.full': 'Megtelik',
+  'shopPanel.isFull': 'tele van, begyűjtésig nem termel',
+  'shopPanel.collect': 'Begyűjtés',
+  'shopPanel.sell': 'Bolt eladása',
+
   'habitatPanel.animals': 'Állatok: {count} / {max}',
   'habitatPanel.empty': 'Még nincs állat a kifutóban.',
   'habitatPanel.buy': 'Állat vásárlása',

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
-import { CARE_TYPES, HOUR_MS, type CareType, type FirstStep } from '../src/data';
+import { CARE_TYPES, HOUR_MS, getShop, type CareType, type FirstStep } from '../src/data';
 import { createNewGame, type GameState, type HabitatObj } from '../src/game';
 import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
 import { defName, t } from '../src/i18n/t';
@@ -245,4 +245,25 @@ test('a sweep tool cares for every habitat a drag passes, and tidies the main bu
   await page.keyboard.press('Escape');
   await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
   await expect(page.getByText(t('habitatPanel.animals', { count: 2, max: 6 }))).toBeVisible();
+});
+
+test('a shop collects on a click while it has coins, and tells about itself when it has none', async ({ page }) => {
+  // At the end of the path; its first coins have just come in.
+  const start = createNewGame(Date.now(), 'e2e', 1);
+  const shop = { id: 1, kind: 'shop', x: 8, y: 8, defId: 'feedingStation', lastCollectedAt: Date.now() - getShop('feedingStation').periodMs } as const;
+  const objects = [shop, ...[8, 9, 10, 11, 12, 13].map((y, i) => testPath(30 + i, 7, y))];
+  await storeBeforeStart(page, JSON.stringify({ ...start, level: 20, firstSteps: null, nextId: 100, objects }));
+  await openGame(page);
+  const shopTile = [MAP_MIDDLE.x, MAP_MIDDLE.y + 25] as const;
+
+  await page.mouse.click(...shopTile);
+  // More than the shop's own coins: a goal may be reached by them.
+  await expect.poll(async () => (await storedGame(page))?.coins ?? 0).toBeGreaterThanOrEqual(start.coins + getShop('feedingStation').earn);
+  await expect(page.getByText(t('shopPanel.full'))).toHaveCount(0);
+
+  await page.mouse.click(...shopTile);
+  await expect(page.getByText(t('shopPanel.full'))).toBeVisible();
+  await page.getByRole('button', { name: t('shopPanel.sell') }).click();
+  await expect(page.getByText(t('shopPanel.full'))).toHaveCount(0);
+  await expect.poll(async () => (await storedGame(page))?.objects.some((o) => o.id === 1)).toBe(false);
 });
