@@ -7,6 +7,7 @@ import { playCue } from '../sound/player';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { goalTitle } from './goals';
+import { habitatName } from './habitatName';
 import { isAwayNews } from './whileAway';
 
 /** How long a toast stays on screen, its exit animation included. */
@@ -153,13 +154,25 @@ function toastAnimation(toast: Toast): string {
   return toast.replaced ? 'animate-bump' : 'animate-toast-in';
 }
 
-/** More births than this at once (a long closed period) are summed up in one toast instead of one toast each. */
-const MAX_BIRTH_TOASTS = 3;
+/** More births or failed pairings than this at once (a long closed period) are summed up in one toast instead of one toast each. */
+const MAX_PAIRING_TOASTS = 3;
 
 /** Toast texts for births that came together: one per birth, or a single count when there are many. */
 export function birthToasts(births: readonly Extract<GameEvent, { type: 'born' }>[]): string[] {
-  if (births.length > MAX_BIRTH_TOASTS) return [t('toast.bornMany', { count: births.length })];
+  if (births.length > MAX_PAIRING_TOASTS) return [t('toast.bornMany', { count: births.length })];
   return births.map((e) => t('toast.born', { name: e.name, species: defName('species', e.speciesId) }));
+}
+
+/** Toast texts for pairings that failed together: one per habitat, or a single count when there are many. */
+export function failedPairingToasts(failed: readonly Extract<GameEvent, { type: 'pairingFailed' }>[]): string[] {
+  if (failed.length > MAX_PAIRING_TOASTS) return [t('toast.pairingFailedMany', { count: failed.length })];
+  return failed.map((e) => t('toast.pairingFailed', { habitat: habitatNameOf(e.habitatId) }));
+}
+
+/** The name of habitat `id` as it stands now (habitatName). */
+function habitatNameOf(id: number): string {
+  const habitat = useGameStore.getState().state.objects.find((o): o is HabitatObj => o.id === id && o.kind === 'habitat');
+  return habitat ? habitatName(habitat) : '';
 }
 
 /** A toast's text for a game event, or null for an event with no toast here (levelUp has LevelUpDialog; tallyOf adds up the rest). */
@@ -167,11 +180,10 @@ export function eventText(e: GameEvent): string | null {
   switch (e.type) {
     case 'levelUp':
       return null;
-    // Births are gathered and shown by birthToasts.
+    // These are gathered and shown by birthToasts and failedPairingToasts.
     case 'born':
-      return null;
     case 'pairingFailed':
-      return t('toast.pairingFailed');
+      return null;
     case 'grownUp':
     case 'geneTested': {
       const name = findAnimal(useGameStore.getState().state, e.animalId)?.animal.name ?? '';
@@ -196,14 +208,12 @@ export function eventText(e: GameEvent): string | null {
       const vars = { goal: goalTitle(e.goal), coins: e.coins, premium: e.premium };
       return t(e.premium > 0 ? 'toast.goalPremium' : 'toast.goal', vars);
     }
-    case 'careBonus': {
-      const habitat = useGameStore.getState().state.objects.find((o): o is HabitatObj => o.id === e.habitatId && o.kind === 'habitat');
+    case 'careBonus':
       return t('toast.careBonus', {
-        habitat: habitat ? defName('habitat', habitat.defId) : '',
+        habitat: habitatNameOf(e.habitatId),
         hours: CARE_BONUS_MS / HOUR_MS,
         pct: Math.round((CARE_BONUS_FACTOR - 1) * 100),
       });
-    }
   }
 }
 
@@ -244,20 +254,23 @@ export function Toasts() {
   const toasts = useToastStore((s) => s.toasts);
   const clearance = useToastStore((s) => Math.max(0, ...Object.values(s.clearances)));
   useEffect(() => {
-    // The store hands over one batch of events synchronously, so births gathered until the next microtask came
-    // together (e.g. a closed game catching up).
+    // The store hands over one batch of events synchronously, so births and failed pairings gathered until the next
+    // microtask came together (e.g. a closed game catching up).
     let births: Extract<GameEvent, { type: 'born' }>[] = [];
+    let failed: Extract<GameEvent, { type: 'pairingFailed' }>[] = [];
     return useGameStore.getState().subscribeEvents((e) => {
       // The card that greets a returning player tells these.
       if (isAwayNews(e) && useGameStore.getState().away?.events.includes(e)) return;
-      if (e.type === 'born') {
-        if (births.length === 0) {
+      if (e.type === 'born' || e.type === 'pairingFailed') {
+        if (births.length + failed.length === 0) {
           queueMicrotask(() => {
-            for (const text of birthToasts(births)) pushToast(text);
+            for (const text of [...birthToasts(births), ...failedPairingToasts(failed)]) pushToast(text);
             births = [];
+            failed = [];
           });
         }
-        births.push(e);
+        if (e.type === 'born') births.push(e);
+        else failed.push(e);
         return;
       }
       if (e.type === 'sold') pushSale(e.sale);

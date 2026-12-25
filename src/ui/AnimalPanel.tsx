@@ -24,6 +24,7 @@ import { Button } from './Button';
 import { Portrait, Price } from './Cards';
 import { blockedReason, runCommand } from './command';
 import { usePointed } from './firstSteps';
+import { habitatName } from './habitatName';
 import { Icon } from './Icon';
 import { KIND_ICON, sexIcon } from './icons';
 import { Panel, PanelSection } from './Panel';
@@ -133,7 +134,7 @@ export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onBack, onClose
               >
                 <span className="flex w-full items-center gap-1.5">
                   <Icon name={KIND_ICON.habitat} className="size-5" />
-                  <span className="flex-1 text-left">{defName('habitat', target.defId)}</span>
+                  <span className="flex-1 text-left">{habitatName(target)}</span>
                   <span className="text-xs font-semibold text-ink-soft tabular-nums">
                     {t('animalPanel.targetCount', { count: target.animals.length, max: species.maxAdults })}
                   </span>

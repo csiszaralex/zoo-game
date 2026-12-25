@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CARE_BONUS_FACTOR, CARE_BONUS_MS, HOUR_MS } from '../data';
 import { createNewGame, type GameEvent, type Sale } from '../game';
-import { testHabitat, testPath } from '../game/testAnimal';
-import { defName, t } from '../i18n/t';
+import { testAnimal, testHabitat, testPath } from '../game/testAnimal';
+import { t } from '../i18n/t';
 import { initGameStore, useGameStore } from '../store/gameStore';
-import { birthToasts, eventText, forgetSales, pushSale, pushToast, shownToasts, tallyOf, tallyTotal, TOAST_MS, TOAST_OUT_MS, undoLastSale, UNDO_TOAST_MS } from './Toasts';
+import { birthToasts, eventText, failedPairingToasts, forgetSales, pushSale, pushToast, shownToasts, tallyOf, tallyTotal, TOAST_MS, TOAST_OUT_MS, undoLastSale, UNDO_TOAST_MS } from './Toasts';
 
 const born = (animalId: number): Extract<GameEvent, { type: 'born' }> => ({ type: 'born', habitatId: 1, animalId, speciesId: 'zebra', name: `Z${animalId}`, xp: 0 });
 
@@ -13,6 +13,17 @@ describe('birthToasts', () => {
     expect(birthToasts([born(1), born(2)])).toEqual(['Új kölyök született: Z1 (Zebra)', 'Új kölyök született: Z2 (Zebra)']);
     expect(birthToasts([born(1), born(2), born(3), born(4)])).toEqual(['4 új kölyök született.']);
     expect(birthToasts([])).toEqual([]);
+  });
+});
+
+describe('failedPairingToasts', () => {
+  const failed = (habitatId: number) => ({ type: 'pairingFailed', habitatId }) as const;
+
+  it('names the habitat of each, and only counts them when many come together', () => {
+    useGameStore.setState({ state: { ...createNewGame(0, 'test', 1), objects: [testHabitat(1, [testAnimal(1, 'fox', 'm')], { defId: 'meadow' })] } });
+    expect(failedPairingToasts([failed(1)])).toEqual(['Rét, rókák: a párosítás most nem sikerült.']);
+    expect(failedPairingToasts([1, 2, 3, 4].map(failed))).toEqual(['4 párosítás most nem sikerült.']);
+    expect(failedPairingToasts([])).toEqual([]);
   });
 });
 
@@ -123,12 +134,12 @@ describe('toast lifetime', () => {
 describe('careBonus event', () => {
   const event: GameEvent = { type: 'careBonus', habitatId: 7, until: 1_000 };
 
-  it('names the habitat, the hours and the percentage from the balance constants', () => {
-    const habitat = testHabitat(7);
+  it('names the habitat with its species, the hours and the percentage from the balance constants', () => {
+    const habitat = testHabitat(7, [testAnimal(1, 'zebra', 'f')]);
     useGameStore.setState({ state: { ...createNewGame(0, 'test', 1), objects: [habitat] } });
     expect(eventText(event)).toBe(
       t('toast.careBonus', {
-        habitat: defName('habitat', habitat.defId),
+        habitat: 'Szavanna, zebrák',
         hours: CARE_BONUS_MS / HOUR_MS,
         pct: Math.round((CARE_BONUS_FACTOR - 1) * 100),
       }),

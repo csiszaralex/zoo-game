@@ -9,6 +9,7 @@ import { Portrait, Price, SpeciesCard } from './Cards';
 import { CareButton } from './CareButton';
 import { blockedReason, runCommand } from './command';
 import { usePointed } from './firstSteps';
+import { habitatName } from './habitatName';
 import { Icon } from './Icon';
 import { careIcon, KIND_ICON, sexIcon } from './icons';
 import { MeterSteps } from './MeterSteps';
@@ -51,7 +52,7 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
   const bonusLeftMs = careBonusActive(h, at) ? h.careBonusUntil - at : 0;
 
   return (
-    <Panel title={defName('habitat', h.defId)} icon={KIND_ICON.habitat} onClose={onClose}>
+    <Panel title={habitatName(h)} icon={KIND_ICON.habitat} onClose={onClose}>
       <p className="text-sm font-bold text-ink-soft">{habitatAttractivenessLine(attractivenessOf(state, h, at), bonusLeftMs)}</p>
       {species ? (
         <>
