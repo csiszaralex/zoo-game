@@ -203,8 +203,8 @@ A park vonzereje a bekötött kifutók és díszek összege (`attractiveness`).
 
 Kattintás a főépületre vagy egy boltra. Az érme forog a fölött, ahol van mit begyűjteni: a boltnál kicsi az első
 kész ciklustól, a főépületnél 20%-tól, mindkettőnél nagy 60%-tól, és lüktet, ha tele (`src/render/CoinMarkers.tsx`,
-`src/render/collectLevel.ts`). A túl korai kattintásra semleges üzenet mondja meg, hány perc múlva lesz mit begyűjteni
-(`src/game/waiting.ts:waitMs`).
+`src/render/collectLevel.ts`). A túl korai kattintásra a bolt a paneljét nyitja meg (10.2), a főépületnél semleges üzenet
+mondja meg, hány perc múlva lesz mit begyűjteni (`src/game/waiting.ts:waitMs`).
 
 ## 5. Állatok és gondozás
 
@@ -464,7 +464,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   a szint körgyűrűvel (kattintásra „{szint}. szint, {xp} / {kell} XP”), jobbra a vonzerő szív ikonnal (kattintásra
   „Vonzerő …, … látogató/óra, szemét −…%”), az érme és a prémium.
 - **Bal oldali gombsor:** Építés, Bontás, Áthelyezés, Készlet, Beállítások.
-- **Jobb oldali panel**, egyszerre egy: Építés, Kifutó, Állat, Tenyészközpont, Készlet, Beállítások.
+- **Jobb oldali panel**, egyszerre egy: Építés, Kifutó, Állat, Bolt, Tenyészközpont, Készlet, Beállítások.
 - **Első lépések kártya** a bal oldalon egy új játékban (7.4): a következő lépés, a módja és a jutalma. A hozzá tartozó
   gombot sárga keret emeli ki (`src/ui/firstSteps.ts:pointsOf`), a pályán nyíl mutat a helyre (`src/render/FirstStepMarker.tsx`).
 - **Cél-kártya** ugyanott, az első lépések után: a mostani cél, a haladás és a jutalom (7.5). Kattintásra a Célok panel nyílik.
@@ -491,6 +491,8 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 - **Állat:** név (szerkeszthető), nem, kor, származás, család (az eladottak szürkén, a testvérek és a kölykök közül „+N eladott” gomb mögött), párosítás (partnerenként díj,
   esély, idő, rokonsági címke), bölcsőde, gének (génes fajoknál), áthelyezés (a célt a pályán kiemeli), eladás
   (figyelmeztet, ha nem marad pár).
+- **Bolt:** az óránkénti bevétel, egy adag értéke és ideje, mikor jön a következő adag és mikor telik meg, begyűjtés (ha van
+  mit), eladás. Bekötetlen boltnál az, hogy ösvény kell hozzá (`src/ui/ShopPanel.tsx`, `src/ui/shopInfo.ts`).
 - **Tenyészközpont:** a helyek és a bennük lévő állat hátralévő ideje, fajtánként egy „Új hely” gomb, eladás.
 - **Készlet:** tételenként mennyiség / kapacitás, sáv, +10, +50, +200 és „Tele”, a gombon a kedvezménnyel és az árral.
 - **Célok:** a mostani, a heti és a saját cél, a csere, és a választható fajok és színváltozatok.
@@ -501,7 +503,7 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 
 ### 10.3 Irányítás
 
-- **Kattintás** a pályán: főépület vagy bolt begyűjt, kifutó vagy centrum panelt nyit, szemetes ösvény takarít,
+- **Kattintás** a pályán: a főépület begyűjt, a bolt is, ha van mit, különben panelt nyit, kifutó vagy centrum panelt nyit, szemetes ösvény takarít,
   nem üres kuka ürít; minden más bezárja a panelt.
 - **Gondozás a pályán** (`src/render/CareBubbles.tsx`): ha egy állattal rendelkező kifutó valamelyik mérője a 0–2.
   fokon van, a kifutó közepe fölött buborék jelenik meg a legalacsonyabb fokú mérő ikonjával (egyenlőségnél a

@@ -1,5 +1,5 @@
 import { BIN_ID } from '../data';
-import { footprint, type Command, type GameState } from '../game';
+import { connectedObjectIds, footprint, pendingShop, type Command, type GameState } from '../game';
 import { movePlacement, type MovePlacement } from '../render/placement';
 import type { ObjectClickTarget, Placement } from '../render/Scene';
 import { objectAt } from '../render/highlight';
@@ -78,31 +78,35 @@ export function isOnPicked(placement: MovePlacement, state: GameState, x: number
 }
 
 /**
- * What a click on an object does outside the map modes: a shop or the main building collects, a habitat or the
- * breeding centre opens its panel, a littered path is cleaned and a bin with trash emptied, and any other path or
+ * What a click on an object does at `at` outside the map modes: the main building collects, and so does a shop with
+ * coins to collect; a shop without any, a habitat and the breeding centre open their panel, a littered path is cleaned and a bin with trash emptied, and any other path or
  * decoration closes the open panel, like a click on the bare ground.
  */
 export function objectClickAction(
   target: ObjectClickTarget,
   state: GameState,
+  at: number,
 ):
   | { type: 'collect' }
-  | { type: 'open'; panel: { kind: 'habitat' | 'centre'; id: number } }
+  | { type: 'open'; panel: { kind: 'habitat' | 'centre' | 'shop'; id: number } }
   | { type: 'clean' }
   | { type: 'empty' }
   | { type: 'close' } {
   if (target === 'main') return { type: 'collect' };
   const obj = state.objects.find((o) => o.id === target);
-  if (obj?.kind === 'shop') return { type: 'collect' };
+  if (obj?.kind === 'shop') {
+    const pending = pendingShop(obj, connectedObjectIds(state).has(obj.id), at);
+    return pending > 0 ? { type: 'collect' } : { type: 'open', panel: { kind: 'shop', id: obj.id } };
+  }
   if (obj?.kind === 'path' && obj.trash > 0) return { type: 'clean' };
   if (obj?.kind === 'decor' && obj.defId === BIN_ID && obj.fill > 0) return { type: 'empty' };
   if (obj?.kind === 'habitat' || obj?.kind === 'centre') return { type: 'open', panel: { kind: obj.kind, id: obj.id } };
   return { type: 'close' };
 }
 
-/** The command a click on `target` runs outside the map modes, or null when it runs none (it opens or closes a panel). */
-export function clickCommand(target: ObjectClickTarget, state: GameState): Command | null {
-  const { type } = objectClickAction(target, state);
+/** The command a click on `target` runs at `at` outside the map modes, or null when it runs none (it opens or closes a panel). */
+export function clickCommand(target: ObjectClickTarget, state: GameState, at: number): Command | null {
+  const { type } = objectClickAction(target, state, at);
   if (type === 'collect') return { type: 'collect', target };
   if (type === 'clean' && target !== 'main') return { type: 'cleanTrash', pathId: target };
   if (type === 'empty' && target !== 'main') return { type: 'emptyBin', binId: target };
@@ -115,7 +119,8 @@ export function clickCommand(target: ObjectClickTarget, state: GameState): Comma
  * moved (moveTarget). Objects take no clicks while placing, moving a picked object or demolishing (Scene).
  */
 export function clickHasEffect(mode: Mode, target: ObjectClickTarget, state: GameState): boolean {
-  if (mode.kind === 'none') return objectClickAction(target, state).type !== 'close';
+  // Any time will do: a shop's click collects or opens its panel, both an effect.
+  if (mode.kind === 'none') return objectClickAction(target, state, 0).type !== 'close';
   if (mode.kind === 'move' && mode.placement === null) return moveTarget(target, state) !== null;
   return false;
 }

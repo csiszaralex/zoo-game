@@ -12,19 +12,20 @@ export type OpenPanel =
   | { kind: 'habitat'; id: number }
   | { kind: 'animal'; habitatId: number; animalId: number }
   | { kind: 'centre'; id: number }
+  | { kind: 'shop'; id: number }
   | null;
 
 /** Whether habitat `id` still stands in `state`. */
 export const hasHabitat = (state: GameState, id: number) => state.objects.some((o) => o.id === id && o.kind === 'habitat');
 
 /**
- * The panel after the game state changed: a habitat or centre panel closes once its object is gone. An animal sheet follows
+ * The panel after the game state changed: a habitat, centre or shop panel closes once its object is gone. An animal sheet follows
  * its animal into another habitat (moved); once the animal is gone (sold) the habitat panel comes back, and once
  * the habitat is gone too, everything closes.
  */
 export function followState(p: OpenPanel, state: GameState): OpenPanel {
   if (p?.kind === 'habitat') return hasHabitat(state, p.id) ? p : null;
-  if (p?.kind === 'centre') return state.objects.some((o) => o.id === p.id && o.kind === 'centre') ? p : null;
+  if (p?.kind === 'centre' || p?.kind === 'shop') return state.objects.some((o) => o.id === p.id && o.kind === p.kind) ? p : null;
   if (p?.kind !== 'animal') return p;
   const home = animalHome(state, p.animalId);
   if (home) return home.id === p.habitatId ? p : { ...p, habitatId: home.id };

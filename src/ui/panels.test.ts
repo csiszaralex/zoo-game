@@ -29,6 +29,13 @@ describe('followState', () => {
     expect(followState(centre, zoo())).toBeNull();
   });
 
+  it('a shop panel closes once the shop is gone', () => {
+    const panel: OpenPanel = { kind: 'shop', id: 50 };
+    const withShop = { ...zoo(), objects: [{ id: 50, kind: 'shop' as const, x: 0, y: 0, defId: 'toyBooth', lastCollectedAt: 0 }] };
+    expect(followState(panel, withShop)).toBe(panel);
+    expect(followState(panel, zoo())).toBeNull();
+  });
+
   it('keeps the same habitat panel object while its habitat stands', () => {
     const p: OpenPanel = { kind: 'habitat', id: 1 };
     expect(followState(p, zoo(habitat(1, [])))).toBe(p);

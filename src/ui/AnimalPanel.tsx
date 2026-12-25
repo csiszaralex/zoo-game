@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { BREEDING, MAX_NAME_LENGTH, getSpecies, liveGenesOf } from '../data';
 import {
   animalResale,
@@ -27,7 +27,7 @@ import { usePointed } from './firstSteps';
 import { habitatName } from './habitatName';
 import { Icon } from './Icon';
 import { KIND_ICON, sexIcon } from './icons';
-import { Panel, PanelSection } from './Panel';
+import { Fact, Panel, PanelSection } from './Panel';
 import { useNow } from './useNow';
 
 interface AnimalPanelProps {
@@ -153,15 +153,6 @@ export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onBack, onClose
         </span>
       </Button>
     </Panel>
-  );
-}
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="font-bold text-ink-soft">{label}</dt>
-      <dd className="flex items-center gap-1 font-semibold">{children}</dd>
-    </>
   );
 }
 

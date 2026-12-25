@@ -126,7 +126,7 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 
 | Mi | Miért | Issue |
 |---|---|---|
-| Boltinfó: mennyit hoz, mikor kész, mikor telik meg | ma a boltra kattintva csak begyűjteni lehet | új |
+| Boltinfó: mennyit hoz, mikor kész, mikor telik meg (KÉSZ) | ma a boltra kattintva csak begyűjteni lehet | új |
 | Eladott utódok összecsukva („+N eladott”) (KÉSZ, a testvéreknél is) | a késői állatlapon több képernyőnyi, a párosítást lenyomja | új |
 | Sürgősség szerinti, kizoomolva kisebb buborékok | 35 egyforma buborék takarja az állatokat | új |
 | Kifutónév a fajjal („Rét, rókák”) (KÉSZ, átnevezés nélkül) | több „Rét” között nem tudni, melyikről szól az üzenet | új |

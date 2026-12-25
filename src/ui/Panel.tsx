@@ -13,7 +13,7 @@ interface PanelProps {
 }
 
 /**
- * Side panel frame shared by the build menu, the habitat, stock and settings panels: a white board framed in
+ * Side panel frame shared by the build menu, the habitat, shop, stock and settings panels: a white board framed in
  * leaf green with a green title plate. It fills the height of the area under the HUD (App) and scrolls inside.
  * The scrolling body keeps the arrow keys (ARROW_KEYS_UI_ATTR) while the focus is in it, so they scroll the list
  * instead of panning the map. tabIndex -1 lets a click on a bare spot of the list focus it (not reachable by Tab).
@@ -44,5 +44,15 @@ export function PanelSection({ title, children }: { title?: string; children: Re
       {title && <h3 className="text-base font-extrabold">{title}</h3>}
       {children}
     </section>
+  );
+}
+
+/** A name and its value in a two-column <dl> of a panel. */
+export function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="font-bold text-ink-soft">{label}</dt>
+      <dd className="flex items-center gap-1 font-semibold">{children}</dd>
+    </>
   );
 }
