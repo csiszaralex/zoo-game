@@ -5,16 +5,15 @@ import { useGameStore } from '../store/gameStore';
 import { Portrait } from './Cards';
 import { ConfettiBurst } from './ConfettiBurst';
 import { Dialog } from './Dialog';
-import { Icon } from './Icon';
-import { defIcon } from './icons';
+import { DefPicture, Icon } from './Icon';
 import { dismissLevelUp, recordLevelUp, summaryUnlocks, useLevelUpStore } from './levelUp';
 
-/** The picture of an unlock: a species its portrait, anything else its definition's icon (defIcon). */
+/** The picture of an unlock: a species its portrait, anything else its definition's (DefPicture). */
 function UnlockPicture({ unlock }: { unlock: Unlock }) {
   if (unlock.kind === 'species') return <Portrait id={unlock.id} className="size-14" />;
   return (
     <span className="grid size-14 place-items-center rounded-card bg-mint ring-2 ring-edge">
-      <Icon name={defIcon(unlock.kind, unlock.id)} className="size-9" />
+      <DefPicture kind={unlock.kind} id={unlock.id} className={unlock.kind === 'decor' ? 'size-12' : 'size-9'} />
     </span>
   );
 }

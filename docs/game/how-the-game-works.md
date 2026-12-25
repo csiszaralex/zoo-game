@@ -137,6 +137,34 @@ A „12 óra alatt” oszlop a plafonig felhalmozott bevétel: 720 perc / ciklus
 | facsoport | 8 | 500 | 25 | 2 | nem |
 | szobor | 11 | 900 | 45 | 2 | nem |
 | tó | 18 | 2 500 | 120 | 3 | nem |
+| sövény (`hedge`) | 12 | 80 | 4 | 1 | nem |
+| lila virágágyás (`purpleFlowers`) | 15 | 120 | 6 | 1 | nem |
+| gombakör (`mushroomRing`) | 20 | 100 | 5 | 1 | nem |
+| öreg fatönk (`stump`) | 22 | 80 | 4 | 1 | nem |
+| cserepes növény (`pottedPlant`) | 26 | 140 | 7 | 1 | nem |
+| farönkrakás (`logPile`) | 30 | 120 | 6 | 1 | nem |
+| sövénykapu (`hedgeGate`) | 35 | 200 | 10 | 1 | nem |
+| sátor (`tent`) | 36 | 1 000 | 50 | 2 | nem |
+| tábortűz (`campfire`) | 38 | 240 | 12 | 1 | nem |
+| sárga virágágyás (`yellowFlowers`) | 39 | 160 | 8 | 1 | nem |
+| pálma (`palm`) | 41 | 240 | 12 | 1 | nem |
+| kaktuszkert (`cactusGarden`) | 42 | 1 100 | 55 | 2 | nem |
+| tökágyás (`pumpkinPatch`) | 44 | 1 100 | 55 | 2 | nem |
+| homokkő szikla (`sandstone`) | 45 | 1 200 | 60 | 2 | nem |
+| fenyő (`pine`) | 47 | 240 | 12 | 1 | nem |
+| őszi fa (`autumnTree`) | 48 | 280 | 14 | 1 | nem |
+| szélmalom (`windmill`) | 50 | 3 200 | 160 | 3 | nem |
+| kenuk (`canoes`) | 51 | 1 200 | 60 | 2 | nem |
+| obeliszk (`obelisk`) | 53 | 1 400 | 70 | 2 | nem |
+| havas fenyő (`snowyPine`) | 54 | 300 | 15 | 1 | nem |
+| pálmaliget (`palmGrove`) | 56 | 1 500 | 75 | 2 | nem |
+| havas fenyves (`snowyGrove`) | 57 | 1 500 | 75 | 2 | nem |
+| romos oszlopsor (`ruins`) | 59 | 3 400 | 170 | 3 | nem |
+| vízimalom (`watermill`) | 60 | 3 600 | 180 | 3 | nem |
+
+A 12. szinttől nyíló díszek vonzerőpontonként legalább 20 érmébe kerülnek, és mezőnként egyik sem ad többet a szökőkút 20 pontjánál: új
+kinézetet adnak, nem jobb üzletet (`data.test.ts` őrzi). Ösvénnyel együtt számolva a nagyok jobban kihasználják a helyet: díszburkolat két
+oldalán végig rakva a szökőkút 13,7, a vízimalom 18,7 vonzerőt ad mezőnként, a kifutók közepe 20,4, a legjobb 28,5.
 
 **Ösvények** (`src/data/paths.ts`), 1×1. Másik típusú ösvény lerakása a meglévőre a teljes új árba kerül, a régiért
 nincs visszatérítés (`src/game/commands.ts:replacePath`):
@@ -348,8 +376,8 @@ kiírt áron (`stockCost`), és azonnal fel is használja őket (`care` parancs,
 
 ### 7.2 Mit nyit a szint
 
-Minden szint 2-től 34-ig nyit valamit (`src/data/unlocks.ts:unlocksAt`, a teszt őrzi); a 34. szint fölött csak boltok
-nyílnak, háromszintenként. Röviden:
+Minden szint 2-től 60-ig nyit valamit (`src/data/unlocks.ts:unlocksAt`, a teszt őrzi); a 34. szint fölött háromszintenként egy
+boltot, a többin egy díszt. Röviden:
 
 | Szint | Nyílik |
 | --- | --- |
@@ -359,8 +387,9 @@ nyílnak, háromszintenként. Röviden:
 | 13 | óriásteknős; Tenyészközpont; génteszthely |
 | 14–20 | hiéna, krokodil, okapi, teve, rénszarvas, gepárd, hópárduc; díszburkolat (14); dzsungel és ajándékbolt (16); sarki és tó (18); pattogatott kukoricás (19); 2. bölcsődehely (14) |
 | 21–34 | egy-egy nagy faj szintenként, a bölénytől az oroszlánig; bölcsődehelyek a 21., 24., 28. szinten; új bolt a 22., 25., 28., 31. és 34. szinten |
-| 35 és 58 között | új bolt a 37., 40., 43., 46., 49., 52., 55. és 58. szinten |
-| 59+ | semmi |
+| 35 és 58 között | új bolt a 37., 40., 43., 46., 49., 52., 55. és 58. szinten, a többi szinten egy-egy dísz |
+| 59 és 60 | romos oszlopsor, vízimalom |
+| 61+ | semmi |
 
 ### 7.3 Prémium
 
@@ -492,7 +521,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 ### 10.2 Panelek
 
 - **Építés:** hat fül (Kifutók, Állatok, Boltok, Különleges, Díszek, Ösvény), képes kártyák méret-, ár- és
-  szintjelzéssel; az Állatok fül csak katalógus (állatot a kifutóban lehet venni), a Boltok fül tetején a boltok
+  szintjelzéssel; a Díszek fül témánként csoportosít (`DECOR_THEMES`), a díszek képe a játékbeli modell (`pnpm import-portraits decor`); az Állatok fül csak katalógus (állatot a kifutóban lehet venni), a Boltok fül tetején a boltok
   által foglalt és a szinten lehetséges mezők száma áll (3.3). Részletek egérrel fölé állva
   vagy billentyűfókusszal (`src/ui/valueInfo.ts:buildInfo`). A pénzhiány a menüben nem látszik, csak lerakáskor.
 - **Kifutó:** a neve mellett a lakói („Rét, rókák”, az üzenetekben és az áthelyezésnél is, `src/ui/habitatName.ts`), vonzerő bontásban (futó gondozási bónusznál a hátralévő idővel), négy mérő 5 fokú skálán (a fok a

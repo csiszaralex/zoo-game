@@ -36,21 +36,27 @@ async function drawTrophy(url: string): Promise<string> {
   return draw(new Mesh(trophyGeometry(scene), TROPHY_GOLD));
 }
 
-function draw(model: Object3D): string {
+/** PNG data URL of the prop at `url`, seen as on the map (START_POSITION's direction, src/render/view.ts). */
+async function drawProp(url: string): Promise<string> {
+  const { scene } = await new GLTFLoader().loadAsync(url);
+  return draw(scene, new Vector3(1, 1, 1), 0.7);
+}
+
+/** `light`: the strength of the light; the props are paler than the animals and need less. `from`: the side it is seen from. The animals look along +z: the default shows them looking to the left and half toward the viewer, like the species portraits. */
+function draw(model: Object3D, from = new Vector3(0.75, 0.35, 1), light = 1): string {
   model.updateMatrixWorld(true);
 
   const scene = new Scene();
-  scene.add(model, new AmbientLight('#ffffff', 1.9));
-  const sun = new DirectionalLight('#ffffff', 2.4);
+  scene.add(model, new AmbientLight('#ffffff', 1.9 * light));
+  const sun = new DirectionalLight('#ffffff', 2.4 * light);
   sun.position.set(1, 3, 3);
   scene.add(sun);
 
-  // The models look along +z: from here the animal looks to the left and half toward the viewer, like the species portraits.
   const box = new Box3().setFromObject(model, true);
   const center = box.getCenter(new Vector3());
   const reach = box.getSize(new Vector3()).length() / 2;
   const camera = new OrthographicCamera(-reach, reach, reach, -reach, 0.01, 10 * reach);
-  camera.position.copy(center).add(new Vector3(0.75, 0.35, 1).normalize().multiplyScalar(5 * reach));
+  camera.position.copy(center).add(from.normalize().multiplyScalar(5 * reach));
   camera.lookAt(center);
   renderer.render(scene, camera);
   return renderer.domElement.toDataURL('image/png');
@@ -60,7 +66,9 @@ declare global {
   interface Window {
     drawAnimal: typeof drawAnimal;
     drawTrophy: typeof drawTrophy;
+    drawProp: typeof drawProp;
   }
 }
 window.drawAnimal = drawAnimal;
 window.drawTrophy = drawTrophy;
+window.drawProp = drawProp;

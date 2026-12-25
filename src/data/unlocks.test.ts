@@ -71,9 +71,10 @@ describe('unlocksAt', () => {
     expect(unlocksAt(14)).toContainEqual({ kind: 'centreSlot', id: 'nursery' });
   });
 
-  it('every level from 2 to the last species level unlocks something (spec: no empty level)', () => {
+  it('every level from 2 to 60 unlocks something (spec: no empty level)', () => {
     expect(LAST_CONTENT_LEVEL).toBe(Math.max(...SPECIES_WITH_MODEL.map((s) => s.unlockLevel)));
-    for (let level = 2; level <= LAST_CONTENT_LEVEL; level++) expect(unlocksAt(level).length, `level ${level}`).toBeGreaterThan(0);
+    expect(lastUnlock).toBe(60);
+    for (let level = 2; level <= lastUnlock; level++) expect(unlocksAt(level).length, `level ${level}`).toBeGreaterThan(0);
   });
 });
 

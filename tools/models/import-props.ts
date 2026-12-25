@@ -4,7 +4,7 @@
 //
 // A new prop gets its PROPS row first (with placeholder numbers), then this script; props.test.ts fails until the
 // row carries the numbers the script prints. A Fantasy Town prop is named in TOWN_PROPS, a prop put together from
-// several files in COMPOSITES, a visitor figure is `visitor-<name>` (the Mini Characters file `character-<name>`, see
+// several files in COMPOSITES (the themed decorations in decorProps.ts), a visitor figure is `visitor-<name>` (the Mini Characters file `character-<name>`, see
 // VISITOR_PREFIX); every other kind is the Nature Kit file of the same name (or a PROP_VARIANTS copy).
 //
 // For each prop kind:
@@ -29,6 +29,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { PALETTE } from '../../src/render/palette';
 import { measureProp } from '../../src/render/propGeometry';
 import { PROPS } from '../../src/render/props';
+import { DECOR_COMPOSITES } from './decorProps';
+import { QUARTER, wall, type Pack, type Part } from './parts';
 import { MAX_VISITOR_JOINTS, VISITOR_CLIPS, VISITOR_JOINTS_EXTRA, VISITOR_JOINT_ATTRIBUTE } from '../../src/render/visitorAnimation';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -37,8 +39,7 @@ const PACK_DIRS = {
   town: join(ROOT, 'model-trial/assets/fantasy-town-kit/Models/GLB format'),
   characters: join(ROOT, 'model-trial/assets/mini-characters/Models/GLB format'),
   food: join(ROOT, 'model-trial/assets/food-kit/Models/GLB format'),
-} as const;
-type Pack = keyof typeof PACK_DIRS;
+} as const satisfies Record<Pack, string>;
 const PROPS_DIR = join(ROOT, 'public/props');
 
 /**
@@ -76,31 +77,6 @@ const VISITOR_PREFIX = 'visitor-';
  * arms held out level; the first frame of `idle` has them lowered by 45 degrees, which reads as a person standing.
  */
 const VISITOR_POSE = 'idle';
-
-/**
- * One file of a prop: scaled by `scale` (uniform), turned `rotY` radians around y, then moved to `at` (glTF units, y up),
- * before merging.
- */
-interface Part {
-  pack: Pack;
-  file: string;
-  at?: [number, number, number];
-  rotY?: number;
-  scale?: number;
-  colors?: Readonly<Record<string, string>>;
-  /** For a skinned file: the clip whose first frame is baked into the vertices and the joint nodes (bakePose). */
-  pose?: string;
-}
-
-const QUARTER = Math.PI / 2;
-
-/**
- * A Fantasy Town wall stands on the +x edge of its 1 x 1 cell (x from 0.4 to 0.5): turned by -QUARTER it stands on the
- * +z edge, by QUARTER on the -z edge, by PI on the -x edge.
- */
-function wall(file: string, cellX: number, rotY: number): Part {
-  return { pack: 'town', file, at: [cellX, 0, 0], rotY };
-}
 
 /** A middle swatch of the Fantasy Town teal roofs in their colour map (`roof-point`, `roof-flat` run from #45a087 to #61c3ae). */
 const TOWN_TEAL_ROOF = '#56b59e';
@@ -421,7 +397,7 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
 };
 
 function partsOf(kind: string): readonly Part[] {
-  const composite = COMPOSITES[kind];
+  const composite = COMPOSITES[kind] ?? DECOR_COMPOSITES[kind];
   if (composite) return composite;
   const variant = PROP_VARIANTS[kind];
   if (variant) return [{ pack: 'nature', file: variant.source, colors: variant.colors }];
