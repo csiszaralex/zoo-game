@@ -3,7 +3,7 @@ import { CARE_SCALE_STEPS, CARE_TYPES, SPECIES_WITH_MODEL, getHabitat, getSpecie
 import { attractivenessOf, careBonusActive, firstStepHabitat, freeSlots, habitatNeeds, inCentre, isAdult, isUrgentStep, meterStep, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
-import { durationText } from './animalInfo';
+import { carriedText, durationText } from './animalInfo';
 import { Button } from './Button';
 import { Portrait, Price, SpeciesCard } from './Cards';
 import { CareButton } from './CareButton';
@@ -85,6 +85,11 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
                   </span>
                   <span className="flex items-center gap-1 truncate text-xs font-semibold text-ink-soft">
                     {defName('species', a.speciesId)}
+                    {carriedText(a) && (
+                      <span className="rounded-full bg-gem-soft px-1.5 text-ink" title={carriedText(a)}>
+                        {t('animalPanel.geneCarrier')}
+                      </span>
+                    )}
                     {!isAdult(a, at) && <span className="rounded-full bg-sun-soft px-1.5 text-ink">{t('habitatPanel.cub')}</span>}
                     {inCentre(state, a.id) === 'nursery' && <span className="rounded-full bg-mint px-1.5 text-ink">{t('habitatPanel.inNursery')}</span>}
                     {h.pairing && (h.pairing.maleId === a.id || h.pairing.femaleId === a.id) && (

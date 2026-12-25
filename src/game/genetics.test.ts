@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BREEDING, getSpecies, liveGenesOf, type GeneDef } from '../data';
-import { animalAttractiveness, animalResale, inheritGenes, visibleVariant } from './genetics';
+import { animalAttractiveness, animalResale, cubVariantChances, inheritGenes, visibleVariant } from './genetics';
 import { createNewGame } from './newGame';
 import { testAnimal } from './testAnimal';
 import type { Animal, GameState } from './types';
@@ -68,5 +68,24 @@ describe('value of cubs and variants', () => {
   it('a variant sells for three times the resale', () => {
     expect(animalResale(zebra(1, 'f', {}), [GOLD])).toBe(base.resale);
     expect(animalResale(zebra(1, 'f', { gold: 2 }), [GOLD])).toBe(base.resale * BREEDING.variantResaleRate);
+  });
+});
+
+describe('cubVariantChances', () => {
+  const black = gene('black', { dominant: true, priority: 1 });
+
+  it('a quarter from two carriers, half from a carrier and a variant, nothing from a single carrier', () => {
+    expect(cubVariantChances(zebra(1, 'f', { gold: 1 }), zebra(2, 'm', { gold: 1 }), [GOLD])).toEqual([{ gene: GOLD, chance: 0.25 }]);
+    expect(cubVariantChances(zebra(1, 'f', { gold: 1 }), zebra(2, 'm', { gold: 2 }), [GOLD])).toEqual([{ gene: GOLD, chance: 0.5 }]);
+    expect(cubVariantChances(zebra(1, 'f', { gold: 1 }), zebra(2, 'm', {}), [GOLD])).toEqual([]);
+  });
+
+  it('one copy of a dominant gene is enough, and an earlier variant hides a later one', () => {
+    const mother = zebra(1, 'f', { gold: 1, black: 1 });
+    const father = zebra(2, 'm', { gold: 1 });
+    expect(cubVariantChances(mother, father, [black, GOLD])).toEqual([
+      { gene: GOLD, chance: 0.25 },
+      { gene: black, chance: 0.375 },
+    ]);
   });
 });

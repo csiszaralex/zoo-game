@@ -1,4 +1,4 @@
-import { BREEDING, getSpecies, type GeneDef } from '../data';
+import { BREEDING, getSpecies, liveGenesOf, type GeneDef } from '../data';
 import { isAdult } from './family';
 import { drawRandom } from './random';
 import type { Animal, GameState } from './types';
@@ -47,6 +47,27 @@ export function visibleVariant(a: Animal, genes: readonly GeneDef[]): GeneDef | 
     return g.dominant ? copies >= 1 : copies === 2;
   });
   return shown.reduce<GeneDef | null>((best, g) => (best === null || g.priority < best.priority ? g : best), null);
+}
+
+/** The colour variant an animal shows, by gene id; null for the usual colour. */
+export const variantOf = (a: Animal): string | null => visibleVariant(a, liveGenesOf(a.speciesId))?.id ?? null;
+
+/**
+ * The chance of each variant `genes` can give a cub of these parents (inheritGenes, visibleVariant), the possible ones
+ * only. Of several a cub could show, the one with the lowest priority is seen.
+ */
+export function cubVariantChances(mother: Animal, father: Animal, genes: readonly GeneDef[]): { gene: GeneDef; chance: number }[] {
+  let earlierHidden = 1;
+  return [...genes]
+    .sort((a, b) => a.priority - b.priority)
+    .flatMap((gene) => {
+      const fromMother = (mother.genes[gene.id] ?? 0) / 2;
+      const fromFather = (father.genes[gene.id] ?? 0) / 2;
+      const shows = gene.dominant ? 1 - (1 - fromMother) * (1 - fromFather) : fromMother * fromFather;
+      const chance = earlierHidden * shows;
+      earlierHidden *= 1 - shows;
+      return chance > 0 ? [{ gene, chance }] : [];
+    });
 }
 
 /** Visitors an animal draws at `at`: its species' attractiveness, more while a cub and more when it shows a variant. */

@@ -486,10 +486,10 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 - **Kifutó:** a neve mellett a lakói („Rét, rókák”, az üzenetekben és az áthelyezésnél is, `src/ui/habitatName.ts`), vonzerő bontásban (futó gondozási bónusznál a hátralévő idővel), négy mérő 5 fokú skálán (a fok a
   telítettség felfelé kerekítve, `src/game/meters.ts:meterStep`; a 0–2. fok, azaz 40% és alatta, piros; az 5. fok csak addig
   látszik, amíg még nem lehet gondozni) és négy gondozógomb (az etetés és itatás adagjával, vagy azzal, hogy hány perc
-  múlva lehet gondozni), állatlista kölyök-, bölcsőde- és párosításjelzéssel, állatvásárlás
+  múlva lehet gondozni), állatlista kölyök-, hordozó-, bölcsőde- és párosításjelzéssel, állatvásárlás
   (hím/nőstény), kifutó eladása. A gondozógomb ugyanaz, mint a pálya körmenüjében (`src/ui/CareButton.tsx`).
 - **Állat:** név (szerkeszthető), nem, kor, származás, család (az eladottak szürkén, a testvérek és a kölykök közül „+N eladott” gomb mögött), párosítás (partnerenként díj,
-  esély, idő, rokonsági címke), bölcsőde, gének (génes fajoknál), áthelyezés (a célt a pályán kiemeli), eladás
+  esély, idő, rokonsági címke, két tesztelt állatnál a kölyök színváltozatainak esélye), bölcsőde, gének (génes fajoknál), áthelyezés (a célt a pályán kiemeli), eladás
   (figyelmeztet, ha nem marad pár).
 - **Bolt:** az óránkénti bevétel, egy adag értéke és ideje, mikor jön a következő adag és mikor telik meg, begyűjtés (ha van
   mit), eladás. Bekötetlen boltnál az, hogy ösvény kell hozzá (`src/ui/ShopPanel.tsx`, `src/ui/shopInfo.ts`).

@@ -1,7 +1,8 @@
-import { HOUR_MS, MINUTE_MS, type CentreSlotKind, type GeneDef } from '../data';
+import { HOUR_MS, MINUTE_MS, liveGenesOf, type CentreSlotKind, type GeneDef } from '../data';
 import {
   applyCommand,
   centreOf,
+  cubVariantChances,
   isAdult,
   pairChance,
   relation,
@@ -12,7 +13,7 @@ import {
   type HabitatObj,
   type Relation,
 } from '../game';
-import { t } from '../i18n/t';
+import { t, type HuKey } from '../i18n/t';
 
 const DAY_MS = 24 * HOUR_MS;
 
@@ -99,6 +100,18 @@ export function geneLines(a: Animal, genes: readonly GeneDef[]): { gene: GeneDef
     const shows = gene.dominant ? copies >= 1 : copies === 2;
     return { gene, status: shows ? 'shows' : copies > 0 ? 'carrier' : 'clear' };
   });
+}
+
+/** The chance of each colour variant if the two have a cub; none told unless both had a gene test. */
+export function variantChances(a: Animal, b: Animal): { gene: GeneDef; chance: number }[] {
+  return a.geneTested && b.geneTested ? cubVariantChances(a, b, liveGenesOf(a.speciesId)) : [];
+}
+
+/** The names of the colour variants a tested animal carries unseen, "ezüstróka, keresztróka"; empty for an untested one. */
+export function carriedText(a: Animal): string {
+  if (!a.geneTested) return '';
+  const carried = geneLines(a, liveGenesOf(a.speciesId)).filter((l) => l.status === 'carrier');
+  return carried.map((l) => t(`gene.${l.gene.id}` as HuKey)).join(', ');
 }
 
 /** The animal's running centre job of `kind` (nursery or gene test), or null. */
