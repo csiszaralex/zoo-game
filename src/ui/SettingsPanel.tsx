@@ -3,10 +3,13 @@ import type { GameState } from '../game';
 import { t } from '../i18n/t';
 import { copyBeforeImport, listCopies, type SaveCopy } from '../save/copies';
 import { importSave } from '../save/exportImport';
+import { playCue } from '../sound/player';
+import { setSound, useSoundSettings } from '../sound/settings';
 import { flushSave, initGameStore, now, useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { downloadRaw, downloadSave } from './download';
 import { Panel, PanelSection } from './Panel';
+import { MUTE_KEY } from './shortcuts';
 import { forgetSales, pushToast } from './Toasts';
 
 /** A parsed, valid save waiting for the player to confirm the overwrite. */
@@ -75,6 +78,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <Panel title={t('settings.title')} icon="settings" onClose={onClose}>
+      <SoundSection />
       <section className="flex flex-col gap-1">
         <Button onClick={downloadSave}>{t('settings.export')}</Button>
         <p className="text-xs font-semibold text-ink-soft">{t('settings.exportHint')}</p>
@@ -129,5 +133,42 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
         <p className="font-semibold text-ink-soft">{t('settings.credits')}</p>
       </section>
     </Panel>
+  );
+}
+
+/** The two volumes and muting (src/sound/settings.ts). Letting go of the effects slider plays one, to hear how loud it is. */
+function SoundSection() {
+  const { ambience, effects, muted } = useSoundSettings();
+  return (
+    <PanelSection title={t('sound.title')}>
+      <VolumeSlider label={t('sound.ambience')} value={ambience} onChange={(v) => setSound({ ambience: v })} />
+      <VolumeSlider label={t('sound.effects')} value={effects} onChange={(v) => setSound({ effects: v })} onRelease={() => playCue({ effect: 'coin' })} />
+      <Button pressed={muted} onClick={() => setSound({ muted: !muted })}>
+        {t('sound.mute', { key: MUTE_KEY })}
+      </Button>
+    </PanelSection>
+  );
+}
+
+function VolumeSlider({ label, value, onChange, onRelease }: { label: string; value: number; onChange: (v: number) => void; onRelease?: () => void }) {
+  return (
+    <label className="flex min-h-11 items-center gap-3 text-sm font-bold">
+      <span className="w-24">{label}</span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={Math.round(value * 100)}
+        onChange={(e) => onChange(Number(e.currentTarget.value) / 100)}
+        onPointerUp={(e) => {
+          // The game's shortcuts wait while a form field has the focus (isFreeKey).
+          e.currentTarget.blur();
+          onRelease?.();
+        }}
+        onKeyUp={onRelease}
+        className="h-11 min-w-0 flex-1 cursor-pointer accent-leaf"
+      />
+    </label>
   );
 }

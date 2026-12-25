@@ -1,5 +1,7 @@
 import { applyCommand, waitMs, type Command, type CommandError, type GameState } from '../game';
 import { t } from '../i18n/t';
+import { playCue } from '../sound/player';
+import { cueOfCommand } from '../sound/sounds';
 import { now, useGameStore } from '../store/gameStore';
 import { whenText } from './animalInfo';
 import { pushToast } from './Toasts';
@@ -20,6 +22,9 @@ export function runCommand(cmd: Command): boolean {
   if (!result.ok) {
     const { text, tone } = refusal(useGameStore.getState().state, cmd, result.error, now());
     pushToast(text, tone);
+  } else {
+    const cue = cueOfCommand(cmd);
+    if (cue) playCue(cue);
   }
   return result.ok;
 }

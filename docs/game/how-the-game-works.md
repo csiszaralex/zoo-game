@@ -493,7 +493,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 - **Tenyészközpont:** a helyek és a bennük lévő állat hátralévő ideje, fajtánként egy „Új hely” gomb, eladás.
 - **Készlet:** tételenként mennyiség / kapacitás, sáv, +10, +50, +200 és „Tele”, a gombon a kedvezménnyel és az árral.
 - **Célok:** a mostani, a heti és a saját cél, a csere, és a választható fajok és színváltozatok.
-- **Beállítások:** mentés exportálása és importálása (megerősítéssel), korábbi mentések (12.), készítők.
+- **Beállítások:** a parkzaj és a hatások hangereje, némítás (10.4), mentés exportálása és importálása (megerősítéssel), korábbi mentések (12.), készítők.
 
 Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a parancs is használ
 (`src/ui/command.ts:blockedReason`).
@@ -523,7 +523,17 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - **Kamera:** rögzített izometrikus nézet (45°, 35°), forgatás nincs; mozgatás bal húzással vagy nyilakkal,
   nagyítás görgővel vagy csippentéssel; a jobb kattintás kilép a módból; Escape sorban bezár (szintdoboz,
   körmenü, mód, panel), egyszerre csak egyet.
-- Nincs kötött bemutató (az első lépéseket a 7.4 írja le), nincs hang, nincs visszavonás, nincs gyorsbillentyű az építéshez.
+- Nincs kötött bemutató (az első lépéseket a 7.4 írja le), nincs visszavonás, nincs gyorsbillentyű az építéshez.
+
+### 10.4 Hang
+
+- **Parkzaj:** halk állatkerti alapzaj: madarak, látogatók, gyerekek, néha egy távoli majom és oroszlán, 64 másodpercenként ismétlődik.
+- **Hatások:** gomb, érme, etetés, itatás, ápolás, takarítás, lerakás, cél, szintlépés, hiba (`src/sound/sounds.ts:cueOf`). A simogatás az
+  adott faj hangja, a születés ugyanaz magasabban (`src/sound/voices.ts`); akinek nincs saját felvétele, rokon vagy hasonló állatét kapja.
+- Ami egyszerre történik, abból csak a legfontosabb szól, és ugyanaz a hang rövid időn belül nem indul újra (`sameSoundGapMs`).
+- Külön hangerő a kettőnek és némítás (M) a Beállításokban; a böngészőben tárolódik, nem a mentésben (`src/sound/settings.ts`).
+- Az első kattintásig vagy billentyűig csend van, mert a böngésző nem enged hangot. Rejtett lapon és némítva a hang áll (`src/sound/player.ts`).
+- A hangok forrása és licence: `public/sounds/LICENSES.md`; előállításuk: `pnpm import-sounds`.
 
 ## 11. A 3D jelenet
 

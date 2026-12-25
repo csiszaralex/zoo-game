@@ -154,6 +154,49 @@ test('a player who was away gets the waiting coins, the new cub and a first thin
   await expect(card).toHaveCount(0);
 });
 
+test('the first click on starts the sound, and muting it outlasts a reload', async ({ page }) => {
+  // Every sound that starts: only the ambience repeats.
+  await page.addInitScript(() => {
+    const started: string[] = [];
+    const contexts: AudioContext[] = [];
+    Object.assign(window, { started, contexts });
+    window.AudioContext = class extends AudioContext {
+      constructor() {
+        super();
+        contexts.push(this);
+      }
+    };
+    window.AudioBufferSourceNode = class extends AudioBufferSourceNode {
+      override start(...args: [number?, number?, number?]) {
+        started.push(this.loop ? 'ambience' : 'effect');
+        super.start(...args);
+      }
+    };
+  });
+  const started = () => page.evaluate(() => (window as unknown as { started: string[] }).started);
+  const playing = () => page.evaluate(() => (window as unknown as { contexts: AudioContext[] }).contexts.map((c) => c.state));
+  const loaded = page.waitForResponse((r) => r.url().endsWith('/sounds/click.mp3'));
+  await openGame(page);
+  // Loaded before the first click, so that click is heard.
+  await loaded;
+  await expect.poll(started).toEqual(['ambience']);
+
+  await button(page, t('settings.title')).click();
+  await expect.poll(started).toEqual(['ambience', 'effect']);
+  expect(await playing()).toEqual(['running']);
+
+  const mute = button(page, t('sound.mute', { key: 'M' }));
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+
+  await page.keyboard.press('m');
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(playing).toEqual(['suspended']);
+  await page.reload();
+  await gameLoaded(page);
+  await button(page, t('settings.title')).click();
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('a sweep tool cares for every habitat a drag passes, and tidies the main building', async ({ page }) => {
   // Two habitats side by side (the first at MAP_MIDDLE) whose animals were last cared for two days ago. The player was
   // here just now (playedAt), so no card greets them.

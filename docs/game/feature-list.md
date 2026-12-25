@@ -115,10 +115,8 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Egy óra távollét után kártya: a váró érmék egy gombbal, a kölykök névvel és ugrással, a bölcsőde és a géntesztek eredménye, és egy
   javaslat, mivel érdemes kezdeni (`how-the-game-works.md` 9.).
 
-**C4. Hang** (kell, M, új)
-- Legyen: halk parkzaj, rövid hang kattintásra, érmére, gondozásra, születésre, szintlépésre, építésre, és néhány állathangcsoport.
-  Külön hangerő a zajnak és a hatásoknak, némítás, első kattintás előtt csend. Fontos információ sosem csak hangban. CC0 vagy
-  licencelt hangok, forrással.
+**C4. Hang** (KÉSZ)
+- Parkzaj, rövid hangok, állathangok a simogatáshoz és a születéshez, külön hangerő, némítás (`how-the-game-works.md` 10.4).
 
 **C5. A körmenü mindig látszódjon** (KÉSZ)
 - A menü a képernyő szabad részén marad, és amíg nyitva van, a többi buborék eltűnik. A felső sáv a buborékot sem takarja
