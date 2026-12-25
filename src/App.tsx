@@ -7,6 +7,9 @@ import type { TileXY } from './render/tiles';
 import { boot, bootNewGame, type BootResult } from './boot';
 import { defName, t } from './i18n/t';
 import { objectsAt } from './render/highlight';
+import { playCue, prepareSound, startSound } from './sound/player';
+import { setSound, useSoundSettings } from './sound/settings';
+import { cueOf } from './sound/sounds';
 import { now, useGameStore } from './store/gameStore';
 import { BuildMenu, DemolishBar, MoveBar, PlacementBar } from './ui/BuildMenu';
 import { CentrePanel } from './ui/CentrePanel';
@@ -68,7 +71,10 @@ export function App() {
   const [drawable] = useState(hasWebgl2);
   // Whether the scene has drawn its first frame (the loading screen waits for it).
   const [firstFrame, setFirstFrame] = useState(false);
-  const onFirstFrame = useCallback(() => setFirstFrame(true), []);
+  const onFirstFrame = useCallback(() => {
+    setFirstFrame(true);
+    prepareSound();
+  }, []);
   const [mode, setMode] = useState<Mode>(NO_MODE);
   const placement = placementOf(mode);
   const [panel, setPanel] = useState<OpenPanel>(null);
@@ -124,6 +130,22 @@ export function App() {
       document.removeEventListener('visibilitychange', tick);
     };
   }, [booted]);
+
+  useEffect(() => {
+    const stop = startSound();
+    const unsubscribe = useGameStore.getState().subscribeEvents((e) => {
+      const speciesIn = (id: number) => {
+        const h = useGameStore.getState().state.objects.find((o) => o.id === id);
+        return (h?.kind === 'habitat' && h.animals[0]?.speciesId) || null;
+      };
+      const cue = cueOf(e, speciesIn);
+      if (cue) playCue(cue);
+    });
+    return () => {
+      unsubscribe();
+      stop();
+    };
+  }, []);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -313,7 +335,7 @@ export function App() {
     setPanel(p);
   };
   // Keyboard shortcuts (src/ui/shortcuts.ts): a tool's letter switches to it or, when active, leaves build mode, as the
-  // buttons do; K opens the stock panel like a HUD stock pill, or closes it. Outside build mode the digits pick the sweep
+  // buttons do; K opens the stock panel like a HUD stock pill, or closes it; M mutes. Outside build mode the digits pick the sweep
   // tools; the build menu takes its tab digits itself.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -325,6 +347,10 @@ export function App() {
         else onBuildMode();
       } else if (shortcut?.type === 'stock') {
         setPanel((p) => (p?.kind === 'stock' ? null : { kind: 'stock' }));
+      } else if (shortcut?.type === 'mute') {
+        const muted = !useSoundSettings.getState().muted;
+        setSound({ muted });
+        pushToast(t(muted ? 'sound.nowMuted' : 'sound.nowOn'));
       } else if (shortcut?.type === 'tab' && tool === null && sweepOffered) {
         const picked = SWEEP_TOOLS[shortcut.index];
         if (picked) onSweepTool(picked);

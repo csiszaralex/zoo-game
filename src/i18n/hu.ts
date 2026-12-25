@@ -359,6 +359,12 @@ export const hu = {
   'stockPanel.discount': '−{percent}%',
 
   'settings.title': 'Beállítások',
+  'sound.title': 'Hang',
+  'sound.ambience': 'Parkzaj',
+  'sound.effects': 'Hatások',
+  'sound.mute': 'Némítás ({key})',
+  'sound.nowMuted': 'A hang kikapcsolva.',
+  'sound.nowOn': 'A hang bekapcsolva.',
   'settings.export': 'Mentés exportálása',
   'settings.exportHint': 'A mentés JSON fájlként letöltődik.',
   'settings.import': 'Mentés importálása',
@@ -379,7 +385,7 @@ export const hu = {
   'settings.copyFailed': 'A jelenlegi játékról nem sikerült másolatot készíteni, ezért nem töltöttünk be semmit.',
   'settings.saveFailed': 'A betöltött mentést nem sikerült tárolni.',
   'settings.creditsTitle': 'Készítők',
-  'settings.credits': 'Állatmodellek: Alex, Meshy segítségével. Épületek, díszek és látogatók: Kenney (CC0).',
+  'settings.credits': 'Állatmodellek: Alex, Meshy segítségével. Épületek, díszek és látogatók: Kenney (CC0). Hangok: Kenney, a USC filmes hangkönyvtára és The Designer’s Choice (CC0).',
 
   'save.failed': 'A mentés most nem sikerül. Folyamatosan újrapróbáljuk, addig ne zárd be a lapot, vagy töltsd le a mentést.',
   'save.download': 'Mentés letöltése',

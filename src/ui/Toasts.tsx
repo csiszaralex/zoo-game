@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { CARE_BONUS_FACTOR, CARE_BONUS_MS, HOUR_MS } from '../data';
 import { findAnimal, type GameEvent, type HabitatObj, type Sale } from '../game';
 import { defName, t } from '../i18n/t';
+import { playCue } from '../sound/player';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { goalTitle } from './goals';
@@ -62,8 +63,9 @@ export function shownToasts(): readonly Toast[] {
   return useToastStore.getState().toasts;
 }
 
-/** Shows a short message. A text that is already on screen is replaced, so repeated errors do not pile up. */
+/** Shows a short message, an error with its sound. A text that is already on screen is replaced, so repeated errors do not pile up. */
 export function pushToast(text: string, tone: Tone = 'info'): void {
+  if (tone === 'error') playCue({ effect: 'error' });
   show({ text, tone }, (x) => x.text === text);
 }
 
