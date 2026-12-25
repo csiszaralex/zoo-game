@@ -9,6 +9,7 @@ import { now, useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { Price, SpeciesCard } from './Cards';
 import { pointsOf } from './firstSteps';
+import { habitatName } from './habitatName';
 import { Icon } from './Icon';
 import { KeyHint } from './KeyHint';
 import { isFreeKey } from '../render/keys';
@@ -345,7 +346,7 @@ export function MoveBar({
 export function demolishBarText(state: GameState, id: number | null, at: number): { title: string; hint: string; tone: HintTone } {
   const obj = id === null ? undefined : state.objects.find((o) => o.id === id);
   if (!obj) return { title: t('demolish.title'), hint: t('demolish.hint'), tone: 'plain' };
-  const title = t('demolish.target', { name: defName(obj.kind, obj.kind === 'path' ? obj.pathType : obj.defId) });
+  const title = t('demolish.target', { name: obj.kind === 'habitat' ? habitatName(obj) : defName(obj.kind, obj.kind === 'path' ? obj.pathType : obj.defId) });
   const result = applyCommand(state, { type: 'sell', id: obj.id }, at);
   if (!result.ok) return { title, hint: t(`error.${result.error}`), tone: 'bad' };
   const refund = t('demolish.refund', { coins: result.state.coins - state.coins });

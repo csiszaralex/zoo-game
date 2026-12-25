@@ -25,7 +25,7 @@ export function Panel({ title, icon, onClose, children }: PanelProps) {
         <span className="grid size-9 place-items-center rounded-full bg-white">
           <Icon name={icon} className="size-6" />
         </span>
-        <h2 className="flex-1 truncate text-xl font-extrabold">{title}</h2>
+        <h2 className="line-clamp-2 flex-1 text-xl leading-tight font-extrabold">{title}</h2>
         <Button onClick={onClose} label={t('common.close')} shape="icon">
           <Icon name="close" className="size-4" />
         </Button>

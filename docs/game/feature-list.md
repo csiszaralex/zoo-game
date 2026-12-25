@@ -129,7 +129,7 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 | Boltinfó: mennyit hoz, mikor kész, mikor telik meg | ma a boltra kattintva csak begyűjteni lehet | új |
 | Eladott utódok összecsukva („+N eladott”) | a késői állatlapon több képernyőnyi, a párosítást lenyomja | új |
 | Sürgősség szerinti, kizoomolva kisebb buborékok | 35 egyforma buborék takarja az állatokat | új |
-| Kifutónév a fajjal („Rét, rókák”) vagy átnevezés | több „Rét” között nem tudni, melyikről szól az üzenet | új |
+| Kifutónév a fajjal („Rét, rókák”) (KÉSZ, átnevezés nélkül) | több „Rét” között nem tudni, melyikről szól az üzenet | új |
 | Egyszer kiírt XP (KÉSZ) | ma lebegve és üzenetben is megjelenik | új |
 | A betöltés a modellek megjelenéséig tart | a késői park üres kifutókkal nyílt (dev szerveren látva) | új |
 | Beállítások: hang, minőség, mozgáscsökkentés, új játék, súgó | ma csak export, import és stáblista van | új |

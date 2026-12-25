@@ -4,12 +4,13 @@ import { useCallback, type SyntheticEvent } from 'react';
 import { Vector3, type Camera, type Object3D } from 'three';
 import { CARE_MIN_EMPTINESS, CARE_TYPES, getSpecies, type CareType } from '../data';
 import { footprint, habitatNeeds, type HabitatObj } from '../game';
-import { defName, t } from '../i18n/t';
+import { t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { Button } from '../ui/Button';
 import { CareButton } from '../ui/CareButton';
 import { usePointed } from '../ui/firstSteps';
 import { careBubbleOf } from '../ui/careBubble';
+import { habitatName } from '../ui/habitatName';
 import { Icon } from '../ui/Icon';
 import { careIcon } from '../ui/icons';
 import { useNow } from '../ui/useNow';
@@ -113,7 +114,7 @@ export function CareBubbles({ show, ringHabitatId, onBubbleClick, sweepCare }: C
           if (ringHabitat && h.id !== ringHabitat.id) return null;
           const bubble = careBubbleOf(h, at);
           if (!bubble) return null;
-          const name = defName('habitat', h.defId);
+          const name = habitatName(h);
           const care = t(`care.${bubble.care}`);
           return (
             <Html key={h.id} position={centreOf(h)} center zIndexRange={MAP_LABEL_Z_RANGE} calculatePosition={ringHabitat ? ringInView : bubbleInView}>
@@ -143,7 +144,7 @@ export function CareBubbles({ show, ringHabitatId, onBubbleClick, sweepCare }: C
         <Html key={`ring-${ringHabitat.id}`} position={centreOf(ringHabitat)} center zIndexRange={MAP_LABEL_Z_RANGE} calculatePosition={ringInView}>
           <div
             role="group"
-            aria-label={t('careRing.label', { habitat: defName('habitat', ringHabitat.defId) })}
+            aria-label={t('careRing.label', { habitat: habitatName(ringHabitat) })}
             className="pointer-events-none relative size-0 animate-pop-in motion-reduce:animate-none"
             {...ISOLATE}
           >

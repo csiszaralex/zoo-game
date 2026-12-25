@@ -483,7 +483,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   szintjelzéssel; az Állatok fül csak katalógus (állatot a kifutóban lehet venni), a Boltok fül tetején a boltok
   által foglalt és a szinten lehetséges mezők száma áll (3.3). Részletek egérrel fölé állva
   vagy billentyűfókusszal (`src/ui/valueInfo.ts:buildInfo`). A pénzhiány a menüben nem látszik, csak lerakáskor.
-- **Kifutó:** vonzerő bontásban (futó gondozási bónusznál a hátralévő idővel), négy mérő 5 fokú skálán (a fok a
+- **Kifutó:** a neve mellett a lakói („Rét, rókák”, az üzenetekben és az áthelyezésnél is, `src/ui/habitatName.ts`), vonzerő bontásban (futó gondozási bónusznál a hátralévő idővel), négy mérő 5 fokú skálán (a fok a
   telítettség felfelé kerekítve, `src/game/meters.ts:meterStep`; a 0–2. fok, azaz 40% és alatta, piros; az 5. fok csak addig
   látszik, amíg még nem lehet gondozni) és négy gondozógomb (az etetés és itatás adagjával, vagy azzal, hogy hány perc
   múlva lehet gondozni), állatlista kölyök-, bölcsőde- és párosításjelzéssel, állatvásárlás

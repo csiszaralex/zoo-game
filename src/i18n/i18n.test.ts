@@ -7,9 +7,10 @@ import { defName, t, type DefKind } from './t';
 const dict: Record<string, string> = hu;
 
 describe('hu', () => {
-  it('every species, habitat, shop, decoration and stock id has a hu name', () => {
+  it('every species (in the plural too), habitat, shop, decoration and stock id has a hu name', () => {
     const ids: Array<[DefKind, string]> = [
       ...ALL_SPECIES.map((d) => ['species', d.id] as [DefKind, string]),
+      ...ALL_SPECIES.map((d) => ['speciesMany', d.id] as [DefKind, string]),
       ...ALL_HABITATS.map((d) => ['habitat', d.id] as [DefKind, string]),
       ...ALL_SHOPS.map((d) => ['shop', d.id] as [DefKind, string]),
       ...ALL_DECORATIONS.map((d) => ['decor', d.id] as [DefKind, string]),
