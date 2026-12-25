@@ -171,53 +171,77 @@ interface FamilyProps {
   onOpenAnimal: AnimalPanelProps['onOpenAnimal'];
 }
 
-/** Links to an animal's parents, siblings and cubs; a sold one is greyed out and cannot be opened. */
+interface Relative {
+  animal: Animal;
+  /** The habitat it lives in, or null once it is sold. */
+  home: number | null;
+  note: string | null;
+}
+
+/**
+ * Links to an animal's parents, siblings and cubs; a sold one is greyed out and cannot be opened. Sold siblings and
+ * cubs pile up over time, so they wait behind one button (FamilyGroup).
+ */
 function Family({ state, animal, onOpenAnimal }: FamilyProps) {
+  const relative = (a: Animal, note: string | null = null): Relative => ({ animal: a, home: findAnimal(state, a.id)?.habitatId ?? null, note });
   const parents = [animal.motherId, animal.fatherId].flatMap((id) => {
     const found = id === null ? undefined : findAnimal(state, id)?.animal;
-    return found ? [found] : [];
+    return found ? [relative(found)] : [];
   });
-  const groups = [
-    { title: t('animalPanel.parents'), entries: parents.map((a) => ({ a, note: null })) },
-    {
-      title: t('animalPanel.siblings'),
-      entries: siblingsOf(state, animal.id).map((s) => ({ a: s.animal, note: s.full ? null : t('animalPanel.halfSibling') })),
-    },
-    { title: t('animalPanel.children'), entries: childrenOf(state, animal.id).map((a) => ({ a, note: null })) },
-  ].filter((g) => g.entries.length > 0);
-
+  const siblings = siblingsOf(state, animal.id).map((s) => relative(s.animal, s.full ? null : t('animalPanel.halfSibling')));
+  const children = childrenOf(state, animal.id).map((a) => relative(a));
   return (
     <>
-      {groups.map((g) => (
-        <PanelSection key={g.title} title={g.title}>
-          <div className="flex flex-wrap gap-2">
-            {g.entries.map(({ a, note }) => {
-              const home = findAnimal(state, a.id)?.habitatId ?? null;
-              const label = (
-                <span className="flex items-center gap-1">
-                  <Icon name={sexIcon(a.sex)} className="size-4" />
-                  {a.name}
-                  {note && <span className="text-xs font-semibold text-ink-soft">({note})</span>}
-                </span>
-              );
-              return home === null ? (
-                <span
-                  key={a.id}
-                  className="flex items-center gap-1 rounded-card bg-white/60 px-3 py-2 text-sm font-semibold text-ink-soft ring-1 ring-edge"
-                >
-                  {label}
-                  <span className="text-xs">{t('animalPanel.gone')}</span>
-                </span>
-              ) : (
-                <Button key={a.id} onClick={() => onOpenAnimal(home, a.id)}>
-                  {label}
-                </Button>
-              );
-            })}
-          </div>
-        </PanelSection>
-      ))}
+      <FamilyGroup title={t('animalPanel.parents')} relatives={parents} onOpenAnimal={onOpenAnimal} />
+      <FamilyGroup title={t('animalPanel.siblings')} relatives={siblings} foldSold onOpenAnimal={onOpenAnimal} />
+      <FamilyGroup title={t('animalPanel.children')} relatives={children} foldSold onOpenAnimal={onOpenAnimal} />
     </>
+  );
+}
+
+interface FamilyGroupProps {
+  title: string;
+  relatives: readonly Relative[];
+  /** Whether the sold ones are hidden behind a "+N eladott" button until it is clicked. */
+  foldSold?: boolean;
+  onOpenAnimal: AnimalPanelProps['onOpenAnimal'];
+}
+
+function FamilyGroup({ title, relatives, foldSold = false, onOpenAnimal }: FamilyGroupProps) {
+  const [unfolded, setUnfolded] = useState(false);
+  if (relatives.length === 0) return null;
+  const sold = relatives.filter((r) => r.home === null);
+  const folding = foldSold && sold.length > 0;
+  const shown = folding ? [...relatives.filter((r) => r.home !== null), ...(unfolded ? sold : [])] : relatives;
+  return (
+    <PanelSection title={title}>
+      <div className="flex flex-wrap gap-2">
+        {shown.map(({ animal: a, home, note }) => {
+          const label = (
+            <span className="flex items-center gap-1">
+              <Icon name={sexIcon(a.sex)} className="size-4" />
+              {a.name}
+              {note && <span className="text-xs font-semibold text-ink-soft">({note})</span>}
+            </span>
+          );
+          return home === null ? (
+            <span key={a.id} className="flex items-center gap-1 rounded-card bg-white/60 px-3 py-2 text-sm font-semibold text-ink-soft ring-1 ring-edge">
+              {label}
+              <span className="text-xs">{t('animalPanel.gone')}</span>
+            </span>
+          ) : (
+            <Button key={a.id} onClick={() => onOpenAnimal(home, a.id)}>
+              {label}
+            </Button>
+          );
+        })}
+        {folding && (
+          <Button expanded={unfolded} onClick={() => setUnfolded(!unfolded)}>
+            {unfolded ? t('animalPanel.hideSold') : t('animalPanel.showSold', { count: sold.length })}
+          </Button>
+        )}
+      </div>
+    </PanelSection>
   );
 }
 

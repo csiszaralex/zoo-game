@@ -336,6 +336,8 @@ export const hu = {
   'animalPanel.siblings': 'Testvérek',
   'animalPanel.children': 'Kölykök',
   'animalPanel.gone': '(eladva)',
+  'animalPanel.showSold': '+{count} eladott',
+  'animalPanel.hideSold': 'Eladottak elrejtése',
   'animalPanel.halfSibling': 'féltestvér',
   'animalPanel.pairing': 'Párosítás',
   'animalPanel.pairingRunning': 'Párosítás {partner} társával, még {time}',
