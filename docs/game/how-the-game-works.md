@@ -596,6 +596,11 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - **Apró mozgások** a klipeken felül (`src/render/fidget.ts`, a csontokat a `src/render/limbs.ts` forgatja): a farok időnként meglendül,
   simogatás után 3 másodpercig csóvál, a fül megrebben (15 fajnál van fülcsont), álló helyzetben a fej körbenéz. Az izgága állat farka gyakrabban, az
   álmosé ritkábban mozog, a kíváncsi többet nézelődik, az álmos lehajtott fejjel áll. Az alpakának nincs farokcsontja.
+- **Etetőtálca** (`src/render/foodPile.ts`, `src/render/FoodPiles.tsx`): minden lakott kifutóban a faj étele van egy fatálcán, a kamera felőli
+  oldalon, a vízcsíktól távol. Fű és gabona halomban, hús, hal és gyümölcs darabonként. Az étel az etetési mérő ötfokú skáláját követi
+  (`meterStep`), üres mérőnél csak a tálca marad. Etetés után minden állat a tálcához megy, és körülötte eszik. Amíg van étel, magától is visszajár:
+  a falánk két megállás után átlagosan egyszer, a többi ritkán (`BEHAVIOURS`, `snack`). Itatáskor ott isznak, ahol éppen állnak.
+  Csak látvány: a mérőre, a készletre és a mentésre nem hat, és a kattintás átmegy rajta a kifutóra.
 - A kölyök többnyire az anyja mellé megy, ha az nincs a kifutóban, akkor az apja mellé, és rövidebbeket pihen, hogy ne maradjon le.
 - Minden állatnak van egy jelleme a nyolcból (`src/game/personality.ts`): álmos, izgága, kíváncsi, barátkozós, magányos, falánk, félénk,
   bújós. Az azonosítójából és a születése idejéből jön, nem mentett adat, nem öröklődik. A mozgásán látszik (`src/render/behaviour.ts:BEHAVIOURS`),

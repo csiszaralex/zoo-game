@@ -18,9 +18,11 @@ import {
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { loadVariantTexture } from './variants';
 import { CARE_TYPES, getSpecies } from '../data';
-import type { Personality } from '../game';
+import type { HabitatObj, Personality } from '../game';
+import { now, useGameStore } from '../store/gameStore';
 import { BEHAVIOURS, CUB_REST, companyOf, nextStop } from './behaviour';
 import type { AnimalAnchors } from './CareEffects';
+import { TRAY_RADIUS, eatingPlace, foodLeft, trayPlace } from './foodPile';
 import { newFidget, stepFidget, type Fidget } from './fidget';
 import { OVERLAY_LIFT } from './Ground';
 import { findLimbs, poseLimbs, type Limbs } from './limbs';
@@ -38,6 +40,8 @@ const CROSSFADE_S = 0.3;
 const TURN_RATE = 3;
 /** Distance to the target (world units) that counts as arrived. */
 const ARRIVE_EPS = 0.03;
+/** How many other places are tried when one lies on the feeding tray. */
+const TRAY_TRIES = 4;
 
 // Performance: an animal that is off screen, or drawn small because the camera is zoomed far out,
 // advances its mixer only every THROTTLE_EVERY frames (with the summed delta, so the clip keeps its
@@ -81,6 +85,8 @@ interface Motion {
   targetZ: number;
   /** The heading to turn to while idling; null keeps the one it arrived with. */
   look: number | null;
+  /** Whether it is on its way to the feeding tray, to eat there. */
+  hungry: boolean;
   /** Clock time (s) at which idling ends; NaN until the first frame sets it. */
   idleUntil: number;
   eatUntil: number;
@@ -98,10 +104,14 @@ interface Motion {
 const parentIn = (anchors: AnimalAnchors, motherId: number | null, fatherId: number | null) =>
   (motherId === null ? undefined : anchors.get(motherId)) ?? (fatherId === null ? undefined : anchors.get(fatherId)) ?? null;
 
+const habitatOf = (id: number): HabitatObj | undefined => useGameStore.getState().state.objects.find((o): o is HabitatObj => o.id === id && o.kind === 'habitat');
+
 interface AnimalModelProps {
   animalId: number;
   speciesId: string;
   habitatId: number;
+  /** HabitatDef id. */
+  habitatType: string;
   /** Half-size of the fence rectangle (habitat-local, centered); the animal stays inset from it by its own size. */
   fenceHalfW: number;
   fenceHalfD: number;
@@ -119,9 +129,9 @@ interface AnimalModelProps {
 }
 
 /**
- * One animated animal wandering inside its habitat: walks to a random point, idles, and eats after the habitat
- * is fed or watered, and hops after a cuddle (hearts and sparkles are CareEffects). The idle and eat lengths and
- * the walk speed come from the species' temperament (TEMPERS in temper.ts), and each animal walks a little
+ * One animated animal wandering inside its habitat: walks to a random point, idles, goes to the tray to eat after the
+ * habitat is fed (foodPile.ts) and drinks where it stands after it is watered, and hops after a cuddle (hearts and
+ * sparkles are CareEffects). The idle and eat lengths and the walk speed come from the species' temperament (TEMPERS in temper.ts), and each animal walks a little
  * faster or slower than its species (personalFactor). Its personality (BEHAVIOURS in behaviour.ts) changes how long it
  * rests and eats, where it walks and how it takes a cuddle. Its tail, ears and head move a little on top of the clips
  * (fidget.ts, limbs.ts), and a cub mostly follows its mother, or its father when she is not in the habitat. Motion state is render-only (never stored or saved) and lives in this
@@ -131,6 +141,7 @@ export const AnimalModel = memo(function AnimalModel({
   animalId,
   speciesId,
   habitatId,
+  habitatType,
   fenceHalfW,
   fenceHalfD,
   careCounts,
@@ -223,6 +234,7 @@ export const AnimalModel = memo(function AnimalModel({
       targetX: x,
       targetZ: z,
       look: null,
+      hungry: false,
       idleUntil: Number.NaN,
       eatUntil: 0,
       careSeen: CARE_TYPES.map((c) => careCounts.get(habitatId)?.[c] ?? 0),
@@ -233,6 +245,18 @@ export const AnimalModel = memo(function AnimalModel({
       action: null,
     };
   });
+
+  /** Sends it to its place at the habitat's tray, where it eats. */
+  const goToTray = (h: HabitatObj) => {
+    const ids = [...anchors.keys()].sort((a, b) => a - b);
+    const place = eatingPlace(trayPlace(h, fenceHalfW, fenceHalfD), ids.indexOf(animalId), ids.length, def.length * sizeScale, [halfW, halfD]);
+    m.targetX = place.x;
+    m.targetZ = place.z;
+    m.look = place.look;
+    m.hungry = true;
+    m.mode = 'walk';
+    play(clips.walk);
+  };
 
   const play = (next: AnimationAction) => {
     if (m.action === next) return;
@@ -285,7 +309,10 @@ export const AnimalModel = memo(function AnimalModel({
         m.careSeen[i] = counts[care];
         const reaction = reactionFor(care);
         if (reaction === 'hop') m.hopStart = t;
-        else if (reaction === 'eat') {
+        else if (care === 'feed') {
+          const h = habitatOf(habitatId);
+          if (h) goToTray(h);
+        } else if (reaction === 'eat') {
           if (m.mode !== 'eat') m.resume = m.mode;
           if (m.mode === 'idle') m.idleUntil += eatS;
           m.mode = 'eat';
@@ -299,10 +326,16 @@ export const AnimalModel = memo(function AnimalModel({
       m.mode = m.resume;
       play(clips[m.mode]);
     }
-    if (m.mode === 'idle' && t >= m.idleUntil) {
+    const h = m.mode === 'idle' && t >= m.idleUntil && Math.random() < behaviour.snack ? habitatOf(habitatId) : undefined;
+    if (h && foodLeft(h, now())) goToTray(h);
+    else if (m.mode === 'idle' && t >= m.idleUntil) {
       const others = [...anchors].filter(([id]) => id !== animalId).map(([, a]) => a);
       const parent = parentIn(anchors, motherId, fatherId);
-      const stop = nextStop(behaviour, company, [halfW, halfD], def.length, others, Math.random, parent);
+      const tray = trayPlace({ id: habitatId, defId: habitatType }, fenceHalfW, fenceHalfD);
+      // Not on the tray, unless it is too large to find another place in a few tries.
+      let stop = nextStop(behaviour, company, [halfW, halfD], def.length, others, Math.random, parent);
+      for (let i = 0; i < TRAY_TRIES && Math.hypot(stop.x - tray.x, stop.z - tray.z) < TRAY_RADIUS + def.length * 0.2; i++)
+        stop = nextStop(behaviour, company, [halfW, halfD], def.length, others, Math.random, parent);
       m.targetX = stop.x;
       m.targetZ = stop.z;
       m.look = stop.look;
@@ -315,11 +348,13 @@ export const AnimalModel = memo(function AnimalModel({
       const dist = Math.hypot(dx, dz);
       if (dist < ARRIVE_EPS) {
         m.idleUntil = t + between(temper.idleMinS, temper.idleMaxS) * behaviour.rest * (parentIn(anchors, motherId, fatherId) ? CUB_REST : 1);
-        if (Math.random() < behaviour.graze) {
+        if (m.hungry || Math.random() < behaviour.graze) {
+          const eats = m.hungry ? eatS : temper.eatS;
+          m.hungry = false;
           m.resume = 'idle';
-          m.idleUntil += temper.eatS;
+          m.idleUntil += eats;
           m.mode = 'eat';
-          m.eatUntil = t + temper.eatS;
+          m.eatUntil = t + eats;
           play(clips.eat);
         } else {
           m.mode = 'idle';
@@ -338,7 +373,9 @@ export const AnimalModel = memo(function AnimalModel({
         m.z += (dz / dist) * step;
       }
     }
-    if (m.mode === 'idle' && m.look !== null) m.heading = turnToward(m.heading, m.look, TURN_RATE * dt);
+    // Drinking in the middle of a walk keeps the heading: `look` belongs to the place it is walking to.
+    const arrived = m.mode === 'idle' || (m.mode === 'eat' && m.resume === 'idle');
+    if (arrived && m.look !== null) m.heading = turnToward(m.heading, m.look, TURN_RATE * dt);
     // The hop height is in world units; the group is scaled by def.scale, so it goes onto the position, not the model.
     const hopping = t - m.hopStart;
     const hop = hopping < HOP_S * behaviour.hops ? hopHeight(hopping % HOP_S) * behaviour.hopHeight : 0;

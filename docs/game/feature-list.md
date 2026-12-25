@@ -218,8 +218,8 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Később: csoportok (család, fotós, iskolás) eltérő kedvencekkel.
 
 **F4. Élőbb állatok** (jó, M, #48, #49, #11)
-- Kész: mozog a farok, a fül és a fej, a kölyök követi a szülőt.
-- Legyen: az állat az ételkupachoz megy, a kupac fogy. Fekvés és alvás: új animáció kellene hozzá fajonként, külön döntés.
+- Kész: mozog a farok, a fül és a fej, a kölyök követi a szülőt, az állat az etetőtálcához megy enni, és az étel fogy a tálcán.
+- Legyen: fekvés és alvás: új animáció kellene hozzá fajonként, külön döntés.
 
 **F5. Napszakok** (jó, M, új)
 - Legyen: lassú fényváltás vagy a valódi idő szerinti fény, „mindig nappal” kapcsolóval, világító lámpákkal. Játékhatása nincs. Később eső és hó.

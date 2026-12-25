@@ -59,6 +59,9 @@ export const PALETTE = {
   /** The golden statues (TrophyView), and the glow that keeps their shaded side golden. */
   gold: '#ffc02e',
   goldGlow: '#3d2600',
+  /** The heaps on the feeding trays (FoodPiles). */
+  hay: '#b9cf52',
+  grain: '#e3b23c',
   fence: '#8b6a4a',
   wood: '#a47c55',
   wall: '#f1e3c8',

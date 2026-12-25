@@ -139,6 +139,7 @@ export function HabitatView({ obj, connected, clickProps, careCounts, away }: Ha
               animalId={a.id}
               speciesId={a.speciesId}
               habitatId={obj.id}
+              habitatType={obj.defId}
               fenceHalfW={hw}
               fenceHalfD={hd}
               careCounts={careCounts}
