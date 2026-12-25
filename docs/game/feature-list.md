@@ -139,10 +139,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 **D1. Három cél, nyomás nélkül** (KÉSZ, #45 átalakítva)
 - Egy cél mostanra, egy a hétre, egy saját (`how-the-game-works.md` 7.5).
 
-**D2. Állatkönyv és album** (az 1. kör KÉSZ, #46)
+**D2. Állatkönyv és album** (KÉSZ, #46)
 - Fajonként egy lap képpel, valós tényekkel, rekorddal és a színváltozatokkal (`how-the-game-works.md` 7.6).
-- Hátra van: a kész lap jutalma, az állat aranyszobra. Vonzerőt nem ad. Kész a lap, ha volt ilyen állat, született kölyke, és minden
-  színváltozata megvan.
+- A kész lap jutalma az állat aranyszobra, vonzerő nélkül.
 
 **D3. Tenyésztési tippek** (KÉSZ, a D2 része)
 - Az esély a párosításnál, hordozójel az állatlistában, a következő lépés a könyvben, ünneplés az új színváltozatnál.

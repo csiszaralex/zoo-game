@@ -5,12 +5,14 @@ import {
   DirectionalLight,
   Mesh,
   MeshStandardMaterial,
+  Object3D,
   OrthographicCamera,
   Scene,
   Vector3,
   WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { TROPHY_GOLD, trophyGeometry } from '../../src/render/trophyGeometry';
 import { loadVariantTexture } from '../../src/render/variants';
 
 const SIZE = 1024;
@@ -25,6 +27,16 @@ async function drawAnimal(url: string, texture: string | null): Promise<string> 
   model.traverse((o) => {
     if (map && o instanceof Mesh && o.material instanceof MeshStandardMaterial) o.material.map = map;
   });
+  return draw(model);
+}
+
+/** PNG data URL of the golden statue made of the model at `url`, without its base. */
+async function drawTrophy(url: string): Promise<string> {
+  const { scene } = await new GLTFLoader().loadAsync(url);
+  return draw(new Mesh(trophyGeometry(scene), TROPHY_GOLD));
+}
+
+function draw(model: Object3D): string {
   model.updateMatrixWorld(true);
 
   const scene = new Scene();
@@ -47,6 +59,8 @@ async function drawAnimal(url: string, texture: string | null): Promise<string> 
 declare global {
   interface Window {
     drawAnimal: typeof drawAnimal;
+    drawTrophy: typeof drawTrophy;
   }
 }
 window.drawAnimal = drawAnimal;
+window.drawTrophy = drawTrophy;

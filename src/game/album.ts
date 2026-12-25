@@ -1,4 +1,4 @@
-import { getSpecies, type GeneDef, type Sex } from '../data';
+import { getSpecies, liveGenesOf, type GeneDef, type Sex } from '../data';
 import { everyone } from './family';
 import { variantOf } from './genetics';
 import { pairChance } from './time';
@@ -23,10 +23,12 @@ export interface Album {
   variants: ReadonlyMap<string, Animal>;
 }
 
-export function albumOf(state: GameState): Album {
+export const albumOf = (state: GameState): Album => albumFrom(everyone(state));
+
+function albumFrom(animals: readonly Animal[]): Album {
   const species = new Map<string, SpeciesRecord>();
   const variants = new Map<string, Animal>();
-  for (const a of everyone(state)) {
+  for (const a of animals) {
     const record = species.get(a.speciesId) ?? { first: a, had: 0, born: 0 };
     species.set(a.speciesId, { ...record, had: record.had + 1, born: record.born + (a.motherId === null ? 0 : 1) });
     const variant = variantOf(a);
@@ -41,6 +43,20 @@ export function newVariantOf(state: GameState, id: number): string | null {
   const animal = all.find((a) => a.id === id);
   const variant = animal ? variantOf(animal) : null;
   return variant !== null && !all.some((a) => a.id < id && variantOf(a) === variant) ? variant : null;
+}
+
+/** Whether the page of a species is finished: one was born in the zoo and every colour variant lived there. Its reward is the golden statue ('trophy'). */
+export function pageDone(album: Album, speciesId: string): boolean {
+  return (album.species.get(speciesId)?.born ?? 0) > 0 && liveGenesOf(speciesId).every((g) => album.variants.has(g.id));
+}
+
+/** The species whose page animal `id` finished by arriving, else null. */
+export function finishedPage(state: GameState, id: number): string | null {
+  const all = everyone(state);
+  const speciesId = all.find((a) => a.id === id)?.speciesId;
+  if (speciesId === undefined) return null;
+  const done = (last: number) => pageDone(albumFrom(all.filter((a) => a.speciesId === speciesId && a.id <= last)), speciesId);
+  return done(id) && !done(id - 1) ? speciesId : null;
 }
 
 /** What brings the player closer to a colour variant the zoo never had. */

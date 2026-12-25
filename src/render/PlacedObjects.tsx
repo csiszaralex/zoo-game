@@ -19,6 +19,7 @@ import { propDef } from './props';
 import type { CareCounts } from './reactions';
 import { PATH_HEIGHT, tileCenter, tilesCenter } from './tiles';
 import { Trash } from './Trash';
+import { TrophyView } from './TrophyView';
 import { Visitors } from './Visitors';
 import { walkableTiles } from './wander';
 import { CoinMarkers } from './CoinMarkers';
@@ -131,6 +132,8 @@ function ObjectView({ obj, connected, clickProps, careCounts, away }: ObjectView
     case 'shop':
       // The shop's model is drawn with the others of its kind (PropGroups); here only its marker.
       return connected ? null : <ShopMarker obj={obj} clickProps={clickProps} />;
+    case 'trophy':
+      return <TrophyView obj={obj} clickProps={clickProps} />;
     case 'decor':
     case 'path':
     case 'centre':

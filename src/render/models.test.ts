@@ -74,9 +74,11 @@ describe('models', () => {
     for (const [set, rate] of Object.entries(WALK_CLIP_RATE).filter(([k]) => k !== 'dog')) expect(rate, set).toBeGreaterThan(1);
   });
 
-  it('every species and colour variant has a portrait under public/portraits, every species a silhouette', () => {
+  it('every species and colour variant has a portrait under public/portraits, every species a silhouette and a golden statue', () => {
     for (const { id } of [...ALL_SPECIES, ...ALL_GENES]) expect(existsSync(join(PUBLIC_DIR, 'portraits', `${id}.webp`)), id).toBe(true);
-    for (const { id } of ALL_SPECIES) expect(existsSync(join(PUBLIC_DIR, 'silhouettes', `${id}.webp`)), id).toBe(true);
+    for (const { id } of ALL_SPECIES) {
+      for (const dir of ['silhouettes', 'trophies']) expect(existsSync(join(PUBLIC_DIR, dir, `${id}.webp`)), `${dir}/${id}`).toBe(true);
+    }
   });
 
   it('every model material is non-metallic', () => {
