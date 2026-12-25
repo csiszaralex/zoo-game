@@ -3,12 +3,13 @@ import type { GameState } from '../game';
 import { animalHome } from './animalInfo';
 import type { Mode } from './mode';
 
-/** The side panel on screen; at most one at a time. The stock panel's `focus` is the item it scrolls to and rings. */
+/** The side panel on screen; at most one at a time. The stock panel's `focus` is the item it scrolls to and rings, the album's `speciesId` the page it shows. */
 export type OpenPanel =
   | { kind: 'build' }
   | { kind: 'stock'; focus?: StockItem }
   | { kind: 'settings' }
   | { kind: 'goals' }
+  | { kind: 'album'; speciesId?: string }
   | { kind: 'habitat'; id: number }
   | { kind: 'animal'; habitatId: number; animalId: number }
   | { kind: 'centre'; id: number }

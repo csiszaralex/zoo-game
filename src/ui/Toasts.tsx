@@ -8,6 +8,7 @@ import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { goalTitle } from './goals';
 import { habitatName } from './habitatName';
+import { kindName } from './variantName';
 import { isAwayNews } from './whileAway';
 
 /** How long a toast stays on screen, its exit animation included. */
@@ -160,7 +161,11 @@ const MAX_PAIRING_TOASTS = 3;
 /** Toast texts for births that came together: one per birth, or a single count when there are many. */
 export function birthToasts(births: readonly Extract<GameEvent, { type: 'born' }>[]): string[] {
   if (births.length > MAX_PAIRING_TOASTS) return [t('toast.bornMany', { count: births.length })];
-  return births.map((e) => t('toast.born', { name: e.name, species: defName('species', e.speciesId) }));
+  const { state } = useGameStore.getState();
+  return births.map((e) => {
+    const cub = findAnimal(state, e.animalId)?.animal;
+    return t('toast.born', { name: e.name, species: cub ? kindName(cub) : defName('species', e.speciesId) });
+  });
 }
 
 /** Toast texts for pairings that failed together: one per habitat, or a single count when there are many. */

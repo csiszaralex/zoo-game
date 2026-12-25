@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_DECORATIONS, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK } from '../data';
 import { COMMAND_ERRORS } from '../game';
+import { FACTS } from './facts';
 import { hu } from './hu';
 import { defName, t, type DefKind } from './t';
 
@@ -20,6 +21,14 @@ describe('hu', () => {
       const key = `${kind}.${id}`;
       expect(dict[key], key).toBeTruthy();
       expect(defName(kind, id)).toBe(dict[key]);
+    }
+  });
+
+  it('every species has two or three facts in the animal book, each with its source', () => {
+    expect(Object.keys(FACTS).sort()).toEqual(ALL_SPECIES.map((s) => s.id).sort());
+    for (const [id, facts] of Object.entries(FACTS)) {
+      expect([2, 3], id).toContain(facts.length);
+      for (const f of facts) expect([f.text.length > 0, f.source.startsWith('https://')], f.text).toEqual([true, true]);
     }
   });
 

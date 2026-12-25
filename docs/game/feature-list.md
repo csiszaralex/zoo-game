@@ -139,15 +139,13 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 **D1. Három cél, nyomás nélkül** (KÉSZ, #45 átalakítva)
 - Egy cél mostanra, egy a hétre, egy saját (`how-the-game-works.md` 7.5).
 
-**D2. Állatkönyv és album** (kell, M, #46)
-- Ma: 21 színváltozat van, de semmi nem jelzi, hogy léteznek. 60 szimulált nap kb. 2400 születéséből három magon 2, 1 és 4 változat jött
-  elő, igaz, a szimulált játékos nem vadászik rájuk.
-- Legyen: fajonként egy lap képpel, 2–3 ellenőrzött valós ténnyel és rekorddal. A változat az első felbukkanásig sziluett, utána ott az
-  első állat neve és a dátum. A kész lap díszt vagy címet ad.
+**D2. Állatkönyv és album** (az 1. kör KÉSZ, #46)
+- Fajonként egy lap képpel, valós tényekkel, rekorddal és a színváltozatokkal (`how-the-game-works.md` 7.6).
+- Hátra van: a kész lap jutalma, az állat aranyszobra. Vonzerőt nem ad. Kész a lap, ha volt ilyen állat, született kölyke, és minden
+  színváltozata megvan.
 
-**D3. Tenyésztési tippek** (kell, S–M, új, a D2 része)
-- Legyen: tesztelt szülőknél a párosítás kiírja a változat esélyét. A hordozó jelet kap a listában. Az album megmondja, mi hiányzik („van
-  egy hordozód, kell egy nem rokon második”). Az új változat külön ünneplést kap, és a panel a saját színű portréját mutatja.
+**D3. Tenyésztési tippek** (KÉSZ, a D2 része)
+- Az esély a párosításnál, hordozójel az állatlistában, a következő lépés a könyvben, ünneplés az új színváltozatnál.
 
 **D4. Fajmentő program** (talán, L, új)
 - Alex döntése: lehet, de a szafari (G5) és a sok új faj (G2) fontosabb cél.

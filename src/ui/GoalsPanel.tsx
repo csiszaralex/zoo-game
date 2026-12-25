@@ -74,7 +74,7 @@ function Own({ own }: { own: OwnGoal }) {
   return (
     <div className={CARD}>
       <div className="flex items-center gap-3">
-        <Portrait speciesId={ownGoalSpecies(own).id} />
+        <Portrait id={ownGoalSpecies(own).id} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="font-extrabold">{ownGoalName(own)}</span>
           <span className="text-xs font-semibold text-ink-soft">{ownGoalStatus(state, own)}</span>
@@ -111,7 +111,7 @@ function OwnChoices() {
                   return (
                     <Button key={own.id} shape="card" onClick={() => runCommand({ type: 'setOwnGoal', own })}>
                       <span className="flex flex-col items-center gap-1 text-center text-xs">
-                        <Portrait speciesId={id} className={`size-14 ${locked ? 'opacity-60 grayscale' : ''}`} />
+                        <Portrait id={id} className={`size-14 ${locked ? 'opacity-60 grayscale' : ''}`} />
                         {ownGoalName(own)}
                         {locked && <Locked level={unlockLevel} />}
                       </span>

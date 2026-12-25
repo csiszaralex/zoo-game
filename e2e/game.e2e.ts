@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
-import { CARE_TYPES, HOUR_MS, getShop, type CareType, type FirstStep } from '../src/data';
-import { createNewGame, type GameState, type HabitatObj } from '../src/game';
+import { ALL_GENES, CARE_TYPES, HOUR_MS, getShop, type CareType, type FirstStep } from '../src/data';
+import { advanceTime, albumOf, createNewGame, type GameState, type HabitatObj } from '../src/game';
 import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
+import { factsOf } from '../src/i18n/facts';
 import { defName, t } from '../src/i18n/t';
 import { BESIDE_HABITAT, GATE, MAIN_BUILDING, MAP_MIDDLE, button, gameLoaded, openGame, storeBeforeStart, storedGame, storedText, test } from './zoo';
 
@@ -266,4 +267,37 @@ test('a shop collects on a click while it has coins, and tells about itself when
   await page.getByRole('button', { name: t('shopPanel.sell') }).click();
   await expect(page.getByText(t('shopPanel.full'))).toHaveCount(0);
   await expect.poll(async () => (await storedGame(page))?.objects.some((o) => o.id === 1)).toBe(false);
+});
+
+test('the first cub of a colour variant is celebrated, and the animal book keeps it', async ({ page }) => {
+  // Two silver fox carriers whose pairing ended while the page was closed; a seed is looked for whose cub is silver.
+  const now = Date.now();
+  const carrier = (id: number, sex: 'm' | 'f') => ({ ...testAnimal(id, 'fox', sex), genes: { silverFox: 1 as const }, geneTested: true });
+  const meters = Object.fromEntries(CARE_TYPES.map((c) => [c, { lastFilledAt: now }])) as HabitatObj['meters'];
+  const pairing = { maleId: 11, femaleId: 12, endsAt: now - 60_000 };
+  const zoo = (seed: number): GameState => ({
+    ...createNewGame(now - HOUR_MS, 'e2e', seed),
+    playedAt: now,
+    level: 20,
+    firstSteps: null,
+    nextId: 100,
+    objects: [testHabitat(1, [carrier(11, 'm'), carrier(12, 'f')], { x: 7, y: 6, meters, pairing })],
+  });
+  const silver = (s: GameState) => albumOf(advanceTime(s, now).state).variants.has('silverFox');
+  const seed = Array.from({ length: 200 }, (_, i) => i).find((i) => silver(zoo(i)));
+  if (seed === undefined) throw new Error('no seed gives a silver cub');
+  await storeBeforeStart(page, JSON.stringify(zoo(seed)));
+  await openGame(page);
+
+  const party = page.getByRole('dialog', { name: 'Ezüstróka' });
+  await expect(party.getByText(t('newVariant.count', { count: 1, all: ALL_GENES.length }))).toBeVisible();
+  await party.getByRole('button', { name: t('levelUp.ok') }).click();
+  await expect(party).toHaveCount(0);
+
+  await page.keyboard.press('f');
+  await page.getByRole('button', { name: defName('species', 'fox') }).click();
+  await expect(page.getByText(factsOf('fox')[0]!)).toBeVisible();
+  await expect(page.getByText(t('album.step.pair', { male: 'Teszt', female: 'Teszt' }))).toHaveCount(0);
+  await button(page, t('album.back')).click();
+  await expect(page.getByText(t('album.progress', { species: 1, allSpecies: 34, variants: 1, allVariants: ALL_GENES.length }))).toBeVisible();
 });

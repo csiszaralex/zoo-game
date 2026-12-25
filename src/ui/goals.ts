@@ -1,11 +1,10 @@
 import { ownGoalSpecies, type DoneGoal, type GameState, type OwnGoal } from '../game';
-import { defName, formatNumber, t, type HuKey } from '../i18n/t';
+import { defName, formatNumber, t } from '../i18n/t';
+import { variantName } from './variantName';
 
 /** The name of a species or a colour variant, as a heading. */
 export function ownGoalName(own: OwnGoal): string {
-  if (own.kind === 'species') return defName('species', own.id);
-  const name = t(`gene.${own.id}` as HuKey);
-  return name.charAt(0).toLocaleUpperCase('hu') + name.slice(1);
+  return own.kind === 'species' ? defName('species', own.id) : variantName(own.id);
 }
 
 /** What a goal asks for, in one line. */

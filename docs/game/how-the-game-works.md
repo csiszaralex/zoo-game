@@ -390,6 +390,16 @@ nyílnak, háromszintenként. Röviden:
   `simulateDetailed(REFERENCE_PLAYER).goalRewards`, 1–3. mag).
 - A korábbi mentések kezdő célok nélkül töltődnek be.
 
+### 7.6 Állatkönyv
+
+- Mind a 34 faj egy rácsban (`src/ui/AlbumPanel.tsx`), a könyv gombbal, az F billentyűvel vagy egy állat lapjáról nyílik. Amelyik
+  faj még nem élt a parkban, az sziluett.
+- Fajonként: valós tények a forrásukkal együtt tárolva (`src/i18n/facts.ts`), az első állat neve és napja, hány élt és hány született itt.
+- Színváltozatonként: az első ilyen állat saját színű képe, neve és napja. Ami még nem volt, az sziluett a következő lépéssel
+  (`src/game/album.ts:variantStep`): faj nyílása, vásárlás, génteszt, nem rokon hordozó, párosítás. Teszteletlen állat génjéről nem árul el semmit.
+- Minden adat az élő és az eladott állatokból jön (`albumOf`), külön mentett adat nincs, ezért a régi parkoké is teljes.
+- A park első ilyen színű állatánál ünneplő ablak nyílik (`src/ui/NewVariantDialog.tsx`). Jutalom egyelőre nincs.
+
 ## 8. Tenyésztés
 
 ### 8.1 Párosítás és születés
@@ -464,7 +474,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   a szint körgyűrűvel (kattintásra „{szint}. szint, {xp} / {kell} XP”), jobbra a vonzerő szív ikonnal (kattintásra
   „Vonzerő …, … látogató/óra, szemét −…%”), az érme és a prémium.
 - **Bal oldali gombsor:** Építés, Bontás, Áthelyezés, Készlet, Beállítások.
-- **Jobb oldali panel**, egyszerre egy: Építés, Kifutó, Állat, Bolt, Tenyészközpont, Készlet, Beállítások.
+- **Jobb oldali panel**, egyszerre egy: Építés, Kifutó, Állat, Bolt, Tenyészközpont, Készlet, Célok, Állatkönyv, Beállítások.
 - **Első lépések kártya** a bal oldalon egy új játékban (7.4): a következő lépés, a módja és a jutalma. A hozzá tartozó
   gombot sárga keret emeli ki (`src/ui/firstSteps.ts:pointsOf`), a pályán nyíl mutat a helyre (`src/render/FirstStepMarker.tsx`).
 - **Cél-kártya** ugyanott, az első lépések után: a mostani cél, a haladás és a jutalom (7.5). Kattintásra a Célok panel nyílik.

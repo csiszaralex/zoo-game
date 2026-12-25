@@ -1,11 +1,11 @@
 import { useRef } from 'react';
 import { CARE_SCALE_STEPS, CARE_TYPES, SPECIES_WITH_MODEL, getHabitat, getSpecies, hasModel, type CareType, type Sex, type SpeciesDef } from '../data';
 import { attractivenessOf, careBonusActive, firstStepHabitat, freeSlots, habitatNeeds, inCentre, isAdult, isUrgentStep, meterStep, type HabitatObj } from '../game';
-import { defName, t } from '../i18n/t';
+import { t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { carriedText, durationText } from './animalInfo';
 import { Button } from './Button';
-import { Portrait, Price, SpeciesCard } from './Cards';
+import { AnimalPortrait, Price, SpeciesCard } from './Cards';
 import { CareButton } from './CareButton';
 import { blockedReason, runCommand } from './command';
 import { usePointed } from './firstSteps';
@@ -16,6 +16,7 @@ import { MeterSteps } from './MeterSteps';
 import { Panel, PanelSection } from './Panel';
 import { useNow } from './useNow';
 import { habitatAttractivenessLine } from './valueInfo';
+import { kindName } from './variantName';
 
 const SEXES: readonly Sex[] = ['m', 'f'];
 
@@ -76,7 +77,7 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
           {h.animals.map((a, i) => (
             <Button key={a.id} pointed={i === 0 && isStepHabitat && pointedAnimal} onClick={() => onOpenAnimal(a.id)}>
               <span className="flex w-full items-center gap-2 text-left">
-                <Portrait speciesId={a.speciesId} className="size-11" />
+                <AnimalPortrait animal={a} className="size-11" />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="flex items-center gap-1 font-bold">
                     <span className="truncate">{a.name}</span>
@@ -84,7 +85,7 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
                     <span className="sr-only">{t(`sex.${a.sex}`)}</span>
                   </span>
                   <span className="flex items-center gap-1 truncate text-xs font-semibold text-ink-soft">
-                    {defName('species', a.speciesId)}
+                    {kindName(a)}
                     {carriedText(a) && (
                       <span className="rounded-full bg-gem-soft px-1.5 text-ink" title={carriedText(a)}>
                         {t('animalPanel.geneCarrier')}

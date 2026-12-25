@@ -4,14 +4,16 @@ import type { BuildTool } from './mode';
 export const TOOL_KEYS: Readonly<Record<BuildTool, string>> = { build: 'E', demolish: 'B', move: 'A' };
 /** Opens or closes the stock panel. */
 export const STOCK_KEY = 'K';
+/** Opens or closes the animal book. */
+export const ALBUM_KEY = 'F';
 /** Mutes the game, or lets it sound again. */
 export const MUTE_KEY = 'M';
 
 /**
- * A keyboard shortcut of the interface: a build tool, the stock panel, muting, or a build menu tab by its index (keys 1 to 9).
+ * A keyboard shortcut of the interface: a build tool, the stock panel, the animal book, muting, or a build menu tab by its index (keys 1 to 9).
  * The camera's keys (zoom, centre) are in src/render/keys.ts.
  */
-export type AppShortcut = { type: 'tool'; tool: BuildTool } | { type: 'stock' } | { type: 'mute' } | { type: 'tab'; index: number };
+export type AppShortcut = { type: 'tool'; tool: BuildTool } | { type: 'stock' } | { type: 'album' } | { type: 'mute' } | { type: 'tab'; index: number };
 
 /**
  * The interface shortcut of a key press (KeyboardEvent.key, letters in either case), or null. Check isFreeKey first.
@@ -23,6 +25,7 @@ export function appShortcutOf({ key, repeat }: { key: string; repeat: boolean })
   const letter = key.toUpperCase();
   for (const [tool, k] of Object.entries(TOOL_KEYS) as [BuildTool, string][]) if (letter === k) return { type: 'tool', tool };
   if (letter === STOCK_KEY) return { type: 'stock' };
+  if (letter === ALBUM_KEY) return { type: 'album' };
   if (letter === MUTE_KEY) return { type: 'mute' };
   if (/^[1-9]$/.test(key)) return { type: 'tab', index: Number(key) - 1 };
   return null;
