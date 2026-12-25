@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
-import { ALL_GENES, CARE_TYPES, HOUR_MS, getShop, type CareType, type FirstStep } from '../src/data';
+import { ALL_GENES, CARE_TYPES, ENTRANCE, HOUR_MS, getShop, type CareType, type FirstStep } from '../src/data';
 import { advanceTime, albumOf, createNewGame, type GameState, type HabitatObj } from '../src/game';
 import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
 import { factsOf } from '../src/i18n/facts';
@@ -349,4 +349,33 @@ test('a shop is turned while it is placed, and again where it stands', async ({ 
   await expect.poll(turn).toEqual([3]);
   await page.keyboard.press('r');
   await expect.poll(turn).toEqual([0]);
+});
+
+test('visitors stop to look, show what they think, and the clicked one says a sentence', async ({ page }) => {
+  // One long path with an inhabited habitat, and neither food nor a bench: visitors like the animals and miss the rest.
+  const now = Date.now();
+  const meters = Object.fromEntries(CARE_TYPES.map((c) => [c, { lastFilledAt: now }])) as Record<CareType, { lastFilledAt: number }>;
+  const zebras = [11, 12, 13].map((id) => ({ ...testAnimal(id, 'zebra', id === 11 ? 'm' : 'f'), name: 'Bodza' }));
+  const pond = (id: number, x: number, y: number) => ({ id, kind: 'decor' as const, defId: 'pond', x, y, fill: 0 });
+  const objects = [
+    testHabitat(1, zebras, { x: ENTRANCE.x + 1, y: 12, meters }),
+    ...Array.from({ length: 12 }, (_, i) => testPath(20 + i, ENTRANCE.x, ENTRANCE.y - 1 - i)),
+    pond(2, ENTRANCE.x + 1, 8),
+    pond(3, ENTRANCE.x + 1, 5),
+  ];
+  await storeBeforeStart(page, JSON.stringify({ ...createNewGame(now, 'e2e', 1), playedAt: now, level: 20, firstSteps: null, nextId: 100, objects }));
+  await openGame(page);
+
+  const speech = page.locator('[data-speech]');
+  await expect(async () => {
+    const icon = await page.locator('[data-thought]').first().boundingBox({ timeout: 1000 });
+    await page.mouse.click(icon!.x + icon!.width / 2, icon!.y + icon!.height / 2);
+    await expect(speech).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 40_000 });
+  const said = [t('visitor.want.food'), t('visitor.want.bench'), t('visitor.want.bin')];
+  expect((await speech.textContent()) ?? '').toMatch(new RegExp(['Bodza', 'zebra', ...said].join('|')));
+
+  // Nobody has a say while something is being built.
+  await page.keyboard.press('e');
+  await expect(page.locator('[data-thought], [data-speech]')).toHaveCount(0);
 });

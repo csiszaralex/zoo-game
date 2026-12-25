@@ -13,6 +13,9 @@ import { placementVerdict, type Placement, type PlacementVerdict } from './place
 import { PathLineGhost, PlacementGhost } from './PlacementGhost';
 import { objectAt, objectsAt, setHighlight } from './highlight';
 import { hoveredTargets } from './hoverCursor';
+import { guestAt } from './guestAt';
+import { guestsNow } from './visitorChat';
+import { VisitorBubbles } from './VisitorBubbles';
 import { pathLinePlan } from './pathLine';
 import { now, useGameStore } from '../store/gameStore';
 import type { SweepTool } from '../ui/sweep';
@@ -136,6 +139,16 @@ export function Scene({
   const onTileHover = useCallback((t: TileXY | null) => {
     setHover((prev) => (prev?.x === t?.x && prev?.y === t?.y ? prev : t));
   }, []);
+
+  // Whether the click in progress did something to an object: then it is not for the visitor in front of it (VisitorBubbles).
+  const clickTaken = useRef(false);
+  const onObject = useCallback(
+    (target: ObjectClickTarget) => {
+      if (hasClickEffect(target)) clickTaken.current = true;
+      onObjectClick(target);
+    },
+    [hasClickEffect, onObjectClick],
+  );
 
   // The path type being laid, or null outside path placement.
   const pathType = placement?.kind === 'path' ? placement.defId : null;
@@ -284,8 +297,8 @@ export function Scene({
       <Scenery />
       {/* In demolish mode the ground takes the clicks too: a click sells what stands on the tile (demolishAt), the
           same thing the red highlight shows, not whatever model is nearest to the eye. */}
-      <PlacedObjects onObjectClick={onObjectClick} interactive={placement === null && !demolishing} />
-      <HoverCursor hasClickEffect={hasClickEffect} />
+      <PlacedObjects onObjectClick={onObject} interactive={placement === null && !demolishing} />
+      <HoverCursor hasClickEffect={hasClickEffect} visitors={showBubbles} />
       {placement === null && !demolishing && hover && <BinFillLabel state={state} tile={hover} />}
       {placement && hover && !(paintMode && anchor) && <PlacementGhost placement={placement} tile={hover} id={(placement.kind === 'path' ? undefined : placement.moveId) ?? state.nextId} ok={verdict?.ok ?? false} />}
       {pathType && anchor && <PathLineGhost anchor={anchor} tile={hover ?? anchor} type={pathType} />}
@@ -293,6 +306,7 @@ export function Scene({
       {/* Also while laying a path: the first path starts at the arrow. */}
       {(showBubbles || pathType) && <FirstStepMarker />}
       <CareBubbles show={showBubbles} sweepCare={sweepTool === 'tidy' ? null : sweepTool} ringHabitatId={ringHabitatId} onBubbleClick={onBubbleClick} />
+      <VisitorBubbles show={showBubbles} clickTaken={clickTaken} />
       {DEBUG && <Stats className={STATS_CLASS} />}
     </Canvas>
     </div>
@@ -301,13 +315,15 @@ export function Scene({
 
 /**
  * A hand pointer over an object whose click does something (hasClickEffect), checked each frame against the object
- * under the pointer (hoveredTargets): a path gets trash or a bin fills up while the pointer rests on it.
+ * under the pointer (hoveredTargets): a path gets trash or a bin fills up while the pointer rests on it. With `visitors` a
+ * visitor under the pointer shows it too.
  */
-function HoverCursor({ hasClickEffect }: { hasClickEffect: (target: ObjectClickTarget) => boolean }) {
+function HoverCursor({ hasClickEffect, visitors }: { hasClickEffect: (target: ObjectClickTarget) => boolean; visitors: boolean }) {
   const get = useThree((s) => s.get);
   const shown = useRef(false);
-  useFrame(({ gl }) => {
-    const hand = hoveredTargets().some(hasClickEffect);
+  useFrame(({ gl, pointer, camera, size }) => {
+    const at = [((pointer.x + 1) * size.width) / 2, ((1 - pointer.y) * size.height) / 2] as const;
+    const hand = hoveredTargets().some(hasClickEffect) || (visitors && guestAt(guestsNow(), at, camera, size, camera.zoom) !== null);
     if (hand === shown.current) return;
     shown.current = hand;
     gl.domElement.style.cursor = hand ? 'pointer' : '';

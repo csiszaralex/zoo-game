@@ -212,9 +212,10 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - A boltok és a díszek 90 fokonként forgathatók (R), és 24 új dísz van hat témában (kert, erdő, szavanna és sivatag, kemping, tél,
   látványosságok). 60-ig minden szint nyit valamit.
 
-**F3. Reagáló látogatók** (jó, M, új)
-- Legyen: megállnak a kerítésnél, az állat felé fordulnak, néha ikonbuborék jelenik meg fölöttük (szív, kuka, pad, étel). Kattintásra egy mondat egy
-  valódi állatról. Később csoportok (család, fotós, iskolás) eltérő kedvencekkel.
+**F3. Reagáló látogatók** (jó, M, új) KÉSZ, a csoportok nélkül
+- Kész: megállnak a kerítésnél, az állat felé fordulnak, néha ikonbuborék jelenik meg fölöttük (szív, kuka, pad, étel). Kattintásra egy mondat egy
+  valódi állatról.
+- Később: csoportok (család, fotós, iskolás) eltérő kedvencekkel.
 
 **F4. Élőbb állatok** (jó, M, #48, #49, #11)
 - Legyen: az állat az ételkupachoz megy, a kupac fogy, van fekvés és alvás, a kölyök követi a szülőt, mozog a farok.
