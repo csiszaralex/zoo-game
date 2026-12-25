@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { ALL_SPECIES, PENDING_MODELS, SPECIES_WITH_MODEL, hasModel } from '../data';
+import { ALL_GENES, ALL_SPECIES, PENDING_MODELS, SPECIES_WITH_MODEL, hasModel } from '../data';
 import { CLIP_SETS, MODELS, MODEL_TEXTURE_PX, WALK_CLIP_RATE } from './models';
 
 const PUBLIC_DIR = join(process.cwd(), 'public');
@@ -74,8 +74,9 @@ describe('models', () => {
     for (const [set, rate] of Object.entries(WALK_CLIP_RATE).filter(([k]) => k !== 'dog')) expect(rate, set).toBeGreaterThan(1);
   });
 
-  it('every species has a portrait under public/portraits', () => {
-    for (const s of ALL_SPECIES) expect(existsSync(join(PUBLIC_DIR, 'portraits', `${s.id}.webp`)), s.id).toBe(true);
+  it('every species and colour variant has a portrait under public/portraits, every species a silhouette', () => {
+    for (const { id } of [...ALL_SPECIES, ...ALL_GENES]) expect(existsSync(join(PUBLIC_DIR, 'portraits', `${id}.webp`)), id).toBe(true);
+    for (const { id } of ALL_SPECIES) expect(existsSync(join(PUBLIC_DIR, 'silhouettes', `${id}.webp`)), id).toBe(true);
   });
 
   it('every model material is non-metallic', () => {

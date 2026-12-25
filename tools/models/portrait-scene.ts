@@ -1,0 +1,52 @@
+// The page tools/models/portraits.ts opens in a browser: draws one animal model on a transparent background.
+import {
+  AmbientLight,
+  Box3,
+  DirectionalLight,
+  Mesh,
+  MeshStandardMaterial,
+  OrthographicCamera,
+  Scene,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadVariantTexture } from '../../src/render/variants';
+
+const SIZE = 1024;
+
+const renderer = new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(SIZE, SIZE);
+
+/** PNG data URL of the model at `url` in the pose it was modelled in, wearing `texture` instead of its own colours when given. */
+async function drawAnimal(url: string, texture: string | null): Promise<string> {
+  const { scene: model } = await new GLTFLoader().loadAsync(url);
+  const map = texture && (await loadVariantTexture(texture));
+  model.traverse((o) => {
+    if (map && o instanceof Mesh && o.material instanceof MeshStandardMaterial) o.material.map = map;
+  });
+  model.updateMatrixWorld(true);
+
+  const scene = new Scene();
+  scene.add(model, new AmbientLight('#ffffff', 1.9));
+  const sun = new DirectionalLight('#ffffff', 2.4);
+  sun.position.set(1, 3, 3);
+  scene.add(sun);
+
+  // The models look along +z: from here the animal looks to the left and half toward the viewer, like the species portraits.
+  const box = new Box3().setFromObject(model, true);
+  const center = box.getCenter(new Vector3());
+  const reach = box.getSize(new Vector3()).length() / 2;
+  const camera = new OrthographicCamera(-reach, reach, reach, -reach, 0.01, 10 * reach);
+  camera.position.copy(center).add(new Vector3(0.75, 0.35, 1).normalize().multiplyScalar(5 * reach));
+  camera.lookAt(center);
+  renderer.render(scene, camera);
+  return renderer.domElement.toDataURL('image/png');
+}
+
+declare global {
+  interface Window {
+    drawAnimal: typeof drawAnimal;
+  }
+}
+window.drawAnimal = drawAnimal;
