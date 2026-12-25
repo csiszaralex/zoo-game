@@ -1,6 +1,6 @@
 import { Html } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
-import { useCallback, type SyntheticEvent } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useCallback, useState, type SyntheticEvent } from 'react';
 import { Vector3, type Camera, type Object3D } from 'three';
 import { CARE_MIN_EMPTINESS, CARE_TYPES, getSpecies, type CareType } from '../data';
 import { footprint, habitatNeeds, type HabitatObj } from '../game';
@@ -9,14 +9,14 @@ import { useGameStore } from '../store/gameStore';
 import { Button } from '../ui/Button';
 import { CareButton } from '../ui/CareButton';
 import { usePointed } from '../ui/firstSteps';
-import { careBubbleOf } from '../ui/careBubble';
+import { bubbleZoom, careBubbleOf, iconBubbles, type BubbleZoom } from '../ui/careBubble';
 import { habitatName } from '../ui/habitatName';
 import { Icon } from '../ui/Icon';
 import { careIcon } from '../ui/icons';
 import { useNow } from '../ui/useNow';
 import { RING_SLOTS, bubbleCentre, ringCentre } from './ringMenu';
 import { tilesCenter } from './tiles';
-import { MAP_LABEL_Z_RANGE } from './view';
+import { MAP_LABEL_Z_RANGE, fitZoom } from './view';
 
 /**
  * Height of the care bubble (and the centre of its ring menu) over a habitat's centre, in world units, chosen by eye:
@@ -60,8 +60,16 @@ const centreOf = (h: HabitatObj): [number, number, number] => {
   return [x, CARE_BUBBLE_HEIGHT, z];
 };
 
+/** How close the camera is (bubbleZoom); renders only when it changes, not on every zoom step. */
+function useBubbleZoom(): BubbleZoom {
+  const [zoom, setZoom] = useState<BubbleZoom>('middle');
+  useFrame(({ camera, size }) => setZoom(bubbleZoom(camera.zoom / fitZoom(size.width, size.height))));
+  return zoom;
+}
+
 /**
- * Over every habitat that needs care (careBubbleOf) a bubble with the icon of its lowest meter, and around the habitat
+ * Over every habitat that needs care (careBubbleOf) a bubble with the icon of its lowest meter, or only a dot while more
+ * urgent ones have theirs and the view is not close (iconBubbles); both open the ring menu when clicked. Around the habitat
  * whose bubble was clicked the ring menu of its four cares. The ring stays open after a care, even once the bubble is
  * gone, until App closes it. While it is open the other bubbles are away, and the ring with its own bubble stays on the
  * free part of the screen (ringCentre).
@@ -70,6 +78,7 @@ export function CareBubbles({ show, ringHabitatId, onBubbleClick, sweepCare }: C
   const state = useGameStore((s) => s.state);
   const at = useNow();
   const pointed = usePointed('bubble');
+  const zoom = useBubbleZoom();
   const card = state.firstSteps !== null;
   const remPx = readRemPx();
   const bubbleInView = useCallback(
@@ -90,6 +99,11 @@ export function CareBubbles({ show, ringHabitatId, onBubbleClick, sweepCare }: C
   const habitats = state.objects.filter((o): o is HabitatObj => o.kind === 'habitat');
   const ringHabitat = ringHabitatId === null ? undefined : habitats.find((h) => h.id === ringHabitatId);
   const ringSpecies = ringHabitat?.animals[0] ? getSpecies(ringHabitat.animals[0].speciesId) : null;
+  const bubbles = habitats.flatMap((h) => {
+    const bubble = careBubbleOf(h, at);
+    return bubble ? [{ h, id: h.id, ...bubble }] : [];
+  });
+  const icons = iconBubbles(bubbles, zoom);
   return (
     <>
       {sweepCare &&
@@ -110,20 +124,30 @@ export function CareBubbles({ show, ringHabitatId, onBubbleClick, sweepCare }: C
             </Html>
           ))}
       {show &&
-        habitats.map((h) => {
-          if (ringHabitat && h.id !== ringHabitat.id) return null;
-          const bubble = careBubbleOf(h, at);
-          if (!bubble) return null;
-          const name = habitatName(h);
-          const care = t(`care.${bubble.care}`);
+        bubbles.map(({ h, ...bubble }) => {
+          const hasRing = h.id === ringHabitat?.id;
+          if (ringHabitat && !hasRing) return null;
+          const vars = { habitat: habitatName(h), care: t(`care.${bubble.care}`) };
+          const label = t(bubble.bonus ? 'careBubble.labelBonus' : 'careBubble.label', vars);
+          if (!hasRing && !icons.has(h.id)) {
+            return (
+              <Html key={h.id} position={centreOf(h)} center zIndexRange={MAP_LABEL_Z_RANGE} calculatePosition={bubbleInView}>
+                <span className="block" {...ISOLATE}>
+                  <Button shape="dot" className="cursor-pointer" label={label} onClick={() => onBubbleClick(h.id)}>
+                    {null}
+                  </Button>
+                </span>
+              </Html>
+            );
+          }
           return (
             <Html key={h.id} position={centreOf(h)} center zIndexRange={MAP_LABEL_Z_RANGE} calculatePosition={ringHabitat ? ringInView : bubbleInView}>
-              <span className="relative block" {...ISOLATE}>
+              <span className={`relative block ${zoom === 'far' && !hasRing ? 'scale-75' : ''}`} {...ISOLATE}>
                 <Button
                   shape="badge"
-                  pointed={pointed && ringHabitatId !== h.id}
+                  pointed={pointed && !hasRing}
                   className="animate-pop-in cursor-pointer motion-reduce:animate-none"
-                  label={bubble.bonus ? t('careBubble.labelBonus', { habitat: name, care }) : t('careBubble.label', { habitat: name, care })}
+                  label={label}
                   onClick={() => onBubbleClick(h.id)}
                 >
                   <Icon name={careIcon(bubble.care)} className="size-8" />
