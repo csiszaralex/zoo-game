@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CARE_BONUS_FACTOR, CARE_BONUS_MS, HOUR_MS } from '../data';
-import { createNewGame, type GameEvent, type Sale } from '../game';
+import { createNewGame, personalityOf, type GameEvent, type Sale } from '../game';
 import { testAnimal, testHabitat, testPath } from '../game/testAnimal';
 import { t } from '../i18n/t';
 import { initGameStore, useGameStore } from '../store/gameStore';
@@ -10,7 +10,10 @@ const born = (animalId: number): Extract<GameEvent, { type: 'born' }> => ({ type
 
 describe('birthToasts', () => {
   it('names up to three births one by one and sums up more in a single toast', () => {
-    expect(birthToasts([born(1), born(2)])).toEqual(['Új kölyök született: Z1 (Zebra)', 'Új kölyök született: Z2 (Zebra)']);
+    const cubs = [testAnimal(1, 'zebra', 'f'), testAnimal(2, 'zebra', 'm')];
+    useGameStore.setState({ state: { ...createNewGame(0, 'test', 1), objects: [testHabitat(1, cubs)] } });
+    const kinds = cubs.map((c) => t(`personality.${personalityOf(c)}`));
+    expect(birthToasts([born(1), born(2)])).toEqual([`Új kölyök született: Z1, egy ${kinds[0]} zebra.`, `Új kölyök született: Z2, egy ${kinds[1]} zebra.`]);
     expect(birthToasts([born(1), born(2), born(3), born(4)])).toEqual(['4 új kölyök született.']);
     expect(birthToasts([])).toEqual([]);
   });

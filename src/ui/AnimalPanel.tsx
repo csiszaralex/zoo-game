@@ -10,6 +10,7 @@ import {
   nurseryFee,
   pairFee,
   pairingMs,
+  personalityOf,
   siblingsOf,
   visibleVariant,
   type Animal,
@@ -58,6 +59,7 @@ export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onOpenAlbum, on
   if (!h || !animal) return null;
 
   const species = getSpecies(animal.speciesId);
+  const personality = personalityOf(animal);
   const targets = moveTargets(state, h.id, animal.id);
   const pairing = h.pairing && (h.pairing.maleId === animal.id || h.pairing.femaleId === animal.id) ? h.pairing : null;
   const sellCmd = { type: 'sellAnimal', habitatId: h.id, animalId: animal.id } as const;
@@ -113,6 +115,11 @@ export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onOpenAlbum, on
         <Fact label={t('animalPanel.age')}>{ageText(animal, at)}</Fact>
         <Fact label={t('animalPanel.origin')}>{t(animal.motherId === null ? 'animalPanel.bought' : 'animalPanel.bornHere')}</Fact>
       </dl>
+
+      <PanelSection title={t('animalPanel.personality', { personality: t(`personality.${personality}`) })}>
+        <p className="text-sm font-semibold">{t(`personalityText.${personality}`)}</p>
+        <p className="text-xs font-semibold text-ink-soft">{t('animalPanel.personalityNote')}</p>
+      </PanelSection>
 
       <Family state={state} animal={animal} onOpenAnimal={onOpenAnimal} />
 

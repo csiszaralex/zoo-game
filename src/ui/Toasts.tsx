@@ -8,7 +8,7 @@ import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { goalTitle } from './goals';
 import { habitatName } from './habitatName';
-import { kindName } from './variantName';
+import { characterVars } from './variantName';
 import { isAwayNews } from './whileAway';
 
 /** How long a toast stays on screen, its exit animation included. */
@@ -166,9 +166,9 @@ const MAX_PAIRING_TOASTS = 3;
 export function birthToasts(births: readonly Extract<GameEvent, { type: 'born' }>[]): string[] {
   if (births.length > MAX_PAIRING_TOASTS) return [t('toast.bornMany', { count: births.length })];
   const { state } = useGameStore.getState();
-  return births.map((e) => {
+  return births.flatMap((e) => {
     const cub = findAnimal(state, e.animalId)?.animal;
-    return t('toast.born', { name: e.name, species: cub ? kindName(cub) : defName('species', e.speciesId) });
+    return cub ? [t('toast.born', { name: e.name, ...characterVars(cub) })] : [];
   });
 }
 
@@ -198,8 +198,10 @@ export function eventText(e: GameEvent): string | null {
       const name = findAnimal(useGameStore.getState().state, e.animalId)?.animal.name ?? '';
       return t(e.type === 'grownUp' ? 'toast.grownUp' : 'toast.geneTested', { name });
     }
-    case 'animalBought':
-      return t('toast.animalBought', { name: e.name, species: defName('species', e.speciesId) });
+    case 'animalBought': {
+      const animal = findAnimal(useGameStore.getState().state, e.animalId)?.animal;
+      return animal ? t('toast.animalBought', { name: e.name, ...characterVars(animal) }) : null;
+    }
     // These add up in one toast (tallyOf, pushTally; a sale in pushSale).
     case 'collected':
     case 'sold':
