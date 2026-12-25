@@ -20,10 +20,10 @@ describe('tallyTotal', () => {
   it('adds a gain to the tally of the same kind still on screen', () => {
     const shown = [
       { id: 1, text: '+300 érme begyűjtve.', tone: 'info' as const, tally: { key: 'coins' as const, total: 300 } },
-      { id: 2, text: '+5 XP', tone: 'info' as const, tally: { key: 'xp' as const, total: 5 } },
+      { id: 2, text: 'Visszavonva: −5 érme.', tone: 'info' as const, tally: { key: 'undone' as const, total: 5 } },
     ];
     expect(tallyTotal(shown, 'coins', 300)).toBe(600);
-    expect(tallyTotal(shown, 'xp', 5)).toBe(10);
+    expect(tallyTotal(shown, 'undone', 5)).toBe(10);
   });
 
   it('starts from the gain when no tally of that kind is on screen', () => {
@@ -40,9 +40,10 @@ describe('tallyOf', () => {
     expect(meat?.text(20)).toBe('+20 hús a készletben.');
   });
 
-  it('keeps collected coins and XP as before', () => {
+  it('adds up collected coins, and leaves XP to the map, where it floats up', () => {
     expect(tallyOf({ type: 'collected', target: 'main', coins: 300 })?.text(600)).toBe('+600 érme begyűjtve.');
-    expect(tallyOf({ type: 'cleaned', id: 1, xp: 2 })?.key).toBe('xp');
+    expect(tallyOf({ type: 'xpGained', amount: 5, habitatId: 1, care: 'feed' })).toBeNull();
+    expect(tallyOf({ type: 'cleaned', id: 1, xp: 2 })).toBeNull();
     expect(tallyOf({ type: 'pairingFailed', habitatId: 1 })).toBeNull();
   });
 });

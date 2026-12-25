@@ -18,7 +18,7 @@ let nextId = 1;
 
 /**
  * "+coins" over a collected shop or the main building and "+XP" over a cared-for habitat or a cleaned path, rising and
- * fading out where the click happened (gainAnchor). The toast still sums the gains up; this shows where they came from.
+ * fading out where the click happened (gainAnchor). Collected coins are also summed up in a toast; XP is only shown here.
  */
 export function FloatingGains() {
   const [gains, setGains] = useState<readonly Floating[]>([]);

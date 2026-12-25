@@ -417,7 +417,6 @@ export const hu = {
   'levelUp.unlocked': 'Megnyílt',
   'levelUp.ok': 'Szuper',
   'toast.collected': '+{coins} érme begyűjtve.',
-  'toast.xpGained': '+{amount} XP',
   'float.coins': '+{coins} érme',
   'float.xp': '+{amount} XP',
   'toast.sold': 'Eladva: +{coins} érme.',

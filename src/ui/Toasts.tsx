@@ -19,8 +19,8 @@ export const TOAST_OUT_MS = 250;
 type Tone = 'info' | 'error';
 
 /**
- * What a tally toast counts: 'coins' collected, 'xp' earned, coins given back for undone sales ('undone'), or
- * one stock item bought (`stock:<item>`).
+ * What a tally toast counts: 'coins' collected, coins given back for undone sales ('undone'), or one stock item
+ * bought (`stock:<item>`).
  */
 type TallyKey = string;
 
@@ -82,7 +82,7 @@ export interface Tally {
 }
 
 /**
- * Shows a tally. Events of one kind in quick succession (two shops collected, two cares) add up
+ * Shows a tally. Events of one kind in quick succession (two shops collected) add up
  * in one toast that stays for TOAST_MS from the last one; replacing it with the same text would look as if the second
  * click did nothing.
  */
@@ -181,10 +181,12 @@ export function eventText(e: GameEvent): string | null {
       return t('toast.animalBought', { name: e.name, species: defName('species', e.speciesId) });
     // These add up in one toast (tallyOf, pushTally; a sale in pushSale).
     case 'collected':
-    case 'xpGained':
-    case 'cleaned':
     case 'sold':
     case 'stockBought':
+      return null;
+    // Their XP floats up where it was earned (gainAnchor).
+    case 'xpGained':
+    case 'cleaned':
       return null;
     case 'firstStep': {
       const vars = { step: t(`firstStep.${e.step}`), coins: e.coins, premium: e.premium };
@@ -206,21 +208,18 @@ export function eventText(e: GameEvent): string | null {
 }
 
 const coinsText = (total: number) => t('toast.collected', { coins: total });
-const xpText = (total: number) => t('toast.xpGained', { amount: total });
 
-/** The tally a game event adds to, or null for an event that is not added up here (sales have pushSale). */
+/** The tally a game event adds to, or null for an event that is not added up here (sales have pushSale, XP floats up on the map: gainAnchor). */
 export function tallyOf(e: GameEvent): Tally | null {
   switch (e.type) {
     case 'collected':
       return { key: 'coins', amount: e.coins, text: coinsText };
-    case 'xpGained':
-      return { key: 'xp', amount: e.amount, text: xpText };
-    case 'cleaned':
-      return { key: 'xp', amount: e.xp, text: xpText };
     case 'stockBought': {
       const item = defName('stock', e.item).toLocaleLowerCase('hu');
       return { key: `stock:${e.item}`, amount: e.amount, text: (total) => t('toast.stockBought', { amount: total, item }) };
     }
+    case 'xpGained':
+    case 'cleaned':
     case 'sold':
     case 'levelUp':
     case 'born':
@@ -237,7 +236,7 @@ export function tallyOf(e: GameEvent): Tally | null {
 
 /**
  * Toast stack at the top of the area under the HUD (below the level details box while it is open, see
- * setToastClearance): command errors (via pushToast) and the game events collected, xpGained, cleaned, sold,
+ * setToastClearance): command errors (via pushToast) and the game events collected, sold,
  * stockBought, animalBought, born, pairingFailed, grownUp, geneTested, careBonus, firstStep and goalDone. The stack lets clicks through to
  * the map; only the sales toast's undo button takes them.
  */
