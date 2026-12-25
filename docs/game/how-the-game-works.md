@@ -338,7 +338,8 @@ kiírt áron (`stockCost`), és azonnal fel is használja őket (`care` parancs,
 
 ### 7.1 XP és szintek
 
-- XP-forrás három van: gondozás, születés (a faj etetési XP-jének háromszorosa), takarítás.
+- XP-forrás három van: gondozás, születés (a faj etetési XP-jének háromszorosa), takarítás. A gondozásé és a takarításé a
+  helye fölött lebeg fel (`src/render/FloatingGains.tsx`), külön üzenet nincs róla.
 - A szintlépéshez kellő XP = a referenciajátékos mért XP/aktív perce × a célidő
   (`src/game/progression.ts:xpToNext`, `src/data/xpTable.ts`, `src/data/balance.ts:targetMinutes`).
 - Célidő: 1–9. szint `2 + szint` perc (3–11); 10–15. szint 30 perc; utána szintenként +1, a 30. szinttől 45 perc.
