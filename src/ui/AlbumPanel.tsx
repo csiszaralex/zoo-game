@@ -34,7 +34,10 @@ export function AlbumPanel({ speciesId, onOpen, onClose }: AlbumPanelProps) {
 
 function SpeciesGrid({ album, last, onOpen }: { album: Album; last: RefObject<string | undefined>; onOpen: (speciesId: string) => void }) {
   const lastButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => lastButton.current?.scrollIntoView({ block: 'center' }), []);
+  // In braces: newer browsers return a promise from scrollIntoView, and an effect may return only its cleanup.
+  useEffect(() => {
+    lastButton.current?.scrollIntoView({ block: 'center' });
+  }, []);
   return (
     <>
       <p className="text-sm font-bold text-ink-soft">
