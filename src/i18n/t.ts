@@ -13,6 +13,13 @@ export function formatNumber(n: number): string {
   return numberFormat.format(n);
 }
 
+const dateFormat = new Intl.DateTimeFormat('hu-HU', { dateStyle: 'medium' });
+
+/** A moment's day in the player's time zone: "2026. dec. 25.". */
+export function formatDate(ms: number): string {
+  return dateFormat.format(ms);
+}
+
 /** The text of `key` with every `{name}` replaced by vars.name; numbers are formatted for hu-HU. Unknown vars stay as written. */
 export function t(key: HuKey, vars?: Record<string, string | number>): string {
   const text: string = hu[key];

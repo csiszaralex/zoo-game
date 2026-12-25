@@ -16,12 +16,12 @@ import {
   type GameState,
   type HabitatObj,
 } from '../game';
-import { defName, t, type HuKey } from '../i18n/t';
+import { t, type HuKey } from '../i18n/t';
 import { setHighlight } from '../render/highlight';
 import { useGameStore } from '../store/gameStore';
 import { ageText, centreJobOf, durationText, geneLines, leavesNoPair, moveTargets, pairCandidates, variantChances } from './animalInfo';
 import { Button } from './Button';
-import { Portrait, Price } from './Cards';
+import { AnimalPortrait, Price } from './Cards';
 import { blockedReason, runCommand } from './command';
 import { usePointed } from './firstSteps';
 import { habitatName } from './habitatName';
@@ -29,13 +29,14 @@ import { Icon } from './Icon';
 import { KIND_ICON, sexIcon } from './icons';
 import { Fact, Panel, PanelSection } from './Panel';
 import { useNow } from './useNow';
-import { variantName } from './variantName';
+import { kindName, variantName } from './variantName';
 
 interface AnimalPanelProps {
   habitatId: number;
   animalId: number;
   /** Opens the sheet of another animal of the zoo (a parent, sibling or cub). */
   onOpenAnimal: (habitatId: number, animalId: number) => void;
+  onOpenAlbum: (speciesId: string) => void;
   onBack: () => void;
   onClose: () => void;
 }
@@ -45,7 +46,7 @@ interface AnimalPanelProps {
  * habitat, selling it. App keeps `habitatId` current when the animal moves and returns to the habitat panel when it
  * is sold.
  */
-export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onBack, onClose }: AnimalPanelProps) {
+export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onOpenAlbum, onBack, onClose }: AnimalPanelProps) {
   const state = useGameStore((s) => s.state);
   const at = useNow();
   const h = state.objects.find((o): o is HabitatObj => o.id === habitatId && o.kind === 'habitat');
@@ -78,8 +79,16 @@ export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onBack, onClose
       </Button>
 
       <div className="flex items-center gap-3">
-        <Portrait speciesId={animal.speciesId} className="size-24" />
-        <span className="text-lg font-extrabold">{defName('species', animal.speciesId)}</span>
+        <AnimalPortrait animal={animal} className="size-24" />
+        <span className="flex flex-col items-start gap-2">
+          <span className="text-lg font-extrabold">{kindName(animal)}</span>
+          <Button onClick={() => onOpenAlbum(animal.speciesId)}>
+            <span className="flex items-center gap-1.5">
+              <Icon name="book" className="size-5" />
+              {t('album.title')}
+            </span>
+          </Button>
+        </span>
       </div>
 
       <label className="flex flex-col gap-1 text-sm font-bold">

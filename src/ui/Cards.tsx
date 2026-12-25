@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { getHabitat, type SpeciesDef } from '../data';
+import { variantOf, type Animal } from '../game';
 import { defName, formatNumber, t } from '../i18n/t';
 import { Icon } from './Icon';
-import { PORTRAIT_PX, portraitUrl, stockIcon } from './icons';
+import { PORTRAIT_PX, portraitUrl, silhouetteUrl, stockIcon } from './icons';
 import { animalInfo } from './valueInfo';
 
 /**
@@ -32,18 +33,32 @@ export function Locked({ level }: { level: number }) {
   );
 }
 
-/** A species portrait (public/portraits, white background) in a rounded frame. */
-export function Portrait({ speciesId, className = 'size-16' }: { speciesId: string; className?: string }) {
+/** The portrait of a species or of a colour variant (`id`: species or gene id; public/portraits, white background) in a rounded frame. */
+export function Portrait({ id, className = 'size-16' }: { id: string; className?: string }) {
+  return <Picture src={portraitUrl(id)} className={`bg-white ${className}`} />;
+}
+
+/** The portrait of one animal: in the colours of the variant it shows, if any. */
+export function AnimalPortrait({ animal, className }: { animal: Animal; className?: string }) {
+  return <Portrait id={variantOf(animal) ?? animal.speciesId} className={className} />;
+}
+
+/** The flat shape of a species (public/silhouettes), for one the zoo never had, in the frame of a Portrait. */
+export function Silhouette({ speciesId, className = 'size-16' }: { speciesId: string; className?: string }) {
+  return <Picture src={silhouetteUrl(speciesId)} className={`bg-mint ${className}`} />;
+}
+
+function Picture({ src, className }: { src: string; className: string }) {
   return (
     <img
-      src={portraitUrl(speciesId)}
+      src={src}
       alt=""
       aria-hidden
       draggable={false}
       loading="lazy"
       width={PORTRAIT_PX}
       height={PORTRAIT_PX}
-      className={`shrink-0 rounded-card bg-white object-cover ring-2 ring-edge ${className}`}
+      className={`shrink-0 rounded-card object-cover ring-2 ring-edge ${className}`}
     />
   );
 }
@@ -67,7 +82,7 @@ export function SpeciesCard({ species, level, children }: { species: SpeciesDef;
   return (
     <div className="flex flex-col gap-2 rounded-card bg-mint/60 p-2 ring-1 ring-edge">
       <div className="flex items-center gap-3">
-        <Portrait speciesId={species.id} className={`size-16 ${locked ? 'opacity-60 grayscale' : ''}`} />
+        <Portrait id={species.id} className={`size-16 ${locked ? 'opacity-60 grayscale' : ''}`} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="truncate text-base font-extrabold">{defName('species', species.id)}</span>
           <div className="flex flex-wrap gap-1">

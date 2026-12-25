@@ -18,6 +18,7 @@ import { FirstStepsCard } from './ui/FirstStepsCard';
 import { GoalsCard } from './ui/GoalsCard';
 import { GoalsPanel } from './ui/GoalsPanel';
 import { ErrorScreen } from './ui/ErrorScreen';
+import { AlbumPanel } from './ui/AlbumPanel';
 import { AwayCard } from './ui/AwayCard';
 import { AnimalPanel } from './ui/AnimalPanel';
 import { HabitatPanel } from './ui/HabitatPanel';
@@ -43,6 +44,7 @@ import {
   type BuildTool,
   type Mode,
 } from './ui/mode';
+import { NewVariantDialog } from './ui/NewVariantDialog';
 import { RecoveryScreen } from './ui/RecoveryScreen';
 import { SaveFailedBar } from './ui/SaveFailedBar';
 import { SettingsPanel } from './ui/SettingsPanel';
@@ -337,7 +339,7 @@ export function App() {
     setPanel(p);
   };
   // Keyboard shortcuts (src/ui/shortcuts.ts): a tool's letter switches to it or, when active, leaves build mode, as the
-  // buttons do; K opens the stock panel like a HUD stock pill, or closes it; M mutes. Outside build mode the digits pick the sweep
+  // buttons do; K opens the stock panel like a HUD stock pill, or closes it, F the animal book; M mutes. Outside build mode the digits pick the sweep
   // tools; the build menu takes its tab digits itself.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -349,6 +351,8 @@ export function App() {
         else onBuildMode();
       } else if (shortcut?.type === 'stock') {
         setPanel((p) => (p?.kind === 'stock' ? null : { kind: 'stock' }));
+      } else if (shortcut?.type === 'album') {
+        setPanel((p) => (p?.kind === 'album' ? null : { kind: 'album' }));
       } else if (shortcut?.type === 'mute') {
         const muted = !useSoundSettings.getState().muted;
         setSound({ muted });
@@ -402,6 +406,7 @@ export function App() {
       <div className="pointer-events-none absolute inset-0 flex flex-col">
         <Hud
           onStockItem={(item) => setPanel({ kind: 'stock', focus: item })}
+          onAlbum={() => setPanel((p) => (p?.kind === 'album' ? null : { kind: 'album' }))}
           onSettings={() => setPanel({ kind: 'settings' })}
           tool={tool}
           onTool={onTool}
@@ -414,6 +419,7 @@ export function App() {
           {ring === null && <GoalsCard onOpen={() => setPanel({ kind: 'goals' })} />}
           {tool === null && ring === null && <SweepBar tool={mode.kind === 'sweep' ? mode.tool : null} onTool={onSweepTool} />}
           {panel?.kind === 'goals' && <GoalsPanel onClose={closePanel} />}
+          {panel?.kind === 'album' && <AlbumPanel speciesId={panel.speciesId} onOpen={(speciesId) => setPanel({ kind: 'album', speciesId })} onClose={closePanel} />}
           {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}
           {panel?.kind === 'stock' && <StockPanel focus={panel.focus} onClose={closePanel} />}
           {panel?.kind === 'settings' && <SettingsPanel onClose={closePanel} />}
@@ -433,6 +439,7 @@ export function App() {
               habitatId={panel.habitatId}
               animalId={panel.animalId}
               onOpenAnimal={(habitatId, animalId) => setPanel({ kind: 'animal', habitatId, animalId })}
+              onOpenAlbum={(speciesId) => setPanel({ kind: 'album', speciesId })}
               onBack={() => setPanel({ kind: 'habitat', id: panel.habitatId })}
               onClose={closePanel}
             />
@@ -451,6 +458,7 @@ export function App() {
         }}
         onStock={() => openFromCard({ kind: 'stock' })}
       />
+      <NewVariantDialog />
       <LevelUpDialog />
     </div>
   );

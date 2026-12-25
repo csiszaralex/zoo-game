@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import type { CareType } from '../data';
-import { defName, t } from '../i18n/t';
+import { t } from '../i18n/t';
 import { now, useGameStore, type Away } from '../store/gameStore';
 import { Button } from './Button';
-import { Portrait, Price } from './Cards';
+import { AnimalPortrait, Price } from './Cards';
 import { runCommand } from './command';
 import { Dialog } from './Dialog';
 import { Icon } from './Icon';
 import { useLevelUpStore } from './levelUp';
 import { sweepIcon } from './sweep';
 import { useNow } from './useNow';
+import { kindName } from './variantName';
 import { awayAnimals, awayTip, lastSeenText, waitingCoins } from './whileAway';
 
 /** More animals than this in one list of the card are summed up; the sum takes the last place of the two columns. */
@@ -101,9 +102,9 @@ function Card({ away, onOpenAnimal, onCare, onStock }: AwayCardProps & { away: A
   );
 }
 
-/** What happened to the animal, under its name; a born one says its species. */
+/** What happened to the animal, under its name; a born one says what it is. */
 function newsText({ type, animal }: AnimalNews): string {
-  if (type === 'born') return defName('species', animal.speciesId);
+  if (type === 'born') return kindName(animal);
   return t(type === 'grownUp' ? 'away.grownUp' : 'away.geneTested');
 }
 
@@ -118,7 +119,7 @@ function AnimalList({ title, news, onOpen }: { title: string; news: readonly Ani
           <li key={`${n.type}:${n.animal.id}`} className="flex min-w-0 flex-col">
             <Button shape="card" onClick={() => onOpen(n)}>
               <span className="flex min-w-0 items-center gap-2 text-left">
-                <Portrait speciesId={n.animal.speciesId} className="size-11" />
+                <AnimalPortrait animal={n.animal} className="size-11" />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate">{n.animal.name}</span>
                   <span className="text-xs text-ink-soft">{newsText(n)}</span>

@@ -76,9 +76,14 @@ export function iconUrl(name: IconName): string {
 /** Side of a species portrait in pixels: a square WebP on white (tools/models/import.ts writes them, Portrait shows them). */
 export const PORTRAIT_PX = 256;
 
-/** Public URL of a species portrait (PORTRAIT_PX square). */
-export function portraitUrl(speciesId: string): string {
-  return `/portraits/${speciesId}.webp`;
+/** Public URL of the portrait of a species or a colour variant (its gene id, tools/models/portraits.ts), PORTRAIT_PX square. */
+export function portraitUrl(id: string): string {
+  return `/portraits/${id}.webp`;
+}
+
+/** Public URL of a species' flat shape (tools/models/portraits.ts), PORTRAIT_PX square. */
+export function silhouetteUrl(speciesId: string): string {
+  return `/silhouettes/${speciesId}.webp`;
 }
 
 /** Icon of a care type; also used by its meter. */
