@@ -213,6 +213,17 @@ a teljes parkot rajzolta.
 **Módszer:** egy projektmappából egyszerre csak egy `vite preview` futhat (`vite:command-lock`), a második csendben leáll, és a mérés a
 Chrome hibaoldalát méri 60 fps-sel. Az A változatot ezért külön mappából kell kiszolgálni, és a képernyőképeket mindig meg kell nézni.
 
+## Etetőtálcák (2026-12-26)
+
+Ugyanaz a mérés (`tools/fpsAb.ts`, 1707×842 CSS px, DPR 1,5, 3 kör × 2 × 8 s, felváltva, teli mentés). A = `019b023` (`main`), B = ugyanez az
+etetőtálcákkal. A képernyőkép szerint a B a teljes parkot rajzolta.
+
+| Mentés | A: fps / p95 | B: fps / p95 | B az A-hoz |
+| --- | --- | --- | --- |
+| Teli mentés (316 állat) | 38,7 / 33,5 ms | 39,2 / 33,5 ms | +1,3% |
+
+**Értelmezés:** a különbség a szóráson belül van (A: 36,8–39,7 fps, B: 35,3–41,6 fps).
+
 ## Hálózati méret
 
 | Eset | Letöltött adat | Ebből |

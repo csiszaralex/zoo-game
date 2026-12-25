@@ -210,7 +210,7 @@ A Meshy humanoid rigje emberre készült. Majomnál jól illhet, madárnál és 
 
 | # | Kör | Állat | id | Alany | Élőhely (javaslat) | Eledel | Megjegyzés | Állapot |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 35 | 1 | pingvin | `penguin` | emperor penguin | sarki | fish | kétlábú próba | |
+| 35 | 1 | pingvin | `penguin` | emperor penguin | sarki | fish | kétlábú próba; a csőre nem ér a földig (lehajolva a modell összegyűrődik): megemelt etetőtálca kell neki, a `Male_Bend_Over_Pick_Up` klip 0,5–0,95 s közti szakaszával | |
 | 36 | 3 | csimpánz | `chimpanzee` | chimpanzee | dzsungel | fruit | emberszerű, várhatóan jó | |
 | 37 | 3 | gorilla | `gorilla` | silverback gorilla | dzsungel | fruit | emberszerű, várhatóan jó | |
 | 38 | 3 | kenguru | `kangaroo` | kangaroo with a long tail | sivatag | grass | ugrál, bizonytalan | |

@@ -98,6 +98,13 @@ function roofTint(target: string): Readonly<Record<string, string>> {
 
 /** Prop kinds put together from several files, in glTF units with y = 0 on the ground. */
 const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
+  // The pieces of food on an animal's tray (src/render/foodPile.ts), each a Food Kit file as it is.
+  'food-fish': [{ pack: 'food', file: 'fish' }],
+  'food-meat': [{ pack: 'food', file: 'meat-raw' }],
+  'food-ribs': [{ pack: 'food', file: 'meat-ribs' }],
+  'food-apple': [{ pack: 'food', file: 'apple' }],
+  'food-orange': [{ pack: 'food', file: 'orange' }],
+  'food-banana': [{ pack: 'food', file: 'banana' }],
   // The drink stand: the open stall with a lantern at one corner and a large soda cup on the counter as its sign.
   'drink-stand': [
     { pack: 'town', file: 'stall' },

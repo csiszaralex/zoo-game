@@ -14,6 +14,8 @@ export interface Behaviour {
   eat: number;
   /** The chance that it grazes by itself when it stops. */
   graze: number;
+  /** The chance that it goes to the feeding tray instead of a walk, while there is food on it. */
+  snack: number;
   /** Where it walks: anywhere, to the fence to look out, only around the middle, beside the others or away from them. */
   place: 'any' | 'fence' | 'middle' | 'beside' | 'apart';
   /** How many times it hops when cuddled, and how high compared to the usual hop. */
@@ -26,7 +28,7 @@ export interface Behaviour {
   droop: number;
 }
 
-const USUAL: Behaviour = { rest: 1, speed: 1, eat: 1, graze: 0.1, place: 'any', hops: 1, hopHeight: 1, swish: 1, lookAround: 1, droop: 0 };
+const USUAL: Behaviour = { rest: 1, speed: 1, eat: 1, graze: 0.1, snack: 0.05, place: 'any', hops: 1, hopHeight: 1, swish: 1, lookAround: 1, droop: 0 };
 
 export const BEHAVIOURS: Readonly<Record<Personality, Behaviour>> = {
   sleepy: { ...USUAL, rest: 2.5, speed: 0.75, swish: 0.4, lookAround: 0.4, droop: 0.4 },
@@ -34,7 +36,7 @@ export const BEHAVIOURS: Readonly<Record<Personality, Behaviour>> = {
   curious: { ...USUAL, place: 'fence', lookAround: 2.5 },
   friendly: { ...USUAL, place: 'beside' },
   loner: { ...USUAL, place: 'apart' },
-  greedy: { ...USUAL, eat: 2, graze: 0.6 },
+  greedy: { ...USUAL, eat: 2, graze: 0.4, snack: 0.5 },
   shy: { ...USUAL, place: 'middle', hopHeight: 0.35 },
   cuddly: { ...USUAL, hops: 3, hopHeight: 1.2 },
 };

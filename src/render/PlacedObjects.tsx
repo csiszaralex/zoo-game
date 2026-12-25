@@ -5,6 +5,7 @@ import { connectedObjectIds, footprint } from '../game';
 import type { DecorObj, HabitatObj, PathObj, PlacedObject, ShopObj } from '../game';
 import { useGameStore } from '../store/gameStore';
 import { FenceInstances } from './FenceInstances';
+import { FoodPiles } from './FoodPiles';
 import { cobbleTexture } from './groundTextures';
 import { HabitatPropInstances } from './HabitatPropInstances';
 import { HabitatView } from './HabitatView';
@@ -102,6 +103,7 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
         <ObjectView key={o.id} obj={o} connected={connected.has(o.id)} clickProps={clickProps(o.id)} careCounts={careCounts} away={away} />
       ))}
       <PropGroups groups={models} onPieceClick={onModelClick} pieceTarget={propTarget} />
+      <FoodPiles habitats={habitats} />
       <CoinMarkers />
       <FloatingGains />
       <Visitors tiles={walkable} sights={sights} />
