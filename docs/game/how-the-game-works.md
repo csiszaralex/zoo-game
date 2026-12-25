@@ -488,7 +488,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   látszik, amíg még nem lehet gondozni) és négy gondozógomb (az etetés és itatás adagjával, vagy azzal, hogy hány perc
   múlva lehet gondozni), állatlista kölyök-, bölcsőde- és párosításjelzéssel, állatvásárlás
   (hím/nőstény), kifutó eladása. A gondozógomb ugyanaz, mint a pálya körmenüjében (`src/ui/CareButton.tsx`).
-- **Állat:** név (szerkeszthető), nem, kor, származás, család (eladottak szürkén), párosítás (partnerenként díj,
+- **Állat:** név (szerkeszthető), nem, kor, származás, család (az eladottak szürkén, a testvérek és a kölykök közül „+N eladott” gomb mögött), párosítás (partnerenként díj,
   esély, idő, rokonsági címke), bölcsőde, gének (génes fajoknál), áthelyezés (a célt a pályán kiemeli), eladás
   (figyelmeztet, ha nem marad pár).
 - **Tenyészközpont:** a helyek és a bennük lévő állat hátralévő ideje, fajtánként egy „Új hely” gomb, eladás.
