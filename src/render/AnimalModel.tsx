@@ -13,14 +13,17 @@ import {
   type AnimationAction,
   type Camera,
   type Group,
+  type Object3D,
 } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { loadVariantTexture } from './variants';
 import { CARE_TYPES, getSpecies } from '../data';
 import type { Personality } from '../game';
-import { BEHAVIOURS, companyOf, nextStop } from './behaviour';
+import { BEHAVIOURS, CUB_REST, companyOf, nextStop } from './behaviour';
 import type { AnimalAnchors } from './CareEffects';
+import { newFidget, stepFidget, type Fidget } from './fidget';
 import { OVERLAY_LIFT } from './Ground';
+import { findLimbs, poseLimbs, type Limbs } from './limbs';
 import { useModelFile } from './modelFile';
 import { MODELS, WALK_CLIP_RATE, type ModelDef } from './models';
 import { between } from './random';
@@ -85,10 +88,15 @@ interface Motion {
   careSeen: number[];
   /** Clock time (s) the current hop started; -Infinity when none. */
   hopStart: number;
+  fidget: Fidget;
   frame: number;
   pendingDt: number;
   action: AnimationAction | null;
 }
+
+/** Where a cub's mother stands, or its father when she is not drawn in this habitat; null when neither is. */
+const parentIn = (anchors: AnimalAnchors, motherId: number | null, fatherId: number | null) =>
+  (motherId === null ? undefined : anchors.get(motherId)) ?? (fatherId === null ? undefined : anchors.get(fatherId)) ?? null;
 
 interface AnimalModelProps {
   animalId: number;
@@ -103,6 +111,9 @@ interface AnimalModelProps {
   anchors: AnimalAnchors;
   /** Size relative to an adult (animalScale in HabitatView): below 1 for a cub. */
   sizeScale: number;
+  /** The parents a cub stays close to, by animal id; null for an adult, and for a parent it never had. */
+  motherId: number | null;
+  fatherId: number | null;
   /** Base colour texture of the colour variant it shows (variantTextureUrl), or null for its species' own. */
   variantTexture: string | null;
 }
@@ -112,7 +123,8 @@ interface AnimalModelProps {
  * is fed or watered, and hops after a cuddle (hearts and sparkles are CareEffects). The idle and eat lengths and
  * the walk speed come from the species' temperament (TEMPERS in temper.ts), and each animal walks a little
  * faster or slower than its species (personalFactor). Its personality (BEHAVIOURS in behaviour.ts) changes how long it
- * rests and eats, where it walks and how it takes a cuddle. Motion state is render-only (never stored or saved) and lives in this
+ * rests and eats, where it walks and how it takes a cuddle. Its tail, ears and head move a little on top of the clips
+ * (fidget.ts, limbs.ts), and a cub mostly follows its mother, or its father when she is not in the habitat. Motion state is render-only (never stored or saved) and lives in this
  * component, which is keyed by the animal id. Coordinates are local to the habitat group.
  */
 export const AnimalModel = memo(function AnimalModel({
@@ -125,6 +137,8 @@ export const AnimalModel = memo(function AnimalModel({
   personality,
   anchors,
   sizeScale,
+  motherId,
+  fatherId,
   variantTexture,
 }: AnimalModelProps) {
   const def: ModelDef | undefined = MODELS[getSpecies(speciesId).model];
@@ -195,6 +209,9 @@ export const AnimalModel = memo(function AnimalModel({
     return { mixer: mix, clips: { idle: action(def.clips.idle), walk, eat: action(def.clips.eat) } };
   }, [model, gltf.animations, def, rate]);
 
+  // Found on the first frame, once the idle clip has put the bones in their standing pose.
+  const limbs = useRef<{ model: Object3D; found: Limbs } | null>(null);
+
   const [m] = useState<Motion>(() => {
     const [x, z] = randomPointInArea(halfW, halfD);
     return {
@@ -210,6 +227,7 @@ export const AnimalModel = memo(function AnimalModel({
       eatUntil: 0,
       careSeen: CARE_TYPES.map((c) => careCounts.get(habitatId)?.[c] ?? 0),
       hopStart: Number.NEGATIVE_INFINITY,
+      fidget: newFidget(),
       frame: animalId % THROTTLE_EVERY,
       pendingDt: 0,
       action: null,
@@ -283,7 +301,8 @@ export const AnimalModel = memo(function AnimalModel({
     }
     if (m.mode === 'idle' && t >= m.idleUntil) {
       const others = [...anchors].filter(([id]) => id !== animalId).map(([, a]) => a);
-      const stop = nextStop(behaviour, company, [halfW, halfD], def.length, others);
+      const parent = parentIn(anchors, motherId, fatherId);
+      const stop = nextStop(behaviour, company, [halfW, halfD], def.length, others, Math.random, parent);
       m.targetX = stop.x;
       m.targetZ = stop.z;
       m.look = stop.look;
@@ -295,7 +314,7 @@ export const AnimalModel = memo(function AnimalModel({
       const dz = m.targetZ - m.z;
       const dist = Math.hypot(dx, dz);
       if (dist < ARRIVE_EPS) {
-        m.idleUntil = t + between(temper.idleMinS, temper.idleMaxS) * behaviour.rest;
+        m.idleUntil = t + between(temper.idleMinS, temper.idleMaxS) * behaviour.rest * (parentIn(anchors, motherId, fatherId) ? CUB_REST : 1);
         if (Math.random() < behaviour.graze) {
           m.resume = 'idle';
           m.idleUntil += temper.eatS;
@@ -340,6 +359,9 @@ export const AnimalModel = memo(function AnimalModel({
     }
     if (!throttled || m.frame % THROTTLE_EVERY === 0) {
       mixer.update(m.pendingDt);
+      if (limbs.current?.model !== model) limbs.current = { model, found: findLimbs(model) };
+      stepFidget(m.fidget, behaviour, m.pendingDt, m.mode === 'idle', t - m.hopStart);
+      poseLimbs(limbs.current.found, m.fidget);
       m.pendingDt = 0;
     }
   });

@@ -145,6 +145,8 @@ export function HabitatView({ obj, connected, clickProps, careCounts, away }: Ha
               personality={personalityOf(a)}
               anchors={anchors}
               sizeScale={animalScale(a, now())}
+              motherId={isAdult(a, now()) ? null : a.motherId}
+              fatherId={isAdult(a, now()) ? null : a.fatherId}
               variantTexture={variantTextureUrl(a)}
             />
           ))}

@@ -44,6 +44,12 @@ describe('nextStop', () => {
     }
     expect(stops('shy').filter((p) => Math.max(Math.abs(p.x), Math.abs(p.z)) <= 0.4).length).toBeGreaterThan(320);
   });
+
+  it('a cub goes beside its parent, a loner too', () => {
+    const rand = seeded(1);
+    const loner = Array.from({ length: 400 }, () => nextStop(BEHAVIOURS.loner, 'solitary', AREA, LENGTH, [MATE], rand, MATE));
+    expect(meanDistance(loner)).toBeLessThan(meanDistance(stops('greedy')) - 0.2);
+  });
 });
 
 describe('companyOf', () => {

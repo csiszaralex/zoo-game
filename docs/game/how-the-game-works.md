@@ -593,6 +593,10 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   fajonként másképp mozognak (vérmérséklet-profilok: `src/render/temper.ts`, saját klipcsomagok: `CLIP_SETS`), a csordában élő
   fajok gyakran egymás mellé, a magányosak egymástól távol állnak meg (`src/render/behaviour.ts:companyOf`);
   a kölyök kisebb, a bölcsődében lévő nem látszik; a színváltozat saját textúrát kap. Gondozásra reagálnak: evés, ugrás szívecskékkel, csillogás.
+- **Apró mozgások** a klipeken felül (`src/render/fidget.ts`, a csontokat a `src/render/limbs.ts` forgatja): a farok időnként meglendül,
+  simogatás után 3 másodpercig csóvál, a fül megrebben (15 fajnál van fülcsont), álló helyzetben a fej körbenéz. Az izgága állat farka gyakrabban, az
+  álmosé ritkábban mozog, a kíváncsi többet nézelődik, az álmos lehajtott fejjel áll. Az alpakának nincs farokcsontja.
+- A kölyök többnyire az anyja mellé megy, ha az nincs a kifutóban, akkor az apja mellé, és rövidebbeket pihen, hogy ne maradjon le.
 - Minden állatnak van egy jelleme a nyolcból (`src/game/personality.ts`): álmos, izgága, kíváncsi, barátkozós, magányos, falánk, félénk,
   bújós. Az azonosítójából és a születése idejéből jön, nem mentett adat, nem öröklődik. A mozgásán látszik (`src/render/behaviour.ts:BEHAVIOURS`),
   a bevételre nem hat. Az állatlap és az érkezéséről szóló üzenet írja ki.
