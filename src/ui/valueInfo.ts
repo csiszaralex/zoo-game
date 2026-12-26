@@ -71,7 +71,7 @@ function storageRoom(id: string): string {
 /**
  * A species card's line: how many fit in a habitat, the attractiveness an animal brings and how often it eats and
  * drinks, the XP each care pays an animal, then how much more a cub brings and, for a species with a colour variant
- * in play (liveGenesOf), a variant.
+ * in play (liveGenesOf), a variant, and the equipment it likes best.
  */
 export function animalInfo(species: SpeciesDef): string {
   const care = t('info.animal', {
@@ -85,7 +85,7 @@ export function animalInfo(species: SpeciesDef): string {
   });
   const more = [t('info.cub', { rate: BREEDING.cubAttractivenessRate })];
   if (liveGenesOf(species.id).length > 0) more.push(t('info.variant', { rate: BREEDING.variantAttractivenessRate }));
-  return `${t('info.headcount', { count: species.maxAdults })}. ${care}. ${xp}. ${more.join(', ')}.`;
+  return `${t('info.headcount', { count: species.maxAdults })}. ${care}. ${xp}. ${more.join(', ')}. ${t('info.favourite', { equipment: defName('equipment', species.favourite).toLowerCase() })}.`;
 }
 
 /** How often something comes round: in whole hours when it is a whole number of them, else in minutes. */
@@ -104,10 +104,11 @@ export function habitatAttractivenessLine(parts: AttractivenessParts, bonusLeftM
     animals: Math.round(parts.animals),
     pct: Math.round(parts.bonusPct * 100),
   });
-  // The repeat factor and the care bonus go inside the parenthesis: "…, 3. kifutó ebből a fajból: ×0,64)".
+  // The repeat factor, the care bonus and the equipment go inside the parenthesis: "…, 3. kifutó ebből a fajból: ×0,64)".
   const extras: string[] = [];
   if (parts.rank !== 1) extras.push(t('info.repeat', { rank: parts.rank, factor: Math.round(parts.repeat * 100) / 100 }));
   if (parts.careBonus !== 1) extras.push(t('info.careBonus', { factor: parts.careBonus, left: durationText(bonusLeftMs) }));
+  if (parts.equipment !== 1) extras.push(t('info.equipment', { factor: parts.equipment }));
   return extras.length === 0 ? line : `${line.slice(0, -1)}, ${extras.join(', ')})`;
 }
 

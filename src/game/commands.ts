@@ -5,6 +5,8 @@ import {
   CARE_MIN_EMPTINESS,
   FIRST_CARE_OF_DAY_FACTOR,
   CENTRE_SLOTS,
+  EQUIPMENT_UNLOCK_LEVEL,
+  equipmentCost,
   nextCentreSlot,
   MAX_NAME_LENGTH,
   TRASH_XP_BIN,
@@ -19,6 +21,7 @@ import {
   ALL_STOCK,
   type CareType,
   type CentreSlotKind,
+  type EquipmentKind,
   type PathDef,
   type Sex,
   liveGenesOf,
@@ -27,7 +30,7 @@ import {
   type StockItem,
 } from '../data';
 import { albumOf, pageDone } from './album';
-import { pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, shopTileLimit, shopTilesUsed, stockCapacity, stockCost } from './economy';
+import { equipmentResale, habitatResale, pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, shopTileLimit, shopTilesUsed, stockCapacity, stockCost } from './economy';
 import { careBonusActive, earnsCareBonus } from './careBonus';
 import { canPlace, connectedObjectIds, footprint, sizeOf, type GridError } from './grid';
 import { setOwnGoal, swapGoal, type DoneGoal } from './goals';
@@ -68,6 +71,8 @@ export type Command =
   /** `buyMissing` also buys the units the stock lacks for the dose, at their stockCost. */
   | { type: 'care'; habitatId: number; care: CareType; buyMissing?: boolean }
   | { type: 'collect'; target: 'main' | number }
+  /** Puts a piece of equipment into an inhabited habitat, in place of the one there. */
+  | { type: 'equip'; habitatId: number; equipment: EquipmentKind }
   | { type: 'cleanTrash'; pathId: number }
   | { type: 'emptyBin'; binId: number }
   | { type: 'undoSale'; sale: Sale }
@@ -282,7 +287,7 @@ function sell(state: GameState, cmd: Extract<Command, { type: 'sell' }>, now: nu
     coins = getPath(obj.pathType).resale;
   } else if (obj.kind === 'habitat') {
     if (obj.animals.length > 0) return fail('habitatNotEmpty');
-    coins = getHabitat(obj.defId).resale;
+    coins = habitatResale(obj);
   } else if (obj.kind === 'centre') {
     if (obj.slots.some((s) => s.job !== null)) return fail('centreBusy');
     coins = getCentre(obj.defId).resale;
@@ -594,6 +599,22 @@ function care(state: GameState, cmd: Extract<Command, { type: 'care' }>, now: nu
   return success(gained.state, [xpEvent, ...gained.events, ...bonusEvents]);
 }
 
+/**
+ * Puts a piece of equipment into a habitat; the one it replaces pays its resale into the price. The visitors rise, so the
+ * admissions up to `now` are banked first (settleAdmissions).
+ */
+function equip(state: GameState, cmd: Extract<Command, { type: 'equip' }>, now: number): CommandResult {
+  const h = findHabitat(state, cmd.habitatId);
+  if (!h) return fail('notFound');
+  if (state.level < EQUIPMENT_UNLOCK_LEVEL) return fail('locked');
+  const first = h.animals[0];
+  if (!first || h.equipment?.kind === cmd.equipment) return fail('notNeeded');
+  const cost = equipmentCost(getHabitat(h.defId), getSpecies(first.speciesId));
+  const coins = state.coins + equipmentResale(h) - cost;
+  if (coins < 0) return fail('notEnoughCoins');
+  return success({ ...withHabitat(settleAdmissions(state, now), { ...h, equipment: { kind: cmd.equipment, cost } }), coins });
+}
+
 function collect(state: GameState, cmd: Extract<Command, { type: 'collect' }>, now: number): CommandResult {
   if (cmd.target === 'main') {
     const coins = pendingMainBuilding(state, now);
@@ -679,6 +700,8 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return care(state, cmd, now);
     case 'collect':
       return collect(state, cmd, now);
+    case 'equip':
+      return equip(state, cmd, now);
     case 'cleanTrash':
       return cleanTrash(state, cmd, now);
     case 'emptyBin':

@@ -9,10 +9,13 @@ import {
   CENTRE_SLOT_KINDS,
   REPEAT_ATTRACTIVENESS,
   ENTRANCE,
+  EQUIPMENT_UNLOCK_LEVEL,
   FIRST_CARE_OF_DAY_FACTOR,
   GRID_SIZE,
   HOUR_MS,
+  equipmentCost,
   getDecoration,
+  getHabitat,
   getPath,
   getShop,
   getSpecies,
@@ -29,6 +32,7 @@ import {
   careStockNeed,
   connectedObjectIds,
   createNewGame,
+  equipmentResale,
   freeSlots,
   geneTestFee,
   habitatNeeds,
@@ -138,6 +142,8 @@ export interface Milestones {
   trashFromClosedHours: number;
   /** Care bonuses started over the run (`careBonus` events; an extension of a running one is not counted). */
   careBonuses: number;
+  /** Pieces of habitat equipment bought over the run. */
+  equipped: number;
 }
 
 export interface SimResult {
@@ -267,6 +273,8 @@ export const SHOP_SWAP_PAYBACK_HOURS = 48;
 class Player {
   state: GameState;
   layoutFull = false;
+  /** Pieces of equipment bought. */
+  equipped = 0;
   lastUpgrade: { at: number; coins: number } | undefined;
   /** The breeding commands that went through (births are counted from the `born` events, in simulateDetailed). */
   readonly breeding = { births: 0, pairings: 0, nursery: 0, geneTests: 0, sold: 0 };
@@ -317,6 +325,7 @@ class Player {
     this.careAll(now);
     this.breed(now);
     this.fillHabitats(now);
+    this.equipHabitats(now);
     this.buildHabitat(now);
     this.upgradeHabitats(now);
     this.buildShop(now);
@@ -487,6 +496,20 @@ class Player {
     for (const h of this.habitats()) {
       const s = h.animals[0] ? getSpecies(h.animals[0].speciesId) : this.bestSpecies();
       if (s) this.fill(h.id, s, now, h.animals[0] ? reserve : 0);
+    }
+  }
+
+  /** Puts the favourite equipment of the species living there into every habitat, from the coins over the reserve. */
+  private equipHabitats(now: number): void {
+    if (this.state.level < EQUIPMENT_UNLOCK_LEVEL) return;
+    const reserve = this.reserve();
+    for (const h of this.habitats()) {
+      const first = h.animals[0];
+      if (!first) continue;
+      const s = getSpecies(first.speciesId);
+      if (h.equipment?.kind === s.favourite) continue;
+      const price = equipmentCost(getHabitat(h.defId), s) - equipmentResale(h);
+      if (this.state.coins - reserve >= price && this.run({ type: 'equip', habitatId: h.id, equipment: s.favourite }, now)) this.equipped++;
     }
   }
 
@@ -669,6 +692,7 @@ export function simulateDetailed(opts: SimOptions): SimResult {
     breeding: { births: 0, pairings: 0, nursery: 0, geneTests: 0, sold: 0 },
     trashFromClosedHours: 0,
     careBonuses: 0,
+    equipped: 0,
   };
   let firstStep = false;
   let level = 1;
@@ -722,6 +746,7 @@ export function simulateDetailed(opts: SimOptions): SimResult {
     }
   }
   milestones.lastUpgrade = player.lastUpgrade;
+  milestones.equipped = player.equipped;
   milestones.breeding = { ...player.breeding, births: milestones.breeding.births };
 
   const levels: LevelRecord[] = [];

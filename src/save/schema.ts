@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ALL_DECORATIONS, ALL_GENES, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ALL_STORAGE, CARE_TYPES, FIRST_STEPS, NOW_GOALS, OPENING_GOALS, PATH_TYPES, WEEK_GOALS, type StockItem } from '../data';
+import { ALL_DECORATIONS, ALL_GENES, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ALL_STORAGE, CARE_TYPES, EQUIPMENT_KINDS, FIRST_STEPS, NOW_GOALS, OPENING_GOALS, PATH_TYPES, WEEK_GOALS, type StockItem } from '../data';
 import { newGoals, type GameState } from '../game';
 import { assertType } from '../game/typeAssert';
 
@@ -54,6 +54,7 @@ const placedObjectSchema = z.discriminatedUnion('kind', [
     pairing: z.strictObject({ maleId: z.number(), femaleId: z.number(), endsAt: z.number() }).nullable().default(null),
     // A save from before the care bonus loads without one.
     careBonusUntil: z.number().default(0),
+    equipment: z.strictObject({ kind: z.enum(EQUIPMENT_KINDS), cost: z.number().min(0) }).optional(),
   })
     // A pairing names a male and a female of this habitat (advanceTime reads both when it ends).
     .refine(

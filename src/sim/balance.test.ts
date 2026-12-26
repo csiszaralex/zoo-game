@@ -149,6 +149,10 @@ describe('care bonus (spec 2026-12-11-care "Bónusz")', () => {
   it('the reference player earns the care bonus', () => expect(result.milestones.careBonuses).toBeGreaterThan(0));
 });
 
+describe('habitat equipment', () => {
+  it('the reference player buys it', () => expect(result.milestones.equipped).toBeGreaterThan(0));
+});
+
 describe('one species (spec breeding-4: a park of one species must not pay off)', () => {
   // A player that stacks the best species against the mixed reference: it may reach level 30 at most 10% sooner.
   const single = simulateDetailed({ ...REFERENCE_PLAYER, strategy: 'single' });

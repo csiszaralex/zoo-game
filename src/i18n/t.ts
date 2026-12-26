@@ -3,7 +3,7 @@ import { hu } from './hu';
 export type HuKey = keyof typeof hu;
 
 /** Prefix of a definition's name key in hu: `species.zebra`, `decor.rock`, ...; speciesMany is a species' plural, for use inside a sentence. */
-export type DefKind = 'species' | 'speciesMany' | 'habitat' | 'shop' | 'decor' | 'stock' | 'centre' | 'centreSlot' | 'storage' | 'path' | 'trophy';
+export type DefKind = 'species' | 'speciesMany' | 'habitat' | 'shop' | 'decor' | 'stock' | 'centre' | 'centreSlot' | 'storage' | 'path' | 'trophy' | 'equipment';
 
 const numberFormat = new Intl.NumberFormat('hu-HU');
 const dict: Readonly<Record<string, string>> = hu;

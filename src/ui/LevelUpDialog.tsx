@@ -13,7 +13,7 @@ function UnlockPicture({ unlock }: { unlock: Unlock }) {
   if (unlock.kind === 'species') return <Portrait id={unlock.id} className="size-14" />;
   return (
     <span className="grid size-14 place-items-center rounded-card bg-mint ring-2 ring-edge">
-      <DefPicture kind={unlock.kind} id={unlock.id} className={unlock.kind === 'decor' ? 'size-12' : 'size-9'} />
+      <DefPicture kind={unlock.kind} id={unlock.id} className={unlock.kind === 'decor' || unlock.kind === 'equipment' ? 'size-12' : 'size-9'} />
     </span>
   );
 }

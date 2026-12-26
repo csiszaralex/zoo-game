@@ -1,7 +1,7 @@
 import { getSpecies, type FeedType } from '../data';
 import { footprint, habitatNeeds, meterStep, type HabitatObj } from '../game';
 import { fenceHalfSize } from './fence';
-import { habitatWater } from './habitatProps';
+import { trayOnZSide } from './habitatProps';
 import type { PropPlacement } from './PropInstances';
 import { extent, tilesCenter } from './tiles';
 import { ANIMAL_FENCE_MARGIN } from './wander';
@@ -37,10 +37,8 @@ const PIECES: readonly { x: number; z: number; y: number; turn: number }[] = [
  * at the other of the two such sides when the habitat's water lies along one.
  */
 export function trayPlace(h: Pick<HabitatObj, 'id' | 'defId'>, halfW: number, halfD: number): { x: number; z: number } {
-  const water = habitatWater(h.id, h.defId, halfW, halfD);
-  const alongX = water ? water.rotY !== 0 : h.id % 2 === 0;
   const inset = ANIMAL_FENCE_MARGIN + TRAY_RADIUS;
-  return alongX ? { x: 0, z: halfD - inset } : { x: halfW - inset, z: 0 };
+  return trayOnZSide(h, halfW, halfD) ? { x: 0, z: halfD - inset } : { x: halfW - inset, z: 0 };
 }
 
 /** How many of the tray's pieces are left at `at` (0 to 5): the feed meter's step on the care scale; null without animals. */

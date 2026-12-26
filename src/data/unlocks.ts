@@ -1,5 +1,6 @@
 import { BREEDING_CENTRE, CENTRE_SLOTS } from './centre';
 import { ALL_DECORATIONS } from './decorations';
+import { EQUIPMENT_KINDS, EQUIPMENT_UNLOCK_LEVEL } from './equipment';
 import { ALL_HABITATS } from './habitats';
 import { SPECIES_WITH_MODEL } from './models';
 import { ALL_SHOPS } from './shops';
@@ -8,10 +9,11 @@ import { ALL_PATHS } from './paths';
 
 /**
  * Something a level makes available: a species to buy, a habitat, shop, decoration, storage building or path type to
- * build, the breeding centre, or a place to buy in it (id: its CentreSlotKind; the first place comes with the centre and is not listed).
+ * build, the breeding centre, a place to buy in it (id: its CentreSlotKind; the first place comes with the centre and is
+ * not listed), or a piece of habitat equipment (id: its EquipmentKind).
  */
 export interface Unlock {
-  kind: 'species' | 'habitat' | 'shop' | 'decor' | 'centre' | 'centreSlot' | 'storage' | 'path';
+  kind: 'species' | 'habitat' | 'shop' | 'decor' | 'centre' | 'centreSlot' | 'storage' | 'path' | 'equipment';
   id: string;
 }
 
@@ -21,7 +23,7 @@ export const LAST_CONTENT_LEVEL = Math.max(...SPECIES_WITH_MODEL.map((s) => s.un
 /**
  * Everything whose unlockLevel is `level`: species first, then habitats, shops and decorations, each in table order.
  * Species still waiting for a model (PENDING_MODELS) are left out, because the player cannot buy them. Then the
- * breeding centre and its places, then the storage buildings and the path types.
+ * breeding centre and its places, then the storage buildings, the path types and the equipment.
  */
 export function unlocksAt(level: number): Unlock[] {
   const of = (kind: Unlock['kind'], list: readonly { id: string; unlockLevel: number }[]): Unlock[] =>
@@ -35,5 +37,6 @@ export function unlocksAt(level: number): Unlock[] {
     ...CENTRE_SLOTS.filter((s) => s.cost > 0 && s.unlockLevel === level).map((s) => ({ kind: 'centreSlot' as const, id: s.kind })),
     ...of('storage', ALL_STORAGE),
     ...of('path', ALL_PATHS),
+    ...of('equipment', EQUIPMENT_KINDS.map((id) => ({ id, unlockLevel: EQUIPMENT_UNLOCK_LEVEL }))),
   ];
 }

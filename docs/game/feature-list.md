@@ -232,8 +232,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 **F7. Látogatók és autók arányosan** (KÉSZ, jó, S, #47)
 - Kész: az alakok és az autók száma logaritmikusan nő, legfeljebb 60 alak és 16 autó, így a növekedés a játék végéig látszik.
 
-**F8. Kifutófejlesztés** (jó, M, #52 átalakítva)
-- Legyen: érméért látható elemek (medence, mászóka, menedék), amelyeket az állatok használnak. Külön mancsnyom valuta ne legyen.
+**F8. Kifutófejlesztés** (részben KÉSZ, jó, M, #52 átalakítva)
+- Kész: a 8. szinttől kifutónként egy elem érméért (medence, mászóka vagy menedék), +10% vonzerővel, a faj kedvencével +20%-kal.
+- Hátravan: az állatok használják is, vagyis a medencében isznak, a mászókára felállnak, a menedék alatt pihennek.
 
 ### G. Bővítés és tartalom
 

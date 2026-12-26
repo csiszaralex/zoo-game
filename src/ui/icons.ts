@@ -88,6 +88,11 @@ export function decorUrl(id: string): string {
   return `/decor/${id}.webp`;
 }
 
+/** Public URL of the picture of a piece of habitat equipment (tools/models/portraits.ts), like decorUrl's. */
+export function equipmentUrl(kind: string): string {
+  return `/equipment/${kind}.webp`;
+}
+
 /** Icon of a care type; also used by its meter. */
 export function careIcon(care: CareType): IconName {
   return `care-${care}`;

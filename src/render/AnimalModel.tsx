@@ -17,11 +17,13 @@ import {
 } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { loadVariantTexture } from './variants';
-import { CARE_TYPES, getSpecies } from '../data';
+import { CARE_TYPES, getSpecies, type EquipmentKind } from '../data';
 import type { HabitatObj, Personality } from '../game';
 import { now, useGameStore } from '../store/gameStore';
 import { BEHAVIOURS, CUB_REST, companyOf, nextStop } from './behaviour';
 import type { AnimalAnchors } from './CareEffects';
+import { EQUIPMENT_RADIUS } from './equipment';
+import { equipmentPlace } from './habitatProps';
 import { TRAY_RADIUS, eatingPlace, foodLeft, trayPlace } from './foodPile';
 import { newFidget, stepFidget, type Fidget } from './fidget';
 import { OVERLAY_LIFT } from './Ground';
@@ -40,8 +42,8 @@ const CROSSFADE_S = 0.3;
 const TURN_RATE = 3;
 /** Distance to the target (world units) that counts as arrived. */
 const ARRIVE_EPS = 0.03;
-/** How many other places are tried when one lies on the feeding tray. */
-const TRAY_TRIES = 4;
+/** How many other places are tried when one lies on the feeding tray or the climbing frame. */
+const STOP_TRIES = 4;
 
 // Performance: an animal that is off screen, or drawn small because the camera is zoomed far out,
 // advances its mixer only every THROTTLE_EVERY frames (with the summed delta, so the clip keeps its
@@ -115,6 +117,8 @@ interface AnimalModelProps {
   /** Half-size of the fence rectangle (habitat-local, centered); the animal stays inset from it by its own size. */
   fenceHalfW: number;
   fenceHalfD: number;
+  /** The habitat's piece of equipment, if any (equipmentPlace). */
+  equipment: EquipmentKind | undefined;
   careCounts: CareCounts;
   personality: Personality;
   /** Filled by this animal with its position each frame, for the habitat's CareEffects. */
@@ -144,6 +148,7 @@ export const AnimalModel = memo(function AnimalModel({
   habitatType,
   fenceHalfW,
   fenceHalfD,
+  equipment,
   careCounts,
   personality,
   anchors,
@@ -331,10 +336,15 @@ export const AnimalModel = memo(function AnimalModel({
     else if (m.mode === 'idle' && t >= m.idleUntil) {
       const others = [...anchors].filter(([id]) => id !== animalId).map(([, a]) => a);
       const parent = parentIn(anchors, motherId, fatherId);
-      const tray = trayPlace({ id: habitatId, defId: habitatType }, fenceHalfW, fenceHalfD);
-      // Not on the tray, unless it is too large to find another place in a few tries.
+      const home = { id: habitatId, defId: habitatType };
+      const tray = trayPlace(home, fenceHalfW, fenceHalfD);
+      const climber = equipment === 'climber' ? equipmentPlace(equipment, home, fenceHalfW, fenceHalfD) : null;
+      // In the pool and under the shelter it may stand, but not on the tray or in the climbing frame, unless it is too large to find another place in a few tries.
+      const taken = (p: { x: number; z: number }) =>
+        Math.hypot(p.x - tray.x, p.z - tray.z) < TRAY_RADIUS + def.length * 0.2 ||
+        (climber !== null && Math.hypot(p.x - climber.x, p.z - climber.z) < EQUIPMENT_RADIUS + def.length * 0.2);
       let stop = nextStop(behaviour, company, [halfW, halfD], def.length, others, Math.random, parent);
-      for (let i = 0; i < TRAY_TRIES && Math.hypot(stop.x - tray.x, stop.z - tray.z) < TRAY_RADIUS + def.length * 0.2; i++)
+      for (let i = 0; i < STOP_TRIES && taken(stop); i++)
         stop = nextStop(behaviour, company, [halfW, halfD], def.length, others, Math.random, parent);
       m.targetX = stop.x;
       m.targetZ = stop.z;

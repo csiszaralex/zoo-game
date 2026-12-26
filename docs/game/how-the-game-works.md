@@ -203,7 +203,7 @@ nincs visszatérítés (`src/game/commands.ts:replacePath`):
 
 Egy kifutó vagy dísz vonzereje (`src/game/economy.ts:attractivenessOf`):
 
-`(saját vonzerő + az állatok vonzereje) × (1 + útbónusz) × 0,8^(rang − 1) × gondozási bónusz (1,2 a bónusz idején)`
+`(saját vonzerő + az állatok vonzereje) × (1 + útbónusz) × 0,8^(rang − 1) × gondozási bónusz (1,2 a bónusz idején) × berendezés (1,1 vagy 1,2)`
 
 - **Az állat vonzereje** a faj értéke, kölyökként ×1,5, látható színváltozatként ×2
   (`src/game/genetics.ts:animalAttractiveness`).
@@ -212,6 +212,17 @@ Egy kifutó vagy dísz vonzereje (`src/game/economy.ts:attractivenessOf`):
   előző 80%-át vonzza (`REPEAT_ATTRACTIVENESS`). A kifutópanel ki is írja: „3. kifutó ebből a fajból: ×0,64”.
 - **Gondozási bónusz:** amíg fut, a kifutó teljes vonzereje ×1,2 (`CARE_BONUS_FACTOR`,
   `src/game/careBonus.ts:careBonusActive`); a szabályát az 5.3 írja le.
+- **Berendezés** (`src/data/equipment.ts`): a 8. szinttől minden lakott kifutóba egy elem vehető a panelján (`equip` parancs): medence,
+  mászóka vagy menedék. A kifutó teljes vonzerejét ×1,1-re, a faj kedvencével (`SpeciesDef.favourite`) ×1,2-re emeli; üres kifutóban nem hat.
+  - Ára mindhárom elemnek ugyanaz: annyi, amennyi belépőt a kedvenc elem egy teli kifutóban 18 óra alatt hoz (`equipmentCost`), vagyis az
+    állatok vonzerejéhez igazodik, nem az árukhoz. A főépület csak néhány órányit gyűjt, ezért ez napi három begyűjtéssel az elején kb. 3, a végén kb. 1 nap.
+    Zebrás réten 850, a 34. szintű oroszlánnál szavannán 1 900 érme.
+  - A kifutó megjegyzi, mennyibe került. Cserénél és a kifutó eladásakor ennek a 20%-a jár vissza.
+  - Kedvencek. Medence: vaddisznó, vízidisznó, hiéna, krokodil, barnamedve, víziló, mindkét orrszarvú, jegesmedve, tigris, mindkét elefánt.
+    Mászóka: mosómedve, kecske, farkas, vörös panda, gepárd, hópárduc, leopárd, óriáspanda. Menedék: a többi 14 faj.
+  - A helye (`src/render/habitatProps.ts:equipmentPlace`): a mászóka és a menedék a kamerától távoli sarokban áll, hogy ne takarjon, a lapos
+    medence az oldalsó sarokban, a tálcától távol. Az útjában lévő díszek kimaradnak. Az állatok séta közben belegázolhatnak a medencébe és
+    beállhatnak a menedék alá, a mászókán nem állnak meg. Célzottan még nem keresik fel egyiket sem.
 
 A park vonzereje a bekötött kifutók és díszek összege (`attractiveness`).
 
@@ -223,7 +234,7 @@ A park vonzereje a bekötött kifutók és díszek összege (`attractiveness`).
 - A felhalmozás a szinttől függ: `min(12 óra, 1 óra + 0,11 óra × szint)` (`mainBuildingCapMs`). Az 1. szinten
   1,1 óra, a 10.-en 2,1, a 34.-en 4,7 óra; a 12 órát a 100. szint érné el.
 - A szemét változása előtt a gyűjtött összeg addigi értéke rögzül (`settleAdmissions`), így a büntetés nem hat
-  visszafelé. Ugyanígy rögzül a gondozási bónusz kezdete előtt (a `care` parancsban) és a lejáratakor (az
+  visszafelé. Ugyanígy rögzül a berendezés vásárlásakor (`equip`), a gondozási bónusz kezdete előtt (a `care` parancsban) és a lejáratakor (az
   `advanceTime`-ban, a lejárat pillanatában, még bónusszal), így a bónusz órái bónusszal, a többi nélküle fizet,
   akkor is, ha a lejárat a játék zárva tartása alatt volt.
 
@@ -531,7 +542,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 - **Kifutó:** a neve mellett a lakói („Rét, rókák”, az üzenetekben és az áthelyezésnél is, `src/ui/habitatName.ts`), vonzerő bontásban (futó gondozási bónusznál a hátralévő idővel), négy mérő 5 fokú skálán (a fok a
   telítettség felfelé kerekítve, `src/game/meters.ts:meterStep`; a 0–2. fok, azaz 40% és alatta, piros; az 5. fok csak addig
   látszik, amíg még nem lehet gondozni) és négy gondozógomb (az etetés és itatás adagjával, vagy azzal, hogy hány perc
-  múlva lehet gondozni), állatlista kölyök-, hordozó-, bölcsőde- és párosításjelzéssel, állatvásárlás
+  múlva lehet gondozni), állatlista kölyök-, hordozó-, bölcsőde- és párosításjelzéssel, a 8. szinttől berendezés (szív jelöli a faj kedvencét), állatvásárlás
   (hím/nőstény), kifutó eladása. A gondozógomb ugyanaz, mint a pálya körmenüjében (`src/ui/CareButton.tsx`).
 - **Állat:** név (szerkeszthető), nem, kor, származás, család (az eladottak szürkén, a testvérek és a kölykök közül „+N eladott” gomb mögött), párosítás (partnerenként díj,
   esély, idő, rokonsági címke, két tesztelt állatnál a kölyök színváltozatainak esélye), bölcsőde, gének (génes fajoknál), áthelyezés (a célt a pályán kiemeli), eladás
