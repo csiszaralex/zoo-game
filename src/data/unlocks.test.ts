@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ALL_AREAS,
   ALL_DECORATIONS,
   ALL_HABITATS,
   ALL_PATHS,
@@ -21,7 +22,7 @@ import {
 describe('unlocksAt', () => {
   /** The highest unlock level of anything buyable; the shops reach past the last species. */
   const lastUnlock = Math.max(
-    ...[...SPECIES_WITH_MODEL, ...ALL_HABITATS, ...ALL_SHOPS, ...ALL_DECORATIONS, BREEDING_CENTRE, ...ALL_STORAGE, ...ALL_PATHS, ...CENTRE_SLOTS].map(
+    ...[...SPECIES_WITH_MODEL, ...ALL_HABITATS, ...ALL_SHOPS, ...ALL_DECORATIONS, BREEDING_CENTRE, ...ALL_STORAGE, ...ALL_PATHS, ...CENTRE_SLOTS, ...ALL_AREAS].map(
       (d) => d.unlockLevel,
     ),
   );
@@ -59,6 +60,7 @@ describe('unlocksAt', () => {
       ...ALL_PATHS.map((d) => ({ kind: 'path' as const, id: d.id })),
       ...CENTRE_SLOTS.filter((s) => s.cost > 0).map((s) => ({ kind: 'centreSlot' as const, id: s.kind })),
       ...EQUIPMENT_KINDS.map((id) => ({ kind: 'equipment' as const, id })),
+      ...ALL_AREAS.map((a) => ({ kind: 'area' as const, id: a.id })),
     ];
     expect(all).toHaveLength(expected.length);
     expect(all).toEqual(expect.arrayContaining(expected));

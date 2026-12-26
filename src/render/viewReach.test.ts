@@ -1,14 +1,15 @@
 import { OrthographicCamera, Plane, Ray, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { GRID_SIZE } from '../data';
-import { CAMERA_ELEVATION, CAMERA_POSITION, MIN_ZOOM_SHARE, PAN_LIMIT, fitZoom } from './view';
+import { AREA_IDS, GRID_SIZE } from '../data';
+import { CAMERA_ELEVATION, CAMERA_POSITION, MIN_ZOOM_SHARE, fitZoom, panBounds } from './view';
 import { ASPECT_MAX, ASPECT_MIN, FOREST_HALF, VIEW_REACH, groundAt, seenFromSomeView, viewHalfSize } from './viewReach';
 
 /** Canvas aspects from 4:3 to 21:9: the two ends, common screens and the one where fitZoom switches from width to height. */
 const ASPECTS = [ASPECT_MIN, 1.4, 1.4976, 1.5, 16 / 10, 16 / 9, 2, ASPECT_MAX];
-/** Pan targets over the whole PAN_LIMIT square, its corners and edges included. */
+/** Pan targets over the whole land of a zoo with every area, its corners and edges included. */
+const LAND = panBounds(AREA_IDS);
 const PANS: [number, number][] = [];
-for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) PANS.push([(i / 4) * PAN_LIMIT, (j / 4) * PAN_LIMIT]);
+for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) PANS.push([LAND.minX + (i / 8) * (LAND.maxX - LAND.minX), LAND.minZ + (j / 8) * (LAND.maxZ - LAND.minZ)]);
 
 /** Ground points along the four screen edges of every fully zoomed-out view. */
 function viewEdgePoints(): [number, number][] {

@@ -1,12 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
-import { ALL_GENES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, equipmentCost, getHabitat, getShop, getSpecies, type CareType, type FirstStep } from '../src/data';
+import { ALL_GENES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, equipmentCost, getArea, getHabitat, getShop, getSpecies, type AreaId, type CareType, type FirstStep } from '../src/data';
 import { advanceTime, albumOf, createNewGame, type GameState, type HabitatObj } from '../src/game';
 import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
 import { factsOf } from '../src/i18n/facts';
 import { defName, t } from '../src/i18n/t';
 import { QUALITIES } from '../src/render/quality';
-import { BESIDE_HABITAT, GATE, MAIN_BUILDING, MAP_MIDDLE, button, gameLoaded, openGame, storeBeforeStart, storedGame, storedText, test } from './zoo';
+import { BESIDE_HABITAT, GATE, MAIN_BUILDING, MAP_MIDDLE, ON_THE_BROOK, button, gameLoaded, openGame, storeBeforeStart, storedGame, storedText, test } from './zoo';
 
 test('a new player builds a habitat and buys a pair, and finds them again after a reload', async ({ page }) => {
   await openGame(page);
@@ -446,4 +446,32 @@ test('photo mode hides the interface, saves a picture, and Escape brings the gam
   await page.keyboard.press('Escape');
   await expect(button(page, t('settings.title'))).toBeVisible();
   await expect(button(page, t('photo.exit'))).toHaveCount(0);
+});
+
+test('an area beside the plot is bought on its sign, built on, and is there after a reload', async ({ page }) => {
+  const { unlockLevel, cost } = getArea('brook');
+  const game: GameState = { ...createNewGame(Date.now(), 'e2e', 1), firstSteps: null, level: unlockLevel, coins: cost + 1000 };
+  await storeBeforeStart(page, JSON.stringify(game));
+  await openGame(page);
+  const sign = (area: AreaId) => page.getByRole('button', { name: defName('area', area) });
+  await expect(sign('brook')).toHaveCount(0);
+  await page.getByRole('button', { name: t('hud.buildMode') }).click();
+
+  // An area of a later level can be looked at, not bought.
+  await sign('hilltop').click();
+  await expect(page.getByRole('button', { name: t('area.buy') })).toBeDisabled();
+  await page.keyboard.press('Escape');
+
+  await sign('brook').click();
+  await button(page, t('area.buy')).click();
+  await expect(sign('brook')).toHaveCount(0);
+  await expect(page.getByText(t('toast.areaBought', { area: defName('area', 'brook') }))).toBeVisible();
+  await expect.poll(async () => (await storedGame(page))?.areas).toEqual(['brook']);
+
+  await page.reload();
+  await gameLoaded(page);
+  await page.getByRole('button', { name: t('hud.buildMode') }).click();
+  await page.getByRole('button', { name: defName('habitat', 'savanna') }).first().click();
+  await page.mouse.click(ON_THE_BROOK.x, ON_THE_BROOK.y);
+  await expect.poll(async () => (await storedGame(page))?.objects.map((o) => o.x < 0)).toEqual([true]);
 });

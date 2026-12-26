@@ -1,13 +1,15 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef, useState } from 'react';
 import type { DirectionalLight, Fog, HemisphereLight } from 'three';
-import { now } from '../store/gameStore';
+import { AREA_DEPTH } from '../data';
+import { now, useGameStore } from '../store/gameStore';
 import { DAYLIGHT, currentSky, newSky } from './dayTime';
 import { FOG_FAR, FOG_NEAR } from './fog';
 import { GRID_HALF } from './tiles';
 
 /**
- * Half-size of the directional light's shadow camera: the grid plus a 4-tile margin, so a tall building at the grid's
+ * Half-size of the directional light's shadow camera: the plot plus a 4-tile margin (and AREA_DEPTH once an area is
+ * bought: a larger one makes every shadow coarser), so a tall building at the zoo's
  * edge (the water tower, about 3 tiles high) still casts its whole shadow onto the land and the forest outside.
  */
 const SHADOW_EXTENT = GRID_HALF + 4;
@@ -18,6 +20,7 @@ export function DayLight() {
   const sun = useRef<DirectionalLight>(null);
   const fog = useRef<Fog>(null);
   const [sky] = useState(newSky);
+  const extent = useGameStore((s) => (s.state.areas.length > 0 ? SHADOW_EXTENT + AREA_DEPTH : SHADOW_EXTENT));
   useFrame(() => {
     if (!hemisphere.current || !sun.current || !fog.current) return;
     currentSky(now(), sky);
@@ -32,15 +35,17 @@ export function DayLight() {
     <>
       <fog ref={fog} attach="fog" args={[DAYLIGHT.fog, FOG_NEAR, FOG_FAR]} />
       <hemisphereLight ref={hemisphere} args={[DAYLIGHT.above, DAYLIGHT.below, DAYLIGHT.ambient]} />
+      {/* Keyed: three reads the shadow camera's size only when the light is new. */}
       <directionalLight
+        key={extent}
         ref={sun}
         position={[8, 14, 5]}
         castShadow
         shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-SHADOW_EXTENT}
-        shadow-camera-right={SHADOW_EXTENT}
-        shadow-camera-top={SHADOW_EXTENT}
-        shadow-camera-bottom={-SHADOW_EXTENT}
+        shadow-camera-left={-extent}
+        shadow-camera-right={extent}
+        shadow-camera-top={extent}
+        shadow-camera-bottom={-extent}
         shadow-camera-near={0.5}
         shadow-camera-far={50}
         shadow-bias={-0.0005}

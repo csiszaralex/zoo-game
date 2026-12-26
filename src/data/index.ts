@@ -9,6 +9,7 @@ import { ALL_STORAGE } from './storage';
 import { ALL_PATHS } from './paths';
 import type { CentreDef, DecorationDef, HabitatDef, PathDef, ShopDef, SpeciesDef, StockDef, StockItem, StorageDef } from './types';
 
+export * from './areas';
 export * from './balance';
 export * from './equipment';
 export * from './firstSteps';

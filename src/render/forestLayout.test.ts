@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AREA_DEPTH, AREA_IDS } from '../data';
 import { EDGE_BAND, ENTRANCE_X, clearingDistance } from './entranceLayout';
 import {
   CANOPY_FULL,
@@ -15,7 +16,7 @@ import {
 } from './forestLayout';
 import { hidesClearing, hidesZoo, outside } from './sceneryLayout';
 import { GRID_HALF } from './tiles';
-import { alongView } from './view';
+import { alongView, panBounds } from './view';
 import { FOREST_HALF, VIEW_REACH, seenFromSomeView } from './viewReach';
 
 /** The crowns bucketed by 1-unit cells, for quick nearest-crown lookups. */
@@ -84,9 +85,9 @@ describe('forestLayout', () => {
       expect(outside(c.x, c.z)).toBeGreaterThanOrEqual(CANOPY_START);
       expect(clearingDistance(c.x, c.z) - c.radius, `${c.x}, ${c.z}`).toBeGreaterThanOrEqual(EDGE_BAND);
     }
-    // The road runs through the forest out of every view: forest on both sides of it right up to the farthest seen ground.
+    // The road runs through the forest out of every view: forest on both sides of it right up to the farthest seen ground (no area widens the view on the entrance's side).
     for (const side of [-1, 1]) {
-      const beside = crowns.filter((c) => c.z > VIEW_REACH - 3 && Math.sign(c.x - ENTRANCE_X) === side && Math.abs(c.x - ENTRANCE_X) < 4);
+      const beside = crowns.filter((c) => c.z > VIEW_REACH - AREA_DEPTH - 3 && Math.sign(c.x - ENTRANCE_X) === side && Math.abs(c.x - ENTRANCE_X) < 4);
       expect(beside.length, `side ${side}`).toBeGreaterThan(3);
     }
   });
@@ -114,17 +115,18 @@ describe('forestLayout', () => {
     expect(meanTop(inner)).toBeLessThan(meanTop(full) * 0.75);
   });
 
-  it('covers the seen forest densely, with no hole wider than a crown', () => {
-    const near = crownGrid(crowns);
+  it.each([[[]], [[...AREA_IDS]]])('covers the seen forest densely, with no hole wider than a crown (areas: %j)', (areas) => {
+    const near = crownGrid(forestLayout(areas));
+    const pan = panBounds(areas);
     let points = 0;
     let covered = 0;
     let widestGap = 0;
     for (let x = -FOREST_HALF; x <= FOREST_HALF; x += 0.5) {
       for (let z = -FOREST_HALF; z <= FOREST_HALF; z += 0.5) {
         // The full canopy: seen, past CANOPY_FULL, clear of the clearing's edge, and where a full crown could stand nearby.
-        if (!seenFromSomeView(x, z) || outside(x, z) < CANOPY_FULL) continue;
+        if (!seenFromSomeView(x, z, 0, pan) || outside(x, z, areas) < CANOPY_FULL) continue;
         if (clearingDistance(x, z) < EDGE_BAND + 3 * CROWN_RADIUS_MAX) continue;
-        if (hidesZoo(x, z, CROWN_TOP_MAX, 3 * CROWN_RADIUS_MAX)) continue;
+        if (hidesZoo(x, z, CROWN_TOP_MAX, 3 * CROWN_RADIUS_MAX, areas)) continue;
         points++;
         let nearest = Infinity;
         let hit = false;

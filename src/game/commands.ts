@@ -7,6 +7,7 @@ import {
   CENTRE_SLOTS,
   EQUIPMENT_UNLOCK_LEVEL,
   equipmentCost,
+  getArea,
   nextCentreSlot,
   MAX_NAME_LENGTH,
   TRASH_XP_BIN,
@@ -19,6 +20,7 @@ import {
   getSpecies,
   getStorage,
   ALL_STOCK,
+  type AreaId,
   type CareType,
   type CentreSlotKind,
   type EquipmentKind,
@@ -73,6 +75,8 @@ export type Command =
   | { type: 'collect'; target: 'main' | number }
   /** Puts a piece of equipment into an inhabited habitat, in place of the one there. */
   | { type: 'equip'; habitatId: number; equipment: EquipmentKind }
+  /** Buys an area beside the plot for good. */
+  | { type: 'buyArea'; area: AreaId }
   | { type: 'cleanTrash'; pathId: number }
   | { type: 'emptyBin'; binId: number }
   | { type: 'undoSale'; sale: Sale }
@@ -134,6 +138,7 @@ export type GameEvent =
   | { type: 'sold'; coins: number; sale: Sale }
   | { type: 'animalBought'; habitatId: number; animalId: number; speciesId: string; name: string }
   | { type: 'stockBought'; item: StockItem; amount: number }
+  | { type: 'areaBought'; area: AreaId }
   /** A care started habitat `habitatId`'s care bonus, running until `until`; extending a running one says nothing. */
   | { type: 'careBonus'; habitatId: number; until: number }
   /** A first step was reached and paid (payFirstSteps); the one that ends the list also pays premium. */
@@ -197,7 +202,7 @@ function place(state: GameState, cmd: PlaceCmd, now: number): CommandResult {
     if (hasTrophy(state, cmd.defId!)) return fail('trophyStands');
   }
   // The shop tile limit holds for new shops only: move does not check it, so an older zoo over it keeps its shops.
-  if (cmd.kind === 'shop' && shopTilesUsed(state) + def.size ** 2 > shopTileLimit(state.level)) return fail('shopLimit');
+  if (cmd.kind === 'shop' && shopTilesUsed(state) + def.size ** 2 > shopTileLimit(state)) return fail('shopLimit');
   if (cmd.kind === 'path') {
     const old = state.objects.find((o): o is PathObj => o.kind === 'path' && o.x === cmd.x && o.y === cmd.y);
     if (old) return replacePath(state, old, getPath(cmd.defId ?? 'dirt'));
@@ -328,7 +333,7 @@ function undoSale(state: GameState, cmd: Extract<Command, { type: 'undoSale' }>,
   if (state.objects.some((o) => o.id === obj.id)) return fail('notNeeded');
   if (obj.kind === 'centre' && state.objects.some((o) => o.kind === 'centre')) return fail('alreadyBuilt');
   if (obj.kind === 'trophy' && hasTrophy(state, obj.defId)) return fail('trophyStands');
-  if (obj.kind === 'shop' && shopTilesUsed(state) + sizeOf(obj) ** 2 > Math.max(shopTileLimit(state.level), sale.shopTiles)) return fail('shopLimit');
+  if (obj.kind === 'shop' && shopTilesUsed(state) + sizeOf(obj) ** 2 > Math.max(shopTileLimit(state), sale.shopTiles)) return fail('shopLimit');
   const pathOnly = obj.kind === 'decor' && getDecoration(obj.defId).pathOnly;
   const gridError = canPlace(state, obj.kind, sizeOf(obj), obj.x, obj.y, undefined, { pathOnly });
   if (gridError) return fail(gridError);
@@ -615,6 +620,14 @@ function equip(state: GameState, cmd: Extract<Command, { type: 'equip' }>, now: 
   return success({ ...withHabitat(settleAdmissions(state, now), { ...h, equipment: { kind: cmd.equipment, cost } }), coins });
 }
 
+function buyArea(state: GameState, { area }: Extract<Command, { type: 'buyArea' }>): CommandResult {
+  const def = getArea(area);
+  if (state.areas.includes(area)) return fail('notNeeded');
+  if (state.level < def.unlockLevel) return fail('locked');
+  if (state.coins < def.cost) return fail('notEnoughCoins');
+  return success({ ...state, coins: state.coins - def.cost, areas: [...state.areas, area] }, [{ type: 'areaBought', area }]);
+}
+
 function collect(state: GameState, cmd: Extract<Command, { type: 'collect' }>, now: number): CommandResult {
   if (cmd.target === 'main') {
     const coins = pendingMainBuilding(state, now);
@@ -702,6 +715,8 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return collect(state, cmd, now);
     case 'equip':
       return equip(state, cmd, now);
+    case 'buyArea':
+      return buyArea(state, cmd);
     case 'cleanTrash':
       return cleanTrash(state, cmd, now);
     case 'emptyBin':

@@ -542,7 +542,7 @@ describe('undoSale', () => {
 
     let s: GameState = { ...rich(), level: 2 };
     const small = (x: number): Command => ({ type: 'place', kind: 'shop', defId: 'feedingStation', x, y: 0 });
-    const limit = shopTileLimit(2);
+    const limit = shopTileLimit({ level: 2, areas: [] });
     for (let x = 0; x < limit; x++) s = ok(s, small(x));
     const b = sold(s, { type: 'sell', id: 1 });
     expect(err(ok(b.state, small(limit + 1)), b.undo)).toBe('shopLimit');
@@ -552,7 +552,7 @@ describe('undoSale', () => {
     let s = rich();
     for (let x = 0; x < 4; x++) s = ok(s, { type: 'place', kind: 'shop', defId: 'feedingStation', x, y: 0 });
     s = { ...s, level: 2 };
-    expect(shopTileLimit(2)).toBeLessThan(3);
+    expect(shopTileLimit({ level: 2, areas: [] })).toBeLessThan(3);
     const first = sold(s, { type: 'sell', id: 1 });
     const second = sold(first.state, { type: 'sell', id: 2 });
     expect(ok(ok(second.state, second.undo), first.undo)).toEqual(s);

@@ -1,4 +1,4 @@
-import { CARE_BONUS_FACTOR, HOUR_MS, REPEAT_ATTRACTIVENESS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, SHOP_TILES_BASE, SHOP_TILES_LEVELS, SHOP_TILES_MAX, getDecoration, equipmentBonus, getHabitat, getPath, getShop, getSpecies, getStock, liveGenesOf, mainBuildingCapMs, getStorage, resaleOf, stockDiscountPercent, type StockItem } from '../data';
+import { AREA_SHOP_TILES, CARE_BONUS_FACTOR, HOUR_MS, REPEAT_ATTRACTIVENESS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, SHOP_TILES_BASE, SHOP_TILES_LEVELS, SHOP_TILES_MAX, getDecoration, equipmentBonus, getHabitat, getPath, getShop, getSpecies, getStock, liveGenesOf, mainBuildingCapMs, getStorage, resaleOf, stockDiscountPercent, type StockItem } from '../data';
 import { careBonusActive } from './careBonus';
 import { animalAttractiveness } from './genetics';
 import { NEIGHBOUR_DIRS, connectedObjectIds, footprint, tileKey } from './grid';
@@ -193,12 +193,12 @@ export function shopCollectedAt(shop: ShopObj, now: number): number {
 }
 
 /**
- * The most tiles the shops of a zoo may cover at `level` (spec 2026-12-15-shop-curve-design.md "Az átnézés után"): one
- * more every SHOP_TILES_LEVELS levels from SHOP_TILES_BASE, at most SHOP_TILES_MAX. Only a new shop is checked against
+ * The most tiles the shops of a zoo may cover (spec 2026-12-15-shop-curve-design.md "Az átnézés után"): one
+ * more every SHOP_TILES_LEVELS levels from SHOP_TILES_BASE, at most SHOP_TILES_MAX, and AREA_SHOP_TILES more for every area bought. Only a new shop is checked against
  * it (place); a zoo over it keeps and may move its shops.
  */
-export function shopTileLimit(level: number): number {
-  return Math.min(SHOP_TILES_MAX, SHOP_TILES_BASE + Math.floor(level / SHOP_TILES_LEVELS));
+export function shopTileLimit({ level, areas }: Pick<GameState, 'level' | 'areas'>): number {
+  return Math.min(SHOP_TILES_MAX, SHOP_TILES_BASE + Math.floor(level / SHOP_TILES_LEVELS)) + areas.length * AREA_SHOP_TILES;
 }
 
 /** The tiles the zoo's shops cover: a 2x2 shop counts 4. */

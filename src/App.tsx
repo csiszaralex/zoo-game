@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { StockItem } from './data';
+import type { AreaId, StockItem } from './data';
 import { Scene, type ObjectClickTarget, type Placement, type PlacementVerdict } from './render/Scene';
 import { keepsPath, pathLinePlan } from './render/pathLine';
 import { endPhoto, startPhoto, usePhotoMode } from './render/photo';
@@ -20,6 +20,7 @@ import { GoalsCard } from './ui/GoalsCard';
 import { GoalsPanel } from './ui/GoalsPanel';
 import { ErrorScreen } from './ui/ErrorScreen';
 import { AlbumPanel } from './ui/AlbumPanel';
+import { AreaDialog } from './ui/AreaDialog';
 import { AwayCard } from './ui/AwayCard';
 import { CelebrationDialog } from './ui/CelebrationDialog';
 import { AnimalPanel } from './ui/AnimalPanel';
@@ -85,6 +86,9 @@ export function App() {
   const [panel, setPanel] = useState<OpenPanel>(null);
   // The habitat whose care ring menu is open on the map (CareBubbles), or null.
   const [ring, setRing] = useState<number | null>(null);
+  // The area whose buying dialog is open (a click on its sign), or null.
+  const [askedArea, setAskedArea] = useState<AreaId | null>(null);
+  const closeArea = useCallback(() => setAskedArea(null), []);
   // The panel the ring last saw, so a panel opening closes the ring (adjusted during render, below).
   const [ringPanel, setRingPanel] = useState<OpenPanel>(null);
   // What the second click of a path line would lay (Scene); shown in the placement bar.
@@ -433,6 +437,9 @@ export function App() {
         showBubbles={showBubbles}
         ringHabitatId={ring}
         onBubbleClick={setRing}
+        showAreas={tool !== null && !photo}
+        askedArea={askedArea}
+        onAreaPick={setAskedArea}
         onFirstFrame={onFirstFrame}
       />
       {/* The HUD sits in the flow, so when it wraps on a narrow screen the area under it (panels, dock, toasts) shrinks with it. */}
@@ -494,6 +501,7 @@ export function App() {
         onStock={() => openFromCard({ kind: 'stock' })}
       />
       {photo && <PhotoBar />}
+      {askedArea && <AreaDialog area={askedArea} onClose={closeArea} />}
       <CelebrationDialog />
       <LevelUpDialog />
     </div>

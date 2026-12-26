@@ -1,4 +1,6 @@
-import { CAMERA_ELEVATION, COS_A, MIN_ZOOM_SHARE, PAN_LIMIT, SIN_A, alongView, fitZoom } from './view';
+import { AREA_IDS } from '../data';
+import type { GroundRect } from './tiles';
+import { CAMERA_ELEVATION, COS_A, MIN_ZOOM_SHARE, PAN_LIMIT, SIN_A, alongView, fitZoom, panBounds } from './view';
 
 /**
  * The canvas aspect ratios (width / height) the forest must fill at every zoom and pan: 4:3 to 21:9. Portrait aspects
@@ -35,11 +37,13 @@ export function groundAt(tx: number, tz: number, sx: number, sy: number): [numbe
 
 /**
  * True when ground point (x, z), widened by `margin`, is seen in some view of a canvas of `aspect`: zoomed fully out
- * and with the pan target anywhere in the PAN_LIMIT square. The seen ground is the Minkowski sum of that square and the
+ * and with the pan target anywhere in `pan`. The seen ground is the Minkowski sum of that rectangle and the
  * view's footprint (a rectangle turned by the azimuth), a convex polygon whose sides lie along x, z and the footprint's
  * two axes; a point is inside it when its projection on each of the four lies within the sum's extent (separating axes).
  */
-function seenAt(x: number, z: number, aspect: number, margin: number): boolean {
+function seenAt(wx: number, wz: number, aspect: number, margin: number, pan: GroundRect): boolean {
+  const [x, z] = [wx - (pan.minX + pan.maxX) / 2, wz - (pan.minZ + pan.maxZ) / 2];
+  const [px, pz] = [(pan.maxX - pan.minX) / 2, (pan.maxZ - pan.minZ) / 2];
   const [a, h] = viewHalfSize(aspect);
   const b = h / SIN_E;
   const ax = Math.abs(COS_A);
@@ -47,22 +51,25 @@ function seenAt(x: number, z: number, aspect: number, margin: number): boolean {
   const across = x * COS_A - z * SIN_A;
   const along = alongView(x, z);
   return (
-    Math.abs(x) <= PAN_LIMIT + a * ax + b * az + margin &&
-    Math.abs(z) <= PAN_LIMIT + a * az + b * ax + margin &&
-    Math.abs(across) <= a + PAN_LIMIT * (ax + az) + margin &&
-    Math.abs(along) <= b + PAN_LIMIT * (ax + az) + margin
+    Math.abs(x) <= px + a * ax + b * az + margin &&
+    Math.abs(z) <= pz + a * az + b * ax + margin &&
+    Math.abs(across) <= a + px * ax + pz * az + margin &&
+    Math.abs(along) <= b + px * az + pz * ax + margin
   );
 }
 
+/** The pan target's place in a zoo with every area. */
+const WIDEST_PAN = panBounds(AREA_IDS);
+
 /**
  * True when ground point (x, z), widened by `margin`, is seen in some view the camera allows on a canvas between
- * ASPECT_MIN and ASPECT_MAX. fitZoom fits the grid's width on narrow canvases and its height on wide ones: below the
+ * ASPECT_MIN and ASPECT_MAX, with the pan target anywhere in `pan` (panBounds; by default in a zoo with every area). fitZoom fits the grid's width on narrow canvases and its height on wide ones: below the
  * switch the view's width is fixed and its height shrinks as the aspect grows, above it the height is fixed and the
  * width grows. So every view between the two ends lies inside the view of one of them (viewReach.test.ts samples
  * the aspects in between).
  */
-export function seenFromSomeView(x: number, z: number, margin = 0): boolean {
-  return seenAt(x, z, ASPECT_MIN, margin) || seenAt(x, z, ASPECT_MAX, margin);
+export function seenFromSomeView(x: number, z: number, margin = 0, pan: GroundRect = WIDEST_PAN): boolean {
+  return seenAt(x, z, ASPECT_MIN, margin, pan) || seenAt(x, z, ASPECT_MAX, margin, pan);
 }
 
 /** The farthest any seen ground point lies from the grid center along x or z (the square fog's distance, fog.ts). */

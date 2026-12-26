@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { GRID_SIZE } from '../data';
+import { AREA_IDS, GRID_SIZE } from '../data';
 import { footprint } from '../game';
-import { MAIN_BUILDING_TILES, tileCenter, tileStepsBetween, tilesCenter, worldToTile } from './tiles';
+import { MAIN_BUILDING_TILES, MAX_LAND_TILES, areaRect, landTiles, tileCenter, tileStepsBetween, tilesCenter, worldToTile } from './tiles';
 
 describe('tileCenter', () => {
   it('centers the grid on the origin', () => {
@@ -12,6 +12,26 @@ describe('tileCenter', () => {
   it('puts the middle tile of an odd grid on the origin', () => {
     const mid = (GRID_SIZE - 1) / 2;
     expect(tileCenter(mid, mid)).toEqual([0, 0, 0]);
+  });
+});
+
+describe('landTiles', () => {
+  it('is the plot alone, then the areas too, each tile once and found again under its center', () => {
+    expect(landTiles([])).toHaveLength(GRID_SIZE * GRID_SIZE);
+    const all = landTiles(AREA_IDS);
+    expect(all).toHaveLength(MAX_LAND_TILES);
+    expect(new Set(all.map((t) => `${t.x},${t.y}`)).size).toBe(MAX_LAND_TILES);
+    for (const t of all) {
+      const [x, , z] = tileCenter(t.x, t.y);
+      expect(worldToTile(x, z, [...AREA_IDS])).toEqual(t);
+    }
+  });
+
+  it('an area is drawn where its tiles are, and is no tile before it is bought', () => {
+    const r = areaRect('brook');
+    expect([r.minX, r.maxX]).toEqual([-GRID_SIZE / 2 - 3, -GRID_SIZE / 2]);
+    expect(worldToTile(r.minX + 0.5, 0)).toBeNull();
+    expect(worldToTile(r.minX + 0.5, 0, ['brook'])).toMatchObject({ x: -3 });
   });
 });
 

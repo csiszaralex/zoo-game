@@ -111,7 +111,7 @@ describe('reference player economy', () => {
 
   it('builds no more shop tiles than its level allows', () => {
     for (const run of [simulateDetailed({ ...REFERENCE_PLAYER, days: 2 }), result]) {
-      expect(shopTilesUsed(run.final), `level ${run.final.level}`).toBeLessThanOrEqual(shopTileLimit(run.final.level));
+      expect(shopTilesUsed(run.final), `level ${run.final.level}`).toBeLessThanOrEqual(shopTileLimit(run.final));
     }
   });
 

@@ -19,6 +19,7 @@ function makeState(objects: PlacedObject[] = []): GameState {
     level: 1,
     stock: { grass: 0, meat: 0, grain: 0, fish: 0, fruit: 0, water: 0 },
     mainBuilding: { lastCollectedAt: 0, settledAt: 0, banked: 0 },
+    areas: [],
     objects,
     nextId: 100,
     studbook: [],

@@ -1,5 +1,6 @@
 import { BufferGeometry, Color, Float32BufferAttribute, IcosahedronGeometry } from 'three';
 import { forestDepth } from './forestLayout';
+import { outside, type Areas } from './sceneryLayout';
 import { PALETTE } from './palette';
 import { GRID_HALF } from './tiles';
 import { FOREST_HALF } from './viewReach';
@@ -32,11 +33,11 @@ export function groundShade(depth: number, target: Color): Color {
 }
 
 /**
- * The ground around the grid: a square lattice of GROUND_STEP cells out to GROUND_HALF, without the cells under the
- * grid tiles, so no ground fragment is shaded under the grid. Each vertex carries its groundShade, so the color follows
- * the forest's depth around the ring and the clearing alike. Made once.
+ * The ground around the zoo that owns `areas`: a square lattice of GROUND_STEP cells out to GROUND_HALF, without the
+ * cells under its tiles, so no ground fragment is shaded under them. Each vertex carries its groundShade, so the color follows
+ * the forest's depth around the ring and the clearing alike. Made once for every set of areas.
  */
-export function groundGeometry(): BufferGeometry {
+export function groundGeometry(areas: Areas = []): BufferGeometry {
   const n = Math.round((2 * GROUND_HALF) / GROUND_STEP);
   const position: number[] = [];
   const color: number[] = [];
@@ -46,7 +47,7 @@ export function groundGeometry(): BufferGeometry {
     for (let i = 0; i <= n; i++) {
       const [x, z] = [at(i), at(j)];
       position.push(x, 0, z);
-      groundShade(forestDepth(x, z), shade);
+      groundShade(forestDepth(x, z, areas), shade);
       color.push(shade.r, shade.g, shade.b);
     }
   }
@@ -54,7 +55,7 @@ export function groundGeometry(): BufferGeometry {
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
       const [cx, cz] = [at(i) + GROUND_STEP / 2, at(j) + GROUND_STEP / 2];
-      if (Math.abs(cx) < GRID_HALF && Math.abs(cz) < GRID_HALF) continue;
+      if (outside(cx, cz, areas) < 0) continue;
       const a = j * (n + 1) + i;
       const b = a + 1;
       const c = a + n + 1;

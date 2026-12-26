@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ALL_DECORATIONS, ALL_GENES, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ALL_STORAGE, CARE_TYPES, EQUIPMENT_KINDS, FIRST_STEPS, NOW_GOALS, OPENING_GOALS, PATH_TYPES, WEEK_GOALS, type StockItem } from '../data';
+import { ALL_DECORATIONS, AREA_IDS, ALL_GENES, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ALL_STORAGE, CARE_TYPES, EQUIPMENT_KINDS, FIRST_STEPS, NOW_GOALS, OPENING_GOALS, PATH_TYPES, WEEK_GOALS, type StockItem } from '../data';
 import { newGoals, type GameState } from '../game';
 import { assertType } from '../game/typeAssert';
 
@@ -119,6 +119,8 @@ export const gameStateSchema = z.strictObject({
   mainBuilding: z
     .strictObject({ lastCollectedAt: z.number(), settledAt: z.number().optional(), banked: z.number().min(0).default(0) })
     .transform((m) => ({ lastCollectedAt: m.lastCollectedAt, settledAt: m.settledAt ?? m.lastCollectedAt, banked: m.banked })),
+  // A save from before the areas could be bought has none.
+  areas: z.array(z.enum(AREA_IDS)).default([]),
   objects: z.array(placedObjectSchema),
   nextId: z.number(),
   studbook: z.array(animalSchema).default([]),

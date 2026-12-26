@@ -44,6 +44,7 @@ export function cueOf(e: GameEvent, speciesIn: (habitatId: number) => string | n
     case 'levelUp':
       return { effect: 'levelUp' };
     case 'goalDone':
+    case 'areaBought':
     case 'firstStep':
     case 'careBonus':
     case 'grownUp':

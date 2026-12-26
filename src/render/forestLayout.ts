@@ -1,8 +1,8 @@
 import { PALETTE } from './palette';
 import { between, seeded, type Rand } from './random';
 import { EDGE_BAND, clearingDistance } from './entranceLayout';
-import { SCENERY_OUTER, hidesClearing, hidesZoo, outside } from './sceneryLayout';
-import { COS_A, SIN_A, alongView, coverOf } from './view';
+import { SCENERY_OUTER, hidesClearing, hidesZoo, outside, type Areas } from './sceneryLayout';
+import { COS_A, SIN_A, alongView, coverOf, panBounds } from './view';
 import { FOREST_HALF, seenFromSomeView } from './viewReach';
 
 /** Smallest and largest horizontal radius of a canopy crown (world units). */
@@ -65,15 +65,15 @@ export const CLEARING_FULL = 1.5;
 
 /**
  * How deep (x, z) lies in the forest: its distance past the nearer of the forest's two inner edges, the canopy's start
- * around the scenery ring (CANOPY_START outside the grid) and the edge band around the road and the parking lot
+ * around the scenery ring (CANOPY_START outside the zoo that owns `areas`) and the edge band around the road and the parking lot
  * (EDGE_BAND from the clearing). Zero or less outside the forest. The ground's color follows it (groundShade).
  */
-export function forestDepth(x: number, z: number): number {
-  return Math.min(outside(x, z) - CANOPY_START, clearingDistance(x, z) - EDGE_BAND);
+export function forestDepth(x: number, z: number, areas: Areas = []): number {
+  return Math.min(outside(x, z, areas) - CANOPY_START, clearingDistance(x, z) - EDGE_BAND);
 }
 
 /**
- * The forest canopy around the scenery ring, the same on every call: crowns on a jittered lattice wherever some view
+ * The forest canopy around the scenery ring of the zoo that owns `areas`, the same on every call: crowns on a jittered lattice wherever some view
  * can see them (seenFromSomeView, counting how far up the screen a crown's top reaches), from CANOPY_START out. The
  * inner edge is sparse and low and rises to full density and height at CANOPY_FULL. A crown keeps its whole width
  * behind the edge band of the road and the parking lot (EDGE_BAND, where the scenery trees line the clearing), and
@@ -81,10 +81,11 @@ export function forestDepth(x: number, z: number): number {
  * the zoo, the parking lot or the road near the entrance (hidesZoo, hidesClearing, as a column of its top's height):
  * in front of them it is lowered, or left out. Sorted nearest the camera first (alongView).
  */
-export function forestLayout(): CrownPiece[] {
+export function forestLayout(areas: Areas = []): CrownPiece[] {
   const rand = seeded(FOREST_SEED);
   const crowns: CrownPiece[] = [];
   const reach = FOREST_HALF;
+  const pan = panBounds(areas);
   for (let gz = -reach; gz <= reach; gz += SPACING) {
     for (let gx = -reach; gx <= reach; gx += SPACING) {
       const x = gx + between(-JITTER, JITTER, rand);
@@ -94,7 +95,7 @@ export function forestLayout(): CrownPiece[] {
       const keepRoll = rand();
       const rotY = rand() * 2 * Math.PI;
       const color = pickShade(rand);
-      const out = outside(x, z);
+      const out = outside(x, z, areas);
       if (out < CANOPY_START) continue;
       const u = Math.min(1, (out - CANOPY_START) / (CANOPY_FULL - CANOPY_START));
       if (keepRoll >= CANOPY_EDGE_DENSITY + (1 - CANOPY_EDGE_DENSITY) * u) continue;
@@ -103,13 +104,13 @@ export function forestLayout(): CrownPiece[] {
       const back = clearingDistance(x, z) - EDGE_BAND - radius;
       if (back < 0) continue;
       let top = full * (CANOPY_EDGE_HEIGHT + (1 - CANOPY_EDGE_HEIGHT) * u);
-      if (back < CLEARING_FULL && (u < 1 || hidesZoo(x, z, top, radius))) continue;
+      if (back < CLEARING_FULL && (u < 1 || hidesZoo(x, z, top, radius, areas))) continue;
       // On screen a crown spans from its foot to where its top hides the ground (coverOf), toward -x, -z.
       const k = coverOf(top);
-      if (!seenFromSomeView(x, z, radius) && !seenFromSomeView(x - k * SIN_A, z - k * COS_A, radius)) continue;
+      if (!seenFromSomeView(x, z, radius, pan) && !seenFromSomeView(x - k * SIN_A, z - k * COS_A, radius, pan)) continue;
       // Lowered until it hides nothing of the zoo, the parking lot or the road near the entrance (hidesClearing): beside
       // the clearing the canopy steps down toward it like the band models in front, instead of leaving a gap.
-      while (top >= CROWN_TOP_FLOOR && (hidesZoo(x, z, top, radius) || hidesClearing(x, z, top, radius))) top -= CROWN_SHRINK;
+      while (top >= CROWN_TOP_FLOOR && (hidesZoo(x, z, top, radius, areas) || hidesClearing(x, z, top, radius))) top -= CROWN_SHRINK;
       if (top < CROWN_TOP_FLOOR) continue;
       crowns.push({ x, z, radius, top, rotY, color });
     }

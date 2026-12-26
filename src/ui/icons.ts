@@ -1,4 +1,4 @@
-import type { CareType, Sex, StockItem } from '../data';
+import type { AreaId, CareType, Sex, StockItem } from '../data';
 import type { Placement } from '../render/Scene';
 
 /**
@@ -92,6 +92,9 @@ export function decorUrl(id: string): string {
 export function equipmentUrl(kind: string): string {
   return `/equipment/${kind}.webp`;
 }
+
+/** The decoration whose picture (decorUrl) stands for each area to buy. */
+export const AREA_PICTURE: Readonly<Record<AreaId, string>> = { brook: 'pond', oldForest: 'treeGroup', hilltop: 'rock' };
 
 /** Icon of a care type; also used by its meter. */
 export function careIcon(care: CareType): IconName {

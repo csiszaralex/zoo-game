@@ -1,4 +1,5 @@
-import { ENTRANCE, GRID_SIZE } from '../data';
+import { ALL_AREAS, ENTRANCE, GRID_SIZE, getArea, type AreaId } from '../data';
+import { onLand } from '../game';
 
 export interface TileXY {
   x: number;
@@ -7,6 +8,32 @@ export interface TileXY {
 
 /** Half the grid's side (world units): the grid spans -GRID_HALF..GRID_HALF on x and z, centered on the origin. */
 export const GRID_HALF = GRID_SIZE / 2;
+
+/** The most tiles a zoo can have: the plot and every area. */
+export const MAX_LAND_TILES = GRID_SIZE * GRID_SIZE + ALL_AREAS.reduce((sum, a) => sum + a.width * a.height, 0);
+
+/** The tiles of the zoo that owns `areas`, the plot's first. */
+export function landTiles(areas: readonly AreaId[]): TileXY[] {
+  const tiles: TileXY[] = [];
+  for (const r of [{ x: 0, y: 0, width: GRID_SIZE, height: GRID_SIZE }, ...areas.map(getArea)]) {
+    for (let y = r.y; y < r.y + r.height; y++) for (let x = r.x; x < r.x + r.width; x++) tiles.push({ x, y });
+  }
+  return tiles;
+}
+
+/** An axis-aligned rectangle on the ground. */
+export interface GroundRect {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+/** An area's ground (world units). */
+export function areaRect(id: AreaId): GroundRect {
+  const { x, y, width, height } = getArea(id);
+  return { minX: x - GRID_HALF, maxX: x + width - GRID_HALF, minZ: y - GRID_HALF, maxZ: y + height - GRID_HALF };
+}
 
 /** World position of a tile's center on the ground plane (1 tile = 1 world unit, grid centered on the origin). */
 export function tileCenter(x: number, y: number): [number, number, number] {
@@ -18,12 +45,11 @@ export function apronTile(wx: number): TileXY {
   return { x: Math.floor(wx + GRID_HALF), y: GRID_SIZE };
 }
 
-/** Inverse of tileCenter on the ground plane: the tile containing world point (wx, wz), or null outside the grid. */
-export function worldToTile(wx: number, wz: number): TileXY | null {
+/** Inverse of tileCenter on the ground plane: the tile containing world point (wx, wz), or null outside the plot and the `areas` bought. */
+export function worldToTile(wx: number, wz: number, areas: AreaId[] = []): TileXY | null {
   const x = Math.floor(wx + GRID_HALF);
   const y = Math.floor(wz + GRID_HALF);
-  if (x < 0 || y < 0 || x >= GRID_SIZE || y >= GRID_SIZE) return null;
-  return { x, y };
+  return onLand(areas, x, y) ? { x, y } : null;
 }
 
 /** World center of a set of tiles (e.g. a footprint), the mean of their tile centers. */
