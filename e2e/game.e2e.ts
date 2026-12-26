@@ -433,14 +433,16 @@ test('photo mode hides the interface, saves a picture, and Escape brings the gam
   await button(page, t('photo.light.night')).click();
   // A click on the map does nothing: the main building's panel stays closed.
   await page.mouse.click(MAIN_BUILDING.x, MAIN_BUILDING.y);
-  const downloading = page.waitForEvent('download');
-  await page.keyboard.press(' ');
-  const download = await downloading;
+  // The note is up for a moment only (NOTE_MS, PhotoBar), so it is watched for from before the shot, not after the file.
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    expect(page.getByText(t('photo.saved'))).toBeVisible(),
+    page.keyboard.press(' '),
+  ]);
   expect(download.suggestedFilename()).toMatch(/^zoo-foto-\d{4}-\d\d-\d\d-\d{6}\.png$/);
   const png = await readFile(await download.path());
   // The size of the view, from the PNG's header.
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1280, 720]);
-  await expect(page.getByText(t('photo.saved'))).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(button(page, t('settings.title'))).toBeVisible();
   await expect(button(page, t('photo.exit'))).toHaveCount(0);
