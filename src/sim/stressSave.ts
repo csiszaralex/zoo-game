@@ -1,4 +1,4 @@
-import { ALL_SHOPS, ALL_STOCK, ENTRANCE, GRID_SIZE, SPECIES_WITH_MODEL, getHabitat, getSpecies } from '../data';
+import { ALL_SHOPS, ALL_STOCK, ENTRANCE, EQUIPMENT_KINDS, GRID_SIZE, SPECIES_WITH_MODEL, getHabitat, getSpecies, type EquipmentKind } from '../data';
 import { applyCommand, createNewGame, type Command, type GameState } from '../game';
 import { REFERENCE_PLAYER, simulateDetailed } from './referencePlayer';
 
@@ -37,11 +37,12 @@ export interface StressCounts {
   shops: number;
 }
 
-/** One habitat of a stress save: its type, the species living in it and how many of them. */
+/** One habitat of a stress save: its type, the species living in it and how many of them, and its equipment if any. */
 interface HabitatPlan {
   habitatId: string;
   speciesId: string;
   animals: number;
+  equipment?: EquipmentKind;
 }
 
 function tryRun(state: GameState, cmd: Command, now: number): GameState | null {
@@ -100,6 +101,7 @@ function buildLayout(
       for (let i = 0; i < p.animals; i++) {
         run({ type: 'buyAnimal', habitatId, speciesId: p.speciesId, sex: i % 2 === 0 ? 'm' : 'f' });
       }
+      if (p.equipment) run({ type: 'equip', habitatId, equipment: p.equipment });
       placed++;
     }
   }
@@ -140,7 +142,7 @@ export function buildStressSave(now: number, playerId: string, seed: number): { 
 /**
  * The fps worst case (spec 2026-12-06-breeding-4 "Teljesítmény": up to 300 animals): FULL_HABITATS habitats, each
  * filled to its head count with one of the FULL_SPECIES model species that take the most animals (in turn, each in
- * its own habitat type). The level is the lowest that unlocks them.
+ * its own habitat type), with the pieces of equipment in turn. The level is the lowest that unlocks them.
  */
 export function buildFullStressSave(now: number, playerId: string, seed: number): { state: GameState; counts: StressCounts } {
   const species = [...SPECIES_WITH_MODEL].sort((a, b) => b.maxAdults - a.maxAdults).slice(0, FULL_SPECIES);
@@ -154,7 +156,7 @@ export function buildFullStressSave(now: number, playerId: string, seed: number)
     types,
     (i) => {
       const sp = species[i % species.length];
-      return sp && { habitatId: sp.habitat, speciesId: sp.id, animals: sp.maxAdults };
+      return sp && { habitatId: sp.habitat, speciesId: sp.id, animals: sp.maxAdults, equipment: EQUIPMENT_KINDS[i % EQUIPMENT_KINDS.length] };
     },
     FULL_HABITATS,
   );

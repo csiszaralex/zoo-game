@@ -96,6 +96,15 @@ function roofTint(target: string): Readonly<Record<string, string>> {
   return { colormap: `#${factor.getHexString()}` };
 }
 
+/** A square deck of planks `size` wide on four posts, its top about `height` above the ground, around `at`. */
+function deck([x, y, z]: readonly [number, number, number], size: number, height: number): Part[] {
+  const post = size * 0.4;
+  return [
+    ...[-post, post].flatMap((dx) => [-post, post].map((dz): Part => ({ pack: 'town', file: 'pillar-wood', at: [x + dx, y, z + dz], scale: height }))),
+    { pack: 'town', file: 'planks', at: [x, y + height, z], scale: size },
+  ];
+}
+
 /** Prop kinds put together from several files, in glTF units with y = 0 on the ground. */
 const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
   // The pieces of food on an animal's tray (src/render/foodPile.ts), each a Food Kit file as it is.
@@ -385,6 +394,26 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     { pack: 'nature', file: 'lily_large', at: [-0.4, 0.2, 0.3] },
     { pack: 'nature', file: 'lily_small', at: [0.45, 0.2, -0.35], rotY: 1.2 },
     { pack: 'nature', file: 'lily_large', at: [0.25, 0.2, 0.55], rotY: 2.4 },
+  ],
+  // The equipment of the habitats (src/render/equipment.ts). The pool: a round basin with rocks and a lily pad.
+  'animal-pool': [
+    { pack: 'town', file: 'fountain-round' },
+    ...[0.4, 1.5, 2.3, 3.6, 4.4, 5.6].map((a, i): Part => ({
+      pack: 'nature', file: i % 2 ? 'stone_smallA' : 'stone_smallC', at: [0.92 * Math.sin(a), 0, 0.92 * Math.cos(a)], rotY: a * 2, scale: 1.2,
+    })),
+    { pack: 'nature', file: 'lily_large', at: [-0.35, 0.2, 0.1], scale: 1.3 },
+  ],
+  // The climbing frame: a low and a high wooden deck on posts, with a tree stump beside each.
+  'climbing-frame': [
+    ...deck([0.28, 0, 0.28], 0.62, 0.42),
+    ...deck([-0.3, 0, -0.3], 0.62, 0.85),
+    { pack: 'nature', file: 'stump_round', at: [-0.38, 0, 0.36], scale: 1.5 },
+    { pack: 'nature', file: 'stump_roundDetailed', at: [0.4, 0, -0.38], scale: 1.9 },
+  ],
+  // The shelter: a gable roof tinted green on four short posts.
+  'animal-shelter': [
+    ...[-0.42, 0.42].flatMap((x) => [-0.42, 0.42].map((z): Part => ({ pack: 'town', file: 'pillar-wood', at: [x, 0, z] }))),
+    { pack: 'town', file: 'roof-gable', at: [0, 1, 0], colors: roofTint(PALETTE.roofGreen) },
   ],
   // The bin: the Nature Kit's wooden bucket, painted green so it reads as a bin and not as a wooden prop.
   bin: [{ pack: 'nature', file: 'pot_small', colors: { wood: '#5b8f5f', woodBarkDark: '#3f6b47' } }],

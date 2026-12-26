@@ -10,6 +10,7 @@ import { ALL_PATHS } from './paths';
 import type { CentreDef, DecorationDef, HabitatDef, PathDef, ShopDef, SpeciesDef, StockDef, StockItem, StorageDef } from './types';
 
 export * from './balance';
+export * from './equipment';
 export * from './firstSteps';
 export * from './goals';
 export { PENDING_MODELS, SPECIES_WITH_MODEL, hasModel } from './models';

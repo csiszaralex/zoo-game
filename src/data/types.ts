@@ -5,6 +5,8 @@ export type StockItem = FeedType | 'water';
 export const CARE_TYPES = ['feed', 'water', 'groom', 'cuddle'] as const;
 export type CareType = (typeof CARE_TYPES)[number];
 export type Sex = 'm' | 'f';
+/** A piece of equipment a habitat can get (src/data/equipment.ts): a pool, a climbing frame or a shelter. */
+export type EquipmentKind = 'pool' | 'climber' | 'shelter';
 
 /** Body size of a species; with SpeciesInput.group it sets the head count (HEADCOUNT) and the portions (PORTIONS). */
 export type SpeciesSize = 'small' | 'medium' | 'large';
@@ -35,6 +37,8 @@ export interface SpeciesDef {
   attractiveness: number;
   maxAdults: number;
   feed: FeedType;
+  /** The equipment it likes best: that one brings more in its habitat (equipmentBonus). */
+  favourite: EquipmentKind;
   /** Suggested HabitatDef id; any species may live in any habitat. */
   habitat: string;
   /** Units of stock per animal for a feeding from an empty meter; a partial one uses its share (careStockNeed). */

@@ -252,6 +252,18 @@ vethető össze a korábbi mérésekkel, csak a két változat egymással.
 **Értelmezés:** nincs mérhető különbség. A gép kb. egy perc folyamatos terhelés után mindkét változatnál 20–30 fps-re lassul. Emiatt egy első,
 3 × 2 × 8 s-os mérés (A 31,6, B 28,9) nem volt használható: a lassulás a két változatot nem egyformán érte. Rövid, sűrűn váltott körökkel kell mérni.
 
+## Kifutó-berendezés (2026-12-26)
+
+`tools/fpsAb.ts`, 1707×842 CSS px, DPR 1,5, `pnpm stress-save --full` (35 kifutó, mindben egy elem, 316 állat), 6 kör × 1 × 6 s, 5 s várakozással.
+A = ugyanez a változat, de az elemek kirajzolása nélkül, B = az elemekkel.
+
+| | A: fps | B: fps |
+| --- | --- | --- |
+| Átlag (szélső körök) | 41,4 (39,4–42,3) | 40,5 (37,5–42,3) |
+
+**Értelmezés:** nincs mérhető különbség. A két `vite preview` külön gyökérmappából fusson: közös mappából a második el sem indult, és a mérés
+egy hibaoldalt mért 60 fps-sel. A képernyőképeket ezért mindig meg kell nézni.
+
 ## Hálózati méret
 
 | Eset | Letöltött adat | Ebből |

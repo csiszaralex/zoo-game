@@ -152,6 +152,13 @@ describe('migrate', () => {
     expect(h).toMatchObject({ careBonusUntil: 0 });
   });
 
+  it('keeps the equipment of a habitat, and rejects an unknown piece', () => {
+    const s = richState();
+    const equipped = (kind: string) => JSON.parse(JSON.stringify({ ...s, objects: s.objects.map((o) => (o.kind === 'habitat' ? { ...o, equipment: { kind, cost: 500 } } : o)) }));
+    expect(migrate(equipped('pool')).objects.find((o) => o.kind === 'habitat')).toMatchObject({ equipment: { kind: 'pool', cost: 500 } });
+    expect(() => migrate(equipped('sauna'))).toThrow();
+  });
+
   it('a save without trashAt loads with none scheduled', () => {
     const { trashAt: _t, ...old } = richState();
     expect(migrate(JSON.parse(JSON.stringify(old))).trashAt).toBeNull();

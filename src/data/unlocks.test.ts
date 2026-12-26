@@ -8,6 +8,8 @@ import {
   BREEDING,
   BREEDING_CENTRE,
   CENTRE_SLOTS,
+  EQUIPMENT_KINDS,
+  EQUIPMENT_UNLOCK_LEVEL,
   LAST_CONTENT_LEVEL,
   nextCentreSlot,
   liveGenesOf,
@@ -56,6 +58,7 @@ describe('unlocksAt', () => {
       ...ALL_STORAGE.map((d) => ({ kind: 'storage' as const, id: d.id })),
       ...ALL_PATHS.map((d) => ({ kind: 'path' as const, id: d.id })),
       ...CENTRE_SLOTS.filter((s) => s.cost > 0).map((s) => ({ kind: 'centreSlot' as const, id: s.kind })),
+      ...EQUIPMENT_KINDS.map((id) => ({ kind: 'equipment' as const, id })),
     ];
     expect(all).toHaveLength(expected.length);
     expect(all).toEqual(expect.arrayContaining(expected));
@@ -64,6 +67,10 @@ describe('unlocksAt', () => {
   it('opens the water tower at 6 and the food store at 8', () => {
     expect(unlocksAt(6)).toContainEqual({ kind: 'storage', id: 'waterTower' });
     expect(unlocksAt(8)).toContainEqual({ kind: 'storage', id: 'foodStore' });
+  });
+
+  it('opens the equipment together', () => {
+    expect(unlocksAt(EQUIPMENT_UNLOCK_LEVEL).filter((u) => u.kind === 'equipment').map((u) => u.id)).toEqual([...EQUIPMENT_KINDS]);
   });
 
   it('opens the breeding centre with its first nursery place at 13 and a second nursery place at 14', () => {

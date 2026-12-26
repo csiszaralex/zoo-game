@@ -1,8 +1,10 @@
+import type { EquipmentKind } from '../data';
 import { footprint } from '../game';
 import type { HabitatObj } from '../game';
+import { EQUIPMENT_PROPS, EQUIPMENT_RADIUS } from './equipment';
 import { fenceHalfSize } from './fence';
 import { PALETTE } from './palette';
-import { PROPS } from './props';
+import { PROPS, propDef } from './props';
 import { between, seeded, type Rand } from './random';
 import { extent, tilesCenter } from './tiles';
 import { alongView } from './view';
@@ -134,6 +136,28 @@ export function habitatWater(habitatId: number, defId: string, halfW: number, ha
   return stripOf(waterSide(seeded(seedOf(habitatId, defId)), sidesOf(halfW, halfD)));
 }
 
+/** Whether the feeding tray stands at the +z side of the habitat, or else at the +x side: the one without the water strip. */
+export function trayOnZSide(h: Pick<HabitatObj, 'id' | 'defId'>, halfW: number, halfD: number): boolean {
+  const water = habitatWater(h.id, h.defId, halfW, halfD);
+  return water ? water.rotY !== 0 : h.id % 2 === 0;
+}
+
+/** Room between a piece of equipment and the fence, along x and z. */
+const EQUIPMENT_GAP = 0.05;
+
+/**
+ * Where a piece of equipment stands, local to the habitat's centre. The climbing frame and the shelter are tall: they
+ * stand in the corner farthest from the camera, so they hide neither the animals nor the tray. The pool is flat and would
+ * be hidden there itself: it lies in the side corner away from the tray, beside the water strip if there is one.
+ */
+export function equipmentPlace(kind: EquipmentKind, h: Pick<HabitatObj, 'id' | 'defId'>, halfW: number, halfD: number): { x: number; z: number } {
+  const inset = EQUIPMENT_RADIUS + EQUIPMENT_GAP;
+  const [minX, minZ] = [inset - halfW, inset - halfD];
+  if (kind !== 'pool') return { x: minX, z: minZ };
+  const strip = WATER_HABITATS.has(h.defId) ? ANIMAL_FENCE_MARGIN : 0;
+  return trayOnZSide(h, halfW, halfD) ? { x: halfW - inset - strip, z: minZ } : { x: minX, z: halfD - inset - strip };
+}
+
 /**
  * The props of a habitat of type `defId` whose fence has half-size halfW x halfD, local to the habitat center and
  * the same for the same arguments. Every prop's foot lies inside the fence and in the outer band no animal origin
@@ -228,10 +252,11 @@ export const WATER_Y = 0.02;
 
 /**
  * The props of every habitat in world coordinates, grouped by prop kind (one InstancedMesh each), and the water
- * strips. Props stand on the ground (y = `groundY`); floating props on the water (WATER_Y).
+ * strips. Props stand on the ground (y = `groundY`); floating props on the water (WATER_Y). A habitat's equipment is
+ * among them, in its place (equipmentPlace), where the props in its way are left out.
  */
 export function habitatPieces(
-  habitats: readonly Pick<HabitatObj, 'id' | 'kind' | 'defId' | 'x' | 'y'>[],
+  habitats: readonly Pick<HabitatObj, 'id' | 'kind' | 'defId' | 'x' | 'y' | 'equipment'>[],
   groundY: number,
 ): { props: Map<string, PropPiece[]>; water: WaterPiece[] } {
   const props = new Map<string, PropPiece[]>();
@@ -240,11 +265,19 @@ export function habitatPieces(
     const tiles = footprint(h);
     const [cx, , cz] = tilesCenter(tiles);
     const [hw, hd] = fenceHalfSize(...extent(tiles));
+    const add = (kind: string, x: number, y: number, z: number, rotY: number, scale: number) => {
+      let list = props.get(kind);
+      if (!list) props.set(kind, (list = []));
+      list.push({ habitatId: h.id, pos: [cx + x, y, cz + z], rotY, scale });
+    };
+    const place = h.equipment && equipmentPlace(h.equipment.kind, h, hw, hd);
     for (const p of habitatProps(h.id, h.defId, hw, hd)) {
-      const y = WATER_PROPS.has(p.prop) ? WATER_Y : groundY;
-      let list = props.get(p.prop);
-      if (!list) props.set(p.prop, (list = []));
-      list.push({ habitatId: h.id, pos: [cx + p.x, y, cz + p.z], rotY: p.rotY, scale: p.scale });
+      if (place && Math.hypot(p.x - place.x, p.z - place.z) < EQUIPMENT_RADIUS + p.radius) continue;
+      add(p.prop, p.x, WATER_PROPS.has(p.prop) ? WATER_Y : groundY, p.z, p.rotY, p.scale);
+    }
+    if (h.equipment && place) {
+      const kind = EQUIPMENT_PROPS[h.equipment.kind];
+      add(kind, place.x, groundY, place.z, 0, propDef(kind).scale);
     }
     const w = habitatWater(h.id, h.defId, hw, hd);
     const color = WATER_COLORS[h.defId];

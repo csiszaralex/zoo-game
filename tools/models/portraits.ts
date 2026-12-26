@@ -1,17 +1,19 @@
 // Draws the pictures of the animal book and the decorations from the game's own models, in the installed Chrome:
 //   pnpm import-portraits           all of them
-//   pnpm import-portraits decor     the decorations only
+//   pnpm import-portraits decor     the decorations and the habitat equipment only
 //   - public/portraits/<gene id>.webp: a species in each of its colour variants, on white like the species portraits
 //   - public/silhouettes/<species id>.webp: the species as a flat shape on a transparent background
 //   - public/trophies/<species id>.webp: the species' golden statue, on white
 //   - public/decor/<decoration id>.webp: the decoration as it looks on the map, on a transparent background
+//   - public/equipment/<equipment kind>.webp: the equipment of a habitat, like a decoration
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { createServer } from 'vite';
-import { ALL_DECORATIONS, ALL_GENES, ALL_SPECIES, getSpecies } from '../../src/data';
+import { ALL_DECORATIONS, ALL_GENES, EQUIPMENT_KINDS, ALL_SPECIES, getSpecies } from '../../src/data';
+import { EQUIPMENT_PROPS } from '../../src/render/equipment';
 import { MODELS } from '../../src/render/models';
 import { DECOR_PROPS } from '../../src/render/objectProps';
 import { propDef } from '../../src/render/props';
@@ -23,13 +25,14 @@ const PORTRAITS = join(ROOT, 'public/portraits');
 const SILHOUETTES = join(ROOT, 'public/silhouettes');
 const TROPHIES = join(ROOT, 'public/trophies');
 const DECOR = join(ROOT, 'public/decor');
+const EQUIPMENT = join(ROOT, 'public/equipment');
 const SILHOUETTE_COLOR = '#b9c8b4';
 const PORT = 5199;
 const decorOnly = process.argv[2] === 'decor';
 /** Empty border around the drawing, in pixels of the finished picture. */
 const MARGIN = 10;
 
-for (const dir of [SILHOUETTES, TROPHIES, DECOR]) mkdirSync(dir, { recursive: true });
+for (const dir of [SILHOUETTES, TROPHIES, DECOR, EQUIPMENT]) mkdirSync(dir, { recursive: true });
 const server = await createServer({ root: ROOT, server: { port: PORT, strictPort: true }, logLevel: 'error' });
 await server.listen();
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -59,11 +62,13 @@ try {
       .toBuffer();
   };
 
-  for (const { id } of ALL_DECORATIONS) {
-    const { url } = propDef(DECOR_PROPS[id] ?? '');
-    await sharp(await fitted(await trimmed(await page.evaluate((u) => window.drawProp(u), url)))).webp().toFile(join(DECOR, `${id}.webp`));
-  }
-  console.log(`${ALL_DECORATIONS.length} decorations`);
+  const drawPropTo = async (kind: string, file: string) => {
+    const { url } = propDef(kind);
+    await sharp(await fitted(await trimmed(await page.evaluate((u) => window.drawProp(u), url)))).webp().toFile(file);
+  };
+  for (const { id } of ALL_DECORATIONS) await drawPropTo(DECOR_PROPS[id] ?? '', join(DECOR, `${id}.webp`));
+  for (const kind of EQUIPMENT_KINDS) await drawPropTo(EQUIPMENT_PROPS[kind], join(EQUIPMENT, `${kind}.webp`));
+  console.log(`${ALL_DECORATIONS.length} decorations, ${EQUIPMENT_KINDS.length} pieces of equipment`);
 
   for (const { id, speciesId } of decorOnly ? [] : ALL_GENES) {
     const texture = VARIANT_TEXTURES[id];

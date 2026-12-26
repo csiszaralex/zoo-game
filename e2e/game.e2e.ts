@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
-import { ALL_GENES, CARE_TYPES, ENTRANCE, HOUR_MS, getShop, type CareType, type FirstStep } from '../src/data';
+import { ALL_GENES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, equipmentCost, getHabitat, getShop, getSpecies, type CareType, type FirstStep } from '../src/data';
 import { advanceTime, albumOf, createNewGame, type GameState, type HabitatObj } from '../src/game';
 import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
 import { factsOf } from '../src/i18n/facts';
@@ -267,6 +267,26 @@ test('a shop collects on a click while it has coins, and tells about itself when
   await page.getByRole('button', { name: t('shopPanel.sell') }).click();
   await expect(page.getByText(t('shopPanel.full'))).toHaveCount(0);
   await expect.poll(async () => (await storedGame(page))?.objects.some((o) => o.id === 1)).toBe(false);
+});
+
+test('a habitat gets the equipment its species likes best, and keeps it after a reload', async ({ page }) => {
+  const start = createNewGame(Date.now(), 'e2e', 1);
+  const animals = [testAnimal(2, 'raccoon', 'f'), testAnimal(3, 'raccoon', 'f')];
+  const habitat = testHabitat(1, animals, { x: 7, y: 6, defId: 'forest' });
+  const save = { ...start, level: EQUIPMENT_UNLOCK_LEVEL, coins: 50_000, firstSteps: null, nextId: 100, objects: [habitat] };
+  await storeBeforeStart(page, JSON.stringify(save));
+  await openGame(page);
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  await page.getByRole('button', { name: defName('equipment', 'climber') }).click();
+  await expect(page.getByText(t('habitatPanel.equipped'))).toBeVisible();
+  const cost = equipmentCost(getHabitat('forest'), getSpecies('raccoon'));
+  const equipment = async () => (await storedGame(page))?.objects.find((o): o is HabitatObj => o.kind === 'habitat')?.equipment;
+  await expect.poll(equipment).toEqual({ kind: 'climber', cost });
+  await page.reload();
+  await gameLoaded(page);
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  await expect(page.getByText(t('habitatPanel.equipped'))).toBeVisible();
+  await expect(page.getByText(t('info.equipment', { factor: 1.2 }))).toBeVisible();
 });
 
 test('the first cub of a colour variant is celebrated, and the animal book keeps it', async ({ page }) => {

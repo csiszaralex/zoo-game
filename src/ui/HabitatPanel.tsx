@@ -1,7 +1,7 @@
 import { useRef } from 'react';
-import { CARE_SCALE_STEPS, CARE_TYPES, SPECIES_WITH_MODEL, getHabitat, getSpecies, hasModel, type CareType, type Sex, type SpeciesDef } from '../data';
-import { attractivenessOf, careBonusActive, firstStepHabitat, freeSlots, habitatNeeds, inCentre, isAdult, isUrgentStep, meterStep, type HabitatObj } from '../game';
-import { t } from '../i18n/t';
+import { CARE_SCALE_STEPS, CARE_TYPES, EQUIPMENT_KINDS, EQUIPMENT_UNLOCK_LEVEL, SPECIES_WITH_MODEL, equipmentBonus, equipmentCost, getHabitat, getSpecies, hasModel, type CareType, type Sex, type SpeciesDef } from '../data';
+import { attractivenessOf, careBonusActive, equipmentResale, firstStepHabitat, freeSlots, habitatNeeds, habitatResale, inCentre, isAdult, isUrgentStep, meterStep, type GameState, type HabitatObj } from '../game';
+import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { carriedText, durationText } from './animalInfo';
 import { Button } from './Button';
@@ -10,7 +10,7 @@ import { CareButton } from './CareButton';
 import { blockedReason, runCommand } from './command';
 import { usePointed } from './firstSteps';
 import { habitatName } from './habitatName';
-import { Icon } from './Icon';
+import { DefPicture, Icon } from './Icon';
 import { careIcon, KIND_ICON, sexIcon } from './icons';
 import { MeterSteps } from './MeterSteps';
 import { Panel, PanelSection } from './Panel';
@@ -27,7 +27,7 @@ interface HabitatPanelProps {
   onClose: () => void;
 }
 
-/** Panel of one habitat: four meters, care buttons, the animals (each opens its sheet), buying animals, selling the habitat. */
+/** Panel of one habitat: four meters, care buttons, the animals (each opens its sheet), its equipment, buying animals, selling the habitat. */
 export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelProps) {
   const state = useGameStore((s) => s.state);
   const at = useNow();
@@ -38,7 +38,6 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
   // App closes the panel once the habitat is gone; until then render nothing.
   if (!h) return null;
 
-  const def = getHabitat(h.defId);
   // The first steps are about one habitat; another one's panel points at nothing.
   const isStepHabitat = firstStepHabitat(state)?.id === h.id;
   const first = h.animals[0];
@@ -107,6 +106,8 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
         </PanelSection>
       )}
 
+      {species && state.level >= EQUIPMENT_UNLOCK_LEVEL && <Equipment state={state} habitat={h} species={species} at={at} />}
+
       {buyable.length > 0 && (
         <div ref={buySection}>
           <PanelSection title={t('habitatPanel.buy')}>
@@ -140,11 +141,56 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
         <Button variant="danger" onClick={() => runCommand(sellCmd)} reason={blockedReason(state, sellCmd, at)}>
           <span className="flex items-center gap-1.5">
             {t('habitatPanel.sellHabitat')}
-            <Price coins={def.resale} gain />
+            <Price coins={habitatResale(h)} gain />
           </span>
         </Button>
       )}
     </Panel>
+  );
+}
+
+/** The pieces of equipment to choose from: what each brings to the species living here, and its price or that it is the one in place. */
+function Equipment({ state, habitat, species, at }: { state: GameState; habitat: HabitatObj; species: SpeciesDef; at: number }) {
+  const cost = equipmentCost(getHabitat(habitat.defId), species);
+  const refund = equipmentResale(habitat);
+  return (
+    <PanelSection title={t('habitatPanel.equipment')}>
+      <p className="text-xs font-semibold text-ink-soft">
+        {t('habitatPanel.equipmentHint')}
+        {refund > 0 && ` ${t('habitatPanel.equipmentRefund', { coins: refund })}`}
+      </p>
+      <div className="grid grid-cols-3 gap-2">
+        {EQUIPMENT_KINDS.map((kind) => {
+          const cmd = { type: 'equip', habitatId: habitat.id, equipment: kind } as const;
+          const inPlace = habitat.equipment?.kind === kind;
+          return (
+            <div key={kind} className={`flex flex-col items-center gap-1 rounded-card p-2 text-center ring-edge ${inPlace ? 'bg-sun-soft ring-2' : 'bg-mint/60 ring-1'}`}>
+              <DefPicture kind="equipment" id={kind} className="size-14" />
+              <span className="flex items-center gap-1 text-sm font-extrabold">
+                {defName('equipment', kind)}
+                {kind === species.favourite && (
+                  <span title={t('habitatPanel.favourite')}>
+                    <Icon name="heart" className="size-4" />
+                    <span className="sr-only">{t('habitatPanel.favourite')}</span>
+                  </span>
+                )}
+              </span>
+              <span className="text-xs font-semibold text-ink-soft">
+                {t('habitatPanel.equipmentBonus', { pct: Math.round(equipmentBonus(kind, species) * 100) })}
+              </span>
+              {inPlace ? (
+                <span className="py-1.5 text-xs font-bold">{t('habitatPanel.equipped')}</span>
+              ) : (
+                <Button onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd, at)}>
+                  <span className="sr-only">{defName('equipment', kind)}</span>
+                  <Price coins={cost} />
+                </Button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </PanelSection>
   );
 }
 

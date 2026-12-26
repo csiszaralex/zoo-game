@@ -142,6 +142,7 @@ export function HabitatView({ obj, connected, clickProps, careCounts, away }: Ha
               habitatType={obj.defId}
               fenceHalfW={hw}
               fenceHalfD={hd}
+              equipment={obj.equipment?.kind}
               careCounts={careCounts}
               personality={personalityOf(a)}
               anchors={anchors}

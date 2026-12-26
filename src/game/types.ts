@@ -1,4 +1,4 @@
-import type { CareType, CentreSlotKind, FirstStep, NowGoal, OpeningGoal, PathTypeId, WeekGoal, Sex, StockItem } from '../data';
+import type { CareType, CentreSlotKind, EquipmentKind, FirstStep, NowGoal, OpeningGoal, PathTypeId, WeekGoal, Sex, StockItem } from '../data';
 
 export interface MeterState {
   lastFilledAt: number;
@@ -39,6 +39,8 @@ export interface HabitatObj extends Base {
   pairing: { maleId: number; femaleId: number; endsAt: number } | null;
   /** Until when the care bonus runs (still at that instant, src/game/careBonus.ts); 0 when there is none. */
   careBonusUntil: number;
+  /** The piece of equipment in it and the coins it cost; absent when it has none. */
+  equipment?: { kind: EquipmentKind; cost: number };
 }
 /** How many times a shop or a decoration is turned by 90 degrees: only its look, a footprint is always square. */
 export type QuarterTurn = 0 | 1 | 2 | 3;
