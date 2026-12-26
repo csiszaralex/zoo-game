@@ -13,8 +13,10 @@ export const BESIDE_HABITAT = { x: 580, y: 391 };
 /** The main building, beside the entrance. */
 export const MAIN_BUILDING = { x: 470, y: 530 };
 
-/** In the middle of the 'brook' area, left of the plot. */
-export const ON_THE_BROOK = { x: 365, y: 200 };
+/** On the 'brook' area left of the plot, between the brook's two bays. */
+export const ON_THE_BROOK = { x: 420, y: 155 };
+/** In the brook's lower bay (AreaDef.landscape), where nothing can be built. */
+export const IN_THE_BAY = { x: 285, y: 210 };
 
 /** A page that fails its test when the game throws or a file of it is missing. */
 export const test = base.extend({

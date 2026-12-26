@@ -104,11 +104,12 @@ export function habitatAttractivenessLine(parts: AttractivenessParts, bonusLeftM
     animals: Math.round(parts.animals),
     pct: Math.round(parts.bonusPct * 100),
   });
-  // The repeat factor, the care bonus and the equipment go inside the parenthesis: "…, 3. kifutó ebből a fajból: ×0,64)".
+  // The repeat factor, the care bonus, the equipment and the landscape go inside the parenthesis: "…, 3. kifutó ebből a fajból: ×0,64)".
   const extras: string[] = [];
   if (parts.rank !== 1) extras.push(t('info.repeat', { rank: parts.rank, factor: Math.round(parts.repeat * 100) / 100 }));
   if (parts.careBonus !== 1) extras.push(t('info.careBonus', { factor: parts.careBonus, left: durationText(bonusLeftMs) }));
   if (parts.equipment !== 1) extras.push(t('info.equipment', { factor: parts.equipment }));
+  if (parts.landscape !== 1) extras.push(t('info.landscape', { factor: parts.landscape }));
   return extras.length === 0 ? line : `${line.slice(0, -1)}, ${extras.join(', ')})`;
 }
 

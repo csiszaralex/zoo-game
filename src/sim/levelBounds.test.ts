@@ -63,7 +63,7 @@ describe('reference player balance with only the species that have a model (same
 });
 
 describe('a player who comes once a day (E5)', () => {
-  // Measured on seeds 1 to 3: level 36, 35 and 36 on day 60, and 3 days for the slowest level; level 31 or 32 before the first care of
+  // Measured on seeds 1 to 3: level 36 on day 60 and 3 days for the slowest level; level 31 or 32 before the first care of
   // the day paid double (FIRST_CARE_OF_DAY_FACTOR).
   const once = simulateDetailed({ ...REFERENCE_PLAYER, sessions: [REFERENCE_PLAYER.sessions.at(-1)!] });
 

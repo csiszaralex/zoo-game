@@ -52,6 +52,9 @@ keresztül hat egymásra.
   Építési módban mindegyik erdősávjában tábla áll a nevével és az árával vagy a szintjével (`src/render/AreaSigns.tsx`); kattintásra
   ablak kérdez rá (`src/ui/AreaDialog.tsx`), és a terület helye sárgán látszik. Vétel után eltűnnek a fák, a sáv a telek
   része lesz (`src/game/grid.ts:onLand`), és a nézet is eltolható fölé. Minden terület két boltmezővel emeli a boltok korlátját is (3.3).
+- **Tájelemek** (`AreaDef.landscape`): minden területen két 2×2-es hely a külső szélen, a Patakparton a patak öblei, az Öreg erdőben nagy fák,
+  a Dombtetőn sziklák (`src/render/landscapeLayout.ts`). Építeni rájuk nem lehet (`landscape` hiba, `src/game/grid.ts:onLandscape`), de az a kifutó,
+  amelyik oldalról mellettük áll, +10% vonzerőt ad (`LANDSCAPE_BONUS`). A bónusz egyszer jár, akkor is, ha két tájelem mellett áll; a kifutó lapja kiírja.
 
 ### 3.2 Bekötés
 
@@ -196,7 +199,7 @@ nincs visszatérítés (`src/game/commands.ts:replacePath`):
 ### 3.4 Lerakás, áthelyezés, eladás
 
 - A lerakás ellenőrzései sorban: létezik-e, elérte-e a szintet, második centrum, a boltok mezőkorlátja (`shopLimit`,
-  3.3), ösvénycsere, a telek szabályai (`outOfBounds`, `entranceBlocked`, `occupied`, `needsPath`), végül az érme
+  3.3), ösvénycsere, a telek szabályai (`outOfBounds`, `entranceBlocked`, `landscape`, `occupied`, `needsPath`), végül az érme
   (`src/game/commands.ts:place`).
 - Az áthelyezés ingyenes, ösvényre és a főépületre nem vonatkozik, és a boltok mezőkorlátja sem tiltja.
 - Eladás: a kifutót csak üresen, a centrumot csak futó feladat nélkül, a tárolót csak akkor, ha a készlet utána is
@@ -215,7 +218,7 @@ nincs visszatérítés (`src/game/commands.ts:replacePath`):
 
 Egy kifutó vagy dísz vonzereje (`src/game/economy.ts:attractivenessOf`):
 
-`(saját vonzerő + az állatok vonzereje) × (1 + útbónusz) × 0,8^(rang − 1) × gondozási bónusz (1,2 a bónusz idején) × berendezés (1,1 vagy 1,2)`
+`(saját vonzerő + az állatok vonzereje) × (1 + útbónusz) × 0,8^(rang − 1) × gondozási bónusz (1,2 a bónusz idején) × berendezés (1,1 vagy 1,2) × tájelem (1,1 mellette, 3.1)`
 
 - **Az állat vonzereje** a faj értéke, kölyökként ×1,5, látható színváltozatként ×2
   (`src/game/genetics.ts:animalAttractiveness`).
@@ -381,7 +384,7 @@ kiírt áron (`stockCost`), és azonnal fel is használja őket (`care` parancs,
   logaritmikusan gyűlik (#38). A kukában lévő darab nem lassít. A takarítás és a szemetes mező eladása után a
   következő darab ideje a kisebb kupacból számolódik újra. Mérés (`src/sim/balance.test.ts`, „trash curve”, a
   referenciajátékos kitakarított parkja az utolsó munkamenet végén, darabok a földön): a 60. napi parkban 12 óra után
-  7 (a boltszám-korlát óta; a 2. és 3. magon 7 és 9, a teszt alsó határa 7, Alex döntése, #39), 36 óra után 10, egy 12 perces munkamenet alatt 0, mert a 10 kuka elkapja őket (munkamenetenként 7, 12 óra alatt
+  átlagosan 6,2 (200 éjszaka átlaga; a 2. és a 3. magon 6,8 és 6,2, a három terület előtt 8,6–8,7, mert a nagyobb park több kukája többet elkap), 36 óra után 9,0. A területek előtti mérés szerint egy 12 perces munkamenet alatt 0, mert a 10 kuka elkapja őket (munkamenetenként 7, 12 óra alatt
   115 darabot); ugyanez a park kukák nélkül egy munkamenet alatt 3, 12 óra után 11; a 3. napi parkban 12 óra után 4.
 - A darab a 3 mezőn belüli legközelebbi, nem teli kukába kerül (20 darab fér bele), különben a mezőre (legfeljebb 3
   darab mezőnként); ami teli mezőre esne, elvész (`src/game/trash.ts`).
@@ -700,14 +703,14 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   1,13)-szor annyit hoz, ezért mindegyikre megéri cserélni. A teszt őrzi, hogy a 60. nap végén egyik 1×1-es boltja
   se legyen egy típusnál többel a legjobb megnyílt mögött.
 - Mai eredménye (`pnpm simulate`, 1-es mag): 10. szint a 1,5., 13. a 3,5., 20. a 9,3., 30. a 19,3., 40. a 31,3. napon;
-  a 60. nap végén 64. szint (a 2. és a 3. magon 63.), 50 kifutó és 20 bolt. Mind a 34 faj kifutóba kerül, az utolsó (oroszlán) a 24,3. napon. 3 067 születés, 3 329
-  párosítás, 614 bölcsődehasználat, 128 génteszt, 2 942 eladott felnőtt, 5 043 elindított gondozási bónusz.
-- **A területek vétele** (`pnpm simulate`, 1-es mag): a Patakpart a 13,8., az Öreg erdő a 25,5., a Dombtető a 32,6. napon, az akkori napi
-  bevétel 1,2, 1,5 és 1,9-szereséért. A 2. és a 3. magon 1,2–2,0 napi bevétel. Az első azért vár a nyílása után 4,5 napot, mert előbb a megnyílt fajok kerülnek sorra.
-- **Napi egy 12 perces belépéssel** (a 20 órás, `src/sim/levelBounds.test.ts`) a 60. napra a 36., 35. és 36. szint jön ki (1., 2. és 3. mag), a
+  a 60. nap végén 63. szint (a 2. és a 3. magon is), 50 kifutó és 20 bolt. Mind a 34 faj kifutóba kerül, az utolsó (oroszlán) a 24,3. napon. 3 208 születés, 3 479
+  párosítás, 619 bölcsődehasználat, 129 génteszt, 3 088 eladott felnőtt, 5 053 elindított gondozási bónusz.
+- **A területek vétele** (`pnpm simulate`, 1-es mag): a Patakpart a 13,5., az Öreg erdő a 25,5., a Dombtető a 32,5. napon, az akkori napi
+  bevétel 1,2, 1,5 és 1,9-szereséért. A 2. és a 3. magon 1,3–1,9 napi bevétel. Az első azért vár a nyílása után kb. 4 napot, mert előbb a megnyílt fajok kerülnek sorra.
+- **Napi egy 12 perces belépéssel** (a 20 órás, `src/sim/levelBounds.test.ts`) a 60. napra a 36. szint jön ki mindhárom magon, a
   leglassabb szint 72 óra, és két területet vesz meg. A nap első gondozásának dupla XP-je (5.3) előtt a 31. vagy a 32. szint volt.
-- **A boltok aránya a begyűjtött pénzből** (`SimResult.collected`, a teljes 60 napra, 1-es mag): a boltok 6 057 694, a
-  főépület 19 204 518 érmét hozott, vagyis a boltok aránya 24,0% (a 2. és a 3. magon 23,7%; `pnpm simulate --seed 2`
+- **A boltok aránya a begyűjtött pénzből** (`SimResult.collected`, a teljes 60 napra, 1-es mag): a boltok 6 054 062, a
+  főépület 19 990 572 érmét hozott, vagyis a boltok aránya 23,2% (a 2. magon 23,5%, a 3.-on 23,2%; `pnpm simulate --seed 2`
   és `--seed 3`, a boltok mezőkorlátjával és a 720 perc osztójára igazított ciklusokkal). A boltgörbe növekedését
   (`SHOP_GROWTH_EARLY`) erre hangoltuk: kb. negyed. A mérés `simulateDetailed(REFERENCE_PLAYER)` a `collected`
   mezőjéből jön, és a teszt 20 és 35% közt őrzi.
@@ -747,13 +750,13 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
    nem tét. A gondozásra váró kifutót a pályán buborék jelzi, és a körmenüből panel nyitása nélkül lehet gondozni
    (10.3), több kifutót pedig egy húzással; „Mindet” gomb nincs. A nap első gondozása dupla XP-t ad (5.3). A gondozás adja az XP kb. 89%-át
    (mérés: átnéző, instrumentált szimulátor, 30. nap, a #37 előtti referenciajátékossal).
-2. **A pénz és az XP lazán kapcsolódik.** A boltok a látogatóktól függetlenül termelnek, és a referenciajátékos begyűjtött pénzének 24,0%-át adják (mérés:
-   `simulateDetailed(REFERENCE_PLAYER).collected`, 1-es mag, 60 nap; a 2. és a 3. magon 23,7%), a többi a főépületé; a szintlépés érmejutalma
+2. **A pénz és az XP lazán kapcsolódik.** A boltok a látogatóktól függetlenül termelnek, és a referenciajátékos begyűjtött pénzének 23,2%-át adják (mérés:
+   `simulateDetailed(REFERENCE_PLAYER).collected`, 1-es mag, 60 nap; a 2. magon 23,5%, a 3.-on 23,2%), a többi a főépületé; a szintlépés érmejutalma
    (75–875 a 34. szintig, `levelUpCoins` a most elhagyott szinttel számol) jelentéktelen az árakhoz képest. Az
    egyetlen erős kapocs a fizetős párosítás: a szimulátor a 30. napon kb. 249 ezer bevételből 202 ezret párosításra
    költ, ez adja az XP 12%-át (a #37 előtti mérés, azóta a játékos gyűjt a késői fajokra). A legnagyobb bevétel a főépület, de a felhalmozási plafonja (1,1–4,7 óra) mindhárom
    napi szünetnél rövidebb. A szemétbüntetés a 2. naptól minden reggel a 30%-os plafonon állt; a #38 óta 12 óra után
-   kb. 8–11% (6. fejezet).
+   kb. 6–7% (6. fejezet).
    **Következmény a kalibrációra (javítva, #37):** a referenciajátékos korábban a párosítások miatt a 22–34. szint
    fajai közül csak a leopárdot építette meg. Most félreteszi a legtöbbet érő, még ki nem állított faj árát, amíg
    gyűjt, csak azt építi és csak arra cserél, a párosítás, a bölcsőde, a géntesztek és a meglévő kifutók feltöltése

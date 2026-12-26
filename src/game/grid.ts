@@ -1,7 +1,7 @@
-import { ENTRANCE, GRID_SIZE, getArea, type AreaDef, getCentre, getDecoration, getHabitat, getShop, getStorage } from '../data';
+import { ALL_AREAS, ENTRANCE, GRID_SIZE, LANDSCAPE_SIZE, getArea, type AreaDef, getCentre, getDecoration, getHabitat, getShop, getStorage } from '../data';
 import type { GameState, PlacedObject } from './types';
 
-export type GridError = 'outOfBounds' | 'occupied' | 'entranceBlocked' | 'needsPath';
+export type GridError = 'outOfBounds' | 'occupied' | 'entranceBlocked' | 'needsPath' | 'landscape';
 
 interface Tile {
   x: number;
@@ -63,6 +63,18 @@ export function onLand(areas: GameState['areas'], x: number, y: number): boolean
   return (x >= 0 && y >= 0 && x < GRID_SIZE && y < GRID_SIZE) || areas.some((id) => inArea(getArea(id), x, y));
 }
 
+const LANDSCAPE_TILES: ReadonlySet<string> = new Set(
+  ALL_AREAS.flatMap((a) => a.landscape.flatMap((f) => tilesOf(f.x, f.y, LANDSCAPE_SIZE))).map((t) => tileKey(t.x, t.y)),
+);
+
+/** Whether a landscape feature of an area (bought or not) stands on tile (x, y). */
+export const onLandscape = (x: number, y: number): boolean => LANDSCAPE_TILES.has(tileKey(x, y));
+
+/** Whether `o` stands side by side with a landscape feature. It can only where the area is bought: a feature is a tile away from the plot. */
+export function besideLandscape(o: FootprintSource): boolean {
+  return footprint(o).some((t) => NEIGHBOUR_DIRS.some(([dx, dy]) => onLandscape(t.x + dx, t.y + dy)));
+}
+
 function isPathOnlyDecor(o: PlacedObject): boolean {
   return o.kind === 'decor' && getDecoration(o.defId).pathOnly;
 }
@@ -79,6 +91,7 @@ export function canPlace(
   const tiles = tilesOf(x, y, size);
   if (tiles.some((t) => !onLand(state.areas, t.x, t.y))) return 'outOfBounds';
   if (tiles.some((t) => t.x === ENTRANCE.x && t.y === ENTRANCE.y)) return 'entranceBlocked';
+  if (tiles.some((t) => onLandscape(t.x, t.y))) return 'landscape';
 
   const others = state.objects.filter((o) => o.id !== ignoreId);
   const at = (t: Tile): PlacedObject[] =>

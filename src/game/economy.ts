@@ -1,7 +1,7 @@
-import { AREA_SHOP_TILES, CARE_BONUS_FACTOR, HOUR_MS, REPEAT_ATTRACTIVENESS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, SHOP_TILES_BASE, SHOP_TILES_LEVELS, SHOP_TILES_MAX, getDecoration, equipmentBonus, getHabitat, getPath, getShop, getSpecies, getStock, liveGenesOf, mainBuildingCapMs, getStorage, resaleOf, stockDiscountPercent, type StockItem } from '../data';
+import { AREA_SHOP_TILES, CARE_BONUS_FACTOR, HOUR_MS, LANDSCAPE_BONUS, REPEAT_ATTRACTIVENESS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, SHOP_TILES_BASE, SHOP_TILES_LEVELS, SHOP_TILES_MAX, getDecoration, equipmentBonus, getHabitat, getPath, getShop, getSpecies, getStock, liveGenesOf, mainBuildingCapMs, getStorage, resaleOf, stockDiscountPercent, type StockItem } from '../data';
 import { careBonusActive } from './careBonus';
 import { animalAttractiveness } from './genetics';
-import { NEIGHBOUR_DIRS, connectedObjectIds, footprint, tileKey } from './grid';
+import { NEIGHBOUR_DIRS, besideLandscape, connectedObjectIds, footprint, tileKey } from './grid';
 import type { DecorObj, GameState, HabitatObj, PathObj, ShopObj } from './types';
 
 /** The path tiles with a neighbour bonus (stone, fancy) side by side with `obj`'s footprint, each counted once. */
@@ -29,7 +29,7 @@ export function pathBonusTiles(state: Pick<GameState, 'objects'>, obj: HabitatOb
 
 /**
  * The parts of a habitat's or decoration's attractiveness:
- * `total = (own + animals) * (1 + bonusPct) * repeat * careBonus * equipment`.
+ * `total = (own + animals) * (1 + bonusPct) * repeat * careBonus * equipment * landscape`.
  */
 export interface AttractivenessParts {
   own: number;
@@ -44,6 +44,8 @@ export interface AttractivenessParts {
   careBonus: number;
   /** 1 + the bonus of the habitat's equipment for the species living there; 1 without either. */
   equipment: number;
+  /** 1 + LANDSCAPE_BONUS for a habitat beside a landscape feature of a bought area, otherwise 1 (and for a decoration). */
+  landscape: number;
   total: number;
 }
 
@@ -64,7 +66,7 @@ function speciesRank(state: Pick<GameState, 'objects'>, h: HabitatObj, connected
 
 /**
  * What `obj` adds to the zoo's attractiveness at `at`, by part (a cub or a variant counting more, a repeated species
- * less, a running care bonus and a piece of equipment more). `connected` is connectedObjectIds(state), passed in when the caller already has it.
+ * less, a running care bonus, a piece of equipment and the landscape beside it more). `connected` is connectedObjectIds(state), passed in when the caller already has it.
  */
 export function attractivenessOf(
   state: Pick<GameState, 'objects'>,
@@ -80,7 +82,9 @@ export function attractivenessOf(
   const repeat = REPEAT_ATTRACTIVENESS ** (rank - 1);
   const careBonus = obj.kind === 'habitat' && careBonusActive(obj, at) ? CARE_BONUS_FACTOR : 1;
   const equipment = obj.kind === 'habitat' ? equipmentFactor(obj) : 1;
-  return { own, animals, bonusPct, rank, repeat, careBonus, equipment, total: (own + animals) * (1 + bonusPct) * repeat * careBonus * equipment };
+  const landscape = obj.kind === 'habitat' && besideLandscape(obj) ? 1 + LANDSCAPE_BONUS : 1;
+  const total = (own + animals) * (1 + bonusPct) * repeat * careBonus * equipment * landscape;
+  return { own, animals, bonusPct, rank, repeat, careBonus, equipment, landscape, total };
 }
 
 /** What the equipment of `h` multiplies its attractiveness by: nothing in an empty habitat, where nobody uses it. */

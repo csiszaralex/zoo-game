@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_AREAS, AREA_SHOP_TILES, SHOP_TILES_MAX, getArea, type AreaId } from '../data';
+import { ALL_AREAS, AREA_SHOP_TILES, LANDSCAPE_BONUS, LANDSCAPE_SIZE, GRID_SIZE, SHOP_TILES_MAX, getArea, type AreaId } from '../data';
 import { applyCommand, type Command } from './commands';
-import { shopTileLimit } from './economy';
-import { canPlace, connectedObjectIds, onLand } from './grid';
+import { attractivenessOf, shopTileLimit } from './economy';
+import { canPlace, connectedObjectIds, NEIGHBOUR_DIRS, onLand, onLandscape } from './grid';
 import { createNewGame } from './newGame';
-import type { GameState } from './types';
+import type { GameState, HabitatObj } from './types';
 
 const zoo = (over: Partial<GameState> = {}): GameState => ({ ...createNewGame(0, 'p', 1), level: 60, coins: 10_000_000, ...over });
 const run = (s: GameState, cmd: Command) => applyCommand(s, cmd, 0);
@@ -65,5 +65,40 @@ describe('building on an area', () => {
 
   it('raises the shop tile limit', () => {
     expect(shopTileLimit({ level: 60, areas: ['brook', 'hilltop'] })).toBe(SHOP_TILES_MAX + 2 * AREA_SHOP_TILES);
+  });
+});
+
+describe('the landscape of an area', () => {
+  it.each(ALL_AREAS)('$id: its features stand on its own tiles, off the plot, and nothing is built on them', ({ id, landscape }) => {
+    const s = zoo({ areas: [id] });
+    for (const f of landscape) {
+      for (let y = f.y; y < f.y + LANDSCAPE_SIZE; y++) {
+        for (let x = f.x; x < f.x + LANDSCAPE_SIZE; x++) {
+          expect(onLand([id], x, y) && !onLand([], x, y)).toBe(true);
+          expect(canPlace(s, 'path', 1, x, y)).toBe('landscape');
+        }
+      }
+      expect(canPlace(s, 'habitat', LANDSCAPE_SIZE, f.x, f.y)).toBe('landscape');
+      expect(canPlace(zoo(), 'path', 1, f.x, f.y)).toBe('outOfBounds');
+    }
+  });
+
+  // Side by side with a feature of the area: a habitat on the plot itself never is (besideLandscape says so).
+  it('no tile of the plot lies beside a feature', () => {
+    for (let y = 0; y < GRID_SIZE; y++) {
+      for (let x = 0; x < GRID_SIZE; x++) {
+        for (const [dx, dy] of NEIGHBOUR_DIRS) expect(onLandscape(x + dx, y + dy)).toBe(false);
+      }
+    }
+  });
+
+  it('a habitat beside a feature attracts more, once, and one at its corner does not', () => {
+    const at = (x: number, y: number) => {
+      const s = ok(zoo({ areas: ['brook'] }), { type: 'place', kind: 'habitat', defId: 'meadow', x, y });
+      return attractivenessOf(s, s.objects[0] as HabitatObj, 0);
+    };
+    expect(at(-3, 4)).toMatchObject({ landscape: 1 + LANDSCAPE_BONUS, total: at(5, 5).total * (1 + LANDSCAPE_BONUS) });
+    expect(at(-1, 3).landscape).toBe(1 + LANDSCAPE_BONUS);
+    expect(at(-1, 4).landscape).toBe(1);
   });
 });

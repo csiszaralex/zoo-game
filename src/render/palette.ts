@@ -72,6 +72,9 @@ export const PALETTE = {
   /** Water strips of the habitats (habitatWater): teal in the swamp, so it stands out on the olive ground, cold blue in the arctic habitat. */
   swampWater: '#3f8a93',
   arcticWater: '#7fb6d6',
+  /** The brook of its area (Landscape) and its sandy banks. */
+  brookWater: '#6db9d3',
+  brookBank: '#cdbb8a',
   /** Desert rocks (the recoloured `_sand` habitat props). */
   sandstone: '#d29a5c',
   sandstoneLight: '#ecc48c',

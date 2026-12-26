@@ -27,6 +27,7 @@ import { now, useGameStore } from '../store/gameStore';
 import type { SweepTool } from '../ui/sweep';
 import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
 import { isCancelClick, isMissClick } from './pointer';
+import { Landscape } from './Landscape';
 import { Scenery } from './Scenery';
 import { BinFillLabel } from './Trash';
 import type { AreaId } from '../data';
@@ -290,6 +291,7 @@ export function Scene({
         withApron={sweeping}
       />
       <Scenery />
+      <Landscape />
       {/* In demolish mode the ground takes the clicks too: a click sells what stands on the tile (demolishAt), the
           same thing the red highlight shows, not whatever model is nearest to the eye. */}
       <PlacedObjects onObjectClick={onObject} interactive={placement === null && !demolishing && !photo} />

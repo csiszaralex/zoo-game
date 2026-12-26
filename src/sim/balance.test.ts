@@ -183,10 +183,12 @@ function trashAfter(park: GameState, days: number, hours: number, withoutBins = 
 }
 
 describe('trash curve (#38)', () => {
-  // Measured 7, 7 and 9 on seeds 1 to 3 after the shop limit (#39); the bound was 8 when #38 measured exactly 8.
-  it('the late park gathers about 10 pieces in 12 hours away', () => {
-    const night = trashAfter(result.final, REFERENCE_PLAYER.days, 12);
-    expect(night).toBeGreaterThanOrEqual(7);
+  // Where the pieces fall is drawn, so one night says little: the mean of many. Over 200 nights 6.2, 6.8 and 6.2 on seeds 1 to 3
+  // with the three areas, whose bins catch more; 8.6 to 8.7 before them.
+  it('the late park gathers 5.5 to 12 pieces in 12 hours away, on average', () => {
+    const nights = Array.from({ length: 20 }, (_, i) => trashAfter({ ...result.final, rng: (result.final.rng + i * 104_729) >>> 0 }, REFERENCE_PLAYER.days, 12));
+    const night = nights.reduce((sum, n) => sum + n, 0) / nights.length;
+    expect(night).toBeGreaterThanOrEqual(5.5);
     expect(night).toBeLessThanOrEqual(12);
   });
 

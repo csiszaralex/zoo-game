@@ -1,4 +1,4 @@
-import { AREA_SHOP_TILES, getArea, type AreaId } from '../data';
+import { AREA_SHOP_TILES, LANDSCAPE_BONUS, getArea, type AreaId } from '../data';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { Price } from './Cards';
@@ -33,6 +33,7 @@ export function AreaDialog({ area, onClose }: { area: AreaId; onClose: () => voi
         <p className="text-sm font-semibold text-ink-soft">
           {t('area.gives', { long: Math.max(width, height), wide: Math.min(width, height), shops: AREA_SHOP_TILES })}
         </p>
+        <p className="text-sm font-semibold text-ink-soft">{t('area.landscape', { pct: Math.round(LANDSCAPE_BONUS * 100) })}</p>
         <Price coins={cost} />
       </div>
     </Dialog>

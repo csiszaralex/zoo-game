@@ -91,6 +91,7 @@ export const COMMAND_ERRORS = [
   'occupied',
   'entranceBlocked',
   'needsPath',
+  'landscape',
   'notEnoughCoins',
   'locked',
   'notFound',
