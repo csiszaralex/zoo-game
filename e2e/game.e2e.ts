@@ -5,6 +5,7 @@ import { advanceTime, albumOf, createNewGame, type GameState, type HabitatObj } 
 import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
 import { factsOf } from '../src/i18n/facts';
 import { defName, t } from '../src/i18n/t';
+import { QUALITIES } from '../src/render/quality';
 import { BESIDE_HABITAT, GATE, MAIN_BUILDING, MAP_MIDDLE, button, gameLoaded, openGame, storeBeforeStart, storedGame, storedText, test } from './zoo';
 
 test('a new player builds a habitat and buys a pair, and finds them again after a reload', async ({ page }) => {
@@ -411,6 +412,18 @@ test('the park can be kept in daylight, and the browser remembers it', async ({ 
   await gameLoaded(page);
   await button(page, t('settings.title')).click();
   await expect(button(page, t('day.always'))).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the picture quality can be lowered, and stays so after a reload', async ({ page }) => {
+  await openGame(page);
+  const width = () => page.locator('canvas').first().evaluate((c) => (c as HTMLCanvasElement).width);
+  await expect.poll(width).toBe(1280);
+  await button(page, t('settings.title')).click();
+  await button(page, t('quality.low')).click();
+  await expect.poll(width).toBe(1280 * QUALITIES.low.maxDpr);
+  await page.reload();
+  await gameLoaded(page);
+  await expect.poll(width).toBe(1280 * QUALITIES.low.maxDpr);
 });
 
 test('photo mode hides the interface, saves a picture, and Escape brings the game back', async ({ page }) => {

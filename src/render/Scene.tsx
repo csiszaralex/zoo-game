@@ -10,6 +10,8 @@ import { IsoCamera } from './IsoCamera';
 import { ObjectHighlight } from './ObjectHighlight';
 import { PALETTE } from './palette';
 import { PhotoShutter } from './PhotoParts';
+import { QUALITIES, useQualityLevel } from './quality';
+import { QualityControl } from './QualityControl';
 import { PlacedObjects, type ObjectClickTarget } from './PlacedObjects';
 import { usePhotoMode } from './photo';
 import { placementVerdict, type Placement, type PlacementVerdict } from './placement';
@@ -217,6 +219,8 @@ export function Scene({
     };
   }, [dragMode, step]);
 
+  const { maxDpr } = QUALITIES[useQualityLevel()];
+
   const onTilePointerDown = (tile: TileXY | null, e: PointerEvent) => {
     if (!dragMode) return;
     if (tile && paintMode) onTileHover(tile);
@@ -256,7 +260,7 @@ export function Scene({
     >
     <Canvas
       shadows="percentage"
-      dpr={[1, 2]}
+      dpr={[Math.min(1, maxDpr), maxDpr]}
       style={{ background: BACKDROP }}
       onPointerMissed={(e) => {
         const down = leftDown.current;
@@ -264,6 +268,7 @@ export function Scene({
       }}
     >
       <FirstFrame onFirstFrame={onFirstFrame} />
+      <QualityControl />
       <IsoCamera paintMode={dragMode} />
       <DayLight />
       <PhotoShutter background={BACKDROP} />

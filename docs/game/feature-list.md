@@ -269,11 +269,10 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Legyen: a kiadáshoz barátságos „számítógépen a legjobb” üzenet. A teljes támogatás (első koppintás előnézet, második megerősítés, (i) gomb,
   `h-dvh`, álló nézet) később jöhet.
 
-**H2. Sebesség és minőségi szintek** (kell, M–L, #4 és új)
-- Ma: a teli parkban 38 képkocka másodpercenként (`docs/perf/2026-12-animals-and-visuals.md`), a végigjátszáskor a 49. szintű parkban 23–24
-  (dev szerver, integrált Intel videokártya, bekapcsolt fejlesztői bővítmény, tehát nem összehasonlítható a másikkal).
-- Legyen: friss mérés a kész kiadáson, utána alacsony, közepes és magas minőség automatikus választással (felbontás, árnyék, animáció), és
-  egyszerűbb állatmodell távolról.
+**H2. Sebesség és minőségi szintek** (KÉSZ, kell, M–L, #4 és új)
+- A teli park (316 állat) 38 helyett 52 képkocka/mp a laptopon: távolról egyszerűbb állatformák, és minden második képkockában frissülő árnyék
+  (`docs/perf/2026-12-animals-and-visuals.md`).
+- A Beállításokban automatikus, magas, közepes és alacsony képminőség (`src/render/quality.ts`); a közepes 60 képkocka/mp ugyanott.
 
 **H3. Hozzáférhetőség** (jó, S–M, új)
 - Legyen: állítható szövegméret, mozgáscsökkentés a 3D térképen is, ikon minden piros és zöld jelzés mellett, olvasható zárolt kártyák, később

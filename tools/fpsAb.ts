@@ -3,7 +3,7 @@
 // Usage (both builds served first, e.g. `pnpm exec vite preview --outDir <dist> --port <port> --strictPort`):
 //   pnpm exec tsx tools/fpsAb.ts --a <urlA> --dist-a <distA> --b <urlB> --dist-b <distB> --save <save.json>
 //     [--rounds 2] [--runs 3] [--seconds 10] [--settle 10] [--width 1707] [--height 842] [--dpr 1.5]
-//     [--shots <dir>] [--chrome "C:/Program Files/Google/Chrome/Application/chrome.exe"]
+//     [--quality-a high] [--quality-b high] [--shots <dir>] [--chrome "C:/Program Files/Google/Chrome/Application/chrome.exe"]
 //
 // It starts its own Chrome (a temporary profile, so the player's browser and saves are untouched) and sets the page
 // to `width` x `height` CSS pixels at `dpr` by emulation. The display's refresh rate caps the frame rate, and a
@@ -11,13 +11,14 @@
 // game draws at most at DPR 2, Scene's Canvas). Running Chrome with vsync and its frame-rate limit off does not work
 // instead: requestAnimationFrame then no longer waits for the GPU and measures the main thread only.
 // Per round it loads build A, then build B: the save is copied next to each build with a small same-origin page that
-// writes it into IndexedDB (keyval-store / keyval, key zoo-save) and then opens the game. After `settle` seconds it
+// writes it into IndexedDB (keyval-store / keyval, key zoo-save), sets the quality level (src/render/quality.ts; the same
+// build may be measured at two levels) and then opens the game. After `settle` seconds it
 // counts requestAnimationFrame frames over `runs` x `seconds`, giving fps (frames / elapsed) and p95 (95th percentile
 // frame time, ms); with `shots` it also saves a screenshot per build and round to check what was drawn. Nothing else
 // should run on the machine meanwhile, and the window must stay uncovered.
 
 import { spawn } from 'node:child_process';
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -37,6 +38,8 @@ const { values: opt } = parseArgs({
     height: { type: 'string', default: '842' },
     dpr: { type: 'string', default: '1.5' },
     shots: { type: 'string' },
+    'quality-a': { type: 'string', default: 'high' },
+    'quality-b': { type: 'string', default: 'high' },
     chrome: { type: 'string', default: 'C:/Program Files/Google/Chrome/Application/chrome.exe' },
     port: { type: 'string', default: '9333' },
   },
@@ -55,6 +58,7 @@ const SAVE_FILE = 'fps-ab-save.json';
  */
 const injectHtml = `<!doctype html><meta charset="utf-8"><script>
 (async () => {
+  localStorage.setItem('zoo-quality', JSON.stringify({ choice: location.hash.slice(1) }));
   const save = await (await fetch('${SAVE_FILE}', { cache: 'no-store' })).text();
   await new Promise((ok, fail) => {
     const req = indexedDB.open('keyval-store');
@@ -74,6 +78,12 @@ const injectHtml = `<!doctype html><meta charset="utf-8"><script>
 for (const dist of [opt['dist-a']!, opt['dist-b']!]) {
   copyFileSync(opt.save!, join(dist, SAVE_FILE));
   writeFileSync(join(dist, INJECT_PAGE), injectHtml);
+}
+
+// A server of another folder, or one that did not start, would otherwise be measured as an error page at the full frame rate.
+for (const [url, dist] of [[opt.a!, opt['dist-a']!], [opt.b!, opt['dist-b']!]] as const) {
+  const served = await (await fetch(url)).text();
+  if (served !== readFileSync(join(dist, 'index.html'), 'utf8')) throw new Error(`${url} does not serve ${dist}`);
 }
 
 const width = Number(opt.width);
@@ -182,9 +192,9 @@ try {
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   const results: Record<'A' | 'B', { fps: number; p95: number }[]> = { A: [], B: [] };
   for (let round = 1; round <= Number(opt.rounds); round++) {
-    for (const [label, url] of [['A', opt.a!], ['B', opt.b!]] as const) {
-      console.log(`round ${round} ${label}: loading ${url}`);
-      await send('Page.navigate', { url: new URL(INJECT_PAGE, url.endsWith('/') ? url : `${url}/`).href });
+    for (const [label, url, quality] of [['A', opt.a!, opt['quality-a']!], ['B', opt.b!, opt['quality-b']!]] as const) {
+      console.log(`round ${round} ${label}: loading ${url} (${quality})`);
+      await send('Page.navigate', { url: new URL(`${INJECT_PAGE}#${quality}`, url.endsWith('/') ? url : `${url}/`).href });
       await sleep(Number(opt.settle) * 1000);
       const runs: string[] = [];
       for (let r = 0; r < Number(opt.runs); r++) {
