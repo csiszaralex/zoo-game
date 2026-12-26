@@ -105,6 +105,8 @@ export function arrowPanOffset(key: string, zoom: number): XZ | null {
 /** The zoom range around the starting zoom (fitZoom): the view zooms out to MIN_ZOOM_SHARE of it and in to MAX_ZOOM_SHARE times it. */
 export const MIN_ZOOM_SHARE = 0.6;
 export const MAX_ZOOM_SHARE = 5;
+/** Photo mode goes in this much closer: a single animal can fill the picture. */
+export const PHOTO_ZOOM = 2;
 
 /**
  * Zoom (pixels per world unit) that fits the whole grid on a canvas of `width` x `height` pixels. Seen from the iso
@@ -124,10 +126,11 @@ export interface ZoomRange {
 /**
  * The zoom limits on a canvas of `width` x `height` pixels: MIN_ZOOM_SHARE and MAX_ZOOM_SHARE of its fitZoom. The forest
  * (viewReach.ts) assumes the zoom-out limit of the current canvas, so IsoCamera recomputes this when the canvas resizes.
+ * In photo mode (`photo`) the near limit is PHOTO_ZOOM times closer.
  */
-export function zoomRange(width: number, height: number): ZoomRange {
+export function zoomRange(width: number, height: number, photo = false): ZoomRange {
   const fit = fitZoom(width, height);
-  return { min: fit * MIN_ZOOM_SHARE, max: fit * MAX_ZOOM_SHARE };
+  return { min: fit * MIN_ZOOM_SHARE, max: fit * MAX_ZOOM_SHARE * (photo ? PHOTO_ZOOM : 1) };
 }
 
 /** `zoom` limited to `range`: a zoom inside it is returned as is. */

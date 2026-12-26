@@ -392,3 +392,23 @@ test('the park can be kept in daylight, and the browser remembers it', async ({ 
   await button(page, t('settings.title')).click();
   await expect(button(page, t('day.always'))).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('photo mode hides the interface, saves a picture, and Escape brings the game back', async ({ page }) => {
+  await openGame(page);
+  await page.keyboard.press('p');
+  await expect(button(page, t('settings.title'))).toBeHidden();
+  await button(page, t('photo.light.night')).click();
+  // A click on the map does nothing: the main building's panel stays closed.
+  await page.mouse.click(MAIN_BUILDING.x, MAIN_BUILDING.y);
+  const downloading = page.waitForEvent('download');
+  await page.keyboard.press(' ');
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/^zoo-foto-\d{4}-\d\d-\d\d-\d{6}\.png$/);
+  const png = await readFile(await download.path());
+  // The size of the view, from the PNG's header.
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1280, 720]);
+  await expect(page.getByText(t('photo.saved'))).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(button(page, t('settings.title'))).toBeVisible();
+  await expect(button(page, t('photo.exit'))).toHaveCount(0);
+});

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseDaySettings, setDay } from './daySetting';
+import { endPhoto, setPhotoLight, startPhoto } from './photo';
 import { DAYLIGHT, DAY_MS, currentSky, newSky, skyAt } from './dayTime';
 
 const MINUTE = 60_000;
@@ -43,6 +44,18 @@ it('the player can keep the daylight', () => {
   expect(currentSky(night, newSky())).toEqual(DAYLIGHT);
   setDay({ alwaysDay: false });
   expect(currentSky(night, newSky())).toEqual(at(20));
+});
+
+it('a photo has the light chosen for it, whatever the time and the setting, until photo mode ends', () => {
+  setDay({ alwaysDay: true });
+  startPhoto();
+  setPhotoLight('night');
+  expect(currentSky(0, newSky()).lamps).toBe(1);
+  setPhotoLight('sunset');
+  expect(currentSky(0, newSky())).toEqual(at(16.5));
+  endPhoto();
+  expect(currentSky(0, newSky())).toEqual(DAYLIGHT);
+  setDay({ alwaysDay: false });
 });
 
 it('parseDaySettings lets the day pass unless the setting says otherwise', () => {

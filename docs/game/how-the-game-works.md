@@ -510,6 +510,10 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   gombot sárga keret emeli ki (`src/ui/firstSteps.ts:pointsOf`), a pályán nyíl mutat a helyre (`src/render/FirstStepMarker.tsx`).
 - **Cél-kártya** ugyanott, az első lépések után: a mostani cél, a haladás és a jutalom (7.5). Kattintásra a Célok panel nyílik.
   Amíg a körmenü nyitva van, a kártya nem látszik.
+- **Fotómód** (`src/ui/PhotoBar.tsx`, `src/render/photo.ts`): a felső sáv fényképezőgépe vagy a P billentyű. Eltűnik a felület és a pályáról minden
+  jel (érme, piros jelek, buborékok), a kattintás nem csinál semmit, a nézet csak húzható és kétszer olyan közel mehet (`PHOTO_ZOOM`). A fény választható:
+  mostani, nappal, naplemente vagy este. A szóköz vagy a gomb PNG képet ment a letöltések közé, a rajzolás felbontásában. Az Esc vagy a P kilép, és
+  visszaáll a korábbi nézet. A játék közben megy tovább, a felugró ablakok megvárják a végét.
 - **Végighúzás-eszközök** alul középen (`src/ui/SweepBar.tsx`), amint van állat a parkban: etetés, itatás, ápolás, simogatás,
   begyűjtés és takarítás (10.3). Építési módban és nyitott körmenünél nem látszanak.
 - **Alsó módsáv** lerakás, áthelyezés, bontás közben, súgóval, boltnál és dísznél „Forgatás”, mindig „Kész” gombbal. Bontáskor a pirossal kiemelt dolog

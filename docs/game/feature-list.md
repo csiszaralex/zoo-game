@@ -225,8 +225,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Kész: a parknak saját, 24 perces napja van naplementével, estével és világító lámpákkal, „Mindig nappal” kapcsolóval. Játékhatása nincs.
 - Később, külön körben: esti hangok, eső és hó.
 
-**F6. Fotómód** (jó, S–M, új)
-- Legyen: felület elrejtése, közelebbi nézet, kép mentése a gépre. A kép az album lapjára is kitehető.
+**F6. Fotómód** (KÉSZ, jó, S–M)
+- Kész: felület nélküli nézet, kétszeres közelítés, választható fény, kép mentése a gépre.
+- Később, ha használják: a kép az állatkönyv lapjára. Előbb el kell dönteni, hol tárolódjon a kép, mert a mentésfájlt nagyra hízlalná.
 
 **F7. Látogatók és autók arányosan** (jó, S, #47)
 - Ma: a parkoló a 13. szint körül megtelik, utána a növekedés nem látszik.

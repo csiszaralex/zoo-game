@@ -16,6 +16,7 @@ import { objectProp, objectPropPieces, type ObjectClickTarget, type ObjectPropPi
 import { PALETTE, PATH_COLORS } from './palette';
 import { pathCurbs, type CurbPiece } from './pathCurbs';
 import { isDragClick, type ClickProps } from './pointer';
+import { HiddenInPhoto } from './PhotoParts';
 import { PropGroups } from './PropInstances';
 import { propDef } from './props';
 import type { CareCounts } from './reactions';
@@ -106,8 +107,10 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
       <PropGroups groups={models} onPieceClick={onModelClick} pieceTarget={propTarget} />
       <FoodPiles habitats={habitats} />
       <LampLights groups={models} />
-      <CoinMarkers />
-      <FloatingGains />
+      <HiddenInPhoto>
+        <CoinMarkers />
+        <FloatingGains />
+      </HiddenInPhoto>
       <Visitors tiles={walkable} sights={sights} />
     </group>
   );

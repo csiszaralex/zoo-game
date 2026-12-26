@@ -90,6 +90,14 @@
     }
   }
 
+  /* The flash of a photo (PhotoBar). */
+  --animate-flash: flash 350ms ease-out;
+  @keyframes flash {
+    from {
+      opacity: 0.85;
+    }
+  }
+
   /* The level-up dialog (LevelUpDialog): the backdrop fades in, the card and then the level chip pop in, and a burst
      of confetti (ui/confetti.ts sets each piece's --dx, --dy and --rot) flies out and falls. */
   --animate-fade-in: fade-in 200ms ease-out;

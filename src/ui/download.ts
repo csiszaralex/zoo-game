@@ -3,7 +3,7 @@ import { localDay } from '../save/localDay';
 import { storedSave } from '../save/storage';
 import { isGameRunning, now, useGameStore } from '../store/gameStore';
 
-function downloadBlob(blob: Blob, fileName: string): void {
+export function downloadBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
