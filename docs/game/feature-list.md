@@ -245,8 +245,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 
 **G2. Sok új faj, szakaszosan** (kell, fő cél, L, #69, #50, #17, kalibrálás)
 - Alex döntése: a sok-sok új faj a játék egyik fő célja.
-- Ma: 34 faj van, köztük egy madár és egy majom sincs, és a 34. szint fölött nem nyílik új.
-- Legyen: először flamingó, majd pingvin, egy majom és egy nagy futómadár. Utána a rét, a sziklás és a sarki kifutó hosszú üres szakaszai. Ne
+- **Az első kör kész:** 40 faj van. A 34. szint fölött háromszintenként nyílik egy: alpesi kőszáli kecske (36), arab bejza (39),
+  rózsás flamingó (42), jávorszarvas (45), maláj tapír (48) és törpe víziló (51). Színváltozatuk még nincs.
+- Hátra: pingvin, egy majom és egy nagy futómadár. Utána a rét, a sziklás és a sarki kifutó hosszú üres szakaszai. Ne
   szintenként egy, hanem elosztva. Mindegyikhez albumlap és színváltozat.
 
 **G3. Nagyobb főépület** (jó, M, #70)

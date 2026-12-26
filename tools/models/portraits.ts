@@ -2,6 +2,7 @@
 //   pnpm import-portraits           all of them
 //   pnpm import-portraits decor     the decorations and the habitat equipment only
 //   - public/portraits/<gene id>.webp: a species in each of its colour variants, on white like the species portraits
+//   - public/portraits/<species id>.webp: a species without a picture of its own (DRAWN_PORTRAITS), the same way
 //   - public/silhouettes/<species id>.webp: the species as a flat shape on a transparent background
 //   - public/trophies/<species id>.webp: the species' golden statue, on white
 //   - public/decor/<decoration id>.webp: the decoration as it looks on the map, on a transparent background
@@ -27,6 +28,8 @@ const TROPHIES = join(ROOT, 'public/trophies');
 const DECOR = join(ROOT, 'public/decor');
 const EQUIPMENT = join(ROOT, 'public/equipment');
 const SILHOUETTE_COLOR = '#b9c8b4';
+/** Species whose model came without a picture (SPECIAL in tools/models/import.ts). */
+const DRAWN_PORTRAITS: ReadonlySet<string> = new Set(['flamingo']);
 const PORT = 5199;
 const decorOnly = process.argv[2] === 'decor';
 /** Empty border around the drawing, in pixels of the finished picture. */
@@ -78,6 +81,7 @@ try {
   }
   for (const { id } of decorOnly ? [] : ALL_SPECIES) {
     const shape = await fitted(await draw(id, null));
+    if (DRAWN_PORTRAITS.has(id)) await sharp(shape).flatten({ background: '#ffffff' }).webp().toFile(join(PORTRAITS, `${id}.webp`));
     const flat = sharp({ create: { width: PORTRAIT_PX, height: PORTRAIT_PX, channels: 4, background: SILHOUETTE_COLOR } });
     await flat.composite([{ input: shape, blend: 'dest-in' }]).webp({ quality: 60 }).toFile(join(SILHOUETTES, `${id}.webp`));
     await sharp(await fitted(await drawTrophy(id))).flatten({ background: '#ffffff' }).webp().toFile(join(TROPHIES, `${id}.webp`));

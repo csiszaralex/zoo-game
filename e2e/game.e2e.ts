@@ -1,12 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
-import { ALL_GENES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, equipmentCost, getArea, getHabitat, getShop, getSpecies, type AreaId, type CareType, type FirstStep } from '../src/data';
+import { ALL_GENES, ALL_SPECIES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, equipmentCost, getArea, getHabitat, getShop, getSpecies, type AreaId, type CareType, type FirstStep } from '../src/data';
 import { advanceTime, albumOf, createNewGame, type GameState, type HabitatObj } from '../src/game';
 import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
 import { factsOf } from '../src/i18n/facts';
 import { defName, t } from '../src/i18n/t';
 import { QUALITIES } from '../src/render/quality';
 import { BESIDE_HABITAT, GATE, IN_THE_BAY, MAIN_BUILDING, MAP_MIDDLE, ON_THE_BROOK, button, gameLoaded, openGame, storeBeforeStart, storedGame, storedText, test } from './zoo';
+
+/** The goat's page in the animal book; the ibex's Hungarian name ends the same way. */
+const GOAT = new RegExp(`^${defName('species', 'goat')}`);
 
 test('a new player builds a habitat and buys a pair, and finds them again after a reload', async ({ page }) => {
   await openGame(page);
@@ -320,9 +323,9 @@ test('the first cub of a colour variant is celebrated, and the animal book keeps
   await expect(page.getByText(factsOf('fox')[0]!)).toBeVisible();
   await expect(page.getByText(t('album.step.pair', { male: 'Teszt', female: 'Teszt' }))).toHaveCount(0);
   await button(page, t('album.back')).click();
-  await expect(page.getByText(t('album.progress', { species: 1, allSpecies: 34, variants: 1, allVariants: ALL_GENES.length }))).toBeVisible();
+  await expect(page.getByText(t('album.progress', { species: 1, allSpecies: ALL_SPECIES.length, variants: 1, allVariants: ALL_GENES.length }))).toBeVisible();
   // A second page after coming back from the first one.
-  await page.getByRole('button', { name: defName('species', 'goat') }).click();
+  await page.getByRole('button', { name: GOAT }).click();
   await expect(page.getByText(factsOf('goat')[0]!)).toBeVisible();
 });
 
@@ -335,7 +338,7 @@ test('a finished page of the animal book gives a golden statue, which stands aft
   await openGame(page);
 
   await page.keyboard.press('f');
-  await page.getByRole('button', { name: defName('species', 'goat') }).click();
+  await page.getByRole('button', { name: GOAT }).click();
   await button(page, t('album.placeTrophy')).click();
   await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
   await expect(page.getByText(t('album.rewardStands'))).toBeVisible();

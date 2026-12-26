@@ -43,4 +43,10 @@ export const SPECIES_VOICE: Readonly<Record<string, { voice: Voice; rate: number
   panda: { voice: 'bear', rate: 1.15 },
   elephant: { voice: 'elephant', rate: 1 },
   lion: { voice: 'lion', rate: 1 },
+  ibex: { voice: 'goat', rate: 0.85 },
+  oryx: { voice: 'lamb', rate: 0.7 },
+  flamingo: { voice: 'donkey', rate: 1.6 },
+  moose: { voice: 'horse', rate: 0.68 },
+  tapir: { voice: 'pig', rate: 1.2 },
+  pygmy_hippo: { voice: 'pig', rate: 0.8 },
 };

@@ -23,7 +23,7 @@ const STILL: FidgetPose = { tail: 0, ears: [0, 0], yaw: 0, pitch: 0 };
 const placeOf = (o: Object3D) => o.getWorldPosition(new Vector3());
 
 describe('limbs', () => {
-  it('every model has a neck, all but the alpaca a tail, and none of them carries a leg', async () => {
+  it('every model has a neck, most of them a tail, and none of them carries a leg', async () => {
     const without: string[] = [];
     for (const key of Object.keys(MODELS)) {
       const { scene } = await standing(key);
@@ -36,7 +36,7 @@ describe('limbs', () => {
       for (const b of [...tail, ...neck]) b.traverse((o) => carried.push(o.name));
       expect(carried.filter((n) => /leg|foot|toe|upr|lwr/i.test(n)), key).toEqual([]);
     }
-    expect(without).toEqual(['alpaca']);
+    expect(without).toEqual(['alpaca', 'flamingo', 'pygmy_hippo']);
   });
 
   it('swings the tip of every tail sideways, whether it hangs or stands out', async () => {

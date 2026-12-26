@@ -34,8 +34,15 @@ function unique(ids: readonly string[]): boolean {
 }
 
 describe('definition data', () => {
-  it('has the 34 quadruped species of docs/art/animal-models.md section A', () => {
-    expect(ALL_SPECIES).toHaveLength(34);
+  it('no kind of habitat waits longer than 18 levels for its next species', () => {
+    for (const h of ALL_HABITATS) {
+      const levels = ALL_SPECIES.filter((s) => s.habitat === h.id).map((s) => s.unlockLevel);
+      for (const [i, level] of levels.slice(1).entries()) expect(level - levels[i]!, `${h.id}, level ${level}`).toBeLessThanOrEqual(18);
+    }
+  });
+
+  it('has 40 species: the 39 quadrupeds of docs/art/animal-models.md section A and the flamingo', () => {
+    expect(ALL_SPECIES).toHaveLength(40);
   });
 
   it('has the 8 habitat types', () => {

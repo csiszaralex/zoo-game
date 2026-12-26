@@ -71,7 +71,7 @@ describe('models', () => {
 
   it('the walk clips that last longer than the dog walk play faster', () => {
     expect(WALK_CLIP_RATE.dog).toBe(1);
-    for (const [set, rate] of Object.entries(WALK_CLIP_RATE).filter(([k]) => k !== 'dog')) expect(rate, set).toBeGreaterThan(1);
+    for (const [set, rate] of Object.entries(WALK_CLIP_RATE).filter(([k]) => k !== 'dog' && k !== 'bird')) expect(rate, set).toBeGreaterThan(1);
   });
 
   it('every species and colour variant has a portrait under public/portraits, every species a silhouette and a golden statue', () => {
