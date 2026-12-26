@@ -631,6 +631,11 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   italos bolt, pad, ha 4 mezőn belül nincs pad. Hiányt jelző ikon legfeljebb 8 másodpercenként jön, és csak olyanról, amit a játékos már
   építhet. Mindez csak látvány: a bevételre, az XP-re és a mentésre nem hat.
 - Szemét kupacokban az ösvényen, a teli kuka fölött piros jel.
+- **Képminőség** (`src/render/quality.ts`): a Beállításokban automatikus, magas, közepes vagy alacsony, a böngésző jegyzi meg. A közepes
+  kisebb felbontású, és az állatoknak nincs árnyéka; az alacsony még kisebb felbontású, és a többi árnyék ritkábban frissül (`QUALITIES`). Az automatikus
+  magas szinten indul, és egy szinttel lejjebb lép, ha a kép 12 másodpercig 28 képkocka/mp alatt van; feljebb csak új betöltéskor kerül. A fotó mód mindig magas.
+- **Egyszerűbb állatformák** (`src/render/simplified.ts`): távolról és az árnyékukhoz az állatok kb. 3000 helyett 1200 háromszögből állnak.
+  A játék betöltéskor számolja ki őket, a textúrát is figyelve, hogy a csíkok és a foltok épek maradjanak.
 - **Napszakok** (`src/render/dayTime.ts`): a parkban 24 perc egy nap: 15 perc nappal, 3 perc naplemente, 4 perc este, 2 perc hajnal, folyamatos
   átmenettel. Az órát követi, nem mentett adat. A fény és a köd színe és ereje változik, az árnyék iránya nem. Az este világosabb a valódinál, hogy
   minden látszódjon. Sötétben fénylik a lámpás, a tábortűz, a boltok lámpái (italos, pizzéria, könyvesbolt), a főépület ajtaja és a bejárat

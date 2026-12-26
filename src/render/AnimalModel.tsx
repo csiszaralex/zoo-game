@@ -12,6 +12,7 @@ import {
   Vector3,
   type AnimationAction,
   type Camera,
+  OrthographicCamera,
   type Group,
   type Object3D,
 } from 'three';
@@ -31,8 +32,10 @@ import { OVERLAY_LIFT } from './Ground';
 import { findLimbs, poseLimbs, type Limbs } from './limbs';
 import { useModelFile } from './modelFile';
 import { MODELS, WALK_CLIP_RATE, modelHeight, type ModelDef } from './models';
+import { QUALITIES, useQualityLevel } from './quality';
 import { between } from './random';
 import { HOP_S, hopHeight, reactionFor, type CareCounts } from './reactions';
+import { pickShape, twoShapes } from './simplified';
 import { TEMPERS, walkRate } from './temper';
 import { animalArea, randomPointInArea, turnToward } from './wander';
 
@@ -65,6 +68,8 @@ interface JumpEnd {
 const THROTTLE_EVERY = 3;
 /** Below this orthographic zoom (screen pixels per world unit) the animals count as far away. */
 const FAR_ZOOM_PX_PER_UNIT = 50;
+/** Up to this zoom an animal shows its simpler shape (simplified.ts): the two look the same there. Its shadow always has it. */
+const SIMPLE_ZOOM_PX_PER_UNIT = 90;
 /**
  * Radius of the sphere around an animal's origin (at its feet) tested against the camera frustum. It covers the
  * tallest model: the giraffe's head is about 1.73 high and up to 0.91 forward of the origin while walking
@@ -199,7 +204,6 @@ export const AnimalModel = memo(function AnimalModel({
     const root = cloneSkinned(gltf.scene);
     root.traverse((o) => {
       if (o instanceof Mesh) {
-        o.castShadow = true;
         // A skinned-mesh raycast applies the bone transforms to every vertex, and the habitat group's
         // pointer handlers (click, and the hover handlers of the hand pointer) make r3f raycast the animals on
         // every pointer event, moves included. Without it the click lands on the habitat ground below, which
@@ -209,6 +213,34 @@ export const AnimalModel = memo(function AnimalModel({
     });
     return root;
   }, [gltf.scene]);
+
+  // Until its simpler shape is ready, and if it cannot be made, the animal is drawn whole.
+  useEffect(() => {
+    let cancelled = false;
+    model.traverse((o) => {
+      if (!(o instanceof SkinnedMesh)) return;
+      twoShapes(o.geometry).then(
+        (shapes) => {
+          if (cancelled) return;
+          o.geometry = shapes.geometry;
+          // The geometry is shared by the species, so each animal picks the shape right before it is drawn.
+          o.onBeforeShadow = () => pickShape(shapes, true);
+          o.onBeforeRender = (_gl, _scene, camera) => pickShape(shapes, camera instanceof OrthographicCamera && camera.zoom <= SIMPLE_ZOOM_PX_PER_UNIT);
+        },
+        (err: unknown) => console.warn(`No simpler shape for ${def.url}`, err),
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [model, def.url]);
+
+  const { animalShadows } = QUALITIES[useQualityLevel()];
+  useEffect(() => {
+    model.traverse((o) => {
+      if (o instanceof Mesh) o.castShadow = animalShadows;
+    });
+  }, [model, animalShadows]);
 
   // A colour variant gets its own copy of the material with the variant's base colour map; the shared material of the
   // cached glTF (and so every other animal of the species) stays as it is. Until the texture has loaded the animal keeps

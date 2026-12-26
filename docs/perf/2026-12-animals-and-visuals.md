@@ -264,6 +264,42 @@ A = ugyanez a változat, de az elemek kirajzolása nélkül, B = az elemekkel.
 **Értelmezés:** nincs mérhető különbség. A két `vite preview` külön gyökérmappából fusson: közös mappából a második el sem indult, és a mérés
 egy hibaoldalt mért 60 fps-sel. A képernyőképeket ezért mindig meg kell nézni.
 
+## Egyszerűbb állatformák és minőségi szintek (2026-12-26)
+
+Teli mentés (`pnpm stress-save --full`: 35 kifutó, mindben berendezés, 316 állat), 1707×842 CSS px, DPR 1,5, látható Chrome-ablakban.
+
+**Mi mennyit hoz.** Egy oldalon, egy ideiglenes kapcsolóval felváltva, 3 × 4 mp változatonként, az alap 12 méréssel:
+
+| Változat | fps | A CPU rajzolási ideje |
+| --- | --- | --- |
+| Alap (`ea65e6a`) | 38,9 (36–40) | 9,0 ms |
+| Állatok 3000 helyett 800 háromszöggel | 45,6 | 9,9 ms |
+| Ugyanez csak az árnyékukban | 38,3 | 9,2 ms |
+| Árnyék minden 2. képkockában | 42,5 | 7,6 ms |
+| 1024-es árnyéktérkép 2048 helyett | 38,3 | 9,0 ms |
+| Állatárnyék nélkül | 44,4 | 6,8 ms |
+| Minden árnyék nélkül | 50,8 | 6,6 ms |
+| Animáció minden 2. képkockában / soha | 39,7 / 38,0 | 8,5 / 9,0 ms |
+| DPR 1,25 / 1 | 40,3 / 45,4 | 9,3 / 8,3 ms |
+| Állatok nélkül | 59,4 | 5,3 ms |
+| 800 háromszög, árnyék és animáció minden 2. képkockában | 56,1 | 7,7 ms |
+
+A teli parkban képkockánként 2,24 millió háromszög volt az árnyékmenettel együtt; ezt főleg a videokártya fogja. Az animáció ritkítása és a kisebb
+árnyéktérkép nem hoz mérhetőt, ezért kimaradt.
+
+**A textúra.** Csak az alakot figyelve a 800 háromszöges zebra és tigris csíkjai széttörtek. Nyolc fajon az átlagos színhiba (255-ből) 44,3 volt; a
+textúra helyzetét is figyelve 800 háromszöggel 11,3, 1200-zal 7,4. Ez utóbbi került be.
+
+**A kész változat** (`tools/fpsAb.ts`, `--runs 1 --seconds 6 --settle 6`, felváltva):
+
+| | A: fps | B: fps |
+| --- | --- | --- |
+| A = `ea65e6a`, B = magas szint, 5 kör | 38,1 (34,9–39,6) | 51,9 (48,1–55,8), +36% |
+| A = magas, B = közepes szint, 4 kör | 51,9 (48,6–53,8) | 60,0 (a kijelző határa) |
+
+A gép melegedése utáni sebességet és az alacsony szint végleges értékét külön nem mértük. Az alacsony szint a közepesnél nem lehet mérhetően gyorsabb ezen a
+gépen, a gyengébb gépeknek szól.
+
 ## Hálózati méret
 
 | Eset | Letöltött adat | Ebből |

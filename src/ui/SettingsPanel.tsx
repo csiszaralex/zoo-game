@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'reac
 import type { GameState } from '../game';
 import { t } from '../i18n/t';
 import { setDay, useDaySettings } from '../render/daySetting';
+import { QUALITY_CHOICES, setQualityChoice, useAutoLevel, useQualitySettings } from '../render/quality';
 import { copyBeforeImport, listCopies, type SaveCopy } from '../save/copies';
 import { importSave } from '../save/exportImport';
 import { playCue } from '../sound/player';
@@ -81,6 +82,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
     <Panel title={t('settings.title')} icon="settings" onClose={onClose}>
       <SoundSection />
       <DaySection />
+      <QualitySection />
       <section className="flex flex-col gap-1">
         <Button onClick={downloadSave}>{t('settings.export')}</Button>
         <p className="text-xs font-semibold text-ink-soft">{t('settings.exportHint')}</p>
@@ -161,6 +163,26 @@ function DaySection() {
         {t('day.always')}
       </Button>
       <p className="text-xs font-semibold text-ink-soft">{t('day.hint')}</p>
+    </PanelSection>
+  );
+}
+
+/** How finely the park is drawn (src/render/quality.ts). */
+function QualitySection() {
+  const { choice } = useQualitySettings();
+  const { level } = useAutoLevel();
+  return (
+    <PanelSection title={t('quality.title')}>
+      <div className="grid grid-cols-2 gap-2">
+        {QUALITY_CHOICES.map((c) => (
+          <Button key={c} pressed={c === choice} onClick={() => setQualityChoice({ choice: c })}>
+            {t(`quality.${c}`)}
+          </Button>
+        ))}
+      </div>
+      <p className="text-xs font-semibold text-ink-soft">
+        {t('quality.hint')} {choice === 'auto' && t('quality.autoNow', { level: t(`quality.${level}`).toLowerCase() })}
+      </p>
     </PanelSection>
   );
 }
