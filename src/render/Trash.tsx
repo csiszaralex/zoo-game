@@ -8,6 +8,7 @@ import { objectAt } from './highlight';
 import { InstancedPieces } from './InstancedPieces';
 import { objectPropPieces } from './objectProps';
 import { PALETTE } from './palette';
+import { HiddenInPhoto } from './PhotoParts';
 import { propDef } from './props';
 import type { TileXY } from './tiles';
 import { binFillLine, trashPieces, type TrashPiece } from './trashLayout';
@@ -46,9 +47,11 @@ export function Trash({ paths, bins }: { paths: readonly PathObj[]; bins: readon
         {/* White: each piece's colour is its instance colour (colorPiece). */}
         <meshStandardMaterial color="#ffffff" flatShading />
       </InstancedPieces>
-      {full.map((b) => (
-        <FullBinMark key={b.id} bin={b} />
-      ))}
+      <HiddenInPhoto>
+        {full.map((b) => (
+          <FullBinMark key={b.id} bin={b} />
+        ))}
+      </HiddenInPhoto>
     </>
   );
 }

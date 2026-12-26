@@ -1,6 +1,7 @@
 import { Color, type ColorRepresentation } from 'three';
 import { useDaySettings } from './daySetting';
 import { PALETTE } from './palette';
+import { usePhotoMode, type PhotoLight } from './photo';
 
 // The park's own slow day (render only: nothing in the game depends on it). It follows the clock, so it is not saved and
 // every visit finds another part of the day.
@@ -72,5 +73,12 @@ function mixSky(a: Readonly<Sky>, b: Readonly<Sky>, t: number, out: Sky): Sky {
 /** A Sky of its own to write into (skyAt). */
 export const newSky = (): Sky => mixSky(DAYLIGHT, DAYLIGHT, 0, sky(0, 0, 0, 0, 0, 0, 0));
 
-/** The light now, by the player's setting, written into `out`. */
-export const currentSky = (at: number, out: Sky): Sky => (useDaySettings.getState().alwaysDay ? mixSky(DAYLIGHT, DAYLIGHT, 0, out) : skyAt(at, out));
+/** The moment of the day (ms) each light of photo mode shows. */
+const PHOTO_MOMENT: Readonly<Record<Exclude<PhotoLight, 'now'>, number>> = { day: 0, sunset: 16.5 * MINUTE, night: 20 * MINUTE };
+
+/** The light now, written into `out`: the one chosen for a photo, else by the player's setting. */
+export function currentSky(at: number, out: Sky): Sky {
+  const { light } = usePhotoMode.getState();
+  if (light !== 'now') return skyAt(PHOTO_MOMENT[light], out);
+  return skyAt(useDaySettings.getState().alwaysDay ? 0 : at, out);
+}

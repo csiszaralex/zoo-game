@@ -7,6 +7,7 @@ import {
   KEY_PAN_PX,
   MAX_ZOOM_SHARE,
   MIN_ZOOM_SHARE,
+  PHOTO_ZOOM,
   PAN_LIMIT,
   SIN_A,
   WHEEL_MAX_STEP,
@@ -48,6 +49,12 @@ describe('zoomRange', () => {
     const range = zoomRange(1707, 842);
     expect(range.min).toBeCloseTo(fit * MIN_ZOOM_SHARE);
     expect(range.max).toBeCloseTo(fit * MAX_ZOOM_SHARE);
+  });
+
+  it('goes closer in photo mode, but not farther out', () => {
+    const [usual, photo] = [zoomRange(1707, 842), zoomRange(1707, 842, true)];
+    expect(photo.max).toBeCloseTo(usual.max * PHOTO_ZOOM);
+    expect(photo.min).toBe(usual.min);
   });
 
   it('follows the canvas: a larger canvas gets a larger range', () => {

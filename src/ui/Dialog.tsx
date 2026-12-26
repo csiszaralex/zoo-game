@@ -1,13 +1,19 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { usePhotoMode } from '../render/photo';
 import { ARROW_KEYS_UI_ATTR } from '../render/view';
 import { Button } from './Button';
 
 /**
  * A modal card in the middle of the page (LevelUpDialog, AwayCard): a title with a `badge` under it, scrolling content,
  * and one button that closes it, as Enter and Escape do. It takes the keys on document, before App's listener on window,
- * so App does not also close a panel or leave a mode (as LevelBadge does). `over` is drawn over the card.
+ * so App does not also close a panel or leave a mode (as LevelBadge does). `over` is drawn over the card. In photo mode
+ * it waits until the player is back.
  */
-export function Dialog({ id, title, badge, children, okLabel, onClose, over }: {
+export function Dialog(props: DialogProps) {
+  return usePhotoMode((s) => s.on) ? null : <OpenDialog {...props} />;
+}
+
+interface DialogProps {
   id: string;
   title: string;
   badge: ReactNode;
@@ -16,7 +22,9 @@ export function Dialog({ id, title, badge, children, okLabel, onClose, over }: {
   /** Must keep its identity between renders: the key listener depends on it. */
   onClose: () => void;
   over?: ReactNode;
-}) {
+}
+
+function OpenDialog({ id, title, badge, children, okLabel, onClose, over }: DialogProps) {
   const ok = useRef<HTMLButtonElement>(null);
   // The focus moves into the dialog, so Space presses its button and Tab does not start behind the backdrop.
   useEffect(() => ok.current?.focus(), []);

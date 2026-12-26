@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import type { Mesh } from 'three';
 import { PALETTE } from './palette';
+import { HiddenInPhoto } from './PhotoParts';
 
 /**
  * Small spinning red diamond above a habitat or shop that no path connects to the entrance. Clicks go through it,
@@ -13,9 +14,11 @@ export function NotConnectedMarker({ height, clickable = false }: { height: numb
     if (ref.current) ref.current.rotation.y += dt * 1.5;
   });
   return (
-    <mesh ref={ref} position={[0, height, 0]} raycast={clickable ? undefined : () => null}>
-      <octahedronGeometry args={[0.16, 0]} />
-      <meshStandardMaterial color={PALETTE.notConnected} emissive={PALETTE.notConnected} emissiveIntensity={0.35} flatShading />
-    </mesh>
+    <HiddenInPhoto>
+      <mesh ref={ref} position={[0, height, 0]} raycast={clickable ? undefined : () => null}>
+        <octahedronGeometry args={[0.16, 0]} />
+        <meshStandardMaterial color={PALETTE.notConnected} emissive={PALETTE.notConnected} emissiveIntensity={0.35} flatShading />
+      </mesh>
+    </HiddenInPhoto>
   );
 }

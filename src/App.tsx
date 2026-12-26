@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StockItem } from './data';
 import { Scene, type ObjectClickTarget, type Placement, type PlacementVerdict } from './render/Scene';
 import { keepsPath, pathLinePlan } from './render/pathLine';
+import { endPhoto, startPhoto, usePhotoMode } from './render/photo';
 import { canTurn, placeCommand, turnedPlacement } from './render/placement';
 import type { TileXY } from './render/tiles';
 import { boot, bootNewGame, type BootResult } from './boot';
@@ -45,6 +46,7 @@ import {
   type BuildTool,
   type Mode,
 } from './ui/mode';
+import { PhotoBar } from './ui/PhotoBar';
 import { RecoveryScreen } from './ui/RecoveryScreen';
 import { SaveFailedBar } from './ui/SaveFailedBar';
 import { SettingsPanel } from './ui/SettingsPanel';
@@ -176,7 +178,8 @@ export function App() {
   const ringNext = ringAfter(ring, ringPanel, panel, tool !== null);
   if (ringNext !== ring) setRing(ringNext);
   // The care bubbles show in the default mode only, as objects take clicks only there.
-  const showBubbles = tool === null && mode.kind === 'none';
+  const photo = usePhotoMode((s) => s.on);
+  const showBubbles = tool === null && mode.kind === 'none' && !photo;
   // One step back in build mode (stepBack): a path line's anchor first, then from placing to the build menu; demolish
   // and move leave build mode.
   const back = useCallback((m: Mode) => {
@@ -190,12 +193,24 @@ export function App() {
   // it is switched off.
   const closeUnlessBuilding = useCallback(() => setPanel((p) => (p?.kind === 'build' ? p : null)), []);
 
-  // Escape takes one step (escapeStep): it closes the care ring menu first, else it steps back in a map mode (back),
+  // Photo mode starts from the bare map: any mode, panel and ring menu ends.
+  const onPhoto = useCallback(() => {
+    setMode(NO_MODE);
+    setPanel(null);
+    setRing(null);
+    startPhoto();
+  }, []);
+
+  // Escape leaves photo mode, else it takes one step (escapeStep): it closes the care ring menu first, else it steps back in a map mode (back),
   // else it closes the open panel, the build menu too (which leaves build mode). An Escape already taken (the HUD level
   // details box closing, LevelBadge) does none of these.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (photo) {
+        endPhoto();
+        return;
+      }
       const step = escapeStep(ring, mode);
       if (step === 'ring') setRing(null);
       else if (step === 'mode') back(mode);
@@ -203,7 +218,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [ring, mode, back]);
+  }, [ring, mode, back, photo]);
 
   // What the sweep in progress already did, and the stock items it said are short: each once per drag or click.
   const swept = useRef({ done: new Set<ObjectClickTarget>(), short: new Set<StockItem>() });
@@ -350,13 +365,18 @@ export function App() {
     setPanel(p);
   };
   // Keyboard shortcuts (src/ui/shortcuts.ts): a tool's letter switches to it or, when active, leaves build mode, as the
-  // buttons do; K opens the stock panel like a HUD stock pill, or closes it, F the animal book; M mutes; R turns what is being placed or moved. Outside build mode the digits pick the sweep
+  // buttons do; K opens the stock panel like a HUD stock pill, or closes it, F the animal book; M mutes; R turns what is being placed or moved; P starts and ends photo mode, where the others do nothing. Outside build mode the digits pick the sweep
   // tools; the build menu takes its tab digits itself.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!isFreeKey(e)) return;
       const shortcut = appShortcutOf(e);
-      if (shortcut?.type === 'tool') {
+      if (shortcut?.type === 'photo') {
+        if (photo) endPhoto();
+        else onPhoto();
+      } else if (photo) {
+        // Nothing else may cover the view.
+      } else if (shortcut?.type === 'tool') {
         const next = toolAfterKey(tool, shortcut.tool);
         if (next) onTool(next);
         else onBuildMode();
@@ -377,7 +397,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tool, onTool, onBuildMode, onTurn, onSweepTool, sweepOffered]);
+  }, [tool, onTool, onBuildMode, onTurn, onSweepTool, sweepOffered, photo, onPhoto]);
   // The mode bar's Done: placing returns to the build menu, demolish and move leave build mode.
   const exitMode = useCallback(() => back(mode.kind === 'place' ? { ...mode, anchor: null } : mode), [mode, back]);
   const cancelMode = useCallback(() => back(mode), [mode, back]);
@@ -416,10 +436,12 @@ export function App() {
         onFirstFrame={onFirstFrame}
       />
       {/* The HUD sits in the flow, so when it wraps on a narrow screen the area under it (panels, dock, toasts) shrinks with it. */}
-      <div className="pointer-events-none absolute inset-0 flex flex-col">
+      {/* Hidden in photo mode, not taken away: the toasts and the count-ups go on listening. */}
+      <div className={`pointer-events-none absolute inset-0 flex-col ${photo ? 'hidden' : 'flex'}`}>
         <Hud
           onStockItem={(item) => setPanel({ kind: 'stock', focus: item })}
           onAlbum={() => setPanel((p) => (p?.kind === 'album' ? null : { kind: 'album' }))}
+          onPhoto={onPhoto}
           onSettings={() => setPanel({ kind: 'settings' })}
           tool={tool}
           onTool={onTool}
@@ -471,6 +493,7 @@ export function App() {
         }}
         onStock={() => openFromCard({ kind: 'stock' })}
       />
+      {photo && <PhotoBar />}
       <CelebrationDialog />
       <LevelUpDialog />
     </div>

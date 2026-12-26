@@ -9,7 +9,9 @@ import { Ground } from './Ground';
 import { IsoCamera } from './IsoCamera';
 import { ObjectHighlight } from './ObjectHighlight';
 import { PALETTE } from './palette';
+import { PhotoShutter } from './PhotoParts';
 import { PlacedObjects, type ObjectClickTarget } from './PlacedObjects';
+import { usePhotoMode } from './photo';
 import { placementVerdict, type Placement, type PlacementVerdict } from './placement';
 import { PathLineGhost, PlacementGhost } from './PlacementGhost';
 import { objectAt, objectsAt, setHighlight } from './highlight';
@@ -174,6 +176,7 @@ export function Scene({
     [sweeping, onSweep, onTilePaint, onPathClick, onPathDrag],
   );
   const state = useGameStore((s) => s.state);
+  const photo = usePhotoMode((s) => s.on);
   const anchor = paintMode ? pathAnchor : null;
   // Demolish mode lights up what a click would sell; leaving the mode (or the pointer leaving it) clears the highlight.
   useEffect(() => {
@@ -263,6 +266,7 @@ export function Scene({
       <FirstFrame onFirstFrame={onFirstFrame} />
       <IsoCamera paintMode={dragMode} />
       <DayLight />
+      <PhotoShutter background={BACKDROP} />
       <Ground
         onTileClick={paintMode ? ignoreTileClick : onTileClick}
         onTileHover={onTileHover}
@@ -273,9 +277,9 @@ export function Scene({
       <Scenery />
       {/* In demolish mode the ground takes the clicks too: a click sells what stands on the tile (demolishAt), the
           same thing the red highlight shows, not whatever model is nearest to the eye. */}
-      <PlacedObjects onObjectClick={onObject} interactive={placement === null && !demolishing} />
+      <PlacedObjects onObjectClick={onObject} interactive={placement === null && !demolishing && !photo} />
       <HoverCursor hasClickEffect={hasClickEffect} visitors={showBubbles} />
-      {placement === null && !demolishing && hover && <BinFillLabel state={state} tile={hover} />}
+      {placement === null && !demolishing && !photo && hover && <BinFillLabel state={state} tile={hover} />}
       {placement && hover && !(paintMode && anchor) && <PlacementGhost placement={placement} tile={hover} id={(placement.kind === 'path' ? undefined : placement.moveId) ?? state.nextId} ok={verdict?.ok ?? false} />}
       {pathType && anchor && <PathLineGhost anchor={anchor} tile={hover ?? anchor} type={pathType} />}
       <ObjectHighlight />

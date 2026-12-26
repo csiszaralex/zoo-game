@@ -12,6 +12,7 @@ import {
   wheelZoomFactor,
   zoomRange,
 } from './view';
+import { usePhotoMode } from './photo';
 import { cameraKeyOf, isFreeKey, isTypingTarget } from './keys';
 
 /**
@@ -36,7 +37,8 @@ function keyBelongsToUi(target: EventTarget | null): boolean {
 
 /**
  * Orthographic isometric camera with MapControls: drag pans, wheel and pinch zoom, no rotation.
- * In paint mode the left button and one finger do not pan (see PAINT_BUTTONS).
+ * In paint mode the left button and one finger do not pan (see PAINT_BUTTONS). Photo mode goes in closer (zoomRange), and
+ * leaving it brings back the view from before.
  */
 export function IsoCamera({ paintMode }: { paintMode: boolean }) {
   const get = useThree((s) => s.get);
@@ -52,7 +54,8 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
   // Plain numbers as props are applied to the controls without reconnecting them (see keepOverGrid).
   const width = useThree((s) => s.size.width);
   const height = useThree((s) => s.size.height);
-  const range = zoomRange(width, height);
+  const photo = usePhotoMode((s) => s.on);
+  const range = zoomRange(width, height, photo);
   const { min: minZoom, max: maxZoom } = range;
 
   // Keeps the pan target over the grid. Stable on purpose: drei's MapControls disconnects and reconnects the controls
@@ -130,7 +133,21 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
     return () => window.removeEventListener('wheel', onWheel, { capture: true });
   }, [camera]);
 
-  // After a resize the player's zoom stays, unless it falls outside the new range: then it is pulled onto the limit.
+  useEffect(() => {
+    if (!photo) return;
+    const c = controls.current;
+    if (!c) return;
+    const before = { zoom: c.object.zoom, position: c.object.position.clone(), target: c.target.clone() };
+    return () => {
+      c.object.zoom = before.zoom;
+      c.object.updateProjectionMatrix();
+      c.object.position.copy(before.position);
+      c.target.copy(before.target);
+      c.update();
+    };
+  }, [photo]);
+
+  // After a resize (and after photo mode) the player's zoom stays, unless it falls outside the new range: then it is pulled onto the limit.
   useEffect(() => {
     const current = get().camera;
     const clamped = clampZoom(current.zoom, { min: minZoom, max: maxZoom });
