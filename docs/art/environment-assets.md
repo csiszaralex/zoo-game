@@ -89,7 +89,7 @@ A témák szerinti díszek összerakása a `DECOR_COMPOSITES` táblában van (`t
 
 A tálcán lévő hús, hal és gyümölcs a Food Kit változatlan darabja (`COMPOSITES`, `tools/models/import-props.ts`): `meat-raw`, `meat-ribs`, `fish`, `apple`, `orange` és `banana`, a játékban `food-<név>` néven. A tálca, a széna- és a gabonahalom kódból készül (`src/render/FoodPiles.tsx`), színük a `PALETTE` `wood`, `hay` és `grain` értéke.
 
-A kifutók berendezése (`src/render/equipment.ts`) három összerakott darab a Fantasy Town és a Nature Kit elemeiből (`COMPOSITES`): `animal-pool` (kerek medence kövekkel és tavirózsával), `climbing-frame` (egy alacsony és egy magas fadobogó rönkökkel) és `animal-shelter` (zöld nyeregtető négy oszlopon). Képük a panelhez: `public/equipment`, `pnpm import-portraits decor`.
+A kifutók berendezése (`src/render/equipment.ts`) három összerakott darab a Fantasy Town és a Nature Kit elemeiből (`COMPOSITES`): `animal-pool` (kerek medence kövekkel és tavirózsával), `climbing-frame` (egy alacsony és egy magas fadobogó rönkökkel) és `animal-shelter` (zöld nyeregtető négy karcsú oszlopon, a nyitott oldala a kamera felé néz, és egy zebra is alá fér). Képük a panelhez: `public/equipment`, `pnpm import-portraits decor`.
 
 ### Kifutótípusok díszei (4. feladat)
 

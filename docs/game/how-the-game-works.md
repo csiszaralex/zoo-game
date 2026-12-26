@@ -221,8 +221,11 @@ Egy kifutó vagy dísz vonzereje (`src/game/economy.ts:attractivenessOf`):
   - Kedvencek. Medence: vaddisznó, vízidisznó, hiéna, krokodil, barnamedve, víziló, mindkét orrszarvú, jegesmedve, tigris, mindkét elefánt.
     Mászóka: mosómedve, kecske, farkas, vörös panda, gepárd, hópárduc, leopárd, óriáspanda. Menedék: a többi 14 faj.
   - A helye (`src/render/habitatProps.ts:equipmentPlace`): a mászóka és a menedék a kamerától távoli sarokban áll, hogy ne takarjon, a lapos
-    medence az oldalsó sarokban, a tálcától távol. Az útjában lévő díszek kimaradnak. Az állatok séta közben belegázolhatnak a medencébe és
-    beállhatnak a menedék alá, a mászókán nem állnak meg. Célzottan még nem keresik fel egyiket sem.
+    medence az oldalsó sarokban, a tálcától távol. Az útjában lévő díszek kimaradnak. Az állatok
+    használják (`src/render/equipmentUse.ts`): sétáik egy ötödén, a faj kedvencénél 45%-án (`USE_SHARE`, `FAVOURITE_USE_SHARE`) odamennek,
+    és egy helyen egyszerre csak egy állat van. A medencében a legfeljebb 0,65 hosszúak gázolnak is, a többi a szélén iszik. A mászóka két
+    bakjára ugyanezek a kicsik ugranak fel, a mászós fajok nagyobbjai (1-es hosszig) az alacsony bakra támaszkodnak. A menedék alá az fér, ami
+    legfeljebb 1 hosszú és 0,95 magas, ott lógó fejjel pihen, a legkisebbekből három egymás mellett. A többi az elem mellé áll. Ez csak látvány.
 
 A park vonzereje a bekötött kifutók és díszek összege (`attractiveness`).
 

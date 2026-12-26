@@ -10,7 +10,8 @@ export interface Part {
   file: string;
   at?: [number, number, number];
   rotY?: number;
-  scale?: number;
+  /** One factor, or one along each axis. */
+  scale?: number | readonly [number, number, number];
   colors?: Readonly<Record<string, string>>;
   /** For a skinned file: the clip whose first frame is baked into the vertices and the joint nodes (bakePose). */
   pose?: string;

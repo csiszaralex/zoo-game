@@ -20,16 +20,17 @@ import { loadVariantTexture } from './variants';
 import { CARE_TYPES, getSpecies, type EquipmentKind } from '../data';
 import type { HabitatObj, Personality } from '../game';
 import { now, useGameStore } from '../store/gameStore';
-import { BEHAVIOURS, CUB_REST, companyOf, nextStop } from './behaviour';
+import { BEHAVIOURS, CUB_REST, companyOf, nextStop, type Stop } from './behaviour';
 import type { AnimalAnchors } from './CareEffects';
 import { EQUIPMENT_RADIUS } from './equipment';
+import { FAVOURITE_USE_SHARE, JUMP_S, USE_SHARE, equipmentUse, jumpPoint, leanLift, type Use } from './equipmentUse';
 import { equipmentPlace } from './habitatProps';
 import { TRAY_RADIUS, eatingPlace, foodLeft, trayPlace } from './foodPile';
 import { newFidget, stepFidget, type Fidget } from './fidget';
 import { OVERLAY_LIFT } from './Ground';
 import { findLimbs, poseLimbs, type Limbs } from './limbs';
 import { useModelFile } from './modelFile';
-import { MODELS, WALK_CLIP_RATE, type ModelDef } from './models';
+import { MODELS, WALK_CLIP_RATE, modelHeight, type ModelDef } from './models';
 import { between } from './random';
 import { HOP_S, hopHeight, reactionFor, type CareCounts } from './reactions';
 import { TEMPERS, walkRate } from './temper';
@@ -44,6 +45,18 @@ const TURN_RATE = 3;
 const ARRIVE_EPS = 0.03;
 /** How many other places are tried when one lies on the feeding tray or the climbing frame. */
 const STOP_TRIES = 4;
+/** How fast an animal raises its front onto the climbing frame and lowers it again (radians per second). */
+const LEAN_RATE = 1.5;
+/** How much longer it stays at the equipment than at another stop, and how low its head hangs while it rests at the shelter. */
+const USE_REST = 1.5;
+const RESTING_DROOP = 0.35;
+
+/** A point an animal jumps between: the ground or a deck of the climbing frame. */
+interface JumpEnd {
+  x: number;
+  y: number;
+  z: number;
+}
 
 // Performance: an animal that is off screen, or drawn small because the camera is zoomed far out,
 // advances its mixer only every THROTTLE_EVERY frames (with the summed delta, so the clip keeps its
@@ -89,6 +102,16 @@ interface Motion {
   look: number | null;
   /** Whether it is on its way to the feeding tray, to eat there. */
   hungry: boolean;
+  /** How it uses the equipment, or is on its way to; null otherwise. */
+  use: Use | null;
+  /** The piece `use` is about. */
+  usedKind: EquipmentKind | undefined;
+  /** Height of the deck it stands on, 0 on the ground, and where it jumps down to. */
+  y: number;
+  ground: { x: number; z: number };
+  jump: { start: number; from: JumpEnd; to: JumpEnd } | null;
+  /** How far its front is raised now (radians). */
+  lean: number;
   /** Clock time (s) at which idling ends; NaN until the first frame sets it. */
   idleUntil: number;
   eatUntil: number;
@@ -134,7 +157,7 @@ interface AnimalModelProps {
 
 /**
  * One animated animal wandering inside its habitat: walks to a random point, idles, goes to the tray to eat after the
- * habitat is fed (foodPile.ts) and drinks where it stands after it is watered, and hops after a cuddle (hearts and
+ * habitat is fed (foodPile.ts) and drinks where it stands after it is watered, uses the habitat's equipment (equipmentUse.ts), and hops after a cuddle (hearts and
  * sparkles are CareEffects). The idle and eat lengths and the walk speed come from the species' temperament (TEMPERS in temper.ts), and each animal walks a little
  * faster or slower than its species (personalFactor). Its personality (BEHAVIOURS in behaviour.ts) changes how long it
  * rests and eats, where it walks and how it takes a cuddle. Its tail, ears and head move a little on top of the clips
@@ -167,6 +190,9 @@ export const AnimalModel = memo(function AnimalModel({
   const company = companyOf(speciesId);
   const rate = walkRate(temper, animalId) * behaviour.speed;
   const eatS = temper.eatS * behaviour.eat;
+  const resting = useMemo(() => ({ ...behaviour, droop: Math.max(behaviour.droop, RESTING_DROOP) }), [behaviour]);
+  const length = def.length * sizeScale;
+  const { favourite } = getSpecies(speciesId);
 
   const model = useMemo(() => {
     // Each Meshy model is a single skinned mesh, so the clone is drawn with one call per pass.
@@ -240,6 +266,12 @@ export const AnimalModel = memo(function AnimalModel({
       targetZ: z,
       look: null,
       hungry: false,
+      use: null,
+      usedKind: undefined,
+      y: 0,
+      ground: { x, z },
+      jump: null,
+      lean: 0,
       idleUntil: Number.NaN,
       eatUntil: 0,
       careSeen: CARE_TYPES.map((c) => careCounts.get(habitatId)?.[c] ?? 0),
@@ -254,13 +286,31 @@ export const AnimalModel = memo(function AnimalModel({
   /** Sends it to its place at the habitat's tray, where it eats. */
   const goToTray = (h: HabitatObj) => {
     const ids = [...anchors.keys()].sort((a, b) => a - b);
-    const place = eatingPlace(trayPlace(h, fenceHalfW, fenceHalfD), ids.indexOf(animalId), ids.length, def.length * sizeScale, [halfW, halfD]);
-    m.targetX = place.x;
-    m.targetZ = place.z;
-    m.look = place.look;
+    const place = eatingPlace(trayPlace(h, fenceHalfW, fenceHalfD), ids.indexOf(animalId), ids.length, length, [halfW, halfD]);
     m.hungry = true;
+    walkTo(place, null);
+  };
+
+  /** Sends it to a place, which is at the equipment when `use` says how it uses that. */
+  const walkTo = (stop: Stop, use: Use | null) => {
+    m.targetX = stop.x;
+    m.targetZ = stop.z;
+    m.look = stop.look;
+    m.use = use;
+    m.usedKind = equipment;
+    const anchor = anchors.get(animalId);
+    if (anchor) anchor.spot = use?.spot ?? null;
     m.mode = 'walk';
     play(clips.walk);
+  };
+
+  /** A use of the equipment that is free now, on some of its walks. */
+  const pickUse = (): Use | null => {
+    if (!equipment || Math.random() >= (equipment === favourite ? FAVOURITE_USE_SHARE : USE_SHARE)) return null;
+    const place = equipmentPlace(equipment, { id: habitatId, defId: habitatType }, fenceHalfW, fenceHalfD);
+    const taken = new Set([...anchors].flatMap(([id, a]) => (id !== animalId && a.spot ? [a.spot] : [])));
+    const body = { length, height: modelHeight(def) * sizeScale, climbs: favourite === 'climber' };
+    return equipmentUse(equipment, place, body, [halfW, halfD], taken);
   };
 
   const play = (next: AnimationAction) => {
@@ -271,7 +321,7 @@ export const AnimalModel = memo(function AnimalModel({
   };
 
   useEffect(() => {
-    const anchor = { x: 0, z: 0, top: def.length };
+    const anchor = { x: 0, z: 0, top: def.length, spot: null };
     anchors.set(animalId, anchor);
     return () => {
       anchors.delete(animalId);
@@ -331,8 +381,16 @@ export const AnimalModel = memo(function AnimalModel({
       m.mode = m.resume;
       play(clips[m.mode]);
     }
+    if (m.use && m.usedKind !== equipment) {
+      // The player swapped the piece it was using: it goes on to somewhere else at once.
+      m.use = null;
+      m.mode = 'idle';
+      m.idleUntil = t;
+    }
     const h = m.mode === 'idle' && t >= m.idleUntil && Math.random() < behaviour.snack ? habitatOf(habitatId) : undefined;
+    const use = m.mode === 'idle' && t >= m.idleUntil && !h ? pickUse() : null;
     if (h && foodLeft(h, now())) goToTray(h);
+    else if (use) walkTo(use, use);
     else if (m.mode === 'idle' && t >= m.idleUntil) {
       const others = [...anchors].filter(([id]) => id !== animalId).map(([, a]) => a);
       const parent = parentIn(anchors, motherId, fatherId);
@@ -346,19 +404,30 @@ export const AnimalModel = memo(function AnimalModel({
       let stop = nextStop(behaviour, company, [halfW, halfD], def.length, others, Math.random, parent);
       for (let i = 0; i < STOP_TRIES && taken(stop); i++)
         stop = nextStop(behaviour, company, [halfW, halfD], def.length, others, Math.random, parent);
-      m.targetX = stop.x;
-      m.targetZ = stop.z;
-      m.look = stop.look;
-      m.mode = 'walk';
-      play(clips.walk);
+      walkTo(stop, null);
     }
-    if (m.mode === 'walk') {
+    // With its front feet on the frame it first lowers itself, and from a deck it first jumps down.
+    const leanTo = m.mode === 'walk' ? 0 : (m.use?.lean ?? 0);
+    m.lean += Math.max(-LEAN_RATE * dt, Math.min(LEAN_RATE * dt, leanTo - m.lean));
+    if (m.mode === 'walk' && m.y > 0 && !m.jump) m.jump = { start: t, from: { x: m.x, y: m.y, z: m.z }, to: { ...m.ground, y: 0 } };
+    if (m.jump) {
+      const { start, from, to } = m.jump;
+      const share = (t - start) / JUMP_S;
+      ({ x: m.x, y: m.y, z: m.z } = jumpPoint(from, to, share));
+      m.heading = turnToward(m.heading, Math.atan2(to.x - from.x, to.z - from.z), 3 * TURN_RATE * dt);
+      if (share >= 1) m.jump = null;
+    } else if (m.mode === 'walk' && m.lean === 0) {
       const dx = m.targetX - m.x;
       const dz = m.targetZ - m.z;
       const dist = Math.hypot(dx, dz);
       if (dist < ARRIVE_EPS) {
-        m.idleUntil = t + between(temper.idleMinS, temper.idleMaxS) * behaviour.rest * (parentIn(anchors, motherId, fatherId) ? CUB_REST : 1);
-        if (m.hungry || Math.random() < behaviour.graze) {
+        m.idleUntil = t + between(temper.idleMinS, temper.idleMaxS) * behaviour.rest * (parentIn(anchors, motherId, fatherId) ? CUB_REST : 1) * (m.use ? USE_REST : 1);
+        const deck = m.use?.deck;
+        if (deck) {
+          m.ground = { x: m.x, z: m.z };
+          m.jump = { start: t, from: { x: m.x, y: 0, z: m.z }, to: { x: deck.x, y: deck.top, z: deck.z } };
+        }
+        if (m.hungry || m.use?.act === 'drink' || (!m.use && Math.random() < behaviour.graze)) {
           const eats = m.hungry ? eatS : temper.eatS;
           m.hungry = false;
           m.resume = 'idle';
@@ -385,17 +454,18 @@ export const AnimalModel = memo(function AnimalModel({
     }
     // Drinking in the middle of a walk keeps the heading: `look` belongs to the place it is walking to.
     const arrived = m.mode === 'idle' || (m.mode === 'eat' && m.resume === 'idle');
-    if (arrived && m.look !== null) m.heading = turnToward(m.heading, m.look, TURN_RATE * dt);
+    if (arrived && !m.jump && m.look !== null) m.heading = turnToward(m.heading, m.look, TURN_RATE * dt);
     // The hop height is in world units; the group is scaled by def.scale, so it goes onto the position, not the model.
     const hopping = t - m.hopStart;
     const hop = hopping < HOP_S * behaviour.hops ? hopHeight(hopping % HOP_S) * behaviour.hopHeight : 0;
-    g.position.set(m.x, OVERLAY_LIFT + hop, m.z);
+    g.position.set(m.x, OVERLAY_LIFT + m.y + leanLift(length, m.lean) + hop, m.z);
     const anchor = anchors.get(animalId);
     if (anchor) {
       anchor.x = m.x;
       anchor.z = m.z;
     }
-    g.rotation.y = m.heading;
+    // Turned first and then raised around its own side axis.
+    g.rotation.set(-m.lean, m.heading, 0, 'YXZ');
 
     m.pendingDt += dt;
     m.frame++;
@@ -407,7 +477,7 @@ export const AnimalModel = memo(function AnimalModel({
     if (!throttled || m.frame % THROTTLE_EVERY === 0) {
       mixer.update(m.pendingDt);
       if (limbs.current?.model !== model) limbs.current = { model, found: findLimbs(model) };
-      stepFidget(m.fidget, behaviour, m.pendingDt, m.mode === 'idle', t - m.hopStart);
+      stepFidget(m.fidget, m.use?.act === 'rest' ? resting : behaviour, m.pendingDt, m.mode === 'idle', t - m.hopStart);
       poseLimbs(limbs.current.found, m.fidget);
       m.pendingDt = 0;
     }
