@@ -476,6 +476,90 @@ export const FACTS: Readonly<Record<string, readonly { text: string; source: str
       source: 'https://en.wikipedia.org/wiki/Lion',
     },
   ],
+  ibex: [
+    {
+      text: 'A kőszáli kecske nőstényei és gidái a Cingino-gát meredek falára is felmásznak, hogy sót nyaljanak róla.',
+      source: 'https://en.wikipedia.org/wiki/Alpine_ibex',
+    },
+    {
+      text: 'A kőszáli kecske szarva egész életében nő, a gyűrűiből meg lehet becsülni a korát.',
+      source: 'https://en.wikipedia.org/wiki/Alpine_ibex',
+    },
+    {
+      text: 'A 19. században alig száz kőszáli kecske maradt, mind egyetlen olasz vidéken. Ma már több tízezren élnek az Alpokban.',
+      source: 'https://en.wikipedia.org/wiki/Alpine_ibex',
+    },
+  ],
+  oryx: [
+    {
+      text: 'Az arab bejza a hetvenes évek elejére kihalt a vadonból, 1980-tól állatkertekben született állatokat telepítettek vissza.',
+      source: 'https://en.wikipedia.org/wiki/Arabian_oryx',
+    },
+    {
+      text: 'Az arab bejza messziről megérzi az esőt, és elindul a frissen kihajtó növények felé.',
+      source: 'https://en.wikipedia.org/wiki/Arabian_oryx',
+    },
+    {
+      text: 'Az elveszített szarv nem nő vissza, és egy ilyen, félszarvú bejza ihlethette az egyszarvú legendáját.',
+      source: 'https://en.wikipedia.org/wiki/Arabian_oryx',
+    },
+  ],
+  flamingo: [
+    {
+      text: 'A rózsás flamingó a színét a táplálékában lévő festékanyagoktól kapja, a fiókái még szürkék.',
+      source: 'https://en.wikipedia.org/wiki/Greater_flamingo',
+    },
+    {
+      text: 'A flamingó fejjel lefelé eszik, a csőrével szűri ki az apró rákokat és az algákat az iszapos vízből.',
+      source: 'https://en.wikipedia.org/wiki/Greater_flamingo',
+    },
+    {
+      text: 'Az adelaide-i állatkert egyik flamingója legalább 83 évet élt.',
+      source: 'https://en.wikipedia.org/wiki/Greater_flamingo',
+    },
+  ],
+  moose: [
+    {
+      text: 'A jávorszarvas a legnagyobb szarvasféle a világon.',
+      source: 'https://en.wikipedia.org/wiki/Moose',
+    },
+    {
+      text: 'A jávorszarvas több mint öt métert is lemerül a tófenéken nőtt növényekért.',
+      source: 'https://en.wikipedia.org/wiki/Moose',
+    },
+    {
+      text: 'A jávorszarvas víz alatt be tudja zárni az orrlyukait.',
+      source: 'https://en.wikipedia.org/wiki/Moose',
+    },
+  ],
+  tapir: [
+    {
+      text: 'A maláj tapír fekete-fehér mintája megtöri a teste körvonalát, a fekvő állat így könnyen sziklának látszik.',
+      source: 'https://en.wikipedia.org/wiki/Malayan_tapir',
+    },
+    {
+      text: 'A tapírborjú barna bundáján fehér csíkok és pettyek vannak, ezek néhány hónapos korára eltűnnek.',
+      source: 'https://en.wikipedia.org/wiki/Malayan_tapir',
+    },
+    {
+      text: 'A maláj tapír a legnagyobb a négy ma élő tapírfaj közül, és az egyetlen, amelyik nem Amerikában él.',
+      source: 'https://en.wikipedia.org/wiki/Malayan_tapir',
+    },
+  ],
+  pygmy_hippo: [
+    {
+      text: 'A törpe víziló feleakkora magas, mint a nagy víziló, és a súlya a negyedét sem éri el.',
+      source: 'https://en.wikipedia.org/wiki/Pygmy_hippopotamus',
+    },
+    {
+      text: 'A törpe víziló a nap nagy részét vízben rejtőzve tölti, és alkonyatkor jön ki legelni.',
+      source: 'https://en.wikipedia.org/wiki/Pygmy_hippopotamus',
+    },
+    {
+      text: 'A törpe víziló bőre olyan váladékkal fényes, amely a napsugárzástól is védheti.',
+      source: 'https://en.wikipedia.org/wiki/Pygmy_hippopotamus',
+    },
+  ],
 };
 
 export const factsOf = (speciesId: string): readonly string[] => (FACTS[speciesId] ?? []).map((f) => f.text);

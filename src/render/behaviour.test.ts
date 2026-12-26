@@ -57,7 +57,7 @@ describe('companyOf', () => {
     expect(companyOf('zebra')).toBe('herd');
     expect(companyOf('tiger')).toBe('solitary');
     expect(companyOf('fox')).toBe('none');
-    expect(ALL_SPECIES.filter((s) => companyOf(s.id) === 'herd')).toHaveLength(17);
-    expect(ALL_SPECIES.filter((s) => companyOf(s.id) === 'solitary')).toHaveLength(9);
+    expect(ALL_SPECIES.filter((s) => companyOf(s.id) === 'herd')).toHaveLength(20);
+    expect(ALL_SPECIES.filter((s) => companyOf(s.id) === 'solitary')).toHaveLength(12);
   });
 });

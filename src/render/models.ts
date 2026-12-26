@@ -20,14 +20,15 @@ export interface ModelDef {
 /** About how tall an animal is in world units: its models have their origin at half height. */
 export const modelHeight = (def: ModelDef): number => -2 * def.rawFloorY * def.scale;
 
-export type ClipSetName = 'dog' | 'cat' | 'horse' | 'deer' | 'cattle' | 'wolf';
+export type ClipSetName = 'dog' | 'cat' | 'horse' | 'deer' | 'cattle' | 'wolf' | 'bird';
 
 /** Largest edge (px) of a model's base-color texture; tools/models/import.ts scales larger ones down to it. */
 export const MODEL_TEXTURE_PX = 1024;
 
 /**
  * The clip names of each Meshy quadruped preset set (docs/art/animal-models.md, "Fajonkénti mozgás"; the presets
- * themselves are in tools/meshy/meshy.ts).
+ * themselves are in tools/meshy/meshy.ts). `bird` is not one of them: the flamingo has clips for people on two legs, and its
+ * eating is cut out of one of them (tools/models/flamingo.ts).
  */
 export const CLIP_SETS: Record<ClipSetName, ModelDef['clips']> = {
   dog: { walk: 'dog_walk', idle: 'dog_dog_squat', eat: 'dog_eat' },
@@ -36,11 +37,12 @@ export const CLIP_SETS: Record<ClipSetName, ModelDef['clips']> = {
   deer: { walk: 'deer_walk', idle: 'deer_idle', eat: 'fawn_idle01' },
   cattle: { walk: 'cattle_Fwalk', idle: 'cattle_idle', eat: 'fawn_idle01' },
   wolf: { walk: 'wolf_walk_fight_forward', idle: 'wolf_idle', eat: 'dog_eat' },
+  bird: { walk: 'Walking', idle: 'Short_Breathe_and_Look_Around', eat: 'peck' },
 };
 
 /**
  * Playback rate of each set's walk clip at the model's walkSpeed. walkSpeed was tuned by eye on the dog clip; the
- * other sets' walk clips last 1.2-1.6 s instead of 0.67 s and move the feet slower, so without the rate the body
+ * other quadruped sets' walk clips last 1.2-1.6 s instead of 0.67 s and move the feet slower, so without the rate the body
  * outruns the feet. Measured with tools/models/stroke.ts (each set's walkSpeed / foot stroke speed over the dog
  * clip models' median), to the nearest 0.05.
  */
@@ -51,6 +53,7 @@ export const WALK_CLIP_RATE: Record<ClipSetName, number> = {
   deer: 2.75,
   cattle: 2,
   wolf: 1.8,
+  bird: 0.8,
 };
 
 /**
@@ -124,4 +127,10 @@ export const MODELS: Record<string, ModelDef> = {
   tortoise: model('/models/tortoise.glb', 1.899, -0.506, 0.6, 0.25, { temper: 'calm' }),
   // Made by hand in the Meshy web app, with its own eating clip.
   lion: model('/models/lion.glb', 1.899, -0.697, 1, 0.65, { clips: { ...CLIP_SETS.dog, eat: 'dog_chigouliang' }, temper: 'prowl' }),
+  ibex: model('/models/ibex.glb', 1.794, -0.922, 0.75, 0.5),
+  oryx: model('/models/oryx.glb', 1.793, -0.99, 0.8, 0.55),
+  flamingo: model('/models/flamingo.glb', 1.205, -0.801, 0.6, 0.35, { clipSet: 'bird' }),
+  moose: model('/models/moose.glb', 1.903, -0.975, 1.2, 0.8, { temper: 'calm' }),
+  tapir: model('/models/tapir.glb', 1.9, -0.579, 0.9, 0.6),
+  pygmy_hippo: model('/models/pygmy_hippo.glb', 1.9, -0.616, 0.75, 0.45, { temper: 'calm' }),
 };

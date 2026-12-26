@@ -44,11 +44,12 @@ export const BEHAVIOURS: Readonly<Record<Personality, Behaviour>> = {
 /** Species that live in groups: they often walk beside the others. */
 const HERD: ReadonlySet<string> = new Set([
   'zebra', 'alpaca', 'deer', 'goat', 'boar', 'wolf', 'capybara', 'meerkat', 'hyena', 'camel', 'bactrian_camel', 'reindeer', 'bison',
-  'giraffe', 'lion', 'elephant', 'asian_elephant',
+  'giraffe', 'lion', 'elephant', 'asian_elephant', 'ibex', 'oryx', 'flamingo',
 ]);
 /** Species whose adults live alone: they often keep away from the others. */
 const SOLITARY: ReadonlySet<string> = new Set([
-  'red_panda', 'okapi', 'leopard', 'snow_leopard', 'tiger', 'brown_bear', 'polar_bear', 'panda', 'indian_rhino',
+  'red_panda', 'okapi', 'leopard', 'snow_leopard', 'tiger', 'brown_bear', 'polar_bear', 'panda', 'indian_rhino', 'moose', 'tapir',
+  'pygmy_hippo',
 ]);
 
 export type Company = 'herd' | 'solitary' | 'none';

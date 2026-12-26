@@ -132,6 +132,17 @@ Elkészült átszínezések:
 
 A 2026-12-13-i sorok még nincsenek a játékban: a stílusukat (4. lépés) a bekötéskor kell ellenőrizni.
 
+## A flamingó
+
+A forrása `model-trial/flamingo/web.glb`, a `pnpm import-model flamingo` a `tools/models/flamingo.ts` szabályai szerint alakítja:
+
+- a nyak és a fej csontja a négylábúakéval egyező nevet kap, így a fejét is tudja fordítani (`limbBones`, `src/render/limbs.ts`);
+- a kezdőpontja a talpáról a fele magasságába kerül, mint a többi modellnél;
+- a `Walking` a járása, a `Short_Breathe_and_Look_Around` az állása. Az evése (`peck`) a `Male_Bend_Over_Pick_Up` elejéből készül:
+  lehajol, háromszor csippent és feláll. A lehajlás mélyebb része nem jó, ott a teste kettéhajlik.
+
+A pingvinnél ugyanez az út járható.
+
 ## Fajonkénti mozgás (2026-12-13)
 
 A négylábúak eddig mind a kutya klipjeit kapták (`dog_walk`, `dog_dog_squat`, `dog_eat`). A `pnpm meshy reanimate <id> <csomag>` újrarigeli a faj rig előtti modelljét (`model-trial/<id>/model.glb`), és a csomag klipjeivel animálja (`CLIP_SETS`, `tools/meshy/meshy.ts`). Az eredmény `model-trial/<id>/<id>-<csomag>.glb`, a játékba a `CLIP_SETS` (`src/render/models.ts`) köti be: minden `MODELS` sor `clipSet` mezője a csomagot nevezi meg. A `pnpm import-model` a `<id>-<csomag>.glb` fájlt olvassa (`modelSourceName`, `tools/models/source.ts`). Az új járásklipek 1,2–1,6 mp hosszúak a kutya 0,67 mp-es klipje helyett, és lassabban rakják a lábat, ezért a játék csomagonként gyorsabban játssza le őket (`WALK_CLIP_RATE`, `src/render/models.ts`). A szorzót a `tools/models/stroke.ts` méri: a láb hátrafelé mozgásának sebességét veti össze a `walkSpeed` értékkel.
@@ -154,7 +165,7 @@ Ezeknél a `model-trial` modellje ugyanaz a háló, mint a játékbeli (a csúcs
 
 Az 1. kör a próba: öt különböző testalkat. A 2. kör a mostani 6 faj, a 3. kör a többi. A 2. és 3. kör csak akkor indul, ha az 1. kör modelljei a játékban beváltak (stílus, animáció, fps).
 
-## A. Négylábúak (rig: Quadruped), 34 faj
+## A. Négylábúak (rig: Quadruped), 39 faj és két nőstény
 
 `{TARTÁS}` = `standing on all four legs in a neutral pose`
 
@@ -196,11 +207,11 @@ Az 1. kör a próba: öt különböző testalkat. A 2. kör a mostani 6 faj, a 3
 | 34 | 3 | szurikáta | `meerkat` | meerkat | sivatag | meat | kicsi test | a játékban (API, 2026-12-09: modell 15 + rig 5 + animáció 9 = 29 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
 | 41 | 4 | oroszlán (nőstény) | `lion_female` | lioness without a mane | szavanna | meat | a `lion` nősténye |  modell kész, a játékban még nincs (API, 2026-12-13: kép 9 + modell 15 + rig 5 + animáció 9 = 38 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
 | 42 | 4 | gímszarvas (ünő) | `deer_female` | red deer hind, female deer without antlers | erdő | grass | a `deer` nősténye |  modell kész, a játékban még nincs (API, 2026-12-13: kép 9 + modell 15 + rig 5 + animáció 9 = 38 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
-| 43 | 4 | jávorszarvas | `moose` | moose with broad palmate antlers | sarki | grass |  | modell kész, a játékban még nincs (API, 2026-12-13: kép 9 + modell 15 + rig 5 + animáció 9 = 38 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
-| 44 | 4 | arab bejza | `oryx` | Arabian oryx, white with long straight horns | sivatag | grass |  | modell kész, a játékban még nincs (API, 2026-12-13: kép 9 + modell 15 + rig 5 + újrarig 5 + animáció 9 = 43 kredit, az első rig csontvázát a Meshy nem ismerte fel; klipek dog_walk, dog_dog_squat, dog_eat) |
-| 45 | 4 | alpesi kőszáli kecske | `ibex` | Alpine ibex with long curved ridged horns | sziklás | grass |  | modell kész, a játékban még nincs (API, 2026-12-13: kép 9 + modell 15 + rig 5 + animáció 9 = 38 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
-| 46 | 4 | törpe víziló | `pygmy_hippo` | pygmy hippopotamus, small and round with dark glossy skin | mocsár | grass |  | modell kész, a játékban még nincs (API, 2026-12-13: kép 9 + modell 15 + rig 5 + animáció 9 = 38 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
-| 47 | 4 | tapír | `tapir` | Malayan tapir with a black front, white middle and black legs and a short trunk | dzsungel | fruit |  | modell kész, a játékban még nincs (API, 2026-12-13: kép 9 + modell 15 + rig 5 + animáció 9 = 38 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
+| 43 | 4 | jávorszarvas | `moose` | moose with broad palmate antlers | sarki | grass |  | a játékban (API, 2026-12-13: kép 9 + modell 15 + rig 5 + animáció 9 = 38 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
+| 44 | 4 | arab bejza | `oryx` | Arabian oryx, white with long straight horns | sivatag | grass |  | a játékban (API, 2026-12-13: kép 9 + modell 15 + rig 5 + újrarig 5 + animáció 9 = 43 kredit, az első rig csontvázát a Meshy nem ismerte fel; klipek dog_walk, dog_dog_squat, dog_eat) |
+| 45 | 4 | alpesi kőszáli kecske | `ibex` | Alpine ibex with long curved ridged horns | sziklás | grass |  | a játékban (API, 2026-12-13: kép 9 + modell 15 + rig 5 + animáció 9 = 38 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
+| 46 | 4 | törpe víziló | `pygmy_hippo` | pygmy hippopotamus, small and round with dark glossy skin | mocsár | grass |  | a játékban (API, 2026-12-13: kép 9 + modell 15 + rig 5 + animáció 9 = 38 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
+| 47 | 4 | tapír | `tapir` | Malayan tapir with a black front, white middle and black legs and a short trunk | dzsungel | fruit |  | a játékban (API, 2026-12-13: kép 9 + modell 15 + rig 5 + animáció 9 = 38 kredit; klipek dog_walk, dog_dog_squat, dog_eat) |
 
 ## B. Kétlábúak (rig: Humanoid, kísérlet), 6 faj
 
@@ -215,7 +226,7 @@ A Meshy humanoid rigje emberre készült. Majomnál jól illhet, madárnál és 
 | 37 | 3 | gorilla | `gorilla` | silverback gorilla | dzsungel | fruit | emberszerű, várhatóan jó | |
 | 38 | 3 | kenguru | `kangaroo` | kangaroo with a long tail | sivatag | grass | ugrál, bizonytalan | |
 | 39 | 3 | strucc | `ostrich` | ostrich with long legs | szavanna | grain | madár, bizonytalan | |
-| 40 | 3 | flamingó | `flamingo` | pink flamingo | mocsár | grain | madár, bizonytalan | |
+| 40 | 3 | flamingó | `flamingo` | pink flamingo | mocsár | fish | madár, a webes felületen készült, emberi klipekkel; a képe nem maradt meg, a portréját a modellből rajzolja a `pnpm import-portraits` | a játékban |
 
 ## Nyitott pontok
 

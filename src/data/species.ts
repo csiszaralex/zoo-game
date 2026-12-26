@@ -191,6 +191,36 @@ const TABLE: readonly SpeciesInput[] = [
     feed: 'meat', favourite: 'shelter',
     drainMs: { feed: 420 * MIN, water: 150 * MIN, groom: 480 * MIN, cuddle: 80 * MIN },
   },
+  {
+    id: 'ibex', rarity: 1, model: 'ibex', habitat: 'rocky', unlockLevel: 36, size: 'medium', group: true,
+    feed: 'grass', favourite: 'climber',
+    drainMs: { feed: 240 * MIN, water: 150 * MIN, groom: 300 * MIN, cuddle: 70 * MIN },
+  },
+  {
+    id: 'oryx', rarity: 2, model: 'oryx', habitat: 'desert', unlockLevel: 39, size: 'medium', group: true,
+    feed: 'grass', favourite: 'shelter',
+    drainMs: { feed: 300 * MIN, water: 420 * MIN, groom: 360 * MIN, cuddle: 70 * MIN },
+  },
+  {
+    id: 'flamingo', rarity: 3, model: 'flamingo', habitat: 'swamp', unlockLevel: 42, size: 'small', group: true,
+    feed: 'fish', favourite: 'pool',
+    drainMs: { feed: 180 * MIN, water: 60 * MIN, groom: 240 * MIN, cuddle: 60 * MIN },
+  },
+  {
+    id: 'moose', rarity: 3, model: 'moose', habitat: 'arctic', unlockLevel: 45, size: 'large', group: false,
+    feed: 'grass', favourite: 'pool',
+    drainMs: { feed: 300 * MIN, water: 120 * MIN, groom: 360 * MIN, cuddle: 80 * MIN },
+  },
+  {
+    id: 'tapir', rarity: 3, model: 'tapir', habitat: 'jungle', unlockLevel: 48, size: 'medium', group: false,
+    feed: 'fruit', favourite: 'shelter',
+    drainMs: { feed: 240 * MIN, water: 105 * MIN, groom: 300 * MIN, cuddle: 70 * MIN },
+  },
+  {
+    id: 'pygmy_hippo', rarity: 2, model: 'pygmy_hippo', habitat: 'swamp', unlockLevel: 51, size: 'medium', group: false,
+    feed: 'grass', favourite: 'pool',
+    drainMs: { feed: 270 * MIN, water: 75 * MIN, groom: 330 * MIN, cuddle: 70 * MIN },
+  },
 ];
 
 /**

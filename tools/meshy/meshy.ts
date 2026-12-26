@@ -365,8 +365,8 @@ async function balance(): Promise<number> {
  * (rig type quadruped in the library), so a set may mix families; how each set looks is checked by eye on a first
  * animal before the others.
  */
-/** Keyed by the game's set names (ClipSetName, src/render/models.ts); `dog` is the original animation, not a re-rig. */
-const CLIP_SETS: Record<Exclude<ClipSetName, 'dog'>, { walk: number; idle: number; eat: number }> = {
+/** Keyed by the game's set names (ClipSetName, src/render/models.ts); `dog` is the original animation, not a re-rig, and `bird` was made in the web app. */
+const CLIP_SETS: Record<Exclude<ClipSetName, 'dog' | 'bird'>, { walk: number; idle: number; eat: number }> = {
   // Leopard-Walk01, Leopard-Idle01, Dog-Eat
   cat: { walk: 1204, idle: 1182, eat: 1096 },
   // Horse-Walk, Horse-Idle01, Fawn-Sniff with Head Down
