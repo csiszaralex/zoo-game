@@ -6,7 +6,7 @@ import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
 import { factsOf } from '../src/i18n/facts';
 import { defName, t } from '../src/i18n/t';
 import { QUALITIES } from '../src/render/quality';
-import { BESIDE_HABITAT, GATE, MAIN_BUILDING, MAP_MIDDLE, ON_THE_BROOK, button, gameLoaded, openGame, storeBeforeStart, storedGame, storedText, test } from './zoo';
+import { BESIDE_HABITAT, GATE, IN_THE_BAY, MAIN_BUILDING, MAP_MIDDLE, ON_THE_BROOK, button, gameLoaded, openGame, storeBeforeStart, storedGame, storedText, test } from './zoo';
 
 test('a new player builds a habitat and buys a pair, and finds them again after a reload', async ({ page }) => {
   await openGame(page);
@@ -472,6 +472,9 @@ test('an area beside the plot is bought on its sign, built on, and is there afte
   await gameLoaded(page);
   await page.getByRole('button', { name: t('hud.buildMode') }).click();
   await page.getByRole('button', { name: defName('habitat', 'savanna') }).first().click();
+  // The landscape stays: a click on it says so and builds nothing.
+  await page.mouse.click(IN_THE_BAY.x, IN_THE_BAY.y);
+  await expect(page.getByText(t('error.landscape'))).toBeVisible();
   await page.mouse.click(ON_THE_BROOK.x, ON_THE_BROOK.y);
   await expect.poll(async () => (await storedGame(page))?.objects.map((o) => o.x < 0)).toEqual([true]);
 });

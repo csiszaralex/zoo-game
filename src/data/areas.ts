@@ -20,6 +20,12 @@ export const AREA_SHOP_TILES = 2;
  */
 export const AREA_VISITORS = 1 / 7;
 
+/** Side of a landscape feature (AreaDef.landscape), in tiles. */
+export const LANDSCAPE_SIZE = 2;
+
+/** A habitat beside a landscape feature attracts this much more (0.1 = +10%), once, however many it stands beside. */
+export const LANDSCAPE_BONUS = 0.1;
+
 export interface AreaDef {
   id: AreaId;
   /** The area's tiles: from (x, y), which may be negative, `width` across and `height` down. */
@@ -30,13 +36,15 @@ export interface AreaDef {
   unlockLevel: number;
   /** Coins; an area cannot be sold again. */
   cost: number;
+  /** The top left tiles of its landscape features (the brook's bays, old trees, rocks), LANDSCAPE_SIZE a side: nothing can be built there. */
+  landscape: readonly { x: number; y: number }[];
 }
 
 /** Every area, in the order they unlock. */
 export const ALL_AREAS: readonly AreaDef[] = [
-  { id: 'brook', x: -AREA_DEPTH, y: 0, width: AREA_DEPTH, height: GRID_SIZE, unlockLevel: 20, cost: 200_000 },
-  { id: 'oldForest', x: GRID_SIZE, y: 0, width: AREA_DEPTH, height: GRID_SIZE, unlockLevel: 30, cost: 500_000 },
-  { id: 'hilltop', x: 0, y: -AREA_DEPTH, width: GRID_SIZE, height: AREA_DEPTH, unlockLevel: 40, cost: 900_000 },
+  { id: 'brook', x: -AREA_DEPTH, y: 0, width: AREA_DEPTH, height: GRID_SIZE, unlockLevel: 20, cost: 200_000, landscape: [{ x: -AREA_DEPTH, y: 2 }, { x: -AREA_DEPTH, y: 8 }] },
+  { id: 'oldForest', x: GRID_SIZE, y: 0, width: AREA_DEPTH, height: GRID_SIZE, unlockLevel: 30, cost: 500_000, landscape: [{ x: GRID_SIZE + 1, y: 2 }, { x: GRID_SIZE + 1, y: 8 }] },
+  { id: 'hilltop', x: 0, y: -AREA_DEPTH, width: GRID_SIZE, height: AREA_DEPTH, unlockLevel: 40, cost: 900_000, landscape: [{ x: 2, y: -AREA_DEPTH }, { x: 8, y: -AREA_DEPTH }] },
 ];
 
 export function getArea(id: AreaId): AreaDef {

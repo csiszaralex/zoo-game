@@ -238,11 +238,10 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 
 ### G. Bővítés és tartalom
 
-**G1. Telekbővítés** (félig kész, kell, L, #54, kalibrálás)
+**G1. Telekbővítés** (KÉSZ, kell, L, #54)
 - Kész: három 15×3-as terület érméért (Patakpart a 20., Öreg erdő a 30., Dombtető a 40. szinttől), táblával a térképen, két-két plusz
   boltmezővel (`how-the-game-works.md` 3.1).
-- Hátravan: a területek saját tájeleme (patak, öreg fák, sziklák), amelyre építeni nem lehet, de a mellette álló kifutó +10% vonzerőt kap;
-  utána sebességmérés a teljesen kibővített parkkal.
+- Mindegyiknek saját tája van (patak, öreg fák, sziklák): építeni rá nem lehet, de a mellette álló kifutó +10% vonzerőt kap.
 
 **G2. Sok új faj, szakaszosan** (kell, fő cél, L, #69, #50, #17, kalibrálás)
 - Alex döntése: a sok-sok új faj a játék egyik fő célja.

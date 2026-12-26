@@ -1,5 +1,6 @@
 import { AREA_DEPTH, type AreaId } from '../data';
 import { EDGE_BAND, PARKING, ROAD, ROAD_KEPT_IN_VIEW, clearingDistance } from './entranceLayout';
+import { offBrook } from './landscapeLayout';
 import type { PropPlacement } from './PropInstances';
 import { propDef } from './props';
 import { between, seeded, type Rand } from './random';
@@ -194,7 +195,7 @@ function add(props: Map<string, PropPlacement[]>, kind: string, placement: PropP
  * (inSceneryRing), and a denser row of them in the edge band along the road and the parking lot (EDGE_BAND), from the
  * apron out to the forest's edge, so the forest meets the clearing with whole trees rather than canopy crowns. An edge
  * model keeps its whole reach off the clearing (EDGE_GAP). Nothing hides any part of the zoo, the parking lot or the
- * road near the entrance from the camera (hidesZoo, hidesClearing): on their camera sides (+x, +z) the band next to
+ * road near the entrance from the camera (hidesZoo, hidesClearing), nor stands in the brook (offBrook): on their camera sides (+x, +z) the band next to
  * them holds only bushes and rocks, and the trees stand farther out; on their far sides the trees stay. Grouped by
  * prop kind for PropGroups.
  */
@@ -214,7 +215,7 @@ export function sceneryLayout(areas: Areas = []): Map<string, PropPlacement[]> {
       const rotY = rand() * 2 * Math.PI;
       if (!keep || !inSceneryRing(x, z, areas)) continue;
       const placed = placeable(x, z, picked, low, factor, areas);
-      if (placed) add(props, placed.prop.kind, { pos: [x, 0, z], rotY, scale: placed.scale });
+      if (placed && offBrook(x, z, placed.prop.rawReach * placed.scale, areas)) add(props, placed.prop.kind, { pos: [x, 0, z], rotY, scale: placed.scale });
     }
   }
   // The edge band: over the surroundings of the road and the parking lot, from the grid's bottom edge to past FOREST_HALF.
