@@ -1,7 +1,9 @@
 import {
+  ALL_AREAS,
   ALL_HABITATS,
   ALL_SHOPS,
   ALL_SPECIES,
+  AREA_DEPTH,
   BIN_ID,
   BIN_RADIUS,
   BREEDING_CENTRE,
@@ -21,6 +23,8 @@ import {
   getSpecies,
   liveGenesOf,
   nextCentreSlot,
+  type AreaDef,
+  type AreaId,
   type HabitatDef,
   type ShopDef,
   type SpeciesDef,
@@ -144,6 +148,8 @@ export interface Milestones {
   careBonuses: number;
   /** Pieces of habitat equipment bought over the run. */
   equipped: number;
+  /** The areas bought, and when (simulated ms). */
+  areas: { id: AreaId; at: number }[];
 }
 
 export interface SimResult {
@@ -156,6 +162,8 @@ export interface SimResult {
   milestones: Milestones;
   /** Coins collected over the run: from shops, and from the main building (admissions). */
   collected: { shops: number; main: number };
+  /** The same coins together, by the day of the run they were collected on. */
+  collectedByDay: number[];
   /** What the goals (trackGoals) paid over the run; none without the head start. */
   goalRewards: { coins: number; premium: number };
   final: GameState;
@@ -194,6 +202,8 @@ const HABITAT_ROWS = [11, 9, 7, 5, 3, 1];
 
 interface HabitatSlot extends Tile {
   column: number;
+  /** The tile of the path along the back area (hilltop) the slot needs; the column's path goes up to it. */
+  back?: number;
 }
 
 /** Nearest rows first, then the central column, left before right: paths grow outward from the entrance. */
@@ -205,10 +215,43 @@ const HABITAT_SLOTS: readonly HabitatSlot[] = HABITAT_ROWS.flatMap((y) =>
 );
 /** The farthest slot holds the breeding centre; the habitats take the others. */
 const CENTRE_SLOT = HABITAT_SLOTS.at(-1) as HabitatSlot;
-const BUILD_SLOTS = HABITAT_SLOTS.slice(0, -1);
-const SHOP_SLOTS: readonly Tile[] = Array.from({ length: GRID_SIZE }, (_, x) => ({ x, y: ENTRANCE.y }))
+const PLOT_SLOTS = HABITAT_SLOTS.slice(0, -1);
+/**
+ * The slots in each area once it is bought, nearest the entrance first: five a side, on the outer two rows, with a path
+ * along the plot's edge. Two more would fit, but a player keeps some room for decorations there.
+ */
+const AREA_SLOTS: Readonly<Record<AreaId, readonly HabitatSlot[]>> = {
+  brook: [12, 10, 6, 4, 0].map((y) => ({ x: -AREA_DEPTH, y, column: -1 })),
+  oldForest: [12, 10, 6, 4, 0].map((y) => ({ x: GRID_SIZE + 1, y, column: GRID_SIZE })),
+  hilltop: [
+    { x: 6, back: 7 },
+    { x: 4, back: 5 },
+    { x: 10, back: 10 },
+    { x: 12, back: 12 },
+    { x: 0, back: 1 },
+  ].map((s) => ({ ...s, y: -AREA_DEPTH, column: ENTRANCE.x })),
+};
+interface ShopSlot extends Tile {
+  path: readonly Tile[];
+}
+const PLOT_SHOP_SLOTS: readonly ShopSlot[] = Array.from({ length: GRID_SIZE }, (_, x) => ({ x, y: ENTRANCE.y, path: rowPath(x) }))
   .filter((t) => t.x !== ENTRANCE.x)
   .sort((a, b) => Math.abs(a.x - ENTRANCE.x) - Math.abs(b.x - ENTRANCE.x) || a.x - b.x);
+/** AREA_SHOP_TILES slots in each area, at the two ends of its path. */
+const AREA_SHOP_SLOTS: Readonly<Record<AreaId, readonly ShopSlot[]>> = {
+  brook: [
+    { x: -1, y: ENTRANCE.y, path: rowPath(-1) },
+    { x: -1, y: 0, path: habitatPath(AREA_SLOTS.brook.at(-1)!) },
+  ],
+  oldForest: [
+    { x: GRID_SIZE, y: ENTRANCE.y, path: rowPath(GRID_SIZE) },
+    { x: GRID_SIZE, y: 0, path: habitatPath(AREA_SLOTS.oldForest.at(-1)!) },
+  ],
+  hilltop: [
+    { x: 0, y: -1, path: habitatPath(AREA_SLOTS.hilltop.at(-1)!) },
+    { x: 13, y: -1, path: habitatPath(AREA_SLOTS.hilltop.at(-2)!) },
+  ],
+};
 
 /** Path tiles along the horizontal row from the entrance column to x (inclusive). */
 function rowPath(x: number): Tile[] {
@@ -218,10 +261,15 @@ function rowPath(x: number): Tile[] {
   return tiles;
 }
 
-/** Path a habitat slot needs: the row to its column, then the column up to the slot's lower row (a habitat spans y and y+1). */
+/** Path a habitat slot needs: the row to its column, then the column up to the slot's lower row (a habitat spans y and y+1), or to the back area's row and along it. */
 function habitatPath(slot: HabitatSlot): Tile[] {
   const tiles = rowPath(slot.column);
-  for (let y = PATH_ROW - 1; y >= slot.y + 1; y--) tiles.push({ x: slot.column, y });
+  const top = slot.back === undefined ? slot.y + 1 : -1;
+  for (let y = PATH_ROW - 1; y >= top; y--) tiles.push({ x: slot.column, y });
+  if (slot.back !== undefined) {
+    const step = Math.sign(slot.back - slot.column);
+    for (let x = slot.column; x !== slot.back; ) tiles.push({ x: (x += step), y: top });
+  }
   return tiles;
 }
 
@@ -275,6 +323,9 @@ class Player {
   layoutFull = false;
   /** Pieces of equipment bought. */
   equipped = 0;
+  /** Every species that ever lived in the zoo. */
+  private readonly had = new Set<string>();
+  readonly areas: { id: AreaId; at: number }[] = [];
   lastUpgrade: { at: number; coins: number } | undefined;
   /** The breeding commands that went through (births are counted from the `born` events, in simulateDetailed). */
   readonly breeding = { births: 0, pairings: 0, nursery: 0, geneTests: 0, sold: 0 };
@@ -316,6 +367,7 @@ class Player {
   }
 
   step(now: number): void {
+    for (const h of this.habitats()) if (h.animals[0]) this.had.add(h.animals[0].speciesId);
     // Births, pairing and centre job ends and the trash since the last step, as the game does on every tick.
     const passed = advanceTime(this.state, now);
     this.state = passed.state;
@@ -327,6 +379,7 @@ class Player {
     this.fillHabitats(now);
     this.equipHabitats(now);
     this.buildHabitat(now);
+    this.buyArea(now);
     this.upgradeHabitats(now);
     this.buildShop(now);
     this.swapShop(now);
@@ -521,13 +574,36 @@ class Player {
     return tiles.filter((t) => !this.hasObjectAt(t.x, t.y));
   }
 
+  /** The next slot without a habitat, on the plot first, then in the areas in the order they were bought. */
+  private freeSlot(): HabitatSlot | undefined {
+    return [...PLOT_SLOTS, ...this.state.areas.flatMap((id) => AREA_SLOTS[id])].find((p) => !this.hasObjectAt(p.x, p.y));
+  }
+
+  /** The first unlocked area not bought yet, once every slot is taken. */
+  private openArea(): AreaDef | undefined {
+    if (!this.layoutFull) return undefined;
+    return ALL_AREAS.find((a) => a.unlockLevel <= this.state.level && !this.state.areas.includes(a.id));
+  }
+
+  /** The area the player saves up for: openArea, after a species it never had (savingFor). */
+  private nextArea(): AreaDef | undefined {
+    return this.savingFor() ? undefined : this.openArea();
+  }
+
+  private buyArea(now: number): void {
+    const next = this.nextArea();
+    if (!next || !this.run({ type: 'buyArea', area: next.id }, now)) return;
+    this.layoutFull = false;
+    this.areas.push({ id: next.id, at: now });
+  }
+
   /**
    * Places a habitat in the next free slot with the best species whose first pair is affordable
    * (together with the path and the cheapest unlocked habitat), in the most attractive unlocked
    * habitat the rest of the coins pay for.
    */
   private buildHabitat(now: number): void {
-    const slot = BUILD_SLOTS.find((p) => !this.hasObjectAt(p.x, p.y));
+    const slot = this.freeSlot();
     if (!slot) {
       this.layoutFull = true;
       return;
@@ -551,7 +627,7 @@ class Player {
     const id = this.state.nextId;
     if (!this.run({ type: 'place', kind: 'habitat', defId: def.id, x: slot.x, y: slot.y }, now)) return;
     this.placeBin(paths, now);
-    if (!BUILD_SLOTS.some((p) => !this.hasObjectAt(p.x, p.y))) this.layoutFull = true;
+    if (!this.freeSlot()) this.layoutFull = true;
     this.fill(id, species, now);
   }
 
@@ -560,7 +636,7 @@ class Player {
    * pair (buildHabitat). Undefined when every slot is taken.
    */
   private newHabitatCost(s: SpeciesDef): number | undefined {
-    const slot = BUILD_SLOTS.find((p) => !this.hasObjectAt(p.x, p.y));
+    const slot = this.freeSlot();
     if (!slot) return undefined;
     const cheapest = Math.min(...ALL_HABITATS.filter((h) => h.unlockLevel <= this.state.level).map((h) => h.cost));
     return this.missing(habitatPath(slot)).length * PATH_COST + cheapest + 2 * s.cost;
@@ -605,25 +681,30 @@ class Player {
     const target = this.species
       .filter((s) => s.unlockLevel <= this.state.level && !fielded.has(s.id))
       .reduce<SpeciesDef | undefined>((a, b) => (!a || this.worth(b) > this.worth(a) ? b : a), undefined);
+    // Bringing back a species swapped out before waits for an area that is open: its slots are worth more than the swap.
+    if (target && this.had.has(target.id) && this.openArea()) return undefined;
     return target && (this.newHabitatCost(target) ?? this.upgradeCost(target)) !== undefined ? target : undefined;
   }
 
-  /** Coins kept back for savingFor: its price in a free slot (newHabitatCost) or as an upgrade (upgradeCost); else 0. */
+  /** Coins kept back for savingFor: its price in a free slot (newHabitatCost) or as an upgrade (upgradeCost); else the next area's (nextArea). */
   private reserve(): number {
     const target = this.savingFor();
-    return target ? Math.max(0, this.newHabitatCost(target) ?? this.upgradeCost(target) ?? 0) : 0;
+    if (!target) return this.nextArea()?.cost ?? 0;
+    return Math.max(0, this.newHabitatCost(target) ?? this.upgradeCost(target) ?? 0);
   }
 
   /**
    * Once every slot is taken, repeatedly: sells the animals of the habitat whose species is worth least (worth: the
    * XP score weighed down by the repeat factor) and refills it with the best affordable unlocked species worth more
-   * than UPGRADE_MARGIN times as much. Waits until at least the first pair is affordable after the resale.
+   * than UPGRADE_MARGIN times as much. Waits until at least the first pair is affordable after the resale, and while it
+   * saves up for an area (nextArea), whose new habitats bring more than a swap.
    */
   private upgradeHabitats(now: number): void {
     while (this.upgradeOne(now));
   }
 
   private upgradeOne(now: number): boolean {
+    if (this.nextArea()) return false;
     const worst = this.worstHabitat();
     if (!worst) return false;
     const { h } = worst;
@@ -641,13 +722,13 @@ class Player {
   }
 
   private buildShop(now: number): void {
-    const slot = SHOP_SLOTS.find((p) => !this.hasObjectAt(p.x, p.y));
-    // SHOP_SLOTS are single tiles, so the player builds the one-tile shops only.
+    const slot = [...PLOT_SHOP_SLOTS, ...this.state.areas.flatMap((id) => AREA_SHOP_SLOTS[id])].find((p) => !this.hasObjectAt(p.x, p.y));
+    // The shop slots are single tiles, so the player builds the one-tile shops only.
     const def = bestUnlocked(ALL_SHOPS.filter((s) => s.size === 1), this.state.level, shopScore);
     if (!slot || !def) return;
     // The game refuses a shop over the level's shop tile limit (shopLimit); the paths to it would be laid for nothing.
-    if (shopTilesUsed(this.state) + def.size ** 2 > shopTileLimit(this.state.level)) return;
-    const paths = this.missing(rowPath(slot.x));
+    if (shopTilesUsed(this.state) + def.size ** 2 > shopTileLimit(this.state)) return;
+    const paths = this.missing(slot.path);
     if (this.state.coins < def.cost + paths.length * PATH_COST) return;
     for (const p of paths) this.run({ type: 'place', kind: 'path', x: p.x, y: p.y }, now);
     if (this.run({ type: 'place', kind: 'shop', defId: def.id, x: slot.x, y: slot.y }, now)) this.placeBin(paths, now);
@@ -656,12 +737,12 @@ class Player {
   /**
    * Swaps the one-tile shop with the lowest hourly income for the best unlocked one-tile type when the net price (its cost
    * minus the old shop's resale) pays back within SHOP_SWAP_PAYBACK_HOURS of the extra income and the coins cover it. Not
-   * while the player saves up for a species (savingFor): the swap would delay it. One swap per step. The old shop is
+   * while the player saves up for a species or an area (savingFor, nextArea): the swap would delay it. One swap per step. The old shop is
    * collected first, because selling it loses what it has not paid out. The new shop stands on the same tile, which the
    * path and bin of buildShop already serve.
    */
   private swapShop(now: number): void {
-    if (this.savingFor()) return;
+    if (this.savingFor() || this.nextArea()) return;
     const best = bestUnlocked(ALL_SHOPS.filter((s) => s.size === 1), this.state.level, shopScore);
     if (!best) return;
     let weakest: { id: number; x: number; y: number; def: ShopDef } | undefined;
@@ -693,16 +774,21 @@ export function simulateDetailed(opts: SimOptions): SimResult {
     trashFromClosedHours: 0,
     careBonuses: 0,
     equipped: 0,
+    areas: [],
   };
   let firstStep = false;
   let level = 1;
   let sessionXp = 0;
   const collected = { shops: 0, main: 0 };
+  const collectedByDay = Array.from({ length: opts.days }, () => 0);
   const goalRewards = { coins: 0, premium: 0 };
   const start = createNewGame(SIM_EPOCH, 'sim', opts.seed);
   const player = new Player(opts.headStart === false ? withoutHeadStart(start) : start, opts, (events, now) => {
     for (const e of events) {
-      if (e.type === 'collected') collected[e.target === 'main' ? 'main' : 'shops'] += e.coins;
+      if (e.type === 'collected') {
+        collected[e.target === 'main' ? 'main' : 'shops'] += e.coins;
+        collectedByDay[Math.floor((now - SIM_EPOCH) / DAY_MS)]! += e.coins;
+      }
       if (e.type === 'goalDone') {
         goalRewards.coins += e.coins;
         goalRewards.premium += e.premium;
@@ -747,6 +833,7 @@ export function simulateDetailed(opts: SimOptions): SimResult {
   }
   milestones.lastUpgrade = player.lastUpgrade;
   milestones.equipped = player.equipped;
+  milestones.areas = player.areas;
   milestones.breeding = { ...player.breeding, births: milestones.breeding.births };
 
   const levels: LevelRecord[] = [];
@@ -759,5 +846,5 @@ export function simulateDetailed(opts: SimOptions): SimResult {
       calendarHours: ((reached.get(l + 1) as number) - at) / HOUR_MS,
     });
   }
-  return { levels, xpByLevel, sessions, milestones, collected, goalRewards, final: player.state };
+  return { levels, xpByLevel, sessions, milestones, collected, collectedByDay, goalRewards, final: player.state };
 }

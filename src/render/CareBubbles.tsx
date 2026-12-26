@@ -1,6 +1,6 @@
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useState, type SyntheticEvent } from 'react';
+import { useCallback, useState } from 'react';
 import { Vector3, type Camera, type Object3D } from 'three';
 import { CARE_MIN_EMPTINESS, CARE_TYPES, getSpecies, type CareType } from '../data';
 import { footprint, habitatNeeds, type HabitatObj } from '../game';
@@ -14,6 +14,7 @@ import { habitatName } from '../ui/habitatName';
 import { Icon } from '../ui/Icon';
 import { careIcon } from '../ui/icons';
 import { useNow } from '../ui/useNow';
+import { ISOLATE } from './isolate';
 import { RING_SLOTS, bubbleCentre, ringCentre } from './ringMenu';
 import { tilesCenter } from './tiles';
 import { MAP_LABEL_Z_RANGE, fitZoom } from './view';
@@ -26,14 +27,6 @@ import { MAP_LABEL_Z_RANGE, fitZoom } from './view';
  * drawn over the canvas, so no model hides the bubble.
  */
 export const CARE_BUBBLE_HEIGHT = 2;
-
-/**
- * The bubble and the ring take their own pointer events: R3F listens on the element drei puts the labels in, so a
- * click on them would otherwise also reach the map under them (a tile or object click, or a missed click), and a press
- * would start a camera drag.
- */
-const stop = (e: SyntheticEvent) => e.stopPropagation();
-const ISOLATE = { onPointerDown: stop, onPointerUp: stop, onClick: stop } as const;
 
 interface CareBubblesProps {
   /** Whether the bubbles show (the default mode only: Scene's showBubbles). */

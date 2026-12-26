@@ -139,6 +139,7 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
   const hasCentre = useGameStore((s) => s.state.objects.some((o) => o.kind === 'centre'));
   // The shop tab says how many shop tiles are taken of what the level allows (place refuses a shop over it: shopLimit).
   const shopTiles = useGameStore((s) => shopTilesUsed(s.state));
+  const shopLimit = useGameStore((s) => shopTileLimit(s.state));
   // The tab and the card the next first step points at (pointsOf).
   const points: readonly string[] = useGameStore(useShallow((s) => pointsOf(s.state)));
   const [category, setCategoryState] = useState<Category>(lastCategory);
@@ -179,7 +180,7 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
       </div>
       {category === 'shop' && (
         <p className="text-sm font-semibold text-ink-soft">
-          {t('build.shopTiles', { used: shopTiles, limit: shopTileLimit(level) })}
+          {t('build.shopTiles', { used: shopTiles, limit: shopLimit })}
         </p>
       )}
       {category === 'animal' ? (

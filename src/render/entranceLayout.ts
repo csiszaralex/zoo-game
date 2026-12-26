@@ -1,7 +1,7 @@
 import { ENTRANCE } from '../data';
 import { PALETTE } from './palette';
 import { between, seeded } from './random';
-import { APRON_DEPTH, GRID_HALF, PATH_HEIGHT, tileCenter } from './tiles';
+import { APRON_DEPTH, GRID_HALF, PATH_HEIGHT, tileCenter, type GroundRect } from './tiles';
 import { CAMERA_ELEVATION, COS_A, MIN_ZOOM_SHARE, alongView } from './view';
 import { ASPECT_MAX, ASPECT_MIN, FOREST_HALF, viewHalfSize } from './viewReach';
 import { MAX_VISITORS } from './wander';
@@ -29,14 +29,6 @@ export const STALLS_PER_ROW = 8;
 export const AISLE_DEPTH = 1;
 /** The parking lot starts this far below the apron, so the cars in its first row hide nothing of the zoo (hidesZoo). */
 const PARKING_GAP = 0.5;
-
-/** An axis-aligned rectangle on the ground. */
-export interface GroundRect {
-  minX: number;
-  maxX: number;
-  minZ: number;
-  maxZ: number;
-}
 
 /** The road: from the apron's bottom edge to FOREST_HALF, ROAD_HALF either side of ENTRANCE_X. */
 export const ROAD: GroundRect = { minX: ENTRANCE_X - ROAD_HALF, maxX: ENTRANCE_X + ROAD_HALF, minZ: ROAD_START_Z, maxZ: FOREST_HALF };

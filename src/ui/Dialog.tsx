@@ -5,7 +5,7 @@ import { Button } from './Button';
 
 /**
  * A modal card in the middle of the page (LevelUpDialog, AwayCard): a title with a `badge` under it, scrolling content,
- * and one button that closes it, as Enter and Escape do. It takes the keys on document, before App's listener on window,
+ * and a button that closes it, as Enter and Escape do, after the button of `action` when the dialog asks something. It takes the keys on document, before App's listener on window,
  * so App does not also close a panel or leave a mode (as LevelBadge does). `over` is drawn over the card. In photo mode
  * it waits until the player is back.
  */
@@ -19,12 +19,14 @@ interface DialogProps {
   badge: ReactNode;
   children: ReactNode;
   okLabel: string;
+  /** What the dialog asks about; its button is disabled while there is a reason. */
+  action?: { label: string; reason: string | null; onClick: () => void };
   /** Must keep its identity between renders: the key listener depends on it. */
   onClose: () => void;
   over?: ReactNode;
 }
 
-function OpenDialog({ id, title, badge, children, okLabel, onClose, over }: DialogProps) {
+function OpenDialog({ id, title, badge, children, okLabel, action, onClose, over }: DialogProps) {
   const ok = useRef<HTMLButtonElement>(null);
   // The focus moves into the dialog, so Space presses its button and Tab does not start behind the backdrop.
   useEffect(() => ok.current?.focus(), []);
@@ -62,8 +64,13 @@ function OpenDialog({ id, title, badge, children, okLabel, onClose, over }: Dial
           </div>
           <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4">{children}</div>
           {/* Outside the scrolling content, so the button stays on screen however long that is. */}
-          <div className="flex shrink-0 justify-center border-t-2 border-edge p-3">
-            <Button ref={ok} onClick={onClose} variant="primary" shape="wide">
+          <div className="flex shrink-0 justify-center gap-3 border-t-2 border-edge p-3">
+            {action && (
+              <Button onClick={action.onClick} reason={action.reason} variant="primary" shape="wide">
+                {action.label}
+              </Button>
+            )}
+            <Button ref={ok} onClick={onClose} variant={action ? 'plain' : 'primary'} shape="wide">
               {okLabel}
             </Button>
           </div>

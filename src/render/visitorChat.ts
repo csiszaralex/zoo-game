@@ -65,8 +65,9 @@ export function think(guest: Guest, thought: Thought): void {
 
 /** Puts an icon for something missing where a visitor stands, if anything is. */
 export function thinkOfWant(guest: Guest): void {
-  const tile = worldToTile(guest.x, guest.z);
-  const wants = tile ? wantsAt(useGameStore.getState().state, tile) : [];
+  const { state } = useGameStore.getState();
+  const tile = worldToTile(guest.x, guest.z, state.areas);
+  const wants = tile ? wantsAt(state, tile) : [];
   const want = wants[Math.floor(Math.random() * wants.length)];
   if (want) think(guest, want);
 }
@@ -104,7 +105,7 @@ export function speak(guest: Guest): void {
   const { state } = useGameStore.getState();
   const { thoughts, speech } = useVisitorChat.getState();
   const thought = thoughts.find((b) => b.guest === guest)?.thought ?? null;
-  const text = pickLine(visitorLines(state, now(), { tile: worldToTile(guest.x, guest.z), watch: guest.watch, thought }), guest.lastLine);
+  const text = pickLine(visitorLines(state, now(), { tile: worldToTile(guest.x, guest.z, state.areas), watch: guest.watch, thought }), guest.lastLine);
   if (speech) dropSpeech(speech.guest);
   hush(guest);
   guest.lastLine = text;

@@ -238,10 +238,11 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 
 ### G. Bővítés és tartalom
 
-**G1. Telekbővítés** (kell, L, #54, kalibrálás)
-- Ma: a telek a 18. szinten megtelik (szimuláció), utána építeni csak bontással lehet.
-- Legyen: érméért vehető sávok kb. a 20. szinttől, saját tájelemmel (patak, domb, öreg fák), lineárisan növő áron. Csak a C1 és a H2
-  után, mert minden új kifutó újabb kattintás és rajzolnivaló.
+**G1. Telekbővítés** (félig kész, kell, L, #54, kalibrálás)
+- Kész: három 15×3-as terület érméért (Patakpart a 20., Öreg erdő a 30., Dombtető a 40. szinttől), táblával a térképen, két-két plusz
+  boltmezővel (`how-the-game-works.md` 3.1).
+- Hátravan: a területek saját tájeleme (patak, öreg fák, sziklák), amelyre építeni nem lehet, de a mellette álló kifutó +10% vonzerőt kap;
+  utána sebességmérés a teljesen kibővített parkkal.
 
 **G2. Sok új faj, szakaszosan** (kell, fő cél, L, #69, #50, #17, kalibrálás)
 - Alex döntése: a sok-sok új faj a játék egyik fő célja.

@@ -1,4 +1,4 @@
-import type { CareType, CentreSlotKind, EquipmentKind, FirstStep, NowGoal, OpeningGoal, PathTypeId, WeekGoal, Sex, StockItem } from '../data';
+import type { AreaId, CareType, CentreSlotKind, EquipmentKind, FirstStep, NowGoal, OpeningGoal, PathTypeId, WeekGoal, Sex, StockItem } from '../data';
 
 export interface MeterState {
   lastFilledAt: number;
@@ -129,6 +129,8 @@ export interface GameState {
    * `settledAt` at the visitors of their own time (settleAdmissions), the rest accrues from `settledAt` at today's.
    */
   mainBuilding: { lastCollectedAt: number; settledAt: number; banked: number };
+  /** The areas bought beside the plot (src/data/areas.ts). */
+  areas: AreaId[];
   objects: PlacedObject[];
   nextId: number;
   /** Animals that left the zoo (sold), as they were when they left; keeps the family tree whole (src/game/family.ts). */

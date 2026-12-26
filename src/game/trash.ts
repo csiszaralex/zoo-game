@@ -1,4 +1,5 @@
 import {
+  AREA_VISITORS,
   BIN_CAPACITY,
   BIN_ID,
   BIN_RADIUS,
@@ -25,11 +26,13 @@ const chebyshev = (a: { x: number; y: number }, b: { x: number; y: number }) => 
 
 /**
  * Time between two pieces of trash at `at`, or null without visitors (`attr`: see visitorsPerHour): one piece per
- * TRASH_VISITORS_PER_PIECE visitors, stretched TRASH_SLOWDOWN times by each piece on the ground (groundTrash).
+ * TRASH_VISITORS_PER_PIECE visitors (AREA_VISITORS more of them for every area bought), stretched TRASH_SLOWDOWN times by
+ * each piece on the ground (groundTrash).
  */
 export function trashIntervalMs(state: GameState, at: number, attr?: number): number | null {
   const visitors = visitorsPerHour(state, at, attr);
-  return visitors > 0 ? ((HOUR_MS * TRASH_VISITORS_PER_PIECE) / visitors) * TRASH_SLOWDOWN ** groundTrash(state) : null;
+  const perPiece = TRASH_VISITORS_PER_PIECE * (1 + AREA_VISITORS * state.areas.length);
+  return visitors > 0 ? ((HOUR_MS * perPiece) / visitors) * TRASH_SLOWDOWN ** groundTrash(state) : null;
 }
 
 /** The connected path tiles (in object order) and the connected bins with room left. */

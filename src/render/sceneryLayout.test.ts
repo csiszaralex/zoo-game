@@ -3,7 +3,9 @@ import { join } from 'node:path';
 import { Mesh, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
-import { EDGE_BAND, ROAD, clearingDistance } from './entranceLayout';
+import { AREA_DEPTH, AREA_IDS, type AreaId } from '../data';
+import { CAR_REACH, CAR_TOP, EDGE_BAND, ROAD, clearingDistance, parkingStalls } from './entranceLayout';
+import { forestLayout } from './forestLayout';
 import { PROPS } from './props';
 import {
   EDGE_GAP,
@@ -14,9 +16,10 @@ import {
   clearance,
   hidesZoo,
   inSceneryRing,
+  outside,
   sceneryLayout,
 } from './sceneryLayout';
-import { GRID_HALF } from './tiles';
+import { GRID_HALF, areaRect } from './tiles';
 import { CAMERA_AZIMUTH, CAMERA_ELEVATION } from './view';
 import { VIEW_REACH } from './viewReach';
 
@@ -47,11 +50,11 @@ describe('sceneryLayout', () => {
       }
     }
     // Every kind is used, the ring is densely filled (the front of the forest behind it), and the edge band lines the
-    // road out of every view.
+    // road out of every view: on that side no area widens it.
     expect([...props.keys()].sort()).toEqual(SCENERY_PROPS.map((p) => p.kind).sort());
     expect(ring).toBeGreaterThan(300);
     expect(edge).toBeGreaterThan(100);
-    expect(farthestEdge).toBeGreaterThan(VIEW_REACH);
+    expect(farthestEdge).toBeGreaterThan(VIEW_REACH - AREA_DEPTH);
   });
 
   it('hides no part of the zoo from the camera: trees as tall as the tallest, the rest at their own size', () => {
@@ -101,6 +104,37 @@ describe('sceneryLayout', () => {
       });
       expect(reach, sp.kind).toBeLessThanOrEqual(sp.rawReach);
     }
+  });
+
+  describe('around the areas bought', () => {
+    const SETS: AreaId[][] = [['brook'], ['oldForest'], ['hilltop'], [...AREA_IDS]];
+
+    it.each(SETS.map((s) => [s.join(' + '), s] as const))('%s: nothing stands on them or hides them', (_, areas) => {
+      for (const [kind, pieces] of sceneryLayout(areas)) {
+        const sp = SCENERY_PROPS.find((p) => p.kind === kind)!;
+        const def = PROPS[kind]!;
+        for (const { pos: [x, , z], scale } of pieces) {
+          const [h, r] = sp.tall ? [TALL_HEIGHT, TALL_REACH] : [def.rawHeight * scale, sp.rawReach * scale];
+          expect(hidesZoo(x, z, h, r, areas), `${kind} at ${x}, ${z}`).toBe(false);
+        }
+      }
+      for (const c of forestLayout(areas)) expect(hidesZoo(c.x, c.z, c.top, c.radius, areas), `${c.x}, ${c.z}`).toBe(false);
+      // Nor do the cars in the parking lot.
+      for (const s of parkingStalls()) expect(hidesZoo(s.x, s.z, CAR_TOP, CAR_REACH, areas)).toBe(false);
+    });
+
+    it('buying one leaves the forest away from it as it was', () => {
+      const far = (areas: AreaId[]) => forestLayout(areas).filter((c) => c.x > GRID_HALF + 6);
+      expect(far(['brook'])).toEqual(far([]));
+      expect(far([]).length).toBeGreaterThan(100);
+    });
+
+    it('measures the distance from the nearer of the plot and the areas', () => {
+      const { minX } = areaRect('brook');
+      expect(outside(minX - 1, 0, ['brook'])).toBeCloseTo(1);
+      expect(outside(minX - 1, 0)).toBeCloseTo(4);
+      expect(outside(minX + 1, 0, ['brook'])).toBeLessThan(0);
+    });
   });
 
   it('leaves the grid and the apron row free', () => {

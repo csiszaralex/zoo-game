@@ -1,4 +1,4 @@
-import { ENTRANCE, GRID_SIZE, getCentre, getDecoration, getHabitat, getShop, getStorage } from '../data';
+import { ENTRANCE, GRID_SIZE, getArea, type AreaDef, getCentre, getDecoration, getHabitat, getShop, getStorage } from '../data';
 import type { GameState, PlacedObject } from './types';
 
 export type GridError = 'outOfBounds' | 'occupied' | 'entranceBlocked' | 'needsPath';
@@ -56,6 +56,13 @@ export function footprint(o: FootprintSource): Tile[] {
   return tilesOf(o.x, o.y, sizeOf(o));
 }
 
+const inArea = (a: AreaDef, x: number, y: number): boolean => x >= a.x && y >= a.y && x < a.x + a.width && y < a.y + a.height;
+
+/** Whether tile (x, y) belongs to the player: on the plot or in an area bought beside it. */
+export function onLand(areas: GameState['areas'], x: number, y: number): boolean {
+  return (x >= 0 && y >= 0 && x < GRID_SIZE && y < GRID_SIZE) || areas.some((id) => inArea(getArea(id), x, y));
+}
+
 function isPathOnlyDecor(o: PlacedObject): boolean {
   return o.kind === 'decor' && getDecoration(o.defId).pathOnly;
 }
@@ -70,9 +77,7 @@ export function canPlace(
   opts?: { pathOnly?: boolean },
 ): GridError | null {
   const tiles = tilesOf(x, y, size);
-  if (tiles.some((t) => t.x < 0 || t.y < 0 || t.x >= GRID_SIZE || t.y >= GRID_SIZE)) {
-    return 'outOfBounds';
-  }
+  if (tiles.some((t) => !onLand(state.areas, t.x, t.y))) return 'outOfBounds';
   if (tiles.some((t) => t.x === ENTRANCE.x && t.y === ENTRANCE.y)) return 'entranceBlocked';
 
   const others = state.objects.filter((o) => o.id !== ignoreId);

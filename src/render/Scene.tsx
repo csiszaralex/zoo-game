@@ -1,6 +1,7 @@
 import { Stats } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AreaSigns } from './AreaSigns';
 import { CareBubbles } from './CareBubbles';
 import { DayLight } from './DayLight';
 import { FirstStepMarker } from './FirstStepMarker';
@@ -28,6 +29,7 @@ import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
 import { isCancelClick, isMissClick } from './pointer';
 import { Scenery } from './Scenery';
 import { BinFillLabel } from './Trash';
+import type { AreaId } from '../data';
 import type { TileXY } from './tiles';
 
 export type { ObjectClickTarget } from './PlacedObjects';
@@ -75,6 +77,11 @@ interface SceneProps {
   ringHabitatId: number | null;
   /** A click on a habitat's care bubble; it never reaches the map under it (CareBubbles). */
   onBubbleClick: (habitatId: number) => void;
+  /** Build mode: the areas not bought yet have a sign (AreaSigns). */
+  showAreas: boolean;
+  /** The area the player is asked about buying, or null. */
+  askedArea: AreaId | null;
+  onAreaPick: (area: AreaId) => void;
   /** Called once, after the scene has drawn its first frame (the loading screen waits for it). */
   onFirstFrame: () => void;
 }
@@ -127,6 +134,9 @@ export function Scene({
   showBubbles,
   ringHabitatId,
   onBubbleClick,
+  showAreas,
+  askedArea,
+  onAreaPick,
   onFirstFrame,
 }: SceneProps) {
   // Where the right button went down, to tell a right click from a camera drag (isCancelClick).
@@ -291,6 +301,7 @@ export function Scene({
       {/* Also while laying a path: the first path starts at the arrow. */}
       {(showBubbles || pathType) && <FirstStepMarker />}
       <CareBubbles show={showBubbles} sweepCare={sweepTool === 'tidy' ? null : sweepTool} ringHabitatId={ringHabitatId} onBubbleClick={onBubbleClick} />
+      <AreaSigns show={showAreas} asked={askedArea} onPick={onAreaPick} />
       <VisitorBubbles show={showBubbles} clickTaken={clickTaken} />
       {DEBUG && <Stats className={STATS_CLASS} />}
     </Canvas>

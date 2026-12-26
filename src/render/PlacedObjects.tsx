@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import type { Color, Object3D } from 'three';
-import { CARE_TYPES, GRID_SIZE, type CareType } from '../data';
+import { CARE_TYPES, type CareType } from '../data';
 import { connectedObjectIds, footprint } from '../game';
 import type { DecorObj, HabitatObj, PathObj, PlacedObject, ShopObj } from '../game';
 import { useGameStore } from '../store/gameStore';
@@ -20,7 +20,7 @@ import { HiddenInPhoto } from './PhotoParts';
 import { PropGroups } from './PropInstances';
 import { propDef } from './props';
 import type { CareCounts } from './reactions';
-import { PATH_HEIGHT, tileCenter, tilesCenter } from './tiles';
+import { MAX_LAND_TILES, PATH_HEIGHT, tileCenter, tilesCenter } from './tiles';
 import { Trash } from './Trash';
 import { TrophyView } from './TrophyView';
 import { Visitors } from './Visitors';
@@ -38,7 +38,7 @@ interface PlacedObjectsProps {
   interactive: boolean;
 }
 
-const MAX_PATHS = GRID_SIZE * GRID_SIZE;
+const MAX_PATHS = MAX_LAND_TILES;
 
 /**
  * Everything placed on the grid plus the main building, with the "no path" marker on unconnected ones. The shops, the

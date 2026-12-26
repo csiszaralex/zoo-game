@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BIN_CAPACITY, HOUR_MS, TRASH_PENALTY_PER_PIECE, TRASH_SLOWDOWN, TRASH_VISITORS_PER_PIECE, TRASH_XP_BIN, TRASH_XP_GROUND } from '../data';
+import { AREA_VISITORS, BIN_CAPACITY, HOUR_MS, TRASH_PENALTY_PER_PIECE, TRASH_SLOWDOWN, TRASH_VISITORS_PER_PIECE, TRASH_XP_BIN, TRASH_XP_GROUND } from '../data';
 import { applyCommand } from './commands';
 import { trashPenalty, visitorsPerHour } from './economy';
 import { createNewGame } from './newGame';
@@ -60,6 +60,10 @@ describe('trash', () => {
   it('each piece on the ground stretches the interval TRASH_SLOWDOWN times', () => {
     // The two pieces also keep 2% of the visitors away (trashPenalty).
     expect(trashIntervalMs(withTrash(zoo(), 6, 2), T0)).toBeCloseTo((base * TRASH_SLOWDOWN ** 2) / (1 - 2 * TRASH_PENALTY_PER_PIECE), 6);
+  });
+
+  it('an area bought spreads the same visitors: they drop less', () => {
+    expect(trashIntervalMs({ ...zoo(), areas: ['brook', 'hilltop'] }, T0)).toBeCloseTo(base * (1 + 2 * AREA_VISITORS), 6);
   });
 
   it('a piece in a bin does not stretch the interval', () => {

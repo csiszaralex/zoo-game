@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { MeshLambertMaterial, type Color, type Object3D } from 'three';
 import { EntranceRoad } from './EntranceRoad';
 import { GROUND_Y, crownGeometry, groundGeometry } from './forestGeometry';
@@ -6,6 +6,7 @@ import { forestChunks, forestLayout, type CrownPiece } from './forestLayout';
 import { InstancedPieces } from './InstancedPieces';
 import { PropGroups } from './PropInstances';
 import { sceneryLayout } from './sceneryLayout';
+import { useGameStore } from '../store/gameStore';
 
 function placeCrown(c: CrownPiece, target: Object3D) {
   target.position.set(c.x, GROUND_Y, c.z);
@@ -34,9 +35,12 @@ const GROUND_RENDER_ORDER = 1;
  * fades the farthest forest a little.
  */
 export function Scenery() {
-  const props = useMemo(() => sceneryLayout(), []);
-  const chunks = useMemo(() => forestChunks(forestLayout()), []);
-  const ground = useMemo(() => groundGeometry(), []);
+  // Buying an area clears the trees off it.
+  const areas = useGameStore((s) => s.state.areas);
+  const props = useMemo(() => sceneryLayout(areas), [areas]);
+  const chunks = useMemo(() => forestChunks(forestLayout(areas)), [areas]);
+  const ground = useMemo(() => groundGeometry(areas), [areas]);
+  useEffect(() => () => ground.dispose(), [ground]);
   const crown = useMemo(() => crownGeometry(), []);
   const crownMaterial = useMemo(() => new MeshLambertMaterial({ vertexColors: true, flatShading: true }), []);
   return (
@@ -48,7 +52,7 @@ export function Scenery() {
       <EntranceRoad />
       <PropGroups groups={props} onPieceClick={undefined} castShadow={false} receiveShadow={false} />
       {chunks.map((crowns, i) => (
-        <InstancedPieces key={i} capacity={crowns.length} pieces={crowns} place={placeCrown} color={colorCrown} onPieceClick={undefined}>
+        <InstancedPieces key={`${areas.join()}:${i}`} capacity={crowns.length} pieces={crowns} place={placeCrown} color={colorCrown} onPieceClick={undefined}>
           <primitive object={crown} attach="geometry" />
           <primitive object={crownMaterial} attach="material" />
         </InstancedPieces>

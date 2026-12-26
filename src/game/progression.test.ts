@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEVEL_UP_PREMIUM, expectedXpPerActiveMinute, habitatXpPerMinuteAt, levelUpCoins, targetMinutes } from '../data';
+import { ALL_AREAS, AREA_VISITORS, LEVEL_UP_PREMIUM, expectedXpPerActiveMinute, habitatXpPerMinuteAt, levelUpCoins, targetMinutes } from '../data';
 import { createNewGame } from './newGame';
 import { MEASURED_XP_PER_ACTIVE_MINUTE } from '../data/xpTable';
 import { addXp, xpToNext } from './progression';
@@ -13,8 +13,10 @@ describe('xpToNext', () => {
   // The late levels may grow only as the design makes them grow: a full habitat's XP a minute (the species value
   // curve) times the level's target minutes, with 10% to spare for the measured table (Alex, 2026-12-06; this replaced
   // a straight 5%-a-level bound, which the 4%-a-level species curve and the longer late levels outgrow by design).
-  it('growth after level 20 stays within the species value curve and the target minutes', () => {
-    const designed = (l: number) => habitatXpPerMinuteAt(l) * targetMinutes(l);
+  // Each area opened below the level adds its share of habitats, a seventh of the plot's (AREA_VISITORS; Alex, 2026-12-26).
+  it('growth after level 20 stays within the species value curve, the target minutes and the areas', () => {
+    const areas = (l: number) => ALL_AREAS.filter((a) => a.unlockLevel < l).length;
+    const designed = (l: number) => habitatXpPerMinuteAt(l) * targetMinutes(l) * (1 + AREA_VISITORS * areas(l));
     for (let l = 20; l <= MEASURED_XP_PER_ACTIVE_MINUTE.length; l++) {
       expect(xpToNext(l), `level ${l}`).toBeLessThanOrEqual(xpToNext(20) * (designed(l) / designed(20)) * 1.1);
     }

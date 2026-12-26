@@ -249,10 +249,10 @@ describe('stockCost', () => {
 
 describe('shop tile limit', () => {
   it('grows with the level up to SHOP_TILES_MAX', () => {
-    expect(shopTileLimit(2)).toBe(2);
-    expect(shopTileLimit(12)).toBe(6);
-    expect(shopTileLimit(36)).toBe(SHOP_TILES_MAX);
-    expect(shopTileLimit(60)).toBe(SHOP_TILES_MAX);
+    expect(shopTileLimit({ level: 2, areas: [] })).toBe(2);
+    expect(shopTileLimit({ level: 12, areas: [] })).toBe(6);
+    expect(shopTileLimit({ level: 36, areas: [] })).toBe(SHOP_TILES_MAX);
+    expect(shopTileLimit({ level: 60, areas: [] })).toBe(SHOP_TILES_MAX);
     expect(SHOP_TILES_MAX).toBe(14);
   });
 

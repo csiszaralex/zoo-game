@@ -9,10 +9,12 @@ import {
   clampPan,
   clampZoom,
   fitZoom,
+  panBounds,
   wheelZoomFactor,
   zoomRange,
 } from './view';
 import { usePhotoMode } from './photo';
+import { useGameStore } from '../store/gameStore';
 import { cameraKeyOf, isFreeKey, isTypingTarget } from './keys';
 
 /**
@@ -25,6 +27,8 @@ const NORMAL_BUTTONS = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTA
 const NORMAL_TOUCHES = { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_ROTATE };
 const PAINT_BUTTONS = { MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN };
 const PAINT_TOUCHES = { TWO: TOUCH.DOLLY_PAN };
+
+const boundsNow = () => panBounds(useGameStore.getState().state.areas);
 
 /**
  * Whether a key event belongs to the browser rather than to arrow-key panning: typed into a form field or an editable
@@ -58,12 +62,12 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
   const range = zoomRange(width, height, photo);
   const { min: minZoom, max: maxZoom } = range;
 
-  // Keeps the pan target over the grid. Stable on purpose: drei's MapControls disconnects and reconnects the controls
+  // Keeps the pan target over the zoo's land. Stable on purpose: drei's MapControls disconnects and reconnects the controls
   // whenever its onChange prop changes, which drops the document listeners of a drag in progress and leaves the
   // controls stuck in their drag state (they then ignore the wheel too). The scene re-renders on every pointer move.
   const keepOverGrid = useCallback(() => {
     const c = controls.current;
-    if (c) clampPan(c.target, c.object.position);
+    if (c) clampPan(c.target, c.object.position, boundsNow());
   }, []);
 
   // Arrow keys pan the view by KEY_PAN_PX screen pixels (arrowPanOffset), wherever the focus is except in a form field
@@ -103,7 +107,7 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
       c.target.z += offset.z;
       c.object.position.x += offset.x;
       c.object.position.z += offset.z;
-      clampPan(c.target, c.object.position);
+      clampPan(c.target, c.object.position, boundsNow());
       c.update();
     };
     window.addEventListener('keydown', onKeyDown);

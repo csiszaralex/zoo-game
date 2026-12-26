@@ -1,5 +1,5 @@
-import { GRID_SIZE } from '../data';
-import { GRID_HALF } from './tiles';
+import { AREA_DEPTH, GRID_SIZE, type AreaId } from '../data';
+import { GRID_HALF, areaRect, type GroundRect } from './tiles';
 
 /**
  * Rotation of the isometric camera around the vertical axis (IsoCamera): it looks from +x and +z toward the grid
@@ -39,8 +39,22 @@ export function coverOf(height: number): number {
   return height / Math.tan(CAMERA_ELEVATION);
 }
 
-/** The pan target may move at most this far from the grid center along x and z (world units, IsoCamera): the grid's edge. */
-export const PAN_LIMIT = GRID_HALF;
+/**
+ * The pan target may move at most this far from the grid center along x and z (world units, IsoCamera): the edge of a zoo
+ * with every area (panBounds). The forest fills every view up to it (viewReach.ts), so buying an area never moves it.
+ */
+export const PAN_LIMIT = GRID_HALF + AREA_DEPTH;
+
+/** Where the pan target may move in a zoo that owns `areas`: over its land. */
+export function panBounds(areas: readonly AreaId[]): GroundRect {
+  const rects = areas.map(areaRect);
+  return {
+    minX: Math.min(-GRID_HALF, ...rects.map((r) => r.minX)),
+    maxX: Math.max(GRID_HALF, ...rects.map((r) => r.maxX)),
+    minZ: Math.min(-GRID_HALF, ...rects.map((r) => r.minZ)),
+    maxZ: Math.max(GRID_HALF, ...rects.map((r) => r.maxZ)),
+  };
+}
 
 interface XZ {
   x: number;
@@ -48,12 +62,12 @@ interface XZ {
 }
 
 /**
- * Pulls the pan `target` back within PAN_LIMIT along x and z and moves the camera `position` by the same offset, so the
+ * Pulls the pan `target` back within `bounds` (panBounds) and moves the camera `position` by the same offset, so the
  * view angle stays. Mutates both (they are the controls' own vectors).
  */
-export function clampPan(target: XZ, position: XZ): void {
-  const x = Math.min(PAN_LIMIT, Math.max(-PAN_LIMIT, target.x));
-  const z = Math.min(PAN_LIMIT, Math.max(-PAN_LIMIT, target.z));
+export function clampPan(target: XZ, position: XZ, bounds: GroundRect): void {
+  const x = Math.min(bounds.maxX, Math.max(bounds.minX, target.x));
+  const z = Math.min(bounds.maxZ, Math.max(bounds.minZ, target.z));
   position.x += x - target.x;
   position.z += z - target.z;
   target.x = x;

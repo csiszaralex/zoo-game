@@ -1,5 +1,7 @@
 import { OrthographicCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { AREA_IDS } from '../data';
+import { GRID_HALF } from './tiles';
 import {
   CAMERA_AZIMUTH,
   CAMERA_ELEVATION,
@@ -18,6 +20,7 @@ import {
   clampZoom,
   coverOf,
   fitZoom,
+  panBounds,
   screenPanOffset,
   wheelZoomFactor,
   zoomRange,
@@ -25,20 +28,30 @@ import {
 
 const vec = (x: number, y: number, z: number) => ({ x, y, z });
 
+describe('panBounds', () => {
+  it('is the plot, and reaches out over an area on its side only', () => {
+    expect(panBounds([])).toEqual({ minX: -GRID_HALF, maxX: GRID_HALF, minZ: -GRID_HALF, maxZ: GRID_HALF });
+    expect(panBounds(['brook'])).toEqual({ minX: -PAN_LIMIT, maxX: GRID_HALF, minZ: -GRID_HALF, maxZ: GRID_HALF });
+    expect(panBounds([...AREA_IDS])).toEqual({ minX: -PAN_LIMIT, maxX: PAN_LIMIT, minZ: -PAN_LIMIT, maxZ: GRID_HALF });
+  });
+});
+
 describe('clampPan', () => {
+  const BOUNDS = panBounds([]);
+
   it('leaves a target inside the limit and the camera untouched', () => {
     const target = vec(1, 0, -2);
     const position = vec(30, 34, 30);
-    clampPan(target, position);
+    clampPan(target, position, BOUNDS);
     expect(target).toEqual(vec(1, 0, -2));
     expect(position).toEqual(vec(30, 34, 30));
   });
 
   it('pulls a target past the limit back onto it and moves the camera by the same offset', () => {
-    const target = vec(PAN_LIMIT + 2, 0, -PAN_LIMIT - 1);
+    const target = vec(GRID_HALF + 2, 0, -GRID_HALF - 1);
     const position = vec(30, 34, 30);
-    clampPan(target, position);
-    expect(target).toEqual(vec(PAN_LIMIT, 0, -PAN_LIMIT));
+    clampPan(target, position, BOUNDS);
+    expect(target).toEqual(vec(GRID_HALF, 0, -GRID_HALF));
     expect(position).toEqual(vec(28, 34, 31));
   });
 });

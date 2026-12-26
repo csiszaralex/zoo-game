@@ -17,6 +17,7 @@ export function createNewGame(now: number, playerId: string, seed: number): Game
     level: 1,
     stock,
     mainBuilding: { lastCollectedAt: now, settledAt: now, banked: 0 },
+    areas: [],
     objects: [],
     nextId: 1,
     studbook: [],

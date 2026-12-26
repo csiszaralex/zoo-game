@@ -10,9 +10,8 @@ import { PALETTE, PATH_COLORS } from './palette';
 import { isDragClick } from './pointer';
 import { PropGroups, type PropPlacement } from './PropInstances';
 import { propDef } from './props';
-import { APRON_DEPTH, GRID_HALF, apronTile, tileCenter, worldToTile, type TileXY } from './tiles';
+import { APRON_DEPTH, GRID_HALF, MAX_LAND_TILES, apronTile, landTiles, tileCenter, worldToTile, type TileXY } from './tiles';
 
-const TILE_COUNT = GRID_SIZE * GRID_SIZE;
 const TILE_THICKNESS = 0.2;
 /** The apron plane's center: the row below the grid's bottom edge, a hair below the grid tiles' top (y = 0). */
 const APRON_Z = GRID_HALF + APRON_DEPTH / 2;
@@ -22,7 +21,7 @@ export const OVERLAY_LIFT = 0.01;
 
 interface GroundProps {
   onTileClick: (x: number, y: number) => void;
-  /** Called with the tile under the pointer, or null when the pointer leaves the grid. */
+  /** Called with the tile under the pointer, or null when the pointer leaves the zoo's land. */
   onTileHover: (tile: TileXY | null) => void;
   /** Raw pointer down / move for drag painting; the tile is null when the pointer is off the grid (move: it left). */
   onTilePointerDown?: (tile: TileXY | null, e: PointerEvent) => void;
@@ -32,7 +31,7 @@ interface GroundProps {
 }
 
 function tileOf(e: ThreeEvent<PointerEvent | MouseEvent>): TileXY | null {
-  return worldToTile(e.point.x, e.point.z);
+  return worldToTile(e.point.x, e.point.z, useGameStore.getState().state.areas);
 }
 
 /** The entrance tile and the approach below it: two tiles long, its UVs stretched so the cobbles repeat per tile. */
@@ -49,34 +48,35 @@ const GATE: ReadonlyMap<string, readonly PropPlacement[]> = new Map([
 ]);
 
 /**
- * The grass grid (one instanced mesh, a grass texture per tile), the apron below the bottom edge, the cobbled approach
+ * The grass tiles of the plot and the areas bought (one instanced mesh, a grass texture per tile), the apron below the bottom edge, the cobbled approach
  * and the entrance gate.
  */
 export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePointerMove, withApron = false }: GroundProps) {
   const tiles = useRef<InstancedMesh>(null);
+  const areas = useGameStore((s) => s.state.areas);
   const approachType = useGameStore((s) => entrancePathType(s.state));
 
   useLayoutEffect(() => {
     const mesh = tiles.current;
     if (!mesh) return;
     const dummy = new Object3D();
-    for (let y = 0; y < GRID_SIZE; y++) {
-      for (let x = 0; x < GRID_SIZE; x++) {
-        const [wx, , wz] = tileCenter(x, y);
-        dummy.position.set(wx, -TILE_THICKNESS / 2, wz);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(y * GRID_SIZE + x, dummy.matrix);
-      }
-    }
+    const land = landTiles(areas);
+    land.forEach(({ x, y }, i) => {
+      const [wx, , wz] = tileCenter(x, y);
+      dummy.position.set(wx, -TILE_THICKNESS / 2, wz);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.count = land.length;
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
-  }, []);
+  }, [areas]);
 
   return (
     <group>
       <instancedMesh
         ref={tiles}
-        args={[undefined, undefined, TILE_COUNT]}
+        args={[undefined, undefined, MAX_LAND_TILES]}
         receiveShadow
         onPointerDown={(e) => {
           onTilePointerDown?.(tileOf(e), e.nativeEvent);

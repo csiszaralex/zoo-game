@@ -40,6 +40,18 @@ keresztül hat egymásra.
 - A főépület, a bejárati kapu, a bekötőút, a parkoló és az autók a telken kívül, csak díszletként vannak
   (`src/render/tiles.ts:MAIN_BUILDING_TILES`, `src/render/EntranceRoad.tsx`); a főépület nem játékbeli objektum, nem
   adható el és nem mozdítható.
+- **Megvehető területek** (`src/data/areas.ts`): a telek három oldalán egy-egy 15×3 mezős sáv, érméért. Egymástól
+  függetlenek, a sorrend szabad, és nem adhatók el.
+
+  | Terület | Hol | Mezők | Szint | Ár |
+  | --- | --- | --- | --- | --- |
+  | Patakpart | bal oldal | x −3..−1 | 20 | 200 000 |
+  | Öreg erdő | jobb oldal | x 15..17 | 30 | 500 000 |
+  | Dombtető | a park mögött | y −3..−1 | 40 | 900 000 |
+
+  Építési módban mindegyik erdősávjában tábla áll a nevével és az árával vagy a szintjével (`src/render/AreaSigns.tsx`); kattintásra
+  ablak kérdez rá (`src/ui/AreaDialog.tsx`), és a terület helye sárgán látszik. Vétel után eltűnnek a fák, a sáv a telek
+  része lesz (`src/game/grid.ts:onLand`), és a nézet is eltolható fölé. Minden terület két boltmezővel emeli a boltok korlátját is (3.3).
 
 ### 3.2 Bekötés
 
@@ -92,7 +104,7 @@ A bolt bevétele a nyílási szintjéből jön (`src/data/shops.ts:shopEarnPerTi
 - **Ár:** a bolt óránkénti bevételének 5-szöröse (`SHOP_PAYBACK_HOURS`), vagyis 5 óra alatt megtérül.
 - **Boltok száma:** a boltok által elfoglalt mezők száma legfeljebb `min(14, 2 + floor(szint / 3))`
   (`src/game/economy.ts:shopTileLimit`, a konstansok `SHOP_TILES_MAX`, `SHOP_TILES_BASE`, `SHOP_TILES_LEVELS`): a 2.
-  szinten 2 mező, a 12.-en 6, a 36.-tól 14. A 2×2-es bolt 4 mezőt számít. A korlát fölötti lerakás „Ezen a szinten
+  szinten 2 mező, a 12.-en 6, a 36.-tól 14. Minden megvett terület (3.1) kettővel emeli (`AREA_SHOP_TILES`), így a legtöbb 20. A 2×2-es bolt 4 mezőt számít. A korlát fölötti lerakás „Ezen a szinten
   nem fér el több bolt.” üzenettel bukik (`shopLimit`); az építési menü Boltok fülén látszik a foglalt és a lehetséges
   mezők száma. A korlát csak az új boltot tiltja: egy régebbi mentés korlát fölötti boltjai megmaradnak, és
   áthelyezhetők.
@@ -362,7 +374,7 @@ kiírt áron (`stockCost`), és azonnal fel is használja őket (`care` parancs,
 
 ## 6. Szemét és kukák
 
-- A látogatók szemetelnek: tiszta parkban 90 látogatónként egy darab (`TRASH_VISITORS_PER_PIECE`), egy véletlen
+- A látogatók szemetelnek: tiszta parkban 90 látogatónként egy darab (`TRASH_VISITORS_PER_PIECE`), és ez a szám minden megvett területtel 1/7-ével nő (`AREA_VISITORS`), egy véletlen
   bekötött ösvénymezőre, a boltok 2 mezős körzetében kétszeres eséllyel. A kavicsos és a díszburkolat a húzások felét
   elnyeli.
 - Minden földön fekvő darab 1,6-szorosára nyújtja a következőig eltelő időt (`TRASH_SLOWDOWN`), így a szemét
@@ -402,6 +414,7 @@ boltot, a többin egy díszt. Röviden:
 | 14–20 | hiéna, krokodil, okapi, teve, rénszarvas, gepárd, hópárduc; díszburkolat (14); dzsungel és ajándékbolt (16); sarki és tó (18); pattogatott kukoricás (19); 2. bölcsődehely (14) |
 | 21–34 | egy-egy nagy faj szintenként, a bölénytől az oroszlánig; bölcsődehelyek a 21., 24., 28. szinten; új bolt a 22., 25., 28., 31. és 34. szinten |
 | 35 és 58 között | új bolt a 37., 40., 43., 46., 49., 52., 55. és 58. szinten, a többi szinten egy-egy dísz |
+| 20, 30, 40 | egy-egy megvehető terület (3.1) |
 | 59 és 60 | romos oszlopsor, vízimalom |
 | 61+ | semmi |
 
@@ -614,6 +627,8 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - **Apró mozgások** a klipeken felül (`src/render/fidget.ts`, a csontokat a `src/render/limbs.ts` forgatja): a farok időnként meglendül,
   simogatás után 3 másodpercig csóvál, a fül megrebben (15 fajnál van fülcsont), álló helyzetben a fej körbenéz. Az izgága állat farka gyakrabban, az
   álmosé ritkábban mozog, a kíváncsi többet nézelődik, az álmos lehajtott fejjel áll. Az alpakának nincs farokcsontja.
+- A tájkép, az erdő, a nézet határa és az árnyék kiterjedése a megvett területeket követi (`sceneryLayout`, `forestLayout`, `panBounds`,
+  `DayLight.tsx`); az erdő többi része vételkor nem változik.
 - **Etetőtálca** (`src/render/foodPile.ts`, `src/render/FoodPiles.tsx`): minden lakott kifutóban a faj étele van egy fatálcán, a kamera felőli
   oldalon, a vízcsíktól távol. Fű és gabona halomban, hús, hal és gyümölcs darabonként. Az étel az etetési mérő ötfokú skáláját követi
   (`meterStep`), üres mérőnél csak a tálca marad. Etetés után minden állat a tálcához megy, és körülötte eszik. Amíg van étel, magától is visszajár:
@@ -673,8 +688,10 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   gondoz, tenyészt (a teli kifutóból felnőttet ad el), új kifutót épít a legjobb XP/perc fajjal (az ismétlést 0,8-del
   büntetve), boltot épít, a teli telken a leggyengébb kifutót cseréli. Amíg van megnyílt, még ki nem állított faj,
   amelyre érdemes gyűjteni, csak azt építi, és a tenyésztés, a feltöltés csak a félretett ár fölötti pénzt költi (#37).
+- **Területek:** ha betelt a hely és nincs olyan megnyílt faj, amely még sosem élt nála, a következő megnyílt területre gyűjt (`nextArea`), addig nem cserél. Területenként öt kifutót
+  és két boltot tesz le, bár hét kifutó is elférne: egy igazi játékosnál hely kell a díszeknek is.
 - **Boltok:** a referenciajátékos a bejárat sorának 14 egymezős helyére a legjobb megnyílt 1×1-es boltot építi, de
-  csak a boltok mezőkorlátjáig (3.3, `shopTileLimit`), így a 14. boltja legkorábban a 36. szinten kerül le. 2×2-es boltot nem épít.
+  csak a boltok mezőkorlátjáig (3.3, `shopTileLimit`). A megvett területeken további két-két boltja van, így a 60. napon 20. 2×2-es boltot nem épít.
   A leggyengébb 1×1-es boltját lecseréli a legjobb megnyílt 1×1-esre (begyűjtés, eladás, majd építés ugyanarra a
   mezőre), ha a csere nettó ára (az új ára mínusz a régi eladási ára) a többletbevételből 48 órán belül megtérül
   (`SHOP_SWAP_PAYBACK_HOURS`), és a pénz elég rá. Amíg fajra gyűjt (`savingFor`), nem cserél. Az ár 5 órányi, az
@@ -682,13 +699,15 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   1,09-szor) annyit hoz; a 19. szinttől 6 szintenként nyíló 1×1-es típusok közül a következő legalább 1,02^6 (kb.
   1,13)-szor annyit hoz, ezért mindegyikre megéri cserélni. A teszt őrzi, hogy a 60. nap végén egyik 1×1-es boltja
   se legyen egy típusnál többel a legjobb megnyílt mögött.
-- Mai eredménye (`pnpm simulate`, 1-es mag): 10. szint a 1,5., 13. a 3,3., 20. a 8,5., 30. a 19,3., 40. a 31,3. napon;
-  a 60. nap végén 64. szint (a 2. és a 3. magon 64. és 63.). Mind a 34 faj kifutóba kerül, az utolsó (oroszlán) a 24,5. napon. 2 448 születés, 2 748
-  párosítás, 692 bölcsődehasználat, 144 génteszt, 2 329 eladott felnőtt, 3 953 elindított gondozási bónusz.
-- **Napi egy 12 perces belépéssel** (a 20 órás, `src/sim/levelBounds.test.ts`) a 60. napra a 36. szint jön ki mindhárom magon, a
-  leglassabb szint 72 óra. A nap első gondozásának dupla XP-je (5.3) előtt a 31. vagy a 32. szint volt.
-- **A boltok aránya a begyűjtött pénzből** (`SimResult.collected`, a teljes 60 napra, 1-es mag): a boltok 4 762 043, a
-  főépület 13 442 656 érmét hozott, vagyis a boltok aránya 26,2% (a 2. magon 26,1%, a 3.-on 26,6%; `pnpm simulate --seed 2`
+- Mai eredménye (`pnpm simulate`, 1-es mag): 10. szint a 1,5., 13. a 3,5., 20. a 9,3., 30. a 19,3., 40. a 31,3. napon;
+  a 60. nap végén 64. szint (a 2. és a 3. magon 63.), 50 kifutó és 20 bolt. Mind a 34 faj kifutóba kerül, az utolsó (oroszlán) a 24,3. napon. 3 067 születés, 3 329
+  párosítás, 614 bölcsődehasználat, 128 génteszt, 2 942 eladott felnőtt, 5 043 elindított gondozási bónusz.
+- **A területek vétele** (`pnpm simulate`, 1-es mag): a Patakpart a 13,8., az Öreg erdő a 25,5., a Dombtető a 32,6. napon, az akkori napi
+  bevétel 1,2, 1,5 és 1,9-szereséért. A 2. és a 3. magon 1,2–2,0 napi bevétel. Az első azért vár a nyílása után 4,5 napot, mert előbb a megnyílt fajok kerülnek sorra.
+- **Napi egy 12 perces belépéssel** (a 20 órás, `src/sim/levelBounds.test.ts`) a 60. napra a 36., 35. és 36. szint jön ki (1., 2. és 3. mag), a
+  leglassabb szint 72 óra, és két területet vesz meg. A nap első gondozásának dupla XP-je (5.3) előtt a 31. vagy a 32. szint volt.
+- **A boltok aránya a begyűjtött pénzből** (`SimResult.collected`, a teljes 60 napra, 1-es mag): a boltok 6 057 694, a
+  főépület 19 204 518 érmét hozott, vagyis a boltok aránya 24,0% (a 2. és a 3. magon 23,7%; `pnpm simulate --seed 2`
   és `--seed 3`, a boltok mezőkorlátjával és a 720 perc osztójára igazított ciklusokkal). A boltgörbe növekedését
   (`SHOP_GROWTH_EARLY`) erre hangoltuk: kb. negyed. A mérés `simulateDetailed(REFERENCE_PLAYER)` a `collected`
   mezőjéből jön, és a teszt 20 és 35% közt őrzi.
@@ -728,8 +747,8 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
    nem tét. A gondozásra váró kifutót a pályán buborék jelzi, és a körmenüből panel nyitása nélkül lehet gondozni
    (10.3), több kifutót pedig egy húzással; „Mindet” gomb nincs. A nap első gondozása dupla XP-t ad (5.3). A gondozás adja az XP kb. 89%-át
    (mérés: átnéző, instrumentált szimulátor, 30. nap, a #37 előtti referenciajátékossal).
-2. **A pénz és az XP lazán kapcsolódik.** A boltok a látogatóktól függetlenül termelnek, és a referenciajátékos begyűjtött pénzének 26,2%-át adják (mérés:
-   `simulateDetailed(REFERENCE_PLAYER).collected`, 1-es mag, 60 nap; a 2. magon 26,1%, a 3.-on 26,6%), a többi a főépületé; a szintlépés érmejutalma
+2. **A pénz és az XP lazán kapcsolódik.** A boltok a látogatóktól függetlenül termelnek, és a referenciajátékos begyűjtött pénzének 24,0%-át adják (mérés:
+   `simulateDetailed(REFERENCE_PLAYER).collected`, 1-es mag, 60 nap; a 2. és a 3. magon 23,7%), a többi a főépületé; a szintlépés érmejutalma
    (75–875 a 34. szintig, `levelUpCoins` a most elhagyott szinttel számol) jelentéktelen az árakhoz képest. Az
    egyetlen erős kapocs a fizetős párosítás: a szimulátor a 30. napon kb. 249 ezer bevételből 202 ezret párosításra
    költ, ez adja az XP 12%-át (a #37 előtti mérés, azóta a játékos gyűjt a késői fajokra). A legnagyobb bevétel a főépület, de a felhalmozási plafonja (1,1–4,7 óra) mindhárom
@@ -739,8 +758,8 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
    fajai közül csak a leopárdot építette meg. Most félreteszi a legtöbbet érő, még ki nem állított faj árát, amíg
    gyűjt, csak azt építi és csak arra cserél, a párosítás, a bölcsőde, a géntesztek és a meglévő kifutók feltöltése
    pedig csak a fölötte lévő pénzt költi (`savingFor`, `src/sim/referencePlayer.ts`). Mind a 34 faj kifutóba kerül, az
-   XP-tábla velük kalibrált. A nyílás és a kiállítás között legfeljebb 4,5 nap telik el (a három kalibrációs magon 3,50,
-   4,21 és 4,50 nap, mind a szamár, a 2. szinten nyíló faj; a boltszám-korlát előtt 4,2 nap volt, a korlát a 2–5.
+   XP-tábla velük kalibrált. A nyílás és a kiállítás között legfeljebb 4,5 nap telik el (a három kalibrációs magon 4,0,
+   4,5 és 4,5 nap, mind a szamár, a 2. szinten nyíló faj; a boltszám-korlát előtt 4,2 nap volt, a korlát a 2–5.
    szinten 2 boltmezőt enged, ez lassítja a korai gyűjtést; a 10. szint fölött nyíló fajok egy napon belül kerülnek
    kifutóba, a pénz nem fogja vissza őket; mérés: `simulateDetailed`, az 1., 2. és 3. mag, 60 nap, a kiállítás ideje mínusz a
    nyílási szint elérése), a teszt határa 5,5 nap (Alex döntése, #39). Két helyen marad várakozás: az első 3 napban 10 faj nyílik, és a gyenge szamár, alpaka és
@@ -763,7 +782,7 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 8. **A tenyésztés jutalma homályos.** A ritkaság és a magától születés üteme sehol nem látszik; a bölcsőde olyankor is
    fizettet, amikor nem gyorsít; a színváltozat eladva veszteséges és ritka (a #37 előtti szimulátor 60 nap 3 204
    születéséből 2 látható változatot kapott); a hordozók célzott keresését semmi nem segíti.
-9. **A tartalom a 34. szintnél véget ér,** a szintlépés utána nem nyit semmit; a telek a 19. szint körül megtelik.
+9. **A tartalom a 34. szintnél véget ér,** a szintlépés utána nem nyit semmit; a telek a 18. szint körül megtelik, utána a 20., 30. és 40. szinten vehető terület (3.1) ad helyet.
 10. **Stabilitás** (a 2–9. szakasz kódja alapján, a tesztek 549/549 zöldek):
     - egy visszaállított (régebbi) build az új mezők miatt minden újabb mentést olvashatatlannak vesz, mert a
       verziószám nem nő;

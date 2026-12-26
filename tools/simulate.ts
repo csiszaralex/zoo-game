@@ -10,7 +10,7 @@ import { execFile } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { ALL_SPECIES, HOUR_MS, targetMinutes } from '../src/data';
+import { ALL_SPECIES, HOUR_MS, getArea, targetMinutes } from '../src/data';
 import { xpToNext } from '../src/game';
 import { CALIBRATION_SEEDS, calibrationSessions, measuredXpTable, XP_TABLE_TOLERANCE } from '../src/sim/calibrate';
 import { findStableTable } from '../src/sim/fixedPoint';
@@ -117,6 +117,14 @@ function report(showXp: boolean, strategy: 'mixed' | 'single', seed: number): vo
   console.log(`First fielded: ${fielded}`);
   const last = milestones.lastUpgrade;
   console.log(`Last upgrade: ${last ? `day ${day(last.at)}, ${last.coins} coins left` : 'none'}`);
+  // What an area costs in the income of the three days before the player had it.
+  for (const { id, at } of milestones.areas) {
+    const { cost, unlockLevel } = getArea(id);
+    const before = run.collectedByDay.slice(0, Math.floor((at - SIM_EPOCH) / (24 * HOUR_MS))).slice(-3);
+    const income = before.reduce((a, c) => a + c, 0) / before.length;
+    const opened = levels.find((l) => l.level === unlockLevel)?.reachedAt ?? at;
+    console.log(`Area ${id}: open day ${day(opened)}, bought day ${day(at)}, ${cost} coins = ${(cost / income).toFixed(1)} days of ${income.toFixed(0)} coins`);
+  }
   const b = milestones.breeding;
   console.log(`Breeding: ${b.births} births, ${b.pairings} pairings, ${b.nursery} nursery, ${b.geneTests} gene tests, ${b.sold} adults sold`);
   console.log(`Care bonuses started: ${milestones.careBonuses}`);

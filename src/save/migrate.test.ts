@@ -141,6 +141,13 @@ describe('migrate', () => {
     expect(migrate(JSON.parse(JSON.stringify({ ...old, firstSteps: ['habitat'] }))).firstSteps).toEqual(['habitat']);
   });
 
+  it('keeps the areas bought; a save from before them has none, an unknown one is rejected', () => {
+    const { areas: _a, ...old } = richState();
+    expect(migrate(JSON.parse(JSON.stringify(old))).areas).toEqual([]);
+    expect(migrate(JSON.parse(JSON.stringify({ ...old, areas: ['brook'] }))).areas).toEqual(['brook']);
+    expect(() => migrate({ ...old, areas: ['moon'] })).toThrow();
+  });
+
   it('a habitat without careBonusUntil loads with no care bonus', () => {
     const s = richState();
     const objects = s.objects.map((o) => {

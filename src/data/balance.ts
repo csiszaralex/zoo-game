@@ -45,7 +45,7 @@ export const SHOP_BIG_BONUS = 1.5;
 export const SHOP_PAYBACK_HOURS = 5;
 
 // Shop tile limit (spec 2026-12-15-shop-curve-design.md "Az átnézés után"; shopTileLimit in src/game/economy.ts).
-/** The most tiles the shops of a zoo may cover: the reference player's shop slots, so its measured shop share holds for every player. */
+/** The most tiles the shops of a zoo may cover on the plot alone (AREA_SHOP_TILES adds to it): the reference player's shop slots there, so its measured shop share holds for every player. */
 export const SHOP_TILES_MAX = 14;
 /** Shop tiles allowed at level 0, before the per-level growth. */
 export const SHOP_TILES_BASE = 2;
