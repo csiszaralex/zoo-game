@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import type { GameState } from '../game';
 import { t } from '../i18n/t';
+import { setDay, useDaySettings } from '../render/daySetting';
 import { copyBeforeImport, listCopies, type SaveCopy } from '../save/copies';
 import { importSave } from '../save/exportImport';
 import { playCue } from '../sound/player';
@@ -79,6 +80,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
   return (
     <Panel title={t('settings.title')} icon="settings" onClose={onClose}>
       <SoundSection />
+      <DaySection />
       <section className="flex flex-col gap-1">
         <Button onClick={downloadSave}>{t('settings.export')}</Button>
         <p className="text-xs font-semibold text-ink-soft">{t('settings.exportHint')}</p>
@@ -146,6 +148,19 @@ function SoundSection() {
       <Button pressed={muted} onClick={() => setSound({ muted: !muted })}>
         {t('sound.mute', { key: MUTE_KEY })}
       </Button>
+    </PanelSection>
+  );
+}
+
+/** Keeping the park in daylight (src/render/daySetting.ts). */
+function DaySection() {
+  const { alwaysDay } = useDaySettings();
+  return (
+    <PanelSection title={t('day.title')}>
+      <Button pressed={alwaysDay} onClick={() => setDay({ alwaysDay: !alwaysDay })}>
+        {t('day.always')}
+      </Button>
+      <p className="text-xs font-semibold text-ink-soft">{t('day.hint')}</p>
     </PanelSection>
   );
 }

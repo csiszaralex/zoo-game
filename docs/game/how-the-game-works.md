@@ -612,6 +612,11 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   italos bolt, pad, ha 4 mezőn belül nincs pad. Hiányt jelző ikon legfeljebb 8 másodpercenként jön, és csak olyanról, amit a játékos már
   építhet. Mindez csak látvány: a bevételre, az XP-re és a mentésre nem hat.
 - Szemét kupacokban az ösvényen, a teli kuka fölött piros jel.
+- **Napszakok** (`src/render/dayTime.ts`): a parkban 24 perc egy nap: 15 perc nappal, 3 perc naplemente, 4 perc este, 2 perc hajnal, folyamatos
+  átmenettel. Az órát követi, nem mentett adat. A fény és a köd színe és ereje változik, az árnyék iránya nem. Az este világosabb a valódinál, hogy
+  minden látszódjon. Sötétben fénylik a lámpás, a tábortűz, a boltok lámpái (italos, pizzéria, könyvesbolt), a főépület ajtaja és a bejárat
+  (`src/render/lampSpots.ts`). Ezek festett fények, nem fényforrások. A Beállítások „Mindig nappal” gombja kikapcsolja, a böngésző jegyzi meg.
+  Csak látvány: a játékra nem hat.
 - Erdő a telek körül, bekötőút és parkoló a látogatók számához igazodó autókkal, köd.
 - Teljesítmény: példányosítás (ösvény, kerítés, kellékek, erdő, szemét, látogatók), egy árnyékot vető fény,
   legfeljebb 2-es pixelsűrűség, a képen kívüli vagy kicsiben látszó állatok animációja ritkábban frissül. A laptopon

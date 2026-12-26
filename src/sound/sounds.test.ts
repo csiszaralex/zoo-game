@@ -43,14 +43,14 @@ describe('sounds', () => {
 });
 
 describe('sound settings', () => {
-  it('reads back what was stored', () => {
+  it('takes what was stored', () => {
     const mine = { ambience: 0, effects: 1, muted: true };
-    expect(parseSound(JSON.stringify(mine))).toEqual(mine);
+    expect(parseSound(mine)).toEqual(mine);
   });
 
   it('falls back to the defaults for anything missing or wrong', () => {
-    for (const text of [null, '', '{', '3', '[]']) expect(parseSound(text)).toEqual(DEFAULT_SOUND);
-    expect(parseSound('{"ambience":2,"effects":"x","muted":1}')).toEqual(DEFAULT_SOUND);
+    for (const raw of [null, '', 3, []]) expect(parseSound(raw)).toEqual(DEFAULT_SOUND);
+    expect(parseSound({ ambience: 2, effects: 'x', muted: 1 })).toEqual(DEFAULT_SOUND);
   });
 
   it('silences at zero and leaves full volume as it is', () => {

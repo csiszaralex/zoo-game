@@ -10,6 +10,7 @@ import { cobbleTexture } from './groundTextures';
 import { HabitatPropInstances } from './HabitatPropInstances';
 import { HabitatView } from './HabitatView';
 import { InstancedPieces, capacityFor } from './InstancedPieces';
+import { LampLights } from './LampLights';
 import { NotConnectedMarker } from './NotConnectedMarker';
 import { objectProp, objectPropPieces, type ObjectClickTarget, type ObjectPropPiece } from './objectProps';
 import { PALETTE, PATH_COLORS } from './palette';
@@ -104,6 +105,7 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
       ))}
       <PropGroups groups={models} onPieceClick={onModelClick} pieceTarget={propTarget} />
       <FoodPiles habitats={habitats} />
+      <LampLights groups={models} />
       <CoinMarkers />
       <FloatingGains />
       <Visitors tiles={walkable} sights={sights} />

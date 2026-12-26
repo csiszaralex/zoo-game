@@ -221,8 +221,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Kész: mozog a farok, a fül és a fej, a kölyök követi a szülőt, az állat az etetőtálcához megy enni, és az étel fogy a tálcán.
 - Legyen: fekvés és alvás: új animáció kellene hozzá fajonként, külön döntés.
 
-**F5. Napszakok** (jó, M, új)
-- Legyen: lassú fényváltás vagy a valódi idő szerinti fény, „mindig nappal” kapcsolóval, világító lámpákkal. Játékhatása nincs. Később eső és hó.
+**F5. Napszakok** (KÉSZ, jó, M)
+- Kész: a parknak saját, 24 perces napja van naplementével, estével és világító lámpákkal, „Mindig nappal” kapcsolóval. Játékhatása nincs.
+- Később, külön körben: esti hangok, eső és hó.
 
 **F6. Fotómód** (jó, S–M, új)
 - Legyen: felület elrejtése, közelebbi nézet, kép mentése a gépre. A kép az album lapjára is kitehető.
