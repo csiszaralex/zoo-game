@@ -25,6 +25,7 @@ import { SCENERY_PROPS, hidesClearing, hidesRect, hidesZoo, sceneryLayout } from
 import { APRON_DEPTH, CURB_TOP, GRID_HALF, MAIN_BUILDING_TILES, tileCenter } from './tiles';
 import { CAMERA_AZIMUTH, MIN_ZOOM_SHARE } from './view';
 import { ASPECT_MAX, ASPECT_MIN, VIEW_REACH, groundAt, viewHalfSize } from './viewReach';
+import { MAX_VISITORS } from './wander';
 
 describe('the entrance road', () => {
   it('continues the cobbled approach from the apron edge straight out past every view', () => {
@@ -96,8 +97,9 @@ describe('parkedCars', () => {
 
   it('one car per two visitor figures, never more than the stalls', () => {
     expect(carsFor(0, 20)).toBe(0);
-    expect(carsFor(3, 20)).toBe(2);
-    expect(carsFor(100, 20)).toBe(20);
+    expect(carsFor(1, 20)).toBe(1);
+    expect(carsFor(MAX_VISITORS / 2, 20)).toBe(10);
+    expect(carsFor(MAX_VISITORS, 20)).toBe(20);
   });
 
   it('fills every stall with a car of one of several colors when full', () => {

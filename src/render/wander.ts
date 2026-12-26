@@ -41,13 +41,19 @@ export function turnToward(current: number, target: number, maxStep: number): nu
 }
 
 /** Hard cap on visitor figures, so a big zoo does not flood the paths (and bounds the instanced meshes). */
-export const MAX_VISITORS = 40;
-/** One walking figure stands for this many visitors per hour. */
-export const VISITORS_PER_FIGURE = 10;
+export const MAX_VISITORS = 60;
+/** The visitors per hour of a park that shows MAX_VISITORS. */
+export const FULL_PARK_VISITORS = 8000;
+/** Below this many visitors per hour the figures grow about evenly with them, above it slower and slower. */
+const EVEN_VISITORS = 100;
 
-/** Number of visitor figures to show for a visitorsPerHour value. */
+/**
+ * Number of visitor figures to show for a visitorsPerHour value: on a logarithmic scale, so a park that keeps growing
+ * keeps getting busier from its first visitors to FULL_PARK_VISITORS.
+ */
 export function visitorFigureCount(visitorsPerHour: number): number {
-  return Math.min(MAX_VISITORS, Math.round(visitorsPerHour / VISITORS_PER_FIGURE));
+  const share = Math.log1p(visitorsPerHour / EVEN_VISITORS) / Math.log1p(FULL_PARK_VISITORS / EVEN_VISITORS);
+  return Math.min(MAX_VISITORS, Math.round(MAX_VISITORS * share));
 }
 
 // Step sizes of the R2 low-discrepancy sequence: 1/g and 1/g^2, where g = 1.32471795... is the plastic number.

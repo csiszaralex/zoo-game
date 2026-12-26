@@ -6,6 +6,7 @@ import { FENCE_INSET, extent } from './tiles';
 import { MODELS } from './models';
 import {
   ANIMAL_FENCE_MARGIN,
+  FULL_PARK_VISITORS,
   MAX_VISITORS,
   animalArea,
   animalFenceInset,
@@ -88,15 +89,20 @@ describe('turnToward', () => {
 });
 
 describe('visitorFigureCount', () => {
-  it('shows one figure per 10 visitors per hour, rounded', () => {
+  it('shows somebody for the first animals already, and nobody in a park without visitors', () => {
     expect(visitorFigureCount(0)).toBe(0);
-    expect(visitorFigureCount(4)).toBe(0);
-    expect(visitorFigureCount(15)).toBe(2);
-    expect(visitorFigureCount(120)).toBe(12);
+    expect(visitorFigureCount(10)).toBe(1);
+    expect(visitorFigureCount(50)).toBe(6);
   });
 
-  it('caps at MAX_VISITORS', () => {
-    expect(visitorFigureCount(10_000)).toBe(MAX_VISITORS);
+  it('keeps growing visibly through the whole game', () => {
+    // The reference player's visitors per hour at levels 7, 10, 14, 20, 30 and 40 (buildLevelStressSave).
+    expect([169, 389, 1069, 2765, 3666, 4070].map(visitorFigureCount)).toEqual([14, 22, 34, 46, 50, 51]);
+  });
+
+  it('reaches MAX_VISITORS at FULL_PARK_VISITORS and stays there', () => {
+    expect(visitorFigureCount(FULL_PARK_VISITORS)).toBe(MAX_VISITORS);
+    expect(visitorFigureCount(20_000)).toBe(MAX_VISITORS);
   });
 });
 

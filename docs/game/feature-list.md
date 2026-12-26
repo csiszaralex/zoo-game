@@ -229,8 +229,8 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Kész: felület nélküli nézet, kétszeres közelítés, választható fény, kép mentése a gépre.
 - Később, ha használják: a kép az állatkönyv lapjára. Előbb el kell dönteni, hol tárolódjon a kép, mert a mentésfájlt nagyra hízlalná.
 
-**F7. Látogatók és autók arányosan** (jó, S, #47)
-- Ma: a parkoló a 13. szint körül megtelik, utána a növekedés nem látszik.
+**F7. Látogatók és autók arányosan** (KÉSZ, jó, S, #47)
+- Kész: az alakok és az autók száma logaritmikusan nő, legfeljebb 60 alak és 16 autó, így a növekedés a játék végéig látszik.
 
 **F8. Kifutófejlesztés** (jó, M, #52 átalakítva)
 - Legyen: érméért látható elemek (medence, mászóka, menedék), amelyeket az állatok használnak. Külön mancsnyom valuta ne legyen.
