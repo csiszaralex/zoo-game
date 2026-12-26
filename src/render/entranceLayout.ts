@@ -4,6 +4,7 @@ import { between, seeded } from './random';
 import { APRON_DEPTH, GRID_HALF, PATH_HEIGHT, tileCenter } from './tiles';
 import { CAMERA_ELEVATION, COS_A, MIN_ZOOM_SHARE, alongView } from './view';
 import { ASPECT_MAX, ASPECT_MIN, FOREST_HALF, viewHalfSize } from './viewReach';
+import { MAX_VISITORS } from './wander';
 
 /**
  * The entrance road and the parking lot below the apron (render only: the game has no road, parking or cars). The
@@ -123,8 +124,6 @@ export const CAR_REACH = Math.hypot(CAR.length / 2, CAR.width / 2);
 
 /** The car paints (PALETTE) a parked car is picked from. */
 const CAR_COLORS: readonly string[] = [PALETTE.carRed, PALETTE.carBlue, PALETTE.carYellow, PALETTE.carWhite, PALETTE.carGreen];
-/** Visitor figures per parked car (carsFor). */
-const VISITORS_PER_CAR = 2;
 /** Fixed seed: the same cars in every zoo and on every load. */
 const CAR_SEED = 0xca75;
 
@@ -136,9 +135,9 @@ export interface CarPiece {
   color: string;
 }
 
-/** Cars in the lot for this many visitor figures: one per VISITORS_PER_CAR, at most one per stall. */
+/** Cars in the lot for this many visitor figures: as full as the paths are (MAX_VISITORS), with a car for the first visitor. */
 export function carsFor(figures: number, stalls: number): number {
-  return Math.min(stalls, Math.ceil(figures / VISITORS_PER_CAR));
+  return figures === 0 ? 0 : Math.max(1, Math.round((stalls * figures) / MAX_VISITORS));
 }
 
 /**

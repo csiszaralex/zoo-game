@@ -239,6 +239,19 @@ estére állítva (minden lámpafény látszik, ez a legrosszabb eset).
 **Értelmezés:** nincs mérhető különbség. A 2. és a 3. körre a gép mindkét változatnál lelassult (az okát nem vizsgáltuk), ezért az átlag nem
 vethető össze a korábbi mérésekkel, csak a két változat egymással.
 
+## Több látogató: 40 helyett 60 alak (2026-12-26)
+
+`tools/fpsAb.ts`, 1707×842 CSS px, DPR 1,5, teli mentés. A = `860c748` (`main`, 40 alak), B = a mérés idejére fixen 60 alakra állítva
+(a valódi skála ebben a mentésben 37-et adna).
+
+| Mérés | A: fps | B: fps |
+| --- | --- | --- |
+| 8 kör × 1 × 6 s, 5 s várakozással | 29,9 (20,3–38,6) | 29,5 (22,9–40,0) |
+| 1–2. kör ebből, a gép lassulása előtt | 38,6 / 37,8 | 39,4 / 40,0 |
+
+**Értelmezés:** nincs mérhető különbség. A gép kb. egy perc folyamatos terhelés után mindkét változatnál 20–30 fps-re lassul. Emiatt egy első,
+3 × 2 × 8 s-os mérés (A 31,6, B 28,9) nem volt használható: a lassulás a két változatot nem egyformán érte. Rövid, sűrűn váltott körökkel kell mérni.
+
 ## Hálózati méret
 
 | Eset | Letöltött adat | Ebből |

@@ -284,8 +284,8 @@ interface VisitorsProps {
 }
 
 /**
- * Visitor figures (Mini Characters people, VISITOR_PROPS) on random walks over the walkable tiles: one figure per
- * VISITORS_PER_FIGURE visitors per hour, at most MAX_VISITORS. One instanced mesh per figure kind, matrices and
+ * Visitor figures (Mini Characters people, VISITOR_PROPS) on random walks over the walkable tiles, as many as
+ * visitorFigureCount gives for the visitors per hour. One instanced mesh per figure kind, matrices and
  * animation state written in useFrame; a figure turns to face its way and plays its walk clip while it moves (at the
  * pace of its steps), its idle clip while it stands, blending between them. Beside a sight (`sights`, by tile key) it often
  * stops and turns to it, following an animal with its look (pauseAt). The walkers' state is render-only and lives in this

@@ -609,7 +609,8 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - Minden állatnak van egy jelleme a nyolcból (`src/game/personality.ts`): álmos, izgága, kíváncsi, barátkozós, magányos, falánk, félénk,
   bújós. Az azonosítójából és a születése idejéből jön, nem mentett adat, nem öröklődik. A mozgásán látszik (`src/render/behaviour.ts:BEHAVIOURS`),
   a bevételre nem hat. Az állatlap és az érkezéséről szóló üzenet írja ki.
-- Látogatók: 10 látogató/óránként egy alak, legfeljebb 40, a bekötött ösvényeken sétálnak. Lakott kifutó mellett gyakran
+- Látogatók: az alakok száma logaritmikusan követi a látogató/óra értéket (`src/render/wander.ts:visitorFigureCount`), legfeljebb 60 alak 8000
+  látogató/óránál, így a park növekedése végig látszik. A bekötött ösvényeken sétálnak. Lakott kifutó mellett gyakran
   megállnak 3–8 másodpercre, és a legközelebbi állatot követik a tekintetükkel; ritkábban boltnál és 2×2-es vagy nagyobb dísznél is.
   Néha 3 másodpercre ikon jelenik meg fölöttük, egyszerre legfeljebb 4 (`src/render/visitorChat.ts`): szív a nézett állatnak
   (kölyöknél, színváltozatnál és gondozási bónusznál gyakrabban), kuka, ha szemét van mellettük, étel, ha 6 mezőn belül nincs ételes vagy
@@ -621,7 +622,7 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   minden látszódjon. Sötétben fénylik a lámpás, a tábortűz, a boltok lámpái (italos, pizzéria, könyvesbolt), a főépület ajtaja és a bejárat
   (`src/render/lampSpots.ts`). Ezek festett fények, nem fényforrások. A Beállítások „Mindig nappal” gombja kikapcsolja, a böngésző jegyzi meg.
   Csak látvány: a játékra nem hat.
-- Erdő a telek körül, bekötőút és parkoló a látogatók számához igazodó autókkal, köd.
+- Erdő a telek körül, bekötőút és parkoló az alakokkal arányosan telő 16 hellyel, köd.
 - Teljesítmény: példányosítás (ösvény, kerítés, kellékek, erdő, szemét, látogatók), egy árnyékot vető fény,
   legfeljebb 2-es pixelsűrűség, a képen kívüli vagy kicsiben látszó állatok animációja ritkábban frissül. A laptopon
   a 30. szintű park (185 állat) 48 fps-t ad, a teli (316 állat) 38-at (`docs/perf/2026-12-animals-and-visuals.md`).
