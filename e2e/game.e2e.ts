@@ -379,3 +379,16 @@ test('visitors stop to look, show what they think, and the clicked one says a se
   await page.keyboard.press('e');
   await expect(page.locator('[data-thought], [data-speech]')).toHaveCount(0);
 });
+
+test('the park can be kept in daylight, and the browser remembers it', async ({ page }) => {
+  await openGame(page);
+  await button(page, t('settings.title')).click();
+  const always = button(page, t('day.always'));
+  await expect(always).toHaveAttribute('aria-pressed', 'false');
+  await always.click();
+  await expect(always).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await gameLoaded(page);
+  await button(page, t('settings.title')).click();
+  await expect(button(page, t('day.always'))).toHaveAttribute('aria-pressed', 'true');
+});

@@ -224,6 +224,21 @@ etetőtálcákkal. A képernyőkép szerint a B a teljes parkot rajzolta.
 
 **Értelmezés:** a különbség a szóráson belül van (A: 36,8–39,7 fps, B: 35,3–41,6 fps).
 
+## Napszakok és lámpafény (2026-12-26)
+
+Ugyanaz a mérés, a teli mentésben mind az 50 ösvényen egy-egy lámpással. A = `f8bb716` (`main`), B = a napszakokkal, a mérés idejére állandó
+estére állítva (minden lámpafény látszik, ez a legrosszabb eset).
+
+| Kör | A: fps | B: fps |
+| --- | --- | --- |
+| 1. | 41,4 / 39,1 | 40,9 / 38,8 |
+| 2. | 27,7 / 28,5 | 30,4 / 27,6 |
+| 3. | 23,1 / 26,7 | 24,0 / 25,2 |
+| Átlag | 31,1 | 31,1 |
+
+**Értelmezés:** nincs mérhető különbség. A 2. és a 3. körre a gép mindkét változatnál lelassult (az okát nem vizsgáltuk), ezért az átlag nem
+vethető össze a korábbi mérésekkel, csak a két változat egymással.
+
 ## Hálózati méret
 
 | Eset | Letöltött adat | Ebből |

@@ -2,8 +2,9 @@ import { Stats } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CareBubbles } from './CareBubbles';
+import { DayLight } from './DayLight';
 import { FirstStepMarker } from './FirstStepMarker';
-import { FOG_FAR, FOG_NEAR, installSquareFog } from './fog';
+import { installSquareFog } from './fog';
 import { Ground } from './Ground';
 import { IsoCamera } from './IsoCamera';
 import { ObjectHighlight } from './ObjectHighlight';
@@ -23,7 +24,7 @@ import { strokeStep, type PaintInput, type Stroke } from './paintStroke';
 import { isCancelClick, isMissClick } from './pointer';
 import { Scenery } from './Scenery';
 import { BinFillLabel } from './Trash';
-import { GRID_HALF, type TileXY } from './tiles';
+import type { TileXY } from './tiles';
 
 export type { ObjectClickTarget } from './PlacedObjects';
 export type { Placement, PlacementVerdict } from './placement';
@@ -73,12 +74,6 @@ interface SceneProps {
   /** Called once, after the scene has drawn its first frame (the loading screen waits for it). */
   onFirstFrame: () => void;
 }
-
-/**
- * Half-size of the directional light's shadow camera: the grid plus a 4-tile margin, so a tall building at the grid's
- * edge (the water tower, about 3 tiles high) still casts its whole shadow onto the land and the forest outside.
- */
-const SHADOW_EXTENT = GRID_HALF + 4;
 
 const ignoreTileClick = () => {};
 
@@ -265,28 +260,9 @@ export function Scene({
         if (down && isMissClick({ button: e.button, movedPx: Math.hypot(e.clientX - down.x, e.clientY - down.y) })) onMissClick();
       }}
     >
-      <fog attach="fog" args={[PALETTE.haze, FOG_NEAR, FOG_FAR]} />
       <FirstFrame onFirstFrame={onFirstFrame} />
       <IsoCamera paintMode={dragMode} />
-      {/*
-        Warm sky light from above (a bluish one turned the grid's green grey), bounce light from the green meadow
-        below (the meadow around the grid, not the darker forest floor farther out).
-      */}
-      <hemisphereLight args={[PALETTE.skyLight, PALETTE.meadow, 0.9]} />
-      <directionalLight
-        position={[8, 14, 5]}
-        intensity={1.6}
-        color={PALETTE.sunlight}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-SHADOW_EXTENT}
-        shadow-camera-right={SHADOW_EXTENT}
-        shadow-camera-top={SHADOW_EXTENT}
-        shadow-camera-bottom={-SHADOW_EXTENT}
-        shadow-camera-near={0.5}
-        shadow-camera-far={50}
-        shadow-bias={-0.0005}
-      />
+      <DayLight />
       <Ground
         onTileClick={paintMode ? ignoreTileClick : onTileClick}
         onTileHover={onTileHover}

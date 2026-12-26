@@ -10,7 +10,7 @@ export const PALETTE = {
   /**
    * The ground around the grid out to the forest (groundShade, forestGeometry): beside the road and the parking lot and
    * up to MEADOW_DEPTH into the forest, and the apron plane (Ground) that lies over it in front of the entrance. Also
-   * the hemisphere light's bounce from below (Scene).
+   * the hemisphere light's bounce from below by day (dayTime).
    * The grid comes out the same green (grass); its grass pattern and faint tile edges set it apart.
    */
   meadow: '#97bf6c',
@@ -23,7 +23,7 @@ export const PALETTE = {
   forestEdge: '#7fa862',
   /** The darkest crown green of the forest canopy (forestLayout CROWN_SHADES; the others are leafDark, leaf and bush). */
   canopyDeep: '#3b6b36',
-  /** The fog color (Scene, fog.ts): the farthest forest fades a little toward it. */
+  /** The fog color by day (dayTime, fog.ts): the farthest forest fades a little toward it. */
   haze: '#dfe9dc',
   /** The entrance road and the parking lot (entranceGeometry): light grey concrete. */
   concrete: '#c9c8c2',
@@ -89,9 +89,16 @@ export const PALETTE = {
   /** The care effects over an animal (CareEffects): its hearts and its sparkles. */
   heart: '#ff5a8a',
   sparkle: '#ffb300',
-  /** The lights (Scene): the hemisphere light's warm sky color from above, and the directional light's warm white. */
+  /** The daylight (dayTime): the hemisphere light's warm sky color from above, and the directional light's warm white. */
   skyLight: '#fff6e5',
   sunlight: '#fff1dc',
+  /** The night (dayTime): the sky's light, its bounce from the ground, the moon and the fog; bluish, but bright enough to play in. */
+  nightSky: '#b4bfe6',
+  nightGround: '#7d9399',
+  moonlight: '#c6d0fb',
+  nightHaze: '#7282a6',
+  /** The light of the lamps after dark (LampLights). */
+  lampGlow: '#ff9c48',
 } as const;
 
 /** The colour of each path type's tiles. */
