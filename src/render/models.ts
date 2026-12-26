@@ -17,6 +17,9 @@ export interface ModelDef {
   temper: TemperName;
 }
 
+/** About how tall an animal is in world units: its models have their origin at half height. */
+export const modelHeight = (def: ModelDef): number => -2 * def.rawFloorY * def.scale;
+
 export type ClipSetName = 'dog' | 'cat' | 'horse' | 'deer' | 'cattle' | 'wolf';
 
 /** Largest edge (px) of a model's base-color texture; tools/models/import.ts scales larger ones down to it. */

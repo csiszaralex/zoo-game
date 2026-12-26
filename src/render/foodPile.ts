@@ -53,7 +53,7 @@ const ROW = 6;
 
 /**
  * Where animal number `index` of `count` stands to eat from a tray at `tray`, and the heading it looks at it with: around
- * the tray, its head over it, inside its area (half-sizes `halfW`, `halfD`).
+ * the tray, its head over it, inside its area (half-sizes `halfW`, `halfD`). The equipment (equipmentUse.ts) uses it with its own `radius`.
  */
 export function eatingPlace(
   tray: { x: number; z: number },
@@ -61,10 +61,11 @@ export function eatingPlace(
   count: number,
   bodyLength: number,
   [halfW, halfD]: readonly [number, number],
+  radius = TRAY_RADIUS,
 ): { x: number; z: number; look: number } {
   const angle = Math.atan2(-tray.x, -tray.z) + ((index + 0.5) / count - 0.5) * TABLE_ANGLE;
   const row = count > ROW ? index % 2 : 0;
-  const dist = TRAY_RADIUS * 0.7 + bodyLength * (0.45 + 0.5 * row);
+  const dist = radius * 0.7 + bodyLength * (0.45 + 0.5 * row);
   const x = Math.min(halfW, Math.max(-halfW, tray.x + Math.sin(angle) * dist));
   const z = Math.min(halfD, Math.max(-halfD, tray.z + Math.cos(angle) * dist));
   return { x, z, look: Math.atan2(tray.x - x, tray.z - z) };

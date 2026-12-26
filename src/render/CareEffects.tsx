@@ -11,6 +11,8 @@ export interface AnimalAnchor {
   z: number;
   /** Rough height of the animal in world units (its model length), where the hearts float up from. */
   top: number;
+  /** The part of the equipment it uses or walks to (Use.spot in equipmentUse.ts), or null. */
+  spot: string | null;
 }
 
 /** Anchors of the animals of one habitat, by animal id. */

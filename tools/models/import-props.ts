@@ -105,6 +105,9 @@ function deck([x, y, z]: readonly [number, number, number], size: number, height
   ];
 }
 
+/** Height of the posts of the animals' shelter. */
+const SHELTER_POST = 1.45;
+
 /** Prop kinds put together from several files, in glTF units with y = 0 on the ground. */
 const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
   // The pieces of food on an animal's tray (src/render/foodPile.ts), each a Food Kit file as it is.
@@ -203,7 +206,7 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
   // with a large corn cob on the roof's tip as its sign.
   'popcorn-stand': [
     { pack: 'town', file: 'stall', rotY: QUARTER },
-    ...[-0.42, 0.42].flatMap((x) => [-0.42, 0.42].map((z): Part => ({ pack: 'town', file: 'pillar-wood', at: [x, 0, z] }))),
+    ...[-0.38, 0.38].flatMap((x) => [-0.38, 0.38].map((z): Part => ({ pack: 'town', file: 'pillar-wood', at: [x, 0, z] }))),
     { pack: 'town', file: 'roof-high-point', at: [0, 1, 0] },
     { pack: 'food', file: 'corn', at: [0, 1.9, 0], scale: 2 },
   ],
@@ -318,7 +321,7 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
   // dog on the ridge as its sign.
   'hot-dog-stand': [
     { pack: 'town', file: 'stall', at: [0, 0, -0.1], rotY: QUARTER },
-    ...[-0.42, 0.42].flatMap((x) => [-0.42, 0.42].map((z): Part => ({ pack: 'town', file: 'pillar-wood', at: [x, 0, z] }))),
+    ...[-0.38, 0.38].flatMap((x) => [-0.38, 0.38].map((z): Part => ({ pack: 'town', file: 'pillar-wood', at: [x, 0, z] }))),
     { pack: 'town', file: 'roof-gable-top', at: [0, 1, 0] },
     { pack: 'town', file: 'stall-stool', at: [-0.2, 0, 0.33] },
     { pack: 'town', file: 'stall-stool', at: [0.2, 0, 0.33] },
@@ -410,10 +413,13 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     { pack: 'nature', file: 'stump_round', at: [-0.38, 0, 0.36], scale: 1.5 },
     { pack: 'nature', file: 'stump_roundDetailed', at: [0.4, 0, -0.38], scale: 1.9 },
   ],
-  // The shelter: a gable roof tinted green on four short posts.
+  // The shelter: a gable roof tinted green on four slim posts, high enough for a zebra. It is turned by an eighth, so on the
+  // map no post stands between the camera and the animals under it.
   'animal-shelter': [
-    ...[-0.42, 0.42].flatMap((x) => [-0.42, 0.42].map((z): Part => ({ pack: 'town', file: 'pillar-wood', at: [x, 0, z] }))),
-    { pack: 'town', file: 'roof-gable', at: [0, 1, 0], colors: roofTint(PALETTE.roofGreen) },
+    ...[0, 1, 2, 3].map((i): Part => ({
+      pack: 'town', file: 'pillar-wood', at: [0.55 * Math.sin(i * QUARTER), 0, 0.55 * Math.cos(i * QUARTER)], rotY: QUARTER / 2, scale: [0.7, SHELTER_POST, 0.7],
+    })),
+    { pack: 'town', file: 'roof-gable', at: [0, SHELTER_POST, 0], rotY: -QUARTER / 2, colors: roofTint(PALETTE.roofGreen) },
   ],
   // The bin: the Nature Kit's wooden bucket, painted green so it reads as a bin and not as a wooden prop.
   bin: [{ pack: 'nature', file: 'pot_small', colors: { wood: '#5b8f5f', woodBarkDark: '#3f6b47' } }],
@@ -694,7 +700,7 @@ async function buildProp(kind: string): Promise<Document> {
       .createNode(part.file)
       .setTranslation(part.at ?? [0, 0, 0])
       .setRotation([0, Math.sin(rotY / 2), 0, Math.cos(rotY / 2)])
-      .setScale([part.scale ?? 1, part.scale ?? 1, part.scale ?? 1]);
+      .setScale(typeof part.scale === 'object' ? [...part.scale] : [part.scale ?? 1, part.scale ?? 1, part.scale ?? 1]);
     for (const child of copied.listChildren()) holder.addChild(child);
     scene.addChild(holder);
     copied.dispose();

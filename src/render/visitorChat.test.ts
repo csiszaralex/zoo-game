@@ -45,8 +45,8 @@ describe('speak', () => {
 });
 
 it('a visitor follows the nearest animal with its look', () => {
-  const lion = { x: 1, z: 0, top: 1 };
-  const leave = registerAnimals(5, { x: 10, z: 0, anchors: new Map([[1, { x: -1, z: 3, top: 1 }], [2, lion]]) });
+  const lion = { x: 1, z: 0, top: 1, spot: null };
+  const leave = registerAnimals(5, { x: 10, z: 0, anchors: new Map([[1, { x: -1, z: 3, top: 1, spot: null }], [2, lion]]) });
   expect([nearestAnimal(5, 11, -1), nearestAnimal(6, 0, 0)]).toEqual([2, null]);
   const g = { ...guest(11, -1), watch: { id: 5, animalId: 2, x: 10, z: 0 } };
   expect(watchHeading(g)).toBeCloseTo(0);
