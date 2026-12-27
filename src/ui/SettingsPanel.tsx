@@ -159,6 +159,10 @@ export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose
       <section className="mt-auto flex flex-col gap-1 border-t-2 border-edge pt-3 text-sm">
         <h3 className="font-extrabold">{t('settings.creditsTitle')}</h3>
         <p className="font-semibold text-ink-soft">{t('settings.credits')}</p>
+        {/* Written by the build (vite.config.ts), so the development server has no such file. */}
+        <a href="/licenses.txt" target="_blank" rel="noreferrer" className="self-start font-bold text-leaf-dark underline">
+          {t('settings.creditsLibraries')}
+        </a>
       </section>
     </Panel>
   );

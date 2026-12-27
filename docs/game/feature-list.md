@@ -289,7 +289,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - A modellek, kellékek és textúrák 29 helyett 12 MB-ot foglalnak, és a böngésző egy évig megtartja őket. A betöltőképen állatok sétálnak, a csík
   egyenletesen halad (`how-the-game-works.md` 11.).
 
-**H7. Licencek pótlása** (kell a kiadáshoz, S, új): a hiányzó színváltozat-textúrák, ikonok és programkönyvtárak a listában.
+**H7. Licencek pótlása** (KÉSZ)
+- A színváltozatok, a képek és az ikonok a `public/models/LICENSES.md` listájában vannak, a programkönyvtárak licenceit a fordítás írja ki
+  (`licenses.txt`), és a Beállításokból megnyitható.
 
 **H8. Angol nyelv** (ráér, M, új): a 348 szöveg már egy fájlban van. Akkor érdemes, ha a szövegek leülepedtek.
 

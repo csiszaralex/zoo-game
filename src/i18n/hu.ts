@@ -688,7 +688,8 @@ export const hu = {
   'settings.copyFailed': 'A jelenlegi játékról nem sikerült másolatot készíteni, ezért minden maradt a régiben.',
   'settings.saveFailed': 'Az új állást nem sikerült tárolni.',
   'settings.creditsTitle': 'Készítők',
-  'settings.credits': 'Állatmodellek: Alex, Meshy segítségével. Épületek, díszek és látogatók: Kenney (CC0). Hangok: Kenney, a USC filmes hangkönyvtára és The Designer’s Choice (CC0).',
+  'settings.creditsLibraries': 'A programkönyvtárak és licenceik',
+  'settings.credits': 'Állatmodellek és színváltozatok: Alex, Meshy segítségével. Ikonok: a játékhoz rajzolva. Épületek, díszek és látogatók: Kenney (CC0). Hangok: Kenney, a USC filmes hangkönyvtára és The Designer’s Choice (CC0).',
 
   'save.failed': 'A mentés most nem sikerül. Folyamatosan újrapróbáljuk, addig ne zárd be a lapot, vagy töltsd le a mentést.',
   'save.download': 'Mentés letöltése',

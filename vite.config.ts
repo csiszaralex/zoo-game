@@ -51,6 +51,8 @@ export default defineConfig(({ command }) => {
       __ASSET_HASHES__: JSON.stringify(hashes),
     },
     plugins: [react(), tailwindcss(), pageValues(hashes)],
+    // The licences of the libraries in the script, which the settings panel links to (SettingsPanel).
+    build: { license: { fileName: 'licenses.txt' } },
     // Always the same dev port: if it is taken, fail instead of moving to the next free one.
     server: { port: 5173, strictPort: true },
   }
