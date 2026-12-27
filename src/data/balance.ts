@@ -208,6 +208,10 @@ export const habitatXpPerMinuteAt = curve(13.4, 0, 1.04);
  * third 64%; spec 2026-12-06-breeding-4 "Csökkenő hozam"): many of one species earn XP well, but little money.
  */
 export const REPEAT_ATTRACTIVENESS = 0.8;
+/** A decoration repeats another of its kind that stands at most this many tiles away; farther off it counts in full again. */
+export const REPEAT_DECOR_RADIUS = 3;
+/** A repeated decoration never attracts less than this share, so a hedge or a row of flower beds stays worth building. */
+export const REPEAT_DECOR_MIN = 0.5;
 
 /** A habitat whose animals are at home in its type (SpeciesDef.habitat) attracts this much more. */
 export const HOME_BONUS = 0.25;

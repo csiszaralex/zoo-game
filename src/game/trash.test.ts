@@ -10,17 +10,17 @@ import type { DecorObj, GameState, PathObj, PlacedObject } from './types';
 
 const T0 = 1_000_000_000;
 
-// The entrance is at (7,14): a row of five path tiles from (7,13) to (3,13), five fountains touching it (100
-// attractiveness, so 100 visitors an hour) and a shop at (6,12), at most 2 tiles from every tile but (3,13).
+// The entrance is at (7,14): a row of five path tiles from (7,13) to (3,13), four different decorations touching it
+// (100 attractiveness, so 100 visitors an hour) and a shop at (6,12), at most 2 tiles from every tile but (3,13).
 const ROW = [7, 6, 5, 4, 3];
-const fountain = (id: number, x: number, y: number): DecorObj => ({ id, kind: 'decor', x, y, defId: 'fountain', fill: 0 });
+const decor = (id: number, defId: string, x: number, y: number): DecorObj => ({ id, kind: 'decor', x, y, defId, fill: 0 });
 const shop: PlacedObject = { id: 30, kind: 'shop', x: 6, y: 12, defId: 'feedingStation', lastCollectedAt: T0 };
 const bin = (fill = 0): DecorObj => ({ id: 40, kind: 'decor', x: 5, y: 13, defId: 'bin', fill });
 
 function zoo(extra: PlacedObject[] = [], paths: PathObj[] = ROW.map((x, i) => testPath(10 + i, x, 13))): GameState {
-  const fountains = [fountain(20, 6, 14), fountain(21, 5, 14), fountain(22, 4, 14), fountain(23, 3, 14), fountain(24, 8, 13)];
+  const decorations = [decor(20, 'fountain', 6, 14), decor(21, 'hedgeGate', 5, 14), decor(22, 'statue', 3, 11), decor(23, 'treeGroup', 8, 12)];
   // Level 10, so the cleaning XP of these tests stays inside the level.
-  return { ...createNewGame(T0, 'p1', 7), level: 10, objects: [...paths, ...fountains, ...extra], nextId: 100 };
+  return { ...createNewGame(T0, 'p1', 7), level: 10, objects: [...paths, ...decorations, ...extra], nextId: 100 };
 }
 
 const pathAt = (s: GameState, x: number): PathObj => s.objects.find((o): o is PathObj => o.kind === 'path' && o.x === x && o.y === 13)!;

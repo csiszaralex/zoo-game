@@ -98,6 +98,26 @@ describe('placementVerdict reasons', () => {
   });
 });
 
+describe('placementVerdict of a repeated decoration', () => {
+  const fountain: Placement = { kind: 'decor', defId: 'fountain', size: 1 };
+  const decor = (id: number, x: number, defId = 'fountain') => ({ id, kind: 'decor' as const, x, y: 12, defId, fill: 0 });
+  const row = Array.from({ length: 15 }, (_, x) => testPath(100 + x, x, 13));
+  const park = (...objects: ReturnType<typeof decor>[]): GameState => ({ ...zoo(10_000), level: 20, nextId: 200, objects: [...row, ...objects] });
+
+  it('says which one it would be and what it would attract', () => {
+    expect(placementVerdict(park(decor(1, 5)), fountain, { x: 6, y: 12 }, T0)).toEqual({ ok: true, unconnected: false, repeat: { rank: 2, attractiveness: 16, alone: 20 } });
+  });
+
+  it('says nothing for the first one, one farther off, a bin or a moved one', () => {
+    const plain = { ok: true, unconnected: false };
+    expect(placementVerdict(park(), fountain, { x: 6, y: 12 }, T0)).toEqual(plain);
+    expect(placementVerdict(park(decor(1, 2)), fountain, { x: 6, y: 12 }, T0)).toEqual(plain);
+    const bins = park({ ...decor(1, 5, 'bin'), y: 13 });
+    expect(placementVerdict(bins, { kind: 'decor', defId: 'bin', size: 1 }, { x: 6, y: 13 }, T0)).toEqual(plain);
+    expect(placementVerdict(park(decor(1, 5), decor(2, 12)), { ...fountain, moveId: 2 }, { x: 6, y: 12 }, T0)).toEqual(plain);
+  });
+});
+
 describe('move placement', () => {
   it('a placement with moveId sends the move command', () => {
     expect(placeCommand({ ...meadow, moveId: 7 }, 3, 4)).toEqual({ type: 'move', id: 7, x: 3, y: 4 });

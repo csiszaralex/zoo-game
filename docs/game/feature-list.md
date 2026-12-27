@@ -182,9 +182,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - A nap első gondozása kifutónként és gondozásfajtánként dupla XP-t ad (`how-the-game-works.md` 5.3), sorozat és büntetés nélkül. Napi egy 12 perces
   belépéssel a 60. napra a 32. helyett a 36. szint jön ki, és ezt balance teszt őrzi.
 
-**E6. Változatos díszek** (jó, S, új)
-- Ma: a díszek kb. 4 óra alatt megtérülnek, akárhány egyforma van belőlük, a szökőkút pedig mindet veri.
-- Legyen: a közeli egyformák egyre kevesebbet érjenek.
+**E6. Változatos díszek** (KÉSZ, jó, S)
+- Az eredeti gond: a díszek kb. 4 óra alatt megtérültek, akárhány egyforma volt belőlük, és a szökőkút mindet verte.
+- Kész: a 3 mezőn belüli egyformák egyre kevesebb vonzerőt adnak, de legalább a felét (`how-the-game-works.md` 4.1).
 
 **E7. Víztorony és raktár fejlesztése** (jó, S–M, #42)
 - Legyen: egy-egy épület, szintenként nagyobb kapacitással. A C2 után kevésbé sürgős.

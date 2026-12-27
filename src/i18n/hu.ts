@@ -395,6 +395,7 @@ export const hu = {
   'build.done': 'Kész',
   'build.turn': 'Forgatás',
   'build.unconnected': 'Ide nem vezet ösvény a bejárattól, így nem hoz semmit.',
+  'build.repeat': 'Ez lenne a {rank}. ilyen dísz a közelben: {alone} helyett {amount} vonzerőt ad.',
   'build.shopTiles': 'Boltok által foglalt mezők: {used} / {limit}',
   'build.animalHint': 'Állatot a kifutójában vehetsz: kattints egy kifutóra a pályán.',
 
@@ -607,6 +608,7 @@ export const hu = {
   'help.care.sweep': 'Sok kifutót egyszerre is gondozhatsz: válassz egy eszközt a képernyő alján, és húzd végig rajtuk.',
   'help.money.tickets': 'Minden látogató {price} érmét fizet, ez a főépületben gyűlik. A te szinteden {hours} óra alatt telik meg, addig érdemes begyűjteni.',
   'help.money.attract': 'Annál többen jönnek, minél vonzóbb a park. Az állatok, a kifutók és a díszek is számítanak. Ha egy faj a neki való kifutóban él, az {home}%-kal vonzóbb. A kifutókat, a boltokat és a díszeket ösvénnyel kösd a bejárathoz.',
+  'help.money.decor': 'Ha {radius} mezőn belül több ugyanolyan dísz áll, a másodiktól egyre kevesebb vonzerőt adnak, de legalább a felét. Változatosan építve többet hoznak.',
   'help.money.shops': 'A boltok külön bevételt hoznak. {hours} óra után megtelnek.',
   'help.money.trash': 'Minden szemét {piece}%-kal csökkenti a látogatókat, összesen legfeljebb {max}%-kal. Egy kuka {radius} mezőn belül tartja tisztán az ösvényt, amíg meg nem telik ({capacity} darab).',
   'help.money.sell': 'Eladáskor az ár {share}%-a jár vissza.',

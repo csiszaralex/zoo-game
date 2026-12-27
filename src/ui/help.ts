@@ -14,6 +14,7 @@ import {
   HOUR_MS,
   LEVEL_UP_PREMIUM,
   OWN_GOAL_PREMIUM,
+  REPEAT_DECOR_RADIUS,
   RESALE_RATE,
   SAFARI_CHOICE_PREMIUM,
   SAFARI_REFILL,
@@ -71,6 +72,7 @@ export function helpLines(topic: Exclude<HelpTopic, 'keys'>, park: Pick<GameStat
       return [
         t('help.money.tickets', { price: TICKET_PRICE, hours: hours(mainCapMs(park)) }),
         t('help.money.attract', { home: percent(HOME_BONUS) }),
+        t('help.money.decor', { radius: REPEAT_DECOR_RADIUS }),
         t('help.money.shops', { hours: hours(rules.shopCapMs) }),
         t('help.money.trash', { piece: percent(TRASH_PENALTY_PER_PIECE), max: percent(TRASH_PENALTY_MAX), radius: BIN_RADIUS, capacity: BIN_CAPACITY }),
         t('help.money.sell', { share: percent(RESALE_RATE) }),

@@ -1,7 +1,7 @@
-import { AREA_SHOP_TILES, HOME_BONUS, HOUR_MS, REPEAT_ATTRACTIVENESS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_TILES_BASE, SHOP_TILES_LEVELS, SHOP_TILES_MAX, getDecoration, equipmentBonus, getHabitat, getPath, getShop, getSpecies, getStock, liveGenesOf, getStorage, resaleOf, stockDiscountPercent, type HabitatDef, type ParkRules, type StockItem } from '../data';
+import { AREA_SHOP_TILES, HOME_BONUS, HOUR_MS, REPEAT_ATTRACTIVENESS, REPEAT_DECOR_MIN, REPEAT_DECOR_RADIUS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_TILES_BASE, SHOP_TILES_LEVELS, SHOP_TILES_MAX, getDecoration, equipmentBonus, getHabitat, getPath, getShop, getSpecies, getStock, liveGenesOf, getStorage, resaleOf, stockDiscountPercent, type HabitatDef, type ParkRules, type StockItem } from '../data';
 import { careBonusActive } from './careBonus';
 import { animalAttractiveness } from './genetics';
-import { NEIGHBOUR_DIRS, besideLandscape, connectedObjectIds, footprint, tileKey } from './grid';
+import { NEIGHBOUR_DIRS, besideLandscape, connectedObjectIds, footprint, tileDistance, tileKey } from './grid';
 import { mainCapMs, parkRules, shopCapMs } from './traits';
 import type { DecorObj, GameState, HabitatObj, PathObj, ShopObj } from './types';
 
@@ -38,9 +38,9 @@ export interface AttractivenessParts {
   animals: number;
   /** The path neighbour bonus: each bonus tile beside the object adds its type's neighbourBonus (0.03 = +3%). */
   bonusPct: number;
-  /** Which habitat of its species this is among the connected ones (1 for the first, and for a decoration). */
+  /** Which one of its kind this is among the connected ones: of its species for a habitat, of the same decorations nearby for a decoration. 1 for the first. */
   rank: number;
-  /** REPEAT_ATTRACTIVENESS to the power rank - 1: a repeated species attracts less. */
+  /** REPEAT_ATTRACTIVENESS to the power rank - 1: a repeated one attracts less, a decoration at least REPEAT_DECOR_MIN. */
   repeat: number;
   /** The rules' careBonusFactor while the habitat's care bonus runs (careBonusActive), otherwise 1 (and for a decoration). */
   careBonus: number;
@@ -69,8 +69,22 @@ function speciesRank(state: Pick<GameState, 'objects'>, h: HabitatObj, connected
 }
 
 /**
+ * Which decoration of its kind `d` is nearby: 1 + the connected ones of the same definition within REPEAT_DECOR_RADIUS
+ * before it in object order (the older first). An unconnected decoration is 1 and does not count for the others.
+ */
+function decorRank(state: Pick<GameState, 'objects'>, d: DecorObj, connected: ReadonlySet<number>): number {
+  if (!connected.has(d.id)) return 1;
+  let rank = 1;
+  for (const o of state.objects) {
+    if (o.id === d.id) break;
+    if (o.kind === 'decor' && o.defId === d.defId && connected.has(o.id) && tileDistance(o, d) <= REPEAT_DECOR_RADIUS) rank++;
+  }
+  return rank;
+}
+
+/**
  * What `obj` adds to the zoo's attractiveness at `at`, by part (a cub or a variant counting more, a repeated species
- * less, a running care bonus, a piece of equipment, the landscape beside it and its species' own type more). `connected` is connectedObjectIds(state), passed in when the caller already has it.
+ * or decoration less, a running care bonus, a piece of equipment, the landscape beside it and its species' own type more). `connected` is connectedObjectIds(state), passed in when the caller already has it.
  */
 export function attractivenessOf(
   state: Pick<GameState, 'objects' | 'traits'>,
@@ -83,8 +97,8 @@ export function attractivenessOf(
   const animals =
     obj.kind === 'habitat' ? obj.animals.reduce((sum, a) => sum + animalAttractiveness(a, at, liveGenesOf(a.speciesId), rules), 0) : 0;
   const bonusPct = bonusPathsBeside(state, obj).reduce((sum, p) => sum + getPath(p.pathType).neighbourBonus, 0);
-  const rank = obj.kind === 'habitat' ? speciesRank(state, obj, connected) : 1;
-  const repeat = REPEAT_ATTRACTIVENESS ** (rank - 1);
+  const rank = obj.kind === 'habitat' ? speciesRank(state, obj, connected) : decorRank(state, obj, connected);
+  const repeat = Math.max(obj.kind === 'decor' ? REPEAT_DECOR_MIN : 0, REPEAT_ATTRACTIVENESS ** (rank - 1));
   const careBonus = obj.kind === 'habitat' && careBonusActive(obj, at) ? rules.careBonusFactor : 1;
   const equipment = obj.kind === 'habitat' ? equipmentFactor(obj) : 1;
   const landscape = obj.kind === 'habitat' && besideLandscape(obj) ? 1 + rules.landscapeBonus : 1;

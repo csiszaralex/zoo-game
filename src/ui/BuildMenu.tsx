@@ -299,12 +299,15 @@ const HINT_CLASS: Record<HintTone, string> = {
 
 /**
  * The hint of the hovered tile in placement or move mode (placementVerdict): the error a click would get there, or a
- * warning that the object would stand off the paths to the entrance; null when the click is fine or nothing is hovered.
+ * warning that the object would stand off the paths to the entrance or repeat the decorations nearby; null when the click is fine or nothing is hovered.
  */
 function verdictHint(verdict: PlacementVerdict | null): { hint: string; tone: HintTone } | null {
   if (!verdict) return null;
   if (!verdict.ok) return { hint: t(`error.${verdict.error}`), tone: 'bad' };
-  return verdict.unconnected ? { hint: t('build.unconnected'), tone: 'warn' } : null;
+  if (verdict.unconnected) return { hint: t('build.unconnected'), tone: 'warn' };
+  if (!verdict.repeat) return null;
+  const { rank, attractiveness, alone } = verdict.repeat;
+  return { hint: t('build.repeat', { rank, amount: Math.round(attractiveness * 10) / 10, alone: Math.round(alone * 10) / 10 }), tone: 'warn' };
 }
 
 /** Bottom bar of a map mode: its picture and title, a hint, the turn button when there is something to turn, and the exit button (Escape also exits). */

@@ -79,6 +79,32 @@ describe('repeated species', () => {
   });
 });
 
+describe('repeated decorations', () => {
+  const row = Array.from({ length: 15 }, (_, x) => testPath(100 + x, x, 13));
+  const decor = (id: number, x: number, defId = 'fountain', y = 12): DecorObj => ({ id, kind: 'decor', x, y, defId, fill: 0 });
+  const totals = (objects: DecorObj[]) => {
+    const s = zoo([...row, ...objects]);
+    return objects.map((o) => attractivenessOf(s, o, T0).total);
+  };
+
+  it('each further one nearby gives 80% of the one before, but never less than half', () => {
+    const all = totals([decor(1, 5), decor(2, 6), decor(3, 7), decor(4, 8), decor(5, 5, 'fountain', 14), decor(6, 6, 'fountain', 14)]);
+    [20, 16, 12.8, 10.24, 10, 10].forEach((want, i) => expect(all[i]).toBeCloseTo(want));
+  });
+
+  it('counts in full again four tiles away, measured from the edges of a large one', () => {
+    expect(totals([decor(1, 2), decor(2, 5)])).toEqual([20, 16]);
+    expect(totals([decor(1, 2), decor(2, 6)])).toEqual([20, 20]);
+    expect(totals([decor(1, 2, 'treeGroup', 11), decor(2, 6, 'treeGroup', 11)])).toEqual([25, 20]);
+    expect(totals([decor(1, 2, 'treeGroup', 11), decor(2, 7, 'treeGroup', 11)])).toEqual([25, 25]);
+  });
+
+  it('other kinds and unconnected ones do not count', () => {
+    expect(totals([decor(1, 5), decor(2, 6, 'bush'), decor(3, 7)])).toEqual([20, 2, 16]);
+    expect(totals([decor(1, 5, 'fountain', 10), decor(2, 5)])).toEqual([20, 20]);
+  });
+});
+
 describe('path neighbour bonus', () => {
   const habitat = meadowWithZebras(5, 5) as HabitatObj;
 
