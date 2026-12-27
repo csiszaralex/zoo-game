@@ -8,10 +8,11 @@ interface GltfNode {
   translation?: number[];
 }
 
-/** The nodes of a prop file, from its JSON chunk. */
-function nodesOf(kind: string): GltfNode[] {
+/** The parts put together into a prop: the nodes right under its scene, from the file's JSON chunk. */
+function partsOf(kind: string): GltfNode[] {
   const file = readFileSync(`public/props/${kind}.glb`);
-  return (JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12))) as { nodes: GltfNode[] }).nodes;
+  const { nodes, scenes } = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12))) as { nodes: GltfNode[]; scenes: { nodes: number[] }[] };
+  return scenes[0]!.nodes.map((i) => nodes[i]!);
 }
 
 describe('LIGHTS', () => {
@@ -19,7 +20,7 @@ describe('LIGHTS', () => {
     const built = readdirSync('public/props')
       .map((f) => f.replace('.glb', ''))
       .filter((kind) => kind !== 'lantern')
-      .flatMap((kind) => nodesOf(kind).filter((n) => n.name === 'lantern' && n.translation).map((n) => `${kind} ${n.translation![0]!.toFixed(2)} ${n.translation![2]!.toFixed(2)}`));
+      .flatMap((kind) => partsOf(kind).filter((n) => n.name === 'lantern' && n.translation).map((n) => `${kind} ${n.translation![0]!.toFixed(2)} ${n.translation![2]!.toFixed(2)}`));
     // The lights without a height only light the ground: a door or a passage.
     const lit = ['drink-stand', 'pizzeria', 'bookshop', 'main-building-2', 'main-building-3', 'main-building-4'].flatMap((kind) => LIGHTS[kind]!.filter((l) => l.y !== undefined).map((l) => `${kind} ${l.x.toFixed(2)} ${l.z.toFixed(2)}`));
     expect(built.sort()).toEqual(lit.sort());

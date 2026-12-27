@@ -1,0 +1,24 @@
+# Cloudflare Pages: how long a browser may keep the files. The scripts have their content's hash in their name and the game asks
+# for the rest with it (src/assetUrl.ts), so a changed file always has a new address.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/decor/*
+  Cache-Control: public, max-age=31536000, immutable
+/equipment/*
+  Cache-Control: public, max-age=31536000, immutable
+/icons/*
+  Cache-Control: public, max-age=31536000, immutable
+/models/*
+  Cache-Control: public, max-age=31536000, immutable
+/portraits/*
+  Cache-Control: public, max-age=31536000, immutable
+/props/*
+  Cache-Control: public, max-age=31536000, immutable
+/silhouettes/*
+  Cache-Control: public, max-age=31536000, immutable
+/sounds/*
+  Cache-Control: public, max-age=31536000, immutable
+/textures/*
+  Cache-Control: public, max-age=31536000, immutable
+/trophies/*
+  Cache-Control: public, max-age=31536000, immutable

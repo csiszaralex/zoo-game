@@ -73,6 +73,8 @@ export function mergedProp(scene: Object3D, keep: readonly string[] = [], look?:
 
 /** Vertices up to this high above the ground (glTF units) make up a prop's foot (measureProp). */
 export const FOOT_HEIGHT = 0.3;
+/** The compressed files round a height by up to this much, and several props have corners exactly at FOOT_HEIGHT. */
+const HEIGHT_ROUNDING = 0.001;
 
 /**
  * The raw numbers of a PROPS row (src/render/props.ts) from a loaded prop file. In the Nature Kit y = 0 is the
@@ -92,7 +94,7 @@ export function measureProp(scene: Object3D): { rawRadius: number; rawHeight: nu
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
       rawHeight = Math.max(rawHeight, v.y);
-      if (v.y <= FOOT_HEIGHT) rawRadius = Math.max(rawRadius, Math.hypot(v.x, v.z));
+      if (v.y <= FOOT_HEIGHT + HEIGHT_ROUNDING) rawRadius = Math.max(rawRadius, Math.hypot(v.x, v.z));
     }
   });
   return { rawRadius, rawHeight };

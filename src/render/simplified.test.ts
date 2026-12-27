@@ -1,19 +1,19 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { NodeIO } from '@gltf-transform/core';
-import { BufferAttribute, BufferGeometry } from 'three';
+import { Mesh, type BufferGeometry } from 'three';
 import { expect, it } from 'vitest';
+import { parseGlb } from './glbLoader';
 import { MODELS } from './models';
 import { SIMPLE_TRIANGLES, pickShape, twoShapes } from './simplified';
 
 async function geometryOf(url: string): Promise<BufferGeometry> {
-  const doc = await new NodeIO().read(join(process.cwd(), 'public', url));
-  const [primitive] = doc.getRoot().listMeshes()[0]!.listPrimitives();
-  const position = primitive!.getAttribute('POSITION')!;
-  const uv = primitive!.getAttribute('TEXCOORD_0')!;
-  return new BufferGeometry()
-    .setAttribute('uv', new BufferAttribute(new Float32Array(uv.getArray()!), 2))
-    .setAttribute('position', new BufferAttribute(new Float32Array(position.getArray()!), 3))
-    .setIndex(new BufferAttribute(new Uint16Array(primitive!.getIndices()!.getArray()!), 1));
+  const { scene } = await parseGlb(readFileSync(join(process.cwd(), 'public', url)));
+  const meshes: BufferGeometry[] = [];
+  scene.traverse((o) => {
+    if (o instanceof Mesh) meshes.push(o.geometry as BufferGeometry);
+  });
+  expect(meshes, url).toHaveLength(1);
+  return meshes[0]!;
 }
 
 /** The size of the box around the vertices that `count` indices from `start` use. */

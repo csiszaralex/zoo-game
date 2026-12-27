@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AnimationMixer, Vector3, type Object3D } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
+import { parseGlb } from './glbLoader';
 import type { FidgetPose } from './fidget';
 import { findLimbs, limbBones, poseLimbs } from './limbs';
 import { MODELS } from './models';
@@ -11,9 +11,7 @@ import { MODELS } from './models';
 async function standing(key: string): Promise<{ scene: Object3D; mixer: AnimationMixer }> {
   const def = MODELS[key]!;
   const buf = readFileSync(join(process.cwd(), 'public', def.url));
-  const loader = new GLTFLoader();
-  loader.register(() => ({ name: 'NO_TEXTURES', loadTexture: () => Promise.resolve(null) }) as never);
-  const gltf = await loader.parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, '');
+  const gltf = await parseGlb(buf);
   const mixer = new AnimationMixer(gltf.scene);
   mixer.clipAction(gltf.animations.find((a) => a.name === def.clips.idle)!).play();
   mixer.update(0);

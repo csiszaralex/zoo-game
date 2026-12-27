@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Box3, type Object3D } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { ALL_DECORATIONS, ALL_SHOPS, BREEDING_CENTRE } from '../data';
+import { parseGlb } from './glbLoader';
 import { CENTRE_PROP, DECOR_PROPS, ENTRANCE_GATE_PROP, SHOP_PROPS, TURNED_DECORATIONS } from './objectProps';
 import { measureProp } from './propGeometry';
 import { PROPS, VISITOR_PROPS } from './props';
@@ -19,7 +19,7 @@ async function load(kind: string): Promise<Object3D> {
   const def = PROPS[kind];
   if (!def) throw new Error(`No prop ${kind}`);
   const buf = readFileSync(join(PUBLIC_DIR, def.url));
-  const gltf = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, '');
+  const gltf = await parseGlb(buf);
   return gltf.scene;
 }
 

@@ -1,3 +1,4 @@
+import { assetUrl } from '../assetUrl';
 import type { AreaId, CareType, Sex, StockItem } from '../data';
 import type { Placement } from '../render/Scene';
 
@@ -70,7 +71,7 @@ export type IconName = (typeof ICON_NAMES)[number];
 
 /** Public URL of an icon. */
 export function iconUrl(name: IconName): string {
-  return `/icons/${name}.svg`;
+  return assetUrl(`/icons/${name}.svg`);
 }
 
 /** Side of a species portrait in pixels: a square WebP on white (tools/models/import.ts writes them, Portrait shows them). */
@@ -78,27 +79,27 @@ export const PORTRAIT_PX = 256;
 
 /** Public URL of the portrait of a species or a colour variant (its gene id, tools/models/portraits.ts), PORTRAIT_PX square. */
 export function portraitUrl(id: string): string {
-  return `/portraits/${id}.webp`;
+  return assetUrl(`/portraits/${id}.webp`);
 }
 
 /** Public URL of a species' flat shape (tools/models/portraits.ts), PORTRAIT_PX square. */
 export function silhouetteUrl(speciesId: string): string {
-  return `/silhouettes/${speciesId}.webp`;
+  return assetUrl(`/silhouettes/${speciesId}.webp`);
 }
 
 /** Public URL of the picture of a species' golden statue (tools/models/portraits.ts), PORTRAIT_PX square on white. */
 export function trophyUrl(speciesId: string): string {
-  return `/trophies/${speciesId}.webp`;
+  return assetUrl(`/trophies/${speciesId}.webp`);
 }
 
 /** Public URL of the picture of a decoration (tools/models/portraits.ts), PORTRAIT_PX square on a transparent background. */
 export function decorUrl(id: string): string {
-  return `/decor/${id}.webp`;
+  return assetUrl(`/decor/${id}.webp`);
 }
 
 /** Public URL of the picture of a piece of habitat equipment (tools/models/portraits.ts), like decorUrl's. */
 export function equipmentUrl(kind: string): string {
-  return `/equipment/${kind}.webp`;
+  return assetUrl(`/equipment/${kind}.webp`);
 }
 
 /** The decoration whose picture (decorUrl) stands for each area to buy. */

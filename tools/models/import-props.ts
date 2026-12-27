@@ -18,17 +18,18 @@
 // A .glb in public/props that no PROPS kind names is deleted, so the folder always matches PROPS.
 //
 // Only .glb files and the colour map .png they reference are read from the packs; nothing else in them is opened.
-import { Document, Node, NodeIO, Scene, type Primitive } from '@gltf-transform/core';
+import { Document, Node, Scene, type Primitive } from '@gltf-transform/core';
 import { dedup, mergeDocuments, prune, unpartition } from '@gltf-transform/functions';
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { Color, Matrix3, Matrix4, Vector3 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { PALETTE } from '../../src/render/palette';
+import { parseGlb } from '../../src/render/glbLoader';
 import { measureProp } from '../../src/render/propGeometry';
 import { PROPS } from '../../src/render/props';
+import { compress, glbIO } from './glbFile';
 import { DECOR_COMPOSITES } from './decorProps';
 import { HOLIDAY_COMPOSITES } from './holidayProps';
 import { shapeDocument } from './shapes';
@@ -214,7 +215,7 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
   // with a large corn cob on the roof's tip as its sign.
   'popcorn-stand': [
     { pack: 'town', file: 'stall', rotY: QUARTER },
-    ...[-0.38, 0.38].flatMap((x) => [-0.38, 0.38].map((z): Part => ({ pack: 'town', file: 'pillar-wood', at: [x, 0, z] }))),
+    ...[-0.42, 0.42].flatMap((x) => [-0.42, 0.42].map((z): Part => ({ pack: 'town', file: 'pillar-wood', at: [x, 0, z] }))),
     { pack: 'town', file: 'roof-high-point', at: [0, 1, 0] },
     { pack: 'food', file: 'corn', at: [0, 1.9, 0], scale: 2 },
   ],
@@ -329,7 +330,7 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
   // dog on the ridge as its sign.
   'hot-dog-stand': [
     { pack: 'town', file: 'stall', at: [0, 0, -0.1], rotY: QUARTER },
-    ...[-0.38, 0.38].flatMap((x) => [-0.38, 0.38].map((z): Part => ({ pack: 'town', file: 'pillar-wood', at: [x, 0, z] }))),
+    ...[-0.42, 0.42].flatMap((x) => [-0.42, 0.42].map((z): Part => ({ pack: 'town', file: 'pillar-wood', at: [x, 0, z] }))),
     { pack: 'town', file: 'roof-gable-top', at: [0, 1, 0] },
     { pack: 'town', file: 'stall-stool', at: [-0.2, 0, 0.33] },
     { pack: 'town', file: 'stall-stool', at: [0.2, 0, 0.33] },
@@ -672,7 +673,7 @@ function recolor(doc: Document, colors: Readonly<Record<string, string>>): void 
 
 // No extension is registered, so reading drops every extension the kits use, KHR_materials_unlit among them (it logs
 // "Missing optional extension"): the props are lit by the scene like everything else.
-const io = new NodeIO();
+const io = await glbIO();
 
 async function readPart(part: Part): Promise<Document> {
   const doc = part.pack === 'shape' ? shapeDocument(part.file) : await io.read(join(PACK_DIRS[part.pack], `${part.file}.glb`));
@@ -734,10 +735,11 @@ const wanted = process.argv.slice(2);
 for (const kind of wanted.length > 0 ? kinds.filter((k) => wanted.includes(k)) : kinds) {
   const doc = await buildProp(kind);
   const out = join(PROPS_DIR, `${kind}.glb`);
+  await compress(doc);
   const glb = await io.writeBinary(doc);
   writeFileSync(out, glb);
   // Measured as the game loads it (props.test.ts measures the same way).
-  const gltf = await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength) as ArrayBuffer, '');
+  const gltf = await parseGlb(glb);
   const raw = measureProp(gltf.scene);
   const n = (v: number) => v.toFixed(3);
   console.log(`${kind}: ${Math.round(statSync(out).size / 1024)} KiB, ${doc.getRoot().listMaterials().length} materials`);

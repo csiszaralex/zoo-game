@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Color, Mesh, type MeshStandardMaterial } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { expect, it } from 'vitest';
+import { parseGlb } from './glbLoader';
 import { YARDS, clearingDistance } from './entranceLayout';
 import { forestLayout } from './forestLayout';
 import { mergedProp } from './propGeometry';
@@ -13,7 +13,7 @@ import { parseSeasonSettings } from './seasonSetting';
 
 const load = async (kind: string) => {
   const buf = readFileSync(join(process.cwd(), 'public', propDef(kind).url));
-  return (await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, '')).scene;
+  return (await parseGlb(buf)).scene;
 };
 
 it('seasonAt follows the months of the calendar, winter over the new year', () => {

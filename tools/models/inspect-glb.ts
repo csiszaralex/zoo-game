@@ -2,9 +2,10 @@
 // (glTF units, min and max x,y,z; for placing parts in COMPOSITES, tools/models/import-props.ts).
 // Used to inventory third-party asset packs before choosing which files to import.
 import { statSync } from 'node:fs';
-import { NodeIO, getBounds } from '@gltf-transform/core';
+import { getBounds } from '@gltf-transform/core';
+import { glbIO } from './glbFile';
 
-const io = new NodeIO();
+const io = await glbIO();
 for (const path of process.argv.slice(2)) {
   const doc = await io.read(path);
   const root = doc.getRoot();

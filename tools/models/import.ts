@@ -6,24 +6,25 @@
 //   - its source model (modelSourceName: model-trial/<id>/<id>.glb for the dog clip set,
 //     model-trial/<id>/<id>-<set>.glb for the others; the lion: model-trial/lion-manual/lion.glb)
 //     -> public/models/<id>.glb, with only
-//     the base-color texture kept, scaled down to MODEL_TEXTURE_PX and stored as JPEG. A species without a source
-//     model gets no model (it stays in PENDING_MODELS, src/data/models.ts).
+//     the base-color texture kept, compressed (compress, glbFile.ts). A species without a source model
+//     gets no model (it stays in PENDING_MODELS, src/data/models.ts).
 //   - its image -> public/portraits/<id>.webp, PORTRAIT_PX square on white. The image is the one
 //     model-trial/<id>/state.json names (see portraitSource); the lion's is tools/meshy/style-ref.png.
 //   - prints rawLength (z extent) and rawFloorY (lowest y while walking), the numbers the MODELS row needs
 //     (see measure).
-import { NodeIO, type Document } from '@gltf-transform/core';
-import { dedup, prune, resample, textureCompress } from '@gltf-transform/functions';
+import type { Document, NodeIO } from '@gltf-transform/core';
+import { dedup, prune, resample } from '@gltf-transform/functions';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { AnimationClip, AnimationMixer, Box3, SkinnedMesh } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ALL_SPECIES, getSpecies } from '../../src/data';
-import { CLIP_SETS, MODEL_TEXTURE_PX, MODELS } from '../../src/render/models';
+import { CLIP_SETS, MODELS } from '../../src/render/models';
+import { parseGlb } from '../../src/render/glbLoader';
 import { PORTRAIT_PX } from '../../src/ui/icons';
 import { prepareFlamingo } from './flamingo';
+import { compress, glbIO } from './glbFile';
 import { modelSourceName } from './source';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -86,8 +87,8 @@ function modelSource(id: string): string | undefined {
 const MESHY_ROUGHNESS = 0.5527864098548889;
 
 /**
- * Keeps only the base-color texture of every material, at most MODEL_TEXTURE_PX, as JPEG, and gives every
- * material the non-metallic surface of the Meshy Pro files.
+ * Keeps only the base-color texture of every material, gives every material the non-metallic surface of the Meshy Pro
+ * files, and compresses the rest.
  */
 async function slim(doc: Document): Promise<void> {
   for (const m of doc.getRoot().listMaterials()) {
@@ -103,8 +104,8 @@ async function slim(doc: Document): Promise<void> {
     dedup(),
     // Drops keyframes that interpolating their neighbours reproduces within a small tolerance.
     resample(),
-    textureCompress({ encoder: sharp, targetFormat: 'jpeg', resize: [MODEL_TEXTURE_PX, MODEL_TEXTURE_PX] }),
   );
+  await compress(doc);
 }
 
 /** Poses of the walk clip sampled for the floor height. */
@@ -121,7 +122,7 @@ async function measure(glb: Uint8Array, io: NodeIO, walkClip: string): Promise<{
   const doc = await io.readBinary(glb);
   for (const t of doc.getRoot().listTextures()) t.dispose();
   const bare = await io.writeBinary(doc);
-  const gltf = await new GLTFLoader().parseAsync(bare.buffer.slice(bare.byteOffset, bare.byteOffset + bare.byteLength) as ArrayBuffer, '');
+  const gltf = await parseGlb(bare);
   const scene = gltf.scene;
   const box = (): Box3 => {
     const b = new Box3();
@@ -192,7 +193,7 @@ if (args.length === 0) {
 const ids = args[0] === '--all' ? ALL_SPECIES.map((s) => s.id) : args.map((a) => getSpecies(a).id);
 mkdirSync(MODELS_DIR, { recursive: true });
 mkdirSync(PORTRAITS_DIR, { recursive: true });
-const io = new NodeIO();
+const io = await glbIO();
 for (const id of ids) {
   await importModel(id, io);
   await importPortrait(id);

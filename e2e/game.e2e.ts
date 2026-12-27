@@ -182,7 +182,7 @@ test('the first click on starts the sound, and muting it outlasts a reload', asy
   });
   const started = () => page.evaluate(() => (window as unknown as { started: string[] }).started);
   const playing = () => page.evaluate(() => (window as unknown as { contexts: AudioContext[] }).contexts.map((c) => c.state));
-  const loaded = page.waitForResponse((r) => r.url().endsWith('/sounds/click.mp3'));
+  const loaded = page.waitForResponse((r) => new URL(r.url()).pathname === '/sounds/click.mp3');
   await openGame(page);
   // Loaded before the first click, so that click is heard.
   await loaded;
