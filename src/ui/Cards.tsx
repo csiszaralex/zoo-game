@@ -37,7 +37,7 @@ export function PremiumPrice({ premium }: { premium: number }) {
 /** "Unlocks at level N" with a padlock. */
 export function Locked({ level }: { level: number }) {
   return (
-    <span className="inline-flex items-center gap-1 text-xs font-bold text-ink-soft">
+    <span className="inline-flex items-center gap-1 text-xs font-bold text-ink">
       <Icon name="lock" className="size-4" />
       {t('build.unlockAt', { level })}
     </span>

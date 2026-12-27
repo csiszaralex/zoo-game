@@ -248,7 +248,7 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
                         </span>
                         {locked && (
                           <span className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-white">
-                            <Icon name="lock" className="size-5" />
+                            <Icon name="lock" className="size-5 opacity-100!" />
                           </span>
                         )}
                       </span>

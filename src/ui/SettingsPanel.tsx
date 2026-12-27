@@ -4,15 +4,18 @@ import { t } from '../i18n/t';
 import { setDay, useDaySettings } from '../render/daySetting';
 import { setSeason, useSeasonSettings } from '../render/seasonSetting';
 import { QUALITY_CHOICES, setQualityChoice, useAutoLevel, useQualitySettings } from '../render/quality';
-import { copyBeforeImport, listCopies, type SaveCopy } from '../save/copies';
+import { copyBefore, listCopies, type SaveCopy } from '../save/copies';
 import { importSave } from '../save/exportImport';
+import { newGame } from '../save/storage';
 import { playCue } from '../sound/player';
 import { setSound, useSoundSettings } from '../sound/settings';
 import { flushSave, initGameStore, now, useGameStore } from '../store/gameStore';
+import { TEXT_SIZES, setLessMotion, setTextSize, useLessMotion, useViewSettings } from '../store/viewSettings';
 import { Button } from './Button';
 import { downloadRaw, downloadSave } from './download';
+import { Icon } from './Icon';
 import { Panel, PanelSection } from './Panel';
-import { MUTE_KEY } from './shortcuts';
+import { HELP_KEY, MUTE_KEY } from './shortcuts';
 import { forgetSales, pushToast } from './Toasts';
 
 /** A parsed, valid save waiting for the player to confirm the overwrite. */
@@ -28,10 +31,10 @@ const copyName = (copy: SaveCopy) =>
 /**
  * Save export and import, and the earlier saves kept beside the current one (listCopies). An imported file is validated
  * first (an invalid one only shows an error and leaves the game alone), then the overwrite is confirmed here in the
- * panel, then the running game is copied (copyBeforeImport), and only then does the state replace it and get written to
- * storage right away. Restoring a copy goes the same way.
+ * panel, then the running game is copied (copyBefore), and only then does the state replace it and get written to
+ * storage right away. Restoring a copy and starting a new game go the same way.
  */
-export function SettingsPanel({ onClose }: { onClose: () => void }) {
+export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose: () => void }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<PendingImport | null>(null);
   const [copies, setCopies] = useState<SaveCopy[]>([]);
@@ -57,31 +60,45 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
       });
   };
 
-  const confirmImport = async () => {
-    if (!pending) return;
-    setPending(null);
+  /** Puts another game in place of the running one, once that has been copied; whether it did. */
+  const replaceGame = async (kind: 'beforeImport' | 'beforeNew', next: () => GameState, done: string): Promise<boolean> => {
     try {
-      await copyBeforeImport(useGameStore.getState().state, now());
+      await copyBefore(kind, useGameStore.getState().state, now());
     } catch (err) {
-      console.error('Copying the game before the import failed', err);
+      console.error('Copying the game before replacing it failed', err);
       pushToast(t('settings.copyFailed'), 'error');
-      return;
+      return false;
     }
-    initGameStore(pending.state);
+    initGameStore(next());
     forgetSales();
     refreshCopies();
     try {
       await flushSave();
-      pushToast(t('settings.imported'));
+      pushToast(done);
     } catch (err) {
-      console.error('Saving the imported game failed', err);
+      console.error('Saving the new state failed', err);
       pushToast(t('settings.saveFailed'), 'error');
     }
+    return true;
+  };
+
+  const confirmImport = async () => {
+    if (!pending) return;
+    setPending(null);
+    await replaceGame('beforeImport', () => pending.state, t('settings.imported'));
   };
 
   return (
     <Panel title={t('settings.title')} icon="settings" onClose={onClose}>
+      <Button onClick={onHelp}>
+        <span className="flex items-center gap-1.5">
+          <Icon name="help" className="size-5" />
+          {t('settings.help', { key: HELP_KEY })}
+        </span>
+      </Button>
       <SoundSection />
+      <TextSizeSection />
+      <MotionSection />
       <DaySection />
       <SeasonSection />
       <QualitySection />
@@ -134,6 +151,11 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
           })}
         </PanelSection>
       )}
+      <NewGameSection
+        onStart={async () => {
+          if (await replaceGame('beforeNew', () => newGame(now()), t('newGame.started'))) onClose();
+        }}
+      />
       <section className="mt-auto flex flex-col gap-1 border-t-2 border-edge pt-3 text-sm">
         <h3 className="font-extrabold">{t('settings.creditsTitle')}</h3>
         <p className="font-semibold text-ink-soft">{t('settings.credits')}</p>
@@ -152,6 +174,72 @@ function SoundSection() {
       <Button pressed={muted} onClick={() => setSound({ muted: !muted })}>
         {t('sound.mute', { key: MUTE_KEY })}
       </Button>
+    </PanelSection>
+  );
+}
+
+/** How large the interface's text is (src/store/viewSettings.ts). */
+function TextSizeSection() {
+  const { textSize } = useViewSettings();
+  return (
+    <PanelSection title={t('textSize.title')}>
+      <div className="grid grid-cols-3 gap-2">
+        {TEXT_SIZES.map((size) => (
+          <Button key={size} pressed={size === textSize} onClick={() => setTextSize(size)}>
+            {t(`textSize.${size}`)}
+          </Button>
+        ))}
+      </div>
+    </PanelSection>
+  );
+}
+
+/** Whether decorative motion is off (src/store/viewSettings.ts). */
+function MotionSection() {
+  const less = useLessMotion();
+  return (
+    <PanelSection title={t('motion.title')}>
+      <Button pressed={less} onClick={() => setLessMotion(!less)}>
+        {t('motion.less')}
+      </Button>
+      <p className="text-xs font-semibold text-ink-soft">{t('motion.hint')}</p>
+    </PanelSection>
+  );
+}
+
+/** Starting over, asked twice. */
+function NewGameSection({ onStart }: { onStart: () => Promise<void> }) {
+  const [asked, setAsked] = useState<'no' | 'once' | 'twice'>('no');
+  return (
+    <PanelSection title={t('newGame.title')}>
+      {asked === 'no' ? (
+        <Button onClick={() => setAsked('once')}>{t('newGame.ask')}</Button>
+      ) : (
+        <div className="flex flex-col gap-2 rounded-card bg-sun-soft p-2.5 ring-1 ring-sun">
+          <p className="text-sm font-semibold">{t('newGame.explain')}</p>
+          <div className="flex gap-2">
+            {asked === 'once' ? (
+              <Button className="flex-1" onClick={() => setAsked('twice')}>
+                {t('newGame.first')}
+              </Button>
+            ) : (
+              <Button
+                className="flex-1"
+                variant="danger"
+                onClick={() => {
+                  setAsked('no');
+                  void onStart();
+                }}
+              >
+                {t('newGame.second')}
+              </Button>
+            )}
+            <Button className="flex-1" onClick={() => setAsked('no')}>
+              {t('settings.cancel')}
+            </Button>
+          </div>
+        </div>
+      )}
     </PanelSection>
   );
 }

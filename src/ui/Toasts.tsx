@@ -10,6 +10,7 @@ import { goalTitle } from './goals';
 import { habitatName } from './habitatName';
 import { characterVars } from './variantName';
 import { isAwayNews } from './whileAway';
+import { Sign } from './Sign';
 
 /** How long a toast stays on screen, its exit animation included. */
 export const TOAST_MS = 3000;
@@ -312,6 +313,7 @@ export function Toasts() {
           } ${toastAnimation(toast)}`}
           style={toast.leaving ? { animationDuration: `${TOAST_OUT_MS}ms` } : undefined}
         >
+          <Sign bad={toast.tone === 'error'} />
           {toast.text}
           {toast.sales && !toast.leaving && (
             <span className="pointer-events-auto">

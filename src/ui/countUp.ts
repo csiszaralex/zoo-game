@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { lessMotion } from '../store/viewSettings';
 
 /** How long a counter runs from its old value to the new one. */
 const COUNT_UP_MS = 600;
@@ -8,10 +9,6 @@ export function countUpValue(from: number, to: number, elapsedMs: number, durati
   const p = Math.min(1, Math.max(0, elapsedMs / durationMs));
   const eased = 1 - (1 - p) ** 3;
   return p === 1 ? to : Math.round(from + (to - from) * eased);
-}
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /**
@@ -33,7 +30,7 @@ export function useCountUp(value: number): { shown: number; changes: number } {
       shownNow.current = v;
       setShown(v);
     };
-    if (prefersReducedMotion()) {
+    if (lessMotion()) {
       show(value);
       return;
     }

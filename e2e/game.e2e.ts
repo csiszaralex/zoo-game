@@ -6,6 +6,7 @@ import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
 import { factsOf } from '../src/i18n/facts';
 import { defName, formatDate, t } from '../src/i18n/t';
 import { QUALITIES } from '../src/render/quality';
+import { helpLines } from '../src/ui/help';
 import { variantName } from '../src/ui/variantName';
 import { BESIDE_HABITAT, GATE, IN_THE_BAY, MAIN_BUILDING, MAP_MIDDLE, ON_THE_BROOK, button, gameLoaded, openGame, storeBeforeStart, storedGame, storedText, test } from './zoo';
 
@@ -505,6 +506,76 @@ test('the picture quality can be lowered, and stays so after a reload', async ({
   await page.reload();
   await gameLoaded(page);
   await expect.poll(width).toBe(1280 * QUALITIES.low.maxDpr);
+});
+
+test('the text can be made larger, and the browser remembers it', async ({ page }) => {
+  await openGame(page);
+  await button(page, t('settings.title')).click();
+  const width = async () => (await button(page, t('settings.export')).boundingBox())!.width;
+  const normal = await width();
+  await button(page, t('textSize.130')).click();
+  await expect.poll(width).toBeGreaterThan(normal * 1.25);
+  await page.reload();
+  await gameLoaded(page);
+  await button(page, t('settings.title')).click();
+  await expect(button(page, t('textSize.130'))).toHaveAttribute('aria-pressed', 'true');
+  expect(await width()).toBeGreaterThan(normal * 1.25);
+});
+
+test('with less motion the park stands still, as the operating system asks or as the player chooses', async ({ page }) => {
+  // A park of decorations with visitors but without animals, always in daylight, so nothing else changes the picture.
+  const now = Date.now();
+  const path = Array.from({ length: 12 }, (_, i) => testPath(20 + i, ENTRANCE.x, ENTRANCE.y - 1 - i));
+  const ponds = [2, 5, 8, 11].map((y, i) => ({ id: 40 + i, kind: 'decor' as const, defId: 'pond', x: ENTRANCE.x + 1, y, fill: 0 }));
+  await page.addInitScript(() => localStorage.setItem('zoo-day', '{"alwaysDay":true}'));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await storeBeforeStart(page, JSON.stringify({ ...createNewGame(now, 'e2e', 1), playedAt: now, level: 20, firstSteps: null, nextId: 100, objects: [...path, ...ponds] }));
+  await openGame(page);
+  const clip = { x: 300, y: 120, width: 600, height: 480 };
+  const moves = async () => {
+    const before = await page.screenshot({ clip });
+    await page.waitForTimeout(700);
+    return !before.equals(await page.screenshot({ clip }));
+  };
+  await expect.poll(moves, { timeout: 20_000 }).toBe(false);
+  expect(await moves()).toBe(false);
+
+  await button(page, t('settings.title')).click();
+  await expect(button(page, t('motion.less'))).toHaveAttribute('aria-pressed', 'true');
+  await button(page, t('motion.less')).click();
+  await expect.poll(moves).toBe(true);
+});
+
+test('a new game is asked twice, and the old zoo can be brought back', async ({ page }) => {
+  const now = Date.now();
+  await storeBeforeStart(page, JSON.stringify({ ...createNewGame(now, 'e2e', 1), playedAt: now, coins: 4321, level: 9, firstSteps: null }));
+  await openGame(page);
+  await button(page, t('settings.title')).click();
+  await button(page, t('newGame.ask')).click();
+  await button(page, t('newGame.first')).click();
+  expect((await storedGame(page))?.level).toBe(9);
+  await button(page, t('newGame.second')).click();
+  await expect(page.getByText(t('newGame.started'))).toBeVisible();
+  await expect.poll(async () => (await storedGame(page))?.level).toBe(1);
+
+  await button(page, t('settings.title')).click();
+  // The day's first save may have left a daily copy beside it, of the same zoo.
+  const copy = page.getByText(t('settings.copy.beforeNew', { date: '' }));
+  await copy.locator('xpath=../..').getByRole('button', { name: t('settings.restore') }).click();
+  await button(page, t('settings.confirm')).click();
+  await expect.poll(async () => (await storedGame(page))?.coins).toBe(4321);
+});
+
+test('the help opens with its key and from the settings', async ({ page }) => {
+  await openGame(page);
+  await page.keyboard.press('h');
+  await expect(page.getByText(helpLines('care', 1)[0]!)).toBeVisible();
+  await page.keyboard.press('h');
+  await expect(page.getByText(helpLines('care', 1)[0]!)).toHaveCount(0);
+  await button(page, t('settings.title')).click();
+  await button(page, t('settings.help', { key: 'H' })).click();
+  await page.getByRole('button', { name: t('help.topic.keys') }).click();
+  await expect(page.getByText(t('help.key.zoom'))).toBeVisible();
 });
 
 test('photo mode hides the interface, saves a picture, and Escape brings the game back', async ({ page }) => {

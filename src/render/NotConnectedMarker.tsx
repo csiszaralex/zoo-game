@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import type { Mesh } from 'three';
 import { PALETTE } from './palette';
 import { HiddenInPhoto } from './PhotoParts';
+import { motionTime } from '../store/viewSettings';
 
 /**
  * Small spinning red diamond above a habitat or shop that no path connects to the entrance. Clicks go through it,
@@ -10,8 +11,8 @@ import { HiddenInPhoto } from './PhotoParts';
  */
 export function NotConnectedMarker({ height, clickable = false }: { height: number; clickable?: boolean }) {
   const ref = useRef<Mesh>(null);
-  useFrame((_, dt) => {
-    if (ref.current) ref.current.rotation.y += dt * 1.5;
+  useFrame(({ clock }) => {
+    if (ref.current) ref.current.rotation.y = motionTime(clock.elapsedTime) * 1.5;
   });
   return (
     <HiddenInPhoto>

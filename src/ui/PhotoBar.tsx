@@ -6,6 +6,7 @@ import { now } from '../store/gameStore';
 import { Button } from './Button';
 import { downloadBlob } from './download';
 import { Icon } from './Icon';
+import { Sign } from './Sign';
 
 /** How long the bar says that the picture is saved. */
 const NOTE_MS = 2500;
@@ -55,7 +56,7 @@ export function PhotoBar() {
       {taken > 0 && <div key={taken} className="absolute inset-0 animate-flash bg-white opacity-0 motion-reduce:animate-none" />}
       <div className="absolute inset-x-0 bottom-3 flex flex-col items-center gap-2 px-2">
         <p role="status" className="text-sm font-bold">
-          {note && <span className={`block rounded-full px-4 py-2 text-white shadow-board ring-2 ring-white ${note === 'saved' ? 'bg-leaf' : 'bg-berry'}`}>{t(`photo.${note}`)}</span>}
+          {note && <span className={`flex items-center gap-2 rounded-full px-4 py-2 text-white shadow-board ring-2 ring-white ${note === 'saved' ? 'bg-leaf' : 'bg-berry'}`}><Sign bad={note !== 'saved'} />{t(`photo.${note}`)}</span>}
         </p>
         <div
           role="group"

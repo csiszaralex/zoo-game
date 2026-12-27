@@ -8,6 +8,7 @@ export type OpenPanel =
   | { kind: 'build' }
   | { kind: 'stock'; focus?: StockItem }
   | { kind: 'settings' }
+  | { kind: 'help' }
   | { kind: 'goals' }
   | { kind: 'safari' }
   | { kind: 'album'; speciesId?: string }

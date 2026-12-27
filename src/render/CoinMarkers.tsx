@@ -9,6 +9,8 @@ import { objectProp } from './objectProps';
 import { PALETTE } from './palette';
 import { propHeight } from './props';
 import { tilesCenter } from './tiles';
+import { CAMERA_AZIMUTH } from './view';
+import { motionTime } from '../store/viewSettings';
 
 /** How often the markers are worked out again: coins pile up slowly, so not every frame. */
 const RECHECK_MS = 5000;
@@ -66,8 +68,10 @@ function Coin({ pos, level, scale }: Omit<Marker, 'key'>) {
   useFrame(({ clock }) => {
     const g = ref.current;
     if (!g) return;
-    g.rotation.y = clock.elapsedTime * SPIN_PER_S;
-    const pulse = level === 'full' ? 1 + 0.18 * Math.sin(clock.elapsedTime * PULSE_PER_S * 2 * Math.PI) : 1;
+    const t = motionTime(clock.elapsedTime);
+    // At rest it faces the camera.
+    g.rotation.y = CAMERA_AZIMUTH + t * SPIN_PER_S;
+    const pulse = level === 'full' ? 1 + 0.18 * Math.sin(t * PULSE_PER_S * 2 * Math.PI) : 1;
     g.scale.setScalar(pulse);
   });
   const r = RADIUS[level] * scale;

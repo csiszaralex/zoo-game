@@ -1,10 +1,14 @@
 @import "tailwindcss";
 
+/* Reduced motion is the player's choice, the operating system's by default: startView (src/store/viewSettings.ts) sets the attribute. */
+@custom-variant motion-reduce (&:where([data-less-motion], [data-less-motion] *));
+
 /*
  * The UI's one visual system: colours, radii, shadows and the font live here and nowhere else.
  * Look: a zoo signboard. Panels are white boards framed in leaf green with a green title plate; buttons
  * are chunky and sit on a darker bottom edge that they press into. Type sizes use the Tailwind defaults
- * text-xs / sm / base / xl (12 / 14 / 16 / 20 px); weights 600, 700 and 800.
+ * text-xs / sm / base / xl (12 / 14 / 16 / 20 px); weights 600, 700 and 800. Sizes are in rem, so the text size the player
+ * chooses (src/store/viewSettings.ts) scales the whole interface.
  */
 @theme {
   /* System fonts only (no download): rounded faces where the OS has them, Segoe UI on Windows. */

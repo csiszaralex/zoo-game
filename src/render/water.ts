@@ -1,5 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { DataTexture, LinearFilter, RepeatWrapping, SRGBColorSpace } from 'three';
+import { motionTime } from '../store/viewSettings';
 
 /** Texture repeats along the unit length of a strip's u coordinate; the ripples run across the strip. */
 const WATER_REPEAT = 6;
@@ -43,7 +44,7 @@ function sharedWaterTexture(): DataTexture {
  */
 export function useWaterTexture(): DataTexture {
   useFrame(({ clock }) => {
-    sharedWaterTexture().offset.x = (clock.elapsedTime * WATER_FLOW) % 1;
+    sharedWaterTexture().offset.x = (motionTime(clock.elapsedTime) * WATER_FLOW) % 1;
   });
   return sharedWaterTexture();
 }

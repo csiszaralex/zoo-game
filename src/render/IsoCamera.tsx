@@ -15,6 +15,7 @@ import {
 } from './view';
 import { usePhotoMode } from './photo';
 import { useGameStore } from '../store/gameStore';
+import { useLessMotion } from '../store/viewSettings';
 import { cameraKeyOf, isFreeKey, isTypingTarget } from './keys';
 
 /**
@@ -52,6 +53,8 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
     const { width, height } = get().size;
     return fitZoom(width, height);
   });
+  // Without damping the view stops at once instead of gliding on.
+  const calm = useLessMotion();
   const controls = useRef<ComponentRef<typeof MapControls>>(null);
 
   // The zoom limits follow the canvas size: the forest (viewReach.ts) assumes the zoom-out limit of the current canvas.
@@ -167,6 +170,7 @@ export function IsoCamera({ paintMode }: { paintMode: boolean }) {
         ref={controls}
         makeDefault
         enableRotate={false}
+        enableDamping={!calm}
         minZoom={minZoom}
         maxZoom={maxZoom}
         onChange={keepOverGrid}
