@@ -25,6 +25,7 @@ import { parseGlb } from '../../src/render/glbLoader';
 import { PORTRAIT_PX } from '../../src/ui/icons';
 import { prepareFlamingo } from './flamingo';
 import { compress, glbIO } from './glbFile';
+import { separateFeet } from './joinedFeet';
 import { modelSourceName } from './source';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -156,6 +157,8 @@ async function importModel(id: string, io: NodeIO): Promise<void> {
   }
   const doc = await io.read(src);
   SPECIAL[id]?.prepare?.(doc, (await measure(await io.writeBinary(doc), io, CLIP_SETS.bird.walk)).rawHeight);
+  const joined = separateFeet(doc);
+  if (joined > 0) console.log(`${id}: ${joined} triangles between its feet taken out`);
   await slim(doc);
   const glb = await io.writeBinary(doc);
   const out = join(MODELS_DIR, `${id}.glb`);
