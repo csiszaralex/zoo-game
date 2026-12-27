@@ -140,10 +140,10 @@ export const gameStateSchema = z.strictObject({
   xp: z.number(),
   level: z.number(),
   stock: z.record(z.enum(STOCK_IDS), z.number()),
-  // An older save has no settledAt and banked: nothing banked, and the accrual runs from the last collection.
+  // An older save has no since, settledAt and banked: nothing banked, and the accrual runs from the last collection.
   mainBuilding: z
-    .strictObject({ lastCollectedAt: z.number(), settledAt: z.number().optional(), banked: z.number().min(0).default(0) })
-    .transform((m) => ({ lastCollectedAt: m.lastCollectedAt, settledAt: m.settledAt ?? m.lastCollectedAt, banked: m.banked })),
+    .strictObject({ lastCollectedAt: z.number(), since: z.number().optional(), settledAt: z.number().optional(), banked: z.number().min(0).default(0) })
+    .transform((m) => ({ lastCollectedAt: m.lastCollectedAt, since: m.since ?? m.lastCollectedAt, settledAt: m.settledAt ?? m.lastCollectedAt, banked: m.banked })),
   // A save from before the areas could be bought has none.
   areas: z.array(z.enum(AREA_IDS)).default([]),
   // Nor does one from before the traits.

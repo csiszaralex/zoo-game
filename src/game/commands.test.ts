@@ -35,7 +35,7 @@ describe('createNewGame', () => {
       xp: 0,
       objects: [],
       nextId: 1,
-      mainBuilding: { lastCollectedAt: NOW, settledAt: NOW, banked: 0 },
+      mainBuilding: { lastCollectedAt: NOW, since: NOW, settledAt: NOW, banked: 0 },
     });
     expect(s.stock).toEqual({ grass: 0, meat: 0, grain: 0, fish: 0, fruit: 0, water: 0 });
   });
@@ -510,7 +510,8 @@ describe('undoSale', () => {
     expect(waiting).toBeGreaterThan(0);
     const r = sold(s, { type: 'sell', id: obj.id }, later);
     expect(r.state.coins).toBe(s.coins + def.resale + waiting);
-    expect(ok(r.state, r.undo, later)).toEqual(s);
+    // Both commands settle the admissions; without visitors there is nothing to bank.
+    expect(ok(r.state, r.undo, later)).toEqual({ ...s, mainBuilding: { ...s.mainBuilding, since: later, settledAt: later } });
     // Off the paths it earned nothing.
     const off = shop(0);
     expect(sold(off, { type: 'sell', id: 1 }, later).state.coins).toBe(off.coins + def.resale);

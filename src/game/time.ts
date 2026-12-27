@@ -126,7 +126,9 @@ export function giveBirth(
     restUntil: 0,
     geneTested: false,
   };
-  const withCub = { ...withHabitat(inherited.state, { ...h, animals: [...h.animals, cub] }), nextId: cub.id + 1 };
+  // A cub raises the visitors: the admissions up to `at` are banked at the visitors before it.
+  const settled = settleAdmissions(inherited.state, at, attractiveness(state, at));
+  const withCub = { ...withHabitat(settled, { ...h, animals: [...h.animals, cub] }), nextId: cub.id + 1 };
   const xp = species.xp.feed * BREEDING.birthXpRate;
   const gained = addXp(withCub, xp);
   const born: GameEvent = { type: 'born', habitatId: h.id, animalId: cub.id, speciesId: species.id, name: cub.name, xp };
@@ -174,7 +176,7 @@ function pairingEnd(state: GameState, h: HabitatObj, at: number): { state: GameS
 }
 
 type Due =
-  | { kind: 'birth' | 'pairing' | 'careBonusEnd'; h: HabitatObj; at: number }
+  | { kind: 'birth' | 'pairing' | 'careBonusEnd' | 'grown'; h: HabitatObj; at: number }
   | { kind: 'job'; centre: CentreObj; slot: number; at: number }
   | { kind: 'trash'; at: number };
 
@@ -226,12 +228,18 @@ function careBonusEnd(state: GameState, h: HabitatObj, at: number): GameState {
 }
 
 /**
+ * When a cub grows up: it draws fewer visitors from then on, so the admissions up to `at` are banked at the visitors of
+ * the moment before.
+ */
+const cubGrown = (state: GameState, at: number): GameState => settleAdmissions(state, at, attractiveness(state, at - 1));
+
+/**
  * The earliest event due by `now`: a spontaneous birth, the end of a pairing, of a care bonus or of a centre job, a
- * piece of trash.
+ * piece of trash, a cub growing up since the admissions were last settled.
  */
 function nextDue(state: GameState, now: number): Due | null {
   let due: Due | null = state.trashAt !== null && state.trashAt <= now ? { kind: 'trash', at: state.trashAt } : null;
-  const consider = (kind: 'birth' | 'pairing' | 'careBonusEnd', h: HabitatObj, at: number | undefined | null) => {
+  const consider = (kind: 'birth' | 'pairing' | 'careBonusEnd' | 'grown', h: HabitatObj, at: number | undefined | null) => {
     if (at === null || at === undefined || at > now) return;
     if (!due || at < due.at) due = { kind, h, at };
   };
@@ -245,6 +253,7 @@ function nextDue(state: GameState, now: number): Due | null {
     consider('pairing', o, o.pairing?.endsAt);
     consider('birth', o, o.birthAt);
     if (o.careBonusUntil > 0) consider('careBonusEnd', o, o.careBonusUntil);
+    for (const a of o.animals) if (a.motherId !== null && a.adultAt > state.mainBuilding.settledAt) consider('grown', o, a.adultAt);
   }
   return due;
 }
@@ -264,6 +273,10 @@ export function advanceTime(state: GameState, now: number): { state: GameState; 
     }
     if (due.kind === 'careBonusEnd') {
       next = reschedule(careBonusEnd(next, due.h, due.at), due.at);
+      continue;
+    }
+    if (due.kind === 'grown') {
+      next = cubGrown(next, due.at);
       continue;
     }
     const r =

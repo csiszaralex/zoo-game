@@ -274,10 +274,13 @@ A park vonzereje a bekötött kifutók és díszek összege (`attractiveness`).
 - A főépület a belépőt gyűjti: látogatónként 5 érme (`TICKET_PRICE`), vagyis **vonzerőpontonként óránként 5 érme**.
 - A felhalmozás a szinttől függ: `min(12 óra, 1 óra + 0,11 óra × szint)` (`mainBuildingCapMs`). Az 1. szinten
   1,1 óra, a 10.-en 2,1, a 34.-en 4,7 óra; a 12 órát a 100. szint érné el.
-- A szemét változása előtt a gyűjtött összeg addigi értéke rögzül (`settleAdmissions`), így a büntetés nem hat
-  visszafelé. Ugyanígy rögzül a berendezés vásárlásakor (`equip`), a gondozási bónusz kezdete előtt (a `care` parancsban) és a lejáratakor (az
-  `advanceTime`-ban, a lejárat pillanatában, még bónusszal), így a bónusz órái bónusszal, a többi nélküle fizet,
-  akkor is, ha a lejárat a játék zárva tartása alatt volt.
+- **A várakozó pénz nem ugrik.** Mielőtt a látogatók száma megváltozik, az addig gyűlt összeg rögzül (`settleAdmissions`), és csak a
+  későbbi idő számít az új vonzerővel. Így mindegy, hogy a játékos a változás előtt vagy után gyűjt be. Ez áll minden vételre,
+  eladásra, visszavonásra, lerakásra, áthelyezésre, átalakításra, berendezésre, parkjellemre és takarításra (`CHANGES_VISITORS` a
+  `src/game/commands.ts`-ben), a gondozási bónusz kezdetére, és arra, ami magától történik: a lehulló szemétre, a bónusz lejáratára, a
+  kölyök születésére és felnövésére (`src/game/time.ts`), akkor is, ha a játék közben zárva volt.
+- Amíg egy egész érme sem vár, a felhalmozás ideje nem fogy (`mainBuilding.since`). Enélkül egy új játék, amelyik az első kifutó előtt
+  tovább állt üresen a plafonnál, soha többé nem gyűjtene.
 
 ### 4.3 Begyűjtés
 
@@ -815,17 +818,17 @@ Minden letiltott gomb lapos és halvány hátterű, de a szövege teljes erőss�
   1,09-szor) annyit hoz; a 19. szinttől 6 szintenként nyíló 1×1-es típusok közül a következő legalább 1,02^6 (kb.
   1,13)-szor annyit hoz, ezért mindegyikre megéri cserélni. A teszt őrzi, hogy a 60. nap végén egyik 1×1-es boltja
   se legyen egy típusnál többel a legjobb megnyílt mögött.
-- Mai eredménye (`pnpm simulate`, 1-es mag): 10. szint az 1,5., 13. a 3,3., 20. a 8,3., 30. a 18,5., 40. a 30,5., 51. a 43,5. napon;
-  a 60. nap végén 64. szint (a 2. és a 3. magon is), 50 kifutó és 20 bolt, minden kifutó az otthon lakó faj típusában. Mind a 40 faj kifutóba kerül, az utolsó
-  (törpe víziló) a 44,3. napon. 3 068 születés, 3 810 párosítás, 688 bölcsődehasználat, 135 génteszt, 2 931 eladott felnőtt, 5 182 elindított gondozási bónusz.
+- Mai eredménye (`pnpm simulate`, 1-es mag): 10. szint az 1,8., 13. a 3,8., 20. a 8,8., 30. a 19,3., 40. a 31,3., 51. a 44,5. napon;
+  a 60. nap végén 63. szint (a 2. magon 63., a 3.-on 64.), 50 kifutó és 20 bolt, minden kifutó az otthon lakó faj típusában. Mind a 40 faj kifutóba kerül, az utolsó
+  (törpe víziló) a 45,3. napon. 3 020 születés, 3 650 párosítás, 687 bölcsődehasználat, 136 génteszt, 2 885 eladott felnőtt, 5 152 elindított gondozási bónusz.
 - **Aki nem tenyészt** (ugyanez a játékos párosítás nélkül, teli kifutókkal, egyszeri mérés az 1–3. magon): a 60. napra a 63. szint. A 20%-os
   párosítási ár és az 5 etetésnyi születési XP előtt a 75. szintig jutott, a tenyésztő pedig a 64.-ig.
-- **A területek vétele** (`pnpm simulate`, 1-es mag): a Patakpart a 9,8., az Öreg erdő a 19,5., a Dombtető a 31,3. napon, az akkori napi
-  bevétel 1,2, 1,2 és 1,3-szereséért.
+- **A területek vétele** (`pnpm simulate`, 1-es mag): a Patakpart a 11,3., az Öreg erdő a 20,3., a Dombtető a 31,8. napon, az akkori napi
+  bevétel 1,1, 1,2 és 1,3-szereséért.
 - **Napi egy 12 perces belépéssel** (a 20 órás, `src/sim/levelBounds.test.ts`) a 60. napra a 35. szint jön ki (az 1–3. magon), a
   leglassabb szint 72 óra, és két területet vesz meg.
-- **A boltok aránya a begyűjtött pénzből** (`SimResult.collected`, a teljes 60 napra, 1-es mag): a boltok 9 840 830, a
-  főépület 29 767 079 érmét hozott, vagyis a boltok aránya 24,8% (a 2. magon 25,2%, a 3.-on 25,0%; `pnpm simulate --seed 2`
+- **A boltok aránya a begyűjtött pénzből** (`SimResult.collected`, a teljes 60 napra, 1-es mag): a boltok 9 634 420, a
+  főépület 28 829 209 érmét hozott, vagyis a boltok aránya 25,0% (a 2. magon 24,7%, a 3.-on 24,9%; `pnpm simulate --seed 2`
   és `--seed 3`). A boltgörbe növekedését (`SHOP_GROWTH_EARLY`) erre hangoltuk: kb. negyed. A mérés
   `simulateDetailed(REFERENCE_PLAYER)` a `collected` mezőjéből jön, és a teszt 20 és 35% közt őrzi.
 - Az XP-tábla (`src/data/xpTable.ts`) a munkamenetekből mért: egy munkamenet XP-je percenként minden szintnek számít,
@@ -833,14 +836,14 @@ Minden letiltott gomb lapos és halvány hátterű, de a szövege teljes erőss�
   egy szinthatár kis eltolódása csak kicsit mozdít a mérésen; korábban az egész munkamenet a kezdő szintjéé volt, és
   a munkamenetnél rövidebb 8. és 9. szint mérése ugrott (#38).
 - A tábla mérése kihagyja az új játék egyszeri kezdőlöketét (éhes első állat, biztos első kölyök, az első lépések és a célok érméi;
-  `SimOptions.headStart`). Azzal együtt az 1. szint kb. 164 XP lenne 73 helyett, és az első etetés nem nyitná meg az első boltot.
+  `SimOptions.headStart`). Azzal együtt az 1. szint kb. 164 XP lenne 65 helyett, és az első etetés nem nyitná meg az első boltot.
 - A kalibrálás addig mér és igazít, amíg a tábla 5%-on belül egyezik a vele mért értékekkel (`findStableTable`,
   `src/sim/fixedPoint.ts`). Maga a mérés is ugrál: a tábla fél százalékos változása sok szinten több százalékot mozdít.
   Ezért minden kör az addigi mérések későbbi felének átlagával mér tovább (#72). Ha 40 kör alatt sem áll be, a
   legközelebbi táblát írja ki, és hibával lép ki. A tesztben a friss tábla határa 10% (`XP_TABLE_TOLERANCE`), így egy
   ennél kisebb elcsúszást csak a szintidők tesztjei vennének észre.
 - A balance tesztek (`src/sim/balance.test.ts`, a szintidőké `levelBounds.test.ts`) őrzik: egy szint legfeljebb 2 naptári nap; az 1–9. legfeljebb 15
-  aktív perc; a 10. szinttől a célidő ± egy munkamenet (12 perc) a három kalibrációs mag (a 20. szintig 12 mag) átlagában, mert egy szint néha teljes
+  aktív perc 12 mag átlagában; az utolsó fejlesztéskor a maradék pénz egy napi bevétel ötödénél kevesebb; a 10. szinttől a célidő ± egy munkamenet (12 perc) a három kalibrációs mag (a 20. szintig 12 mag) átlagában, mert egy szint néha teljes
   egészében a nap első, legtöbbet hozó belépésére esik; napi egy belépéssel a 60. napra legalább a 34. szint, szintenként legfeljebb 3 nap; a telek a 8. szintnél nem előbb telik meg; a
   farkas a 21. napig megjelenik; tenyésztés, bölcsőde és génteszt történik; a 30. napra legalább 4 bölcsődehely; az
   XP-tábla 10%-on belül friss; minden faj legfeljebb 5,5 nappal a nyílása után kifutóba kerül; a boltok a begyűjtött pénz 20 és 35%-át hozzák.

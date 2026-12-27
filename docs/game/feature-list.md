@@ -65,10 +65,11 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Szándékosan kimaradt: a megerősítő ablak (a visszavonás mellett csak plusz kattintás lenne), és hogy a modell is kattintható legyen bontáskor
   (a sáv már megnevezi, mit adnál el).
 
-**A7. A várakozó pénz ne ugorjon** (jó, M, új, kalibrálást ellenőrizni)
+**A7. A várakozó pénz ne ugorjon** (KÉSZ, jó, M, új)
 - Ma: a be nem gyűjtött belépőpénz a pillanatnyi vonzerővel számolódik újra. Egy 5 napos parkban az összes állat eladása ugyanabban a
   pillanatban 5538-ról 5304-re vitte ✔. Nagy vételnél felfelé ugrik.
-- Legyen: `settleAdmissions` minden vétel, eladás, lerakás és áthelyezés előtt.
+- Lett: minden változás előtt rögzül az addig gyűlt összeg (`settleAdmissions`), a születésnél és a felnövésnél is. Az XP-tábla újra
+  lett mérve: a referenciajátékos a 60. napon a 63., 63. és 64. szinten tart a korábbi 64. helyett (1–3. mag).
 
 **A8. Végigfutó teszt a kész játékon** (KÉSZ)
 - A CI böngészőben is kipróbálja a kész játékot (`e2e/game.e2e.ts`, `pnpm test:e2e`): kifutó, állatpár és újratöltés, második

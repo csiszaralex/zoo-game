@@ -36,7 +36,7 @@ test('a new player builds a habitat and buys a pair, and finds them again after 
 
 test('the first steps lead a new player from the habitat to the first care, and can be skipped', async ({ page }) => {
   // Noon: a zoo's first animals come hungry, as if last fed hours ago. Soon after midnight UTC that would be yesterday, the
-  // feeding would pay double XP, and the level-up would come one care earlier than below.
+  // feeding would pay double XP, more than a new player gets.
   await page.addInitScript(() => {
     const real = Date.now.bind(Date);
     const start = real();
@@ -73,9 +73,9 @@ test('the first steps lead a new player from the habitat to the first care, and 
   await page.keyboard.press('Escape');
   await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
   await page.getByRole('button', { name: t('care.feed') }).last().click();
-  await page.getByRole('button', { name: t('care.water') }).last().click();
-  // Both cares reach level 2, where the first shop opens.
+  // The first feeding reaches level 2, where the first shop opens.
   await button(page, t('levelUp.ok')).click();
+  await page.getByRole('button', { name: t('care.water') }).last().click();
 
   await step('collect');
   await button(page, t('firstSteps.skip')).click();
