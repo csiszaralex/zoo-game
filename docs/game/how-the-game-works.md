@@ -454,7 +454,19 @@ boltot, a többin egy díszt. Röviden:
 
 ### 7.3 Prémium
 
-10-zel indul, szintenként +3, az első lépések végén +5. **Egyetlen helyen költhető:** a szafarin, utanként egyszer 3 prémiumért +3 üzemanyagra (7.7).
+10-zel indul, szintenként +3, az első lépések végén +5, a heti célért 3, a saját célért 5. A 60. napra saját célok nélkül kb. 230 jön össze. Érmét, XP-t vagy új fajt nem
+lehet venni belőle, és valódi pénzért sem kapható. **Mire költhető** (`src/data/premium.ts`, `SAFARI_REFILL`):
+
+| Mire | Ár | Mit ad |
+| --- | --- | --- |
+| Üzemanyag a szafarin | 3 | +3 üzemanyag, utanként egyszer (7.7) |
+| Választott állat a szafarin | 5 | a következő út a választott gén hordozójához vezet (7.7) |
+| Gén irányítása | 3–6 (2 + a faj ritkasága) | egy hordozó szülő az adott párosításnál biztosan továbbadja a gént (8.2) |
+| Azonnal kész | megkezdett óránként 2 | a futó párosítás, bölcsőde vagy génteszt rögtön véget ér, a 13. szinttől |
+
+- **Miért csak a 13. szinttől siettethető:** korábban egy születés több szintet is ér, és a szintek prémiuma kifizetné a következőt.
+- **A szintlépést nem gyorsítja:** ha a referenciajátékos minden prémiumát a legtöbb XP-t adó párosítás siettetésére költi, és közben saját célokat is teljesít, a 60. napra
+  ugyanúgy a 64. szintre jut (egyszeri mérés, 1–3. mag). A 60 nap alatt kb. 3 000 helyett 3 200 kölyök születik.
 
 ### 7.4 Első lépések
 
@@ -502,6 +514,8 @@ boltot, a többin egy díszt. Röviden:
   terep 2 üzemanyag, és ez előre látszik. A mezők alatt: 6 nyom (nyíl az állat irányába), 3 érme (annyi, mint egy cél mostanra), 3 takarmány
   (20 darab egy használt fajtából, a készlet határáig), 3 defekt (2 üzemanyag), az állat, a többi üres. Az állat legalább 4 lépésre van a rajttól, ezt a panel az induláskor meg is mondja.
 - Amit a játékos talál, azt rögtön megkapja, és akkor is megmarad, ha elfogy az üzemanyag. Utanként egyszer 3 prémiumért +3 üzemanyag vehető.
+- **Mást keresek:** 5 prémiumért a játékos dönti el, melyik gén hordozójához vezessen az út (`safariChoices`). Csak olyan faj választható, amely már élt a parkban,
+  így új fajt nem lehet vele venni. Az út a napi utakból megy, plusz utat nem lehet venni. Ha az állat elszökik, a prémium nem jár vissza.
 - **A megtalált állat** ingyen beköltözik egy kifutóba, ahol van helye, a játékos választotta nemmel: felnőtt, senkinek nem rokona, és biztosan
   hordozza a gént (tesztelve). A fekete farkas génje domináns, ő rögtön fekete. Ha nincs hely, megvárja, amíg lesz, vagy elengedhető
   érméért: két cél érméje, de legalább az állat eladási ára (`safariCoins`).
@@ -533,6 +547,9 @@ boltot, a többin egy díszt. Röviden:
   fekete farkas domináns, a többi recesszív.
 - A vett állat génenként 10% eséllyel egy példányt hordoz, két példányt soha; recesszív változat csak két hordozó
   utódjaként jelenhet meg. Öröklés: Mendel szerint, génenként szülőnként egy példány (`inheritGenes`).
+- **Gén irányítása:** prémiumért (7.3) az egyik szülő egy párosításnál biztosan továbbadja a kiválasztott génjét. Két hordozónál így 25 helyett 50% a színes kölyök
+  esélye, egy hordozó és egy génmentes állat minden kölyke hordozó lesz. Csak tesztelt, egy példányt hordozó állatnál választható (`steerableGenes`), így nem árul el
+  semmit egy teszteletlenről. Ha nem születik kölyök, a prémium visszajár. Párosításonként egy gén irányítható.
 - A látható változat (domináns egy példánnyal, recesszív kettővel) más textúrát kap, ×2 vonzerőt
   ér (`src/data/balance.ts:BREEDING`). Az eladási ára a faj rendes ára, mert olcsó párosítás mellett különben pénzt lehetne vele gyártani
   (`src/game/genetics.test.ts`: egy kölyök átlagosan mindig többe kerül, mint amennyiért elmegy).
@@ -827,7 +844,7 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
    `simulateDetailed` az 1., 2. és 3. magon, a `collected` összege a 32. szint elérésének napja előtti és a 35. szint
    elérésének napja utáni éjfélig futtatva, a különbség a napok számával osztva: 278 671, 269 194 és 272 998). A párosítások száma 60 nap alatt 3606-ról 2384-re esett. A
    halmozó stratégia (`--single`) nem gyűjt, ott a 40 fajból 14 kerül kifutóba (`pnpm simulate --single`, 1-es mag).
-3. **A prémiumnak nincs célja.** Gyűlik, de nem költhető, ami félkész érzést kelt.
+3. **A prémiumnak nem volt célja (javítva).** Ma a szafarira, gének irányítására és siettetésre költhető (7.3).
 4. **A kifutó típusa nem számított (javítva).** A saját típusában élő faj kifutója 25%-kal vonzóbb, és a típus helyben átalakítható (3.3).
 5. **Nincs bevezetés.** Az új játékos üres telket és 1000 érmét kap magyarázat nélkül; a bekötés szabályát csak egy
    piros rombusz jelzi, a piros szellemkép nem mondja meg, miért nem lehet lerakni (a pénzhiányra is piros, ok
@@ -875,5 +892,5 @@ Az átnézés (2026-12-09: játékélmény, stabilitás, UI/UX, a döntő pontok
 
 ### 14.4 Döntést igénylő kérdések
 
-- Kösse-e a pénzt a park minősége (boltbevétel a látogatóktól), és mire legyen a prémium?
+- Kösse-e a pénzt a park minősége (boltbevétel a látogatóktól)?
 - Mi legyen a 60. szint után?

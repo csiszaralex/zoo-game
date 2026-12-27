@@ -51,7 +51,14 @@ const placedObjectSchema = z.discriminatedUnion('kind', [
     // z.record with an enum key is exhaustive in zod 4: every care type is required, unknown keys are rejected.
     meters: z.record(z.enum(CARE_TYPES), meterSchema),
     birthAt: z.number().nullable().default(null),
-    pairing: z.strictObject({ maleId: z.number(), femaleId: z.number(), endsAt: z.number() }).nullable().default(null),
+    pairing: z
+      .strictObject({
+        maleId: z.number(),
+        femaleId: z.number(),
+        endsAt: z.number(),
+        steer: z.strictObject({ animalId: z.number(), geneId: catalogId(ALL_GENES, 'gene') }).optional(),
+      })
+      .nullable().default(null),
     // A save from before the care bonus loads without one.
     careBonusUntil: z.number().default(0),
     equipment: z.strictObject({ kind: z.enum(EQUIPMENT_KINDS), cost: z.number().min(0) }).optional(),

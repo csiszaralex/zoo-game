@@ -24,6 +24,16 @@ export function Price({ coins, gain = false, className = '' }: { coins: number; 
   );
 }
 
+/** An amount of premium with its icon and name, as a price on a button. */
+export function PremiumPrice({ premium }: { premium: number }) {
+  return (
+    <span className="inline-flex items-center gap-1 text-xs font-extrabold tabular-nums">
+      <Icon name="premium" className="size-4" />
+      {t('common.premium', { premium })}
+    </span>
+  );
+}
+
 /** "Unlocks at level N" with a padlock. */
 export function Locked({ level }: { level: number }) {
   return (

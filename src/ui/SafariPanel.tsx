@@ -1,13 +1,13 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { SAFARI_FLAT_COST, SAFARI_FUEL, SAFARI_MIN_STEPS, SAFARI_REFILL, SAFARI_REGIONS, SAFARI_ROAD_COST, SAFARI_ROUGH_COST, SAFARI_SIZE, SAFARI_START, SAFARI_TRIPS_MAX, getGene, type SafariRegion, type Sex } from '../data';
+import { SAFARI_CHOICE_PREMIUM, SAFARI_FLAT_COST, SAFARI_FUEL, SAFARI_MIN_STEPS, SAFARI_REFILL, SAFARI_REGIONS, SAFARI_ROAD_COST, SAFARI_ROUGH_COST, SAFARI_SIZE, SAFARI_START, SAFARI_TRIPS_MAX, getGene, type SafariRegion, type Sex } from '../data';
 import {
-  albumOf, canDrive, cardCost, msToNextDay, safariCoins, safariFound, safariQuarry, safariStuck, safariTrips, trackDirection, type GameState, type HabitatObj, type SafariCard, type SafariTrip,
+  albumOf, canDrive, cardCost, msToNextDay, safariChoices, safariCoins, safariFound, safariQuarry, safariStuck, safariTrips, trackDirection, type GameState, type HabitatObj, type SafariCard, type SafariTrip,
 } from '../game';
 import { defName, formatNumber, t, type HuKey } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { whenText } from './animalInfo';
 import { Button } from './Button';
-import { Portrait, Price } from './Cards';
+import { Portrait, PremiumPrice, Price } from './Cards';
 import { blockedReason, runCommand } from './command';
 import { habitatName } from './habitatName';
 import { Icon } from './Icon';
@@ -61,9 +61,16 @@ function Quarry({ geneId, className, inset }: { geneId: string; className: strin
   );
 }
 
-/** A region with the animal whose tracks were seen there. */
+/** A region with the animal whose tracks were seen there, or the one the player chose instead for premium. */
 function Region({ state, region, canStart }: { state: GameState; region: SafariRegion; canStart: boolean }) {
-  const quarry = safariQuarry(state, region);
+  const [chosenId, setChosen] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const { variants } = albumOf(state);
+  const tracked = safariQuarry(state, region);
+  const others = safariChoices(state, region).filter((g) => g.id !== tracked?.id);
+  const chosen = others.find((g) => g.id === chosenId);
+  const quarry = chosen ?? tracked;
+  const cmd = { type: 'startSafari', region, ...(chosen && { geneId: chosen.id }) } as const;
   return (
     <section className="flex flex-col gap-2 rounded-card bg-mint/60 p-2.5 ring-1 ring-edge">
       <h3 className="font-extrabold">{t(`safari.region.${region}`)}</h3>
@@ -73,12 +80,38 @@ function Region({ state, region, canStart }: { state: GameState; region: SafariR
             <Quarry geneId={quarry.id} className="size-18" inset="size-9" />
             <div className="flex min-w-0 flex-1 flex-col items-start gap-1 text-sm font-semibold">
               {t(quarry.dominant ? 'safari.tracksShown' : 'safari.tracksOf', { species: defName('species', quarry.speciesId), variant: lower(variantName(quarry.id)) })}
-              {!albumOf(state).variants.has(quarry.id) && <span className="rounded-full bg-sun-soft px-2 text-xs font-bold">{t('safari.newVariant')}</span>}
+              {!variants.has(quarry.id) && <span className="rounded-full bg-sun-soft px-2 text-xs font-bold">{t('safari.newVariant')}</span>}
             </div>
           </div>
-          <Button variant="primary" disabled={!canStart} onClick={() => runCommand({ type: 'startSafari', region })}>
-            {t('safari.start')}
+          <Button variant="primary" disabled={!canStart} onClick={() => runCommand(cmd)} reason={chosen && canStart ? blockedReason(state, cmd) : null}>
+            <span className="flex items-center gap-1.5">
+              {t('safari.start')}
+              {chosen && <PremiumPrice premium={SAFARI_CHOICE_PREMIUM} />}
+            </span>
           </Button>
+          {canStart && others.length > 0 && (
+            <Button expanded={choosing} onClick={() => setChoosing(!choosing)}>
+              {t('safari.choose')}
+            </Button>
+          )}
+          {canStart && choosing && (
+            <>
+              <p className="text-xs font-semibold text-ink-soft">{t('safari.chooseNote', { premium: SAFARI_CHOICE_PREMIUM })}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {others.map((g) => (
+                  <Button key={g.id} shape="card" pressed={g === chosen} onClick={() => setChosen(g === chosen ? null : g.id)}>
+                    <span className="flex w-full items-center gap-2 text-left">
+                      <Portrait id={g.id} className="size-10" />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        {variantName(g.id)}
+                        {!variants.has(g.id) && <span className="text-xs font-semibold">{t('safari.newVariant')}</span>}
+                      </span>
+                    </span>
+                  </Button>
+                ))}
+              </div>
+            </>
+          )}
         </>
       ) : (
         <p className="text-sm font-semibold text-ink-soft">{t('safari.nobody')}</p>
@@ -131,10 +164,7 @@ function Trip({ state, trip }: { state: GameState; trip: SafariTrip }) {
       <div className="flex gap-2">
         <Button className="flex-1" variant={stuck && !trip.refilled ? 'primary' : 'plain'} onClick={() => runCommand({ type: 'refillSafari' })} reason={trip.refilled ? t('safari.refilled') : blockedReason(state, { type: 'refillSafari' })}>
           {t('safari.refill', { fuel: SAFARI_REFILL.fuel })}
-          <span className="flex items-center gap-1 text-xs">
-            <Icon name="premium" className="size-4" />
-            {t('safari.refillPrice', { premium: SAFARI_REFILL.premium })}
-          </span>
+          <PremiumPrice premium={SAFARI_REFILL.premium} />
         </Button>
         <Button className="flex-1" variant={sure ? 'danger' : stuck && trip.refilled ? 'primary' : 'plain'} onClick={() => (stuck || sure ? runCommand({ type: 'endSafari' }) : setSure(true))}>
           {t(sure && !stuck ? 'safari.homeSure' : 'safari.home')}

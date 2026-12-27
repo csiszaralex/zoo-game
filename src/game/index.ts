@@ -9,7 +9,7 @@ export { msToNextDay } from './day';
 export { drawRandom, mulberry32, pickRandom } from './random';
 export { awayMs, markPlayed } from './away';
 export { birthdayAt, cakeStands, newBirthday, parkAge } from './birthday';
-export { canDrive, cardCost, safariCoins, safariFound, safariQuarry, safariSteps, safariStuck, safariTrips, trackDirection } from './safari';
+export { canDrive, cardCost, safariChoices, safariCoins, safariFound, safariQuarry, safariSteps, safariStuck, safariTrips, trackDirection } from './safari';
 export { careBonusActive, earnsCareBonus } from './careBonus';
 export { waitMs } from './waiting';
 export { careStockNeed, firstCareOfDay, fullness, habitatNeeds, isUrgentStep, meterStep } from './meters';
@@ -18,7 +18,7 @@ export { goalCoins, goalDone, newGoals, ownGoalChoices, ownGoalSpecies, trackGoa
 export { childrenOf, findAnimal, isAdult, kinship, relation, siblingsOf, type Relation } from './family';
 export { albumOf, finishedPage, newVariantOf, pageDone, variantStep, type Album, type VariantStep } from './album';
 export { PERSONALITIES, personalityOf, type Personality } from './personality';
-export { animalAttractiveness, animalResale, cubVariantChances, drawBoughtGenes, inheritGenes, variantOf, visibleVariant } from './genetics';
+export { animalAttractiveness, animalResale, cubVariantChances, drawBoughtGenes, inheritGenes, steerableGenes, steered, variantOf, visibleVariant } from './genetics';
 export { advanceTime, freeSlots, geneTestFee, giveBirth, kinshipFactor, nurseryFee, pairChance, pairFee, pairingMs, pairSince } from './time';
 export { centreOf, inCentre } from './zoo';
 export { atHome, attractiveness, attractivenessOf, conversionCost, groundTrash, pathBonusTiles, trashPenalty, visitorsPerHour, pendingMainBuilding, equipmentResale, habitatResale, pendingShop, shopTileLimit, shopTilesUsed, stockCapacity, stockCost, type AttractivenessParts } from './economy';

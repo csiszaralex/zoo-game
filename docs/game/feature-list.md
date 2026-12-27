@@ -167,15 +167,10 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Kész: a saját típusában élő faj kifutója 25%-kal vonzóbb (levél jelzi), máshol nincs büntetés, és XP-t nem érint. A kifutó helyben
   átalakítható az árkülönbségért. A boltok bevétele ezzel együtt nőtt, hogy továbbra is a bevétel negyedét adják.
 
-**E3. Mire jó a prémium?** (kell, S–M, #43 átalakítva)
-- Ma: a 60. napra 190 gyűlik össze, és semmi nem költi ✔.
-- Alex döntése: a prémium taktikai készlet legyen, ahol az a kérdés, mikor és mire használod el. Időátugrás is lehet.
-- Javaslat (még nem elfogadott): kevés jön, és minden felhasználás ugyanabból a készletből megy, ezért választani kell:
-  - *időátugrás:* egy futó párosítás, bölcsőde vagy génteszt azonnal kész, a hátralévő idő szerinti áron, így nem mindegy, mikor használod;
-  - *biztosíték:* egy párosítás biztosan sikerül, a ritka fajoknál és változatoknál ér a legtöbbet;
-  - *nyílt nap:* néhány órán át több látogató, és akkor éri meg, ha a park tiszta és gondozott;
-  - *szafari:* plusz lépés vagy második esély egy nyomhoz (G5).
-- Korlát: érmét, XP-t és fajt közvetlenül ne lehessen venni belőle. Az árakat a prémium bevételéhez (szintenként 3) kell mérni.
+**E3. Mire jó a prémium?** (KÉSZ, kell, S–M, #43 átalakítva)
+- Alex döntése: a prémium taktikai készlet legyen, ahol az a kérdés, mikor és mire használod el.
+- Kész: a gyűjtés eszköze lett. Szafarira (üzemanyag, választott állat), egy gén irányítására és siettetésre költhető (`how-the-game-works.md` 7.3).
+- Kimaradt: a nyílt nap, mert érmét adna prémiumért; a biztos párosítás, mert a színes kölyök esélyén nem változtat; az asszisztens, mert elvenné a gondozást.
 
 **E4. Parkjellem a 35. szinttől** (jó, M, új)
 - Legyen: öt szintenként választás három tartós tulajdonságból, például éjszakai park (tovább gyűlik a belépő), családi park (a kölykök

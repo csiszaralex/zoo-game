@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BREEDING, MAX_NAME_LENGTH, getSpecies, liveGenesOf } from '../data';
+import { BREEDING, MAX_NAME_LENGTH, getSpecies, liveGenesOf, steerPremium } from '../data';
 import {
   animalResale,
   childrenOf,
@@ -12,6 +12,7 @@ import {
   pairingMs,
   personalityOf,
   siblingsOf,
+  steerableGenes,
   visibleVariant,
   type Animal,
   type GameState,
@@ -22,8 +23,9 @@ import { setHighlight } from '../render/highlight';
 import { useGameStore } from '../store/gameStore';
 import { ageText, centreJobOf, durationText, geneLines, leavesNoPair, moveTargets, pairCandidates, variantChances } from './animalInfo';
 import { Button } from './Button';
-import { AnimalPortrait, Price } from './Cards';
+import { AnimalPortrait, PremiumPrice, Price } from './Cards';
 import { blockedReason, runCommand } from './command';
+import { FinishNow } from './FinishNow';
 import { usePointed } from './firstSteps';
 import { habitatName } from './habitatName';
 import { Icon } from './Icon';
@@ -124,7 +126,7 @@ export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onOpenAlbum, on
       <Family state={state} animal={animal} onOpenAnimal={onOpenAnimal} />
 
       <PanelSection title={t('animalPanel.pairing')}>
-        <Pairing state={state} h={h} animal={animal} pairing={pairing} at={at} />
+        <Pairing key={animal.id} state={state} h={h} animal={animal} pairing={pairing} at={at} />
       </PanelSection>
 
       <Genes state={state} h={h} animal={animal} at={at} />
@@ -265,10 +267,18 @@ interface PairingProps {
 /** The pairing part of the sheet: growing up, a running pairing, resting, or the partners to pair with. */
 function Pairing({ state, h, animal, pairing, at }: PairingProps) {
   const pointed = usePointed('partner');
+  const [picked, setPicked] = useState<string | null>(null);
   const note = (text: string) => <p className="text-sm font-semibold text-ink-soft">{text}</p>;
   if (!isAdult(animal, at)) {
     const job = centreJobOf(state, animal.id, 'nursery');
-    if (job) return note(t('animalPanel.inNursery', { time: durationText(job.endsAt - at) }));
+    if (job) {
+      return (
+        <>
+          {note(t('animalPanel.inNursery', { time: durationText(job.endsAt - at) }))}
+          <FinishNow state={state} what="centre" habitatId={h.id} animalId={animal.id} endsAt={job.endsAt} at={at} />
+        </>
+      );
+    }
     const cmd = { type: 'startNursery', habitatId: h.id, animalId: animal.id } as const;
     const species = getSpecies(animal.speciesId);
     return (
@@ -287,22 +297,52 @@ function Pairing({ state, h, animal, pairing, at }: PairingProps) {
   if (pairing) {
     const partnerId = pairing.maleId === animal.id ? pairing.femaleId : pairing.maleId;
     const partner = h.animals.find((a) => a.id === partnerId)?.name ?? '';
-    return note(t('animalPanel.pairingRunning', { partner, time: durationText(pairing.endsAt - at) }));
+    const { steer } = pairing;
+    const steering = steer && h.animals.find((a) => a.id === steer.animalId);
+    return (
+      <>
+        {note(t('animalPanel.pairingRunning', { partner, time: durationText(pairing.endsAt - at) }))}
+        {steering && note(t('animalPanel.steering', { name: steering.name, variant: variantName(steer.geneId) }))}
+        <FinishNow state={state} what="pairing" habitatId={h.id} animalId={animal.id} endsAt={pairing.endsAt} at={at} />
+      </>
+    );
   }
   if (animal.restUntil > at) return note(t('animalPanel.resting', { time: durationText(animal.restUntil - at) }));
   const candidates = pairCandidates(state, h.id, animal.id, at);
   if (candidates.length === 0) return note(t('animalPanel.noPartner'));
   const species = getSpecies(animal.speciesId);
   const duration = durationText(pairingMs(state, species));
+  const genes = steerableGenes(animal);
+  // The gene picked can be gone from the list once the animal's sheet changes.
+  const steerGene = genes.some((g) => g.id === picked) ? picked : null;
+  const steer = steerGene === null ? undefined : { animalId: animal.id, geneId: steerGene };
+  const premium = steerPremium(species);
   return (
     <>
+      {genes.length > 0 && (
+        <div className="flex flex-col gap-2 rounded-card bg-gem-soft p-2.5">
+          <p className="text-sm font-semibold">{t('animalPanel.steer', { name: animal.name })}</p>
+          {genes.map((g) => (
+            <Button key={g.id} pressed={g.id === steerGene} onClick={() => setPicked(g.id === steerGene ? null : g.id)} reason={state.premium < premium ? t('error.notEnoughPremium') : null}>
+              <span className="flex items-center gap-1.5">
+                {variantName(g.id)}
+                <PremiumPrice premium={premium} />
+              </span>
+            </Button>
+          ))}
+          <p className="text-xs font-semibold text-ink-soft">{t('animalPanel.steerBack')}</p>
+        </div>
+      )}
       {candidates.map(({ animal: partner, chance, relation, error }) => {
         const [maleId, femaleId] = animal.sex === 'm' ? [animal.id, partner.id] : [partner.id, animal.id];
         return (
           <Button
             key={partner.id}
             pointed={pointed && !error}
-            onClick={() => runCommand({ type: 'startPairing', habitatId: h.id, maleId, femaleId })}
+            onClick={() => {
+              // The next pairing starts without it, so premium is never spent by habit.
+              if (runCommand({ type: 'startPairing', habitatId: h.id, maleId, femaleId, steer })) setPicked(null);
+            }}
             reason={error && t(`error.${error}`)}
           >
             <span className="flex w-full flex-col gap-0.5 text-left">
@@ -310,11 +350,12 @@ function Pairing({ state, h, animal, pairing, at }: PairingProps) {
                 <Icon name={sexIcon(partner.sex)} className="size-4" />
                 <span className="flex-1 font-bold">{partner.name}</span>
                 <Price coins={pairFee(species)} className="text-sm" />
+                {steer && <PremiumPrice premium={premium} />}
               </span>
               <span className="text-xs font-semibold text-ink-soft">
                 {t('animalPanel.chance', { percent: Math.round(chance * 100) })} · {duration}
               </span>
-              {variantChances(animal, partner).map(({ gene, chance: ofCub }) => (
+              {variantChances(animal, partner, steerGene).map(({ gene, chance: ofCub }) => (
                 <span key={gene.id} className="text-xs font-bold text-leaf">
                   {t('animalPanel.variantChance', { variant: variantName(gene.id), percent: Math.round(ofCub * 1000) / 10 })}
                 </span>
@@ -351,7 +392,10 @@ function Genes({ state, h, animal, at }: { state: GameState; h: HabitatObj; anim
           ))}
         </dl>
       ) : job ? (
-        <p className="text-sm font-semibold text-ink-soft">{t('animalPanel.geneTestRunning', { time: durationText(job.endsAt - at) })}</p>
+        <>
+          <p className="text-sm font-semibold text-ink-soft">{t('animalPanel.geneTestRunning', { time: durationText(job.endsAt - at) })}</p>
+          <FinishNow state={state} what="centre" habitatId={h.id} animalId={animal.id} endsAt={job.endsAt} at={at} />
+        </>
       ) : (
         <>
           <p className="text-sm font-semibold text-ink-soft">{t('animalPanel.geneUnknown')}</p>

@@ -1,8 +1,9 @@
 import {
-  ALL_STOCK, SAFARI_CARDS, SAFARI_FEED, SAFARI_FLAT_COST, SAFARI_FUEL, SAFARI_MIN_STEPS, SAFARI_REFILL, SAFARI_REGIONS, SAFARI_ROAD_COST, SAFARI_ROUGH_CHANCE,
+  ALL_STOCK, SAFARI_CARDS, SAFARI_CHOICE_PREMIUM, SAFARI_FEED, SAFARI_FLAT_COST, SAFARI_FUEL, SAFARI_MIN_STEPS, SAFARI_REFILL, SAFARI_REGIONS, SAFARI_ROAD_COST, SAFARI_ROUGH_CHANCE,
   SAFARI_ROUGH_COST, SAFARI_SIZE, SAFARI_START, SAFARI_TRIPS_MAX, SAFARI_UNLOCK_LEVEL, SPECIES_WITH_MODEL, getGene, safariGenes, type GeneDef, type SafariRegion, type StockItem,
 } from '../data';
 import { dayOf } from './day';
+import { everyone } from './family';
 import { animalResale } from './genetics';
 import { goalCoins } from './goals';
 import { stockCapacity } from './economy';
@@ -24,6 +25,12 @@ export function safariQuarry(state: Pick<GameState, 'safari' | 'seed' | 'level'>
   if (genes.length === 0) return null;
   const { value } = mulberry32((state.seed + state.safari.made * 7919 + SAFARI_REGIONS.indexOf(region) * 104729) >>> 0);
   return genes[Math.floor(value * genes.length)]!;
+}
+
+/** The genes the player can choose to look for in `region`: only of species the zoo ever had, so that premium buys no new species. */
+export function safariChoices(state: GameState, region: SafariRegion): GeneDef[] {
+  const had = new Set(everyone(state).map((a) => a.speciesId));
+  return safariGenes(region, state.level).filter((g) => had.has(g.speciesId));
 }
 
 const xy = (i: number) => ({ x: i % SAFARI_SIZE, y: Math.floor(i / SAFARI_SIZE) });
@@ -76,8 +83,8 @@ function dealCards(state: GameState): { cards: SafariCard[]; state: GameState } 
   return { cards, state: next };
 }
 
-/** Starts a trip to `region`, or null when none can start (nothing to look for there, no trip left, one is running). */
-export function startTrip(state: GameState, region: SafariRegion, now: number): GameState | null {
+/** Starts a trip to `region`, or null when none can start (nothing to look for there, no trip left, one is running). `chosen` is looked for in place of the quarry there, for SAFARI_CHOICE_PREMIUM. */
+export function startTrip(state: GameState, region: SafariRegion, now: number, chosen?: string): GameState | null {
   const quarry = safariQuarry(state, region);
   const trips = safariTrips(state, now);
   if (state.level < SAFARI_UNLOCK_LEVEL || !quarry || trips === 0 || state.safari.trip) return null;
@@ -85,9 +92,10 @@ export function startTrip(state: GameState, region: SafariRegion, now: number): 
   const fed = new Set<StockItem>(SPECIES_WITH_MODEL.filter((s) => s.unlockLevel <= state.level).map((s) => s.feed));
   const feed = pickRandom(dealt.state, ALL_STOCK.filter((s) => fed.has(s.id)));
   const trip: SafariTrip = {
-    region, geneId: quarry.id, cards: dealt.cards, at: SAFARI_START, fuel: SAFARI_FUEL, refilled: false, feed: feed.item.id, coins: 0, feedGot: 0,
+    region, geneId: chosen ?? quarry.id, cards: dealt.cards, at: SAFARI_START, fuel: SAFARI_FUEL, refilled: false, feed: feed.item.id, coins: 0, feedGot: 0,
   };
-  return { ...feed.state, safari: { trips: trips - 1, day: Math.max(state.safari.day, dayOf(now)), made: state.safari.made + 1, trip } };
+  const premium = state.premium - (chosen === undefined ? 0 : SAFARI_CHOICE_PREMIUM);
+  return { ...feed.state, premium, safari: { trips: trips - 1, day: Math.max(state.safari.day, dayOf(now)), made: state.safari.made + 1, trip } };
 }
 
 /** Drives to card `to` and turns it over; what it hides is paid at once. `canDrive` must hold. */

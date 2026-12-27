@@ -1,11 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
-import { ALL_GENES, ALL_SPECIES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, SAFARI_FUEL, SAFARI_SIZE, SAFARI_START, equipmentCost, getArea, getHabitat, getShop, getSpecies, nextHoliday, type AreaId, type CareType, type FirstStep } from '../src/data';
-import { advanceTime, albumOf, createNewGame, type GameState, type HabitatObj } from '../src/game';
+import { ALL_GENES, ALL_SPECIES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, SAFARI_CHOICE_PREMIUM, SAFARI_FUEL, SAFARI_SIZE, SAFARI_START, equipmentCost, getArea, getHabitat, getShop, getSpecies, nextHoliday, steerPremium, type AreaId, type CareType, type FirstStep } from '../src/data';
+import { advanceTime, albumOf, createNewGame, safariChoices, safariQuarry, type GameState, type HabitatObj } from '../src/game';
 import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
 import { factsOf } from '../src/i18n/facts';
 import { defName, formatDate, t } from '../src/i18n/t';
 import { QUALITIES } from '../src/render/quality';
+import { variantName } from '../src/ui/variantName';
 import { BESIDE_HABITAT, GATE, IN_THE_BAY, MAIN_BUILDING, MAP_MIDDLE, ON_THE_BROOK, button, gameLoaded, openGame, storeBeforeStart, storedGame, storedText, test } from './zoo';
 
 /** The goat's page in the animal book; the ibex's Hungarian name ends the same way. */
@@ -613,4 +614,43 @@ test('a habitat turns into the type where its animals are at home, and stays so 
   await gameLoaded(page);
   await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
   await expect(page.getByText(t('habitatPanel.atHome', { pct: 25 }))).toBeVisible();
+});
+
+test('premium steers a gene, ends the pairing at once and chooses the animal of a safari', async ({ page }) => {
+  const now = Date.now();
+  const carrier = (id: number, sex: 'm' | 'f', name: string) => ({ ...testAnimal(id, 'fox', sex), name, genes: { silverFox: 1 as const, crossFox: 0 as const }, geneTested: true });
+  const zoo = createNewGame(now, 'e2e', 1);
+  await storeBeforeStart(
+    page,
+    JSON.stringify({
+      ...zoo,
+      level: 13,
+      coins: 100_000,
+      premium: 40,
+      firstSteps: null,
+      objects: [testHabitat(1, [carrier(11, 'm', 'Vuk'), carrier(12, 'f', 'Iny')], { defId: 'forest', x: 7, y: 6 })],
+      nextId: 100,
+    }),
+  );
+  await openGame(page);
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  await page.getByRole('button', { name: /Vuk/ }).click();
+  await page.getByRole('button', { name: new RegExp(`^${variantName('silverFox')}`) }).click();
+  await expect(page.getByText(t('animalPanel.variantChance', { variant: variantName('silverFox'), percent: 50 }))).toBeVisible();
+  // The zoo's first pairing cannot fail.
+  await page.getByRole('button', { name: /Iny/ }).click();
+  await expect.poll(async () => (await storedGame(page))?.premium).toBe(40 - steerPremium(getSpecies('fox')));
+  await page.getByRole('button', { name: new RegExp(t('premium.finish')) }).click();
+  const animals = async () => (await storedGame(page))?.objects.flatMap((o) => (o.kind === 'habitat' ? o.animals : []));
+  await expect.poll(async () => (await animals())?.length).toBe(3);
+  expect((await animals())![2]!.genes.silverFox).toBeGreaterThan(0);
+
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('s');
+  await button(page, t('safari.choose')).click();
+  const saved = (await storedGame(page))!;
+  const choice = safariChoices(saved, 'highland').find((g) => g.id !== safariQuarry(saved, 'highland')?.id)!;
+  await page.getByRole('button', { name: new RegExp(`^${variantName(choice.id)}`) }).click();
+  await button(page, `${t('safari.start')} ${t('common.premium', { premium: SAFARI_CHOICE_PREMIUM })}`).click();
+  await expect.poll(async () => (await storedGame(page))?.safari.trip?.geneId).toBe(choice.id);
 });

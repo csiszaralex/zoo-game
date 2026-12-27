@@ -1,8 +1,8 @@
-import { BREEDING, FIRST_PAIRING_MS, getSpecies, liveGenesOf, type Sex, type SpeciesDef } from '../data';
+import { BREEDING, FIRST_PAIRING_MS, getSpecies, liveGenesOf, steerPremium, type Sex, type SpeciesDef } from '../data';
 import type { GameEvent } from './commands';
 import { hadCub, isAdult, kinship } from './family';
 import { payFirstSteps } from './firstSteps';
-import { inheritGenes } from './genetics';
+import { inheritGenes, steered } from './genetics';
 import { addXp } from './progression';
 import { drawRandom, pickRandom } from './random';
 import type { Animal, CentreObj, GameState, HabitatObj } from './types';
@@ -149,7 +149,7 @@ function spontaneousBirth(state: GameState, h: HabitatObj, at: number): { state:
   return giveBirth(next, cleared, mother.item, father.item, at);
 }
 
-/** The end of the pairing running in `h` at `at`: a cub with pairChance, otherwise both animals rest. */
+/** The end of the pairing running in `h` at `at`: a cub with pairChance, otherwise both animals rest and the premium of a steered gene comes back. */
 function pairingEnd(state: GameState, h: HabitatObj, at: number): { state: GameState; events: GameEvent[] } {
   const pairing = h.pairing!;
   const cleared = { ...h, pairing: null };
@@ -159,13 +159,18 @@ function pairingEnd(state: GameState, h: HabitatObj, at: number): { state: GameS
   const next = withHabitat(draw.state, cleared);
   const male = h.animals.find((a) => a.id === pairing.maleId)!;
   const female = h.animals.find((a) => a.id === pairing.femaleId)!;
-  if (draw.value < chance) return giveBirth(next, cleared, female, male, at);
+  const { steer } = pairing;
+  const parent = (a: Animal) => (steer?.animalId === a.id ? steered(a, steer.geneId) : a);
+  if (draw.value < chance) return giveBirth(next, cleared, parent(female), parent(male), at);
   const restUntil = at + BREEDING.restMs;
   const rested = {
     ...cleared,
     animals: cleared.animals.map((a) => (a.id === male.id || a.id === female.id ? { ...a, restUntil } : a)),
   };
-  return { state: withHabitat(next, rested), events: [{ type: 'pairingFailed', habitatId: h.id }] };
+  const failed = withHabitat(next, rested);
+  if (!steer) return { state: failed, events: [{ type: 'pairingFailed', habitatId: h.id }] };
+  const premium = steerPremium(getSpecies(male.speciesId));
+  return { state: { ...failed, premium: failed.premium + premium }, events: [{ type: 'pairingFailed', habitatId: h.id, premium }] };
 }
 
 type Due =
