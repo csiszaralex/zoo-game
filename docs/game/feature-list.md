@@ -285,7 +285,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 
 **H5. Telepíthető, offline is indul** (jó, M, #61): az A5 után, biztonságos frissítési üzenettel.
 
-**H6. Gyorsabb betöltés** (jó, M, új): tömörített modellek (ma 19,3 MB) és hosszú gyorsítótár.
+**H6. Gyorsabb betöltés** (KÉSZ)
+- A modellek, kellékek és textúrák 29 helyett 12 MB-ot foglalnak, és a böngésző egy évig megtartja őket. A betöltőképen állatok sétálnak, a csík
+  egyenletesen halad (`how-the-game-works.md` 11.).
 
 **H7. Licencek pótlása** (kell a kiadáshoz, S, új): a hiányzó színváltozat-textúrák, ikonok és programkönyvtárak a listában.
 

@@ -4,11 +4,32 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Zoo</title>
-    <!-- The loading screen's background (--color-mint in src/index.css) before the styles and the script arrive, so the page does not flash white. -->
+    <!-- The loading screen's sky (--color-mint in src/index.css) before the styles arrive, so the page does not flash white. -->
     <style>html { background: #f0f8ec; }</style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- The loading screen, on the page before the script arrives; LoadingScreen (src/ui/LoadingScreen.tsx) takes it over. Its looks are in
+           src/ui/loading.css, its pictures from tools/models/loading-picture.ts; vite.config.ts fills in the text. -->
+      <div id="loading">
+        <div class="loading-hills"></div>
+        <div class="loading-trees" aria-hidden="true">
+          <img src="/loading/trees.webp" alt="" /><img src="/loading/trees.webp" alt="" /><img src="/loading/trees.webp" alt="" /><img src="/loading/trees.webp" alt="" />
+        </div>
+        <div class="loading-ground"></div>
+        <div class="loading-herd" aria-hidden="true">
+          <div style="--w: 46; --h: 60; --time: 1.05s"><img src="/loading/flamingo.webp" alt="" /></div>
+          <div style="--w: 106; --h: 75; --time: 0.9s"><img src="/loading/lion.webp" alt="" /></div>
+          <div style="--w: 88; --h: 80; --time: 1.15s"><img src="/loading/zebra.webp" alt="" /></div>
+          <div style="--w: 169; --h: 105; --time: 1.1s"><img src="/loading/asian_elephant.webp" alt="" /></div>
+          <div style="--w: 138; --h: 140; --time: 1s"><img src="/loading/giraffe.webp" alt="" /></div>
+        </div>
+        <div class="loading-text">
+          <p>{{boot.loading}}</p>
+          <div class="loading-track"><div class="loading-bar"></div></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

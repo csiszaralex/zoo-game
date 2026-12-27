@@ -1,14 +1,28 @@
 import { useProgress } from '@react-three/drei';
 import { useEffect, useRef, useState } from 'react';
-import { t } from '../i18n/t';
-import { loadingBusy, loadingDone } from './loading';
+import { browserSetting } from '../store/browserSetting';
+import { BAR_AHEAD_MS, barSpeed, loadingBusy, loadingDone, parseLoadingTime } from './loading';
 
 /** How often the loading screen checks what still loads, in ms. */
 const CHECK_MS = 100;
 /** The fade-out, in ms (the `duration-300` below). */
 const FADE_MS = 300;
 
-/** Images on the page not yet loaded (the interface's icons, Icon). */
+/** The screen itself, which index.html shows before the game's script arrives. React empties the root element, so it is kept here. */
+const screen = document.getElementById('loading');
+const bar = screen?.querySelector<HTMLElement>('.loading-bar');
+
+/** How long loading took the last time in this browser. */
+const { use: useLoadingTime, set: setLoadingTime } = browserSetting('zoo-loading', parseLoadingTime);
+
+/** Sends the bar to `share` (0..1) of its way, reaching it in `ms`. */
+function sendBar(share: number, ms: number): void {
+  if (!bar) return;
+  bar.style.transition = `transform ${ms}ms linear`;
+  bar.style.transform = `translateX(${(share - 1) * 100}%)`;
+}
+
+/** Images of the interface (its icons, Icon) not yet loaded. */
 const pendingImages = () => Array.from(document.images).filter((img) => !img.complete).length;
 
 /**
@@ -17,26 +31,49 @@ const pendingImages = () => Array.from(document.images).filter((img) => !img.com
  * meanwhile.
  */
 export function LoadingScreen({ booted, firstFrame }: { booted: boolean; firstFrame: boolean }) {
-  const { active, progress } = useProgress();
+  const { active, loaded, total } = useProgress();
   const [phase, setPhase] = useState<'shown' | 'fading' | 'gone'>('shown');
-  const idleSince = useRef(0);
+  const holder = useRef<HTMLDivElement>(null);
   // The latest signals for the interval below, which runs from one effect for the screen's whole life.
-  const signals = useRef({ booted, firstFrame, active });
+  const signals = useRef({ booted, firstFrame, active, files: null as number | null });
   useEffect(() => {
-    signals.current = { booted, firstFrame, active };
-  }, [booted, firstFrame, active]);
+    signals.current = { booted, firstFrame, active, files: firstFrame && total > 0 ? loaded / total : null };
+  }, [booted, firstFrame, active, loaded, total]);
+
+  useEffect(() => {
+    if (!screen) return;
+    holder.current?.append(screen);
+    // Moving an element starts its animations over: they go on from where they were.
+    for (const a of screen.getAnimations({ subtree: true })) a.currentTime = performance.now();
+  }, []);
 
   useEffect(() => {
     if (phase !== 'shown') return;
+    // The times count from the opening of the page, for the player has been waiting since then.
     const shownAt = performance.now();
-    const timer = setInterval(() => {
-      const now = performance.now() - shownAt;
+    const expected = useLoadingTime.getState().ms;
+    let idleSince = shownAt;
+    let shown = 0;
+    let last = 0;
+    const check = () => {
+      const now = performance.now();
       const s = signals.current;
       if (loadingBusy({ booted: s.booted, firstFrame: s.firstFrame, modelsActive: s.active, imagesPending: pendingImages() })) {
-        idleSince.current = now;
+        idleSince = now;
       }
-      if (loadingDone(now, idleSince.current)) setPhase('fading');
-    }, CHECK_MS);
+      if (loadingDone(now - shownAt, idleSince - shownAt)) {
+        setLoadingTime({ ms: now });
+        sendBar(1, FADE_MS / 2);
+        setPhase('fading');
+        return;
+      }
+      const speed = barSpeed(shown, { now, expected, files: s.files });
+      shown += speed * Math.min(now - last, BAR_AHEAD_MS);
+      last = now;
+      sendBar(shown + speed * BAR_AHEAD_MS, BAR_AHEAD_MS);
+    };
+    check();
+    const timer = setInterval(check, CHECK_MS);
     return () => clearInterval(timer);
   }, [phase]);
 
@@ -47,18 +84,12 @@ export function LoadingScreen({ booted, firstFrame }: { booted: boolean; firstFr
   }, [phase]);
 
   if (phase === 'gone') return null;
-  // The bar: a quarter for the save, the rest for the files (drei's progress counts the files asked for so far).
-  const shown = booted ? 25 + (active ? progress : 100) * 0.75 : 10;
   return (
     <div
+      ref={holder}
       role="status"
       aria-live="polite"
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-mint text-ink transition-opacity duration-300 motion-reduce:transition-none ${phase === 'fading' ? 'pointer-events-none opacity-0' : ''}`}
-    >
-      <p className="text-xl font-extrabold">{t('boot.loading')}</p>
-      <div className="h-3 w-64 overflow-hidden rounded-full bg-leaf-soft shadow-board">
-        <div className="h-full rounded-full bg-leaf transition-[width] duration-200" style={{ width: `${Math.round(shown)}%` }} />
-      </div>
-    </div>
+      className={`fixed inset-0 z-50 transition-opacity duration-300 motion-reduce:transition-none ${phase === 'fading' ? 'pointer-events-none opacity-0' : ''}`}
+    />
   );
 }

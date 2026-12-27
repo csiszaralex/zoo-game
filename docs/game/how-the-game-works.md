@@ -780,6 +780,11 @@ Minden letiltott gomb lapos és halvány hátterű, de a szövege teljes erőss�
   számával. Nem lehet lekésni: ha a játékos csak hetekkel később nézi meg a parkot, akkor kapja meg. Évente egy torta állhat a parkban; amelyik nincs lerakva,
   az az állatkönyv első oldaláról bármikor letehető. A torta nem hoz sem érmét, sem vonzerőt.
 - Erdő a telek körül, bekötőút és parkoló az alakokkal arányosan telő 16 hellyel, köd.
+- **Betöltés** (`index.html`, `src/ui/LoadingScreen.tsx`, `src/ui/loading.ts`): amíg a játék elindul, a park állatai sétálnak egy elúszó táj
+  előtt; a kép már a játék programja előtt megjelenik. A csík az időt követi: annyi idő alatt ér végig, amennyi alatt a játék ebben a böngészőben
+  legutóbb betöltött, lassabb kapcsolatnál a megérkezett fájlok aránya lassítja. „Kevesebb mozgás” mellett a kép áll, a csík halad.
+- **Fájlok:** az állatmodellek és a kellékek tömörítve vannak (`tools/models/glbFile.ts`). A böngésző minden fájlt egy évig megtart
+  (`public/_headers`), mert a játék a tartalmuk ujjlenyomatával kéri őket (`src/assetUrl.ts`): ami változik, az új címet kap.
 - Teljesítmény: példányosítás (ösvény, kerítés, kellékek, erdő, szemét, látogatók), egy árnyékot vető fény,
   legfeljebb 2-es pixelsűrűség, a képen kívüli vagy kicsiben látszó állatok animációja ritkábban frissül. A laptopon
   a 30. szintű park (185 állat) 48 fps-t ad, a teli (316 állat) 38-at (`docs/perf/2026-12-animals-and-visuals.md`).

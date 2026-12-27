@@ -11,9 +11,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
 import sharp from 'sharp';
-import { createServer } from 'vite';
 import { ALL_DECORATIONS, ALL_GENES, EQUIPMENT_KINDS, ALL_SPECIES, getSpecies } from '../../src/data';
 import { EQUIPMENT_PROPS } from '../../src/render/equipment';
 import { MAIN_BUILDING_STAGES } from '../../src/render/mainBuilding';
@@ -22,6 +20,7 @@ import { BIRTHDAY_PROP, DECOR_PROPS } from '../../src/render/objectProps';
 import { propDef } from '../../src/render/props';
 import { VARIANT_TEXTURES } from '../../src/render/variants';
 import { PORTRAIT_PX } from '../../src/ui/icons';
+import { pictureOf, withPortraitPage } from './portrait-page';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const PORTRAITS = join(ROOT, 'public/portraits');
@@ -32,27 +31,18 @@ const EQUIPMENT = join(ROOT, 'public/equipment');
 const SILHOUETTE_COLOR = '#b9c8b4';
 /** Species whose model came without a picture (SPECIAL in tools/models/import.ts). */
 const DRAWN_PORTRAITS: ReadonlySet<string> = new Set(['flamingo']);
-const PORT = 5199;
 const decorOnly = process.argv[2] === 'decor';
 /** Empty border around the drawing, in pixels of the finished picture. */
 const MARGIN = 10;
 
 for (const dir of [SILHOUETTES, TROPHIES, DECOR, EQUIPMENT]) mkdirSync(dir, { recursive: true });
-const server = await createServer({ root: ROOT, server: { port: PORT, strictPort: true }, logLevel: 'error' });
-await server.listen();
-const browser = await chromium.launch({ channel: 'chrome' });
-try {
-  const page = await browser.newPage();
-  page.on('pageerror', (e) => console.error(e.message));
-  await page.goto(`http://localhost:${PORT}/tools/models/portrait-scene.html`);
-  await page.waitForFunction(() => 'drawProp' in window);
-
+await withPortraitPage(async (page) => {
   const modelUrl = (speciesId: string): string => {
     const model = MODELS[getSpecies(speciesId).model];
     if (!model) throw new Error(`No model for ${speciesId}`);
     return model.url;
   };
-  const trimmed = (dataUrl: string) => sharp(Buffer.from(dataUrl.split(',')[1]!, 'base64')).trim().toBuffer();
+  const trimmed = (dataUrl: string) => sharp(pictureOf(dataUrl)).trim().toBuffer();
   const draw = async (speciesId: string, texture: string | null) =>
     trimmed(await page.evaluate(([u, tex]) => window.drawAnimal(u, tex), [modelUrl(speciesId), texture] as const));
   const drawTrophy = async (speciesId: string) => trimmed(await page.evaluate((u) => window.drawTrophy(u), modelUrl(speciesId)));
@@ -91,7 +81,4 @@ try {
     await sharp(await fitted(await drawTrophy(id))).flatten({ background: '#ffffff' }).webp().toFile(join(TROPHIES, `${id}.webp`));
   }
   if (!decorOnly) console.log(`${ALL_GENES.length} variant portraits, ${ALL_SPECIES.length} silhouettes and golden statues`);
-} finally {
-  await browser.close();
-  await server.close();
-}
+});

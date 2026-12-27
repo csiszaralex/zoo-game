@@ -2,9 +2,11 @@ import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { hu } from './src/i18n/hu'
 
 /** The commit being built, for error reports (src/ui/errorReport.ts). Cloudflare Pages gives it in its environment. */
 function appVersion(): string {
@@ -30,6 +32,17 @@ function assetHashes(): Record<string, string> {
   )
 }
 
+/** Fills in what index.html cannot look up: its texts (`{{boot.loading}}`), and the hashes of the files it shows, like assetUrl. */
+function pageValues(hashes: Record<string, string>): Plugin {
+  return {
+    name: 'page-values',
+    transformIndexHtml: (html) =>
+      html
+        .replace(/{{([\w.]+)}}/g, (_, key: string) => (hu as Record<string, string>)[key] ?? key)
+        .replace(/\/loading\/[\w-]+\.webp/g, (path) => (hashes[path] ? `${path}?v=${hashes[path]}` : path)),
+  }
+}
+
 export default defineConfig(({ command }) => {
   const hashes = command === 'build' ? assetHashes() : {}
   return {
@@ -37,7 +50,7 @@ export default defineConfig(({ command }) => {
       __APP_VERSION__: JSON.stringify(appVersion()),
       __ASSET_HASHES__: JSON.stringify(hashes),
     },
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), pageValues(hashes)],
     // Always the same dev port: if it is taken, fail instead of moving to the next free one.
     server: { port: 5173, strictPort: true },
   }
