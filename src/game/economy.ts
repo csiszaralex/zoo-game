@@ -146,12 +146,11 @@ export function visitorsPerHour(state: GameState, at: number, attr = attractiven
 
 /**
  * Admission coins earned from `settledAt` to `to` at the visitors of `state`, counting only the time inside the accrual
- * cap that runs from the last collection (mainCapMs); a backwards clock earns nothing.
+ * cap that runs from `since` (mainCapMs); a backwards clock earns nothing.
  */
 function admissionsSince(state: GameState, to: number, attr?: number): number {
-  const { lastCollectedAt, settledAt } = state.mainBuilding;
-  const capEnd = lastCollectedAt + mainCapMs(state);
-  const ms = Math.max(0, Math.min(to, capEnd) - Math.max(settledAt, lastCollectedAt));
+  const { since, settledAt } = state.mainBuilding;
+  const ms = Math.max(0, Math.min(to, since + mainCapMs(state)) - settledAt);
   return (visitorsPerHour(state, to, attr) * TICKET_PRICE * ms) / HOUR_MS;
 }
 
@@ -165,23 +164,28 @@ export function pendingMainBuilding(state: GameState, now: number): number {
  * accrual cap comes first.
  */
 export function mainBuildingWaitMs(state: GameState, now: number): number | null {
-  const { banked, lastCollectedAt, settledAt } = state.mainBuilding;
+  const { banked, since, settledAt } = state.mainBuilding;
   const coinsPerMs = (visitorsPerHour(state, now) * TICKET_PRICE) / HOUR_MS;
   if (coinsPerMs <= 0) return null;
   const missing = Math.max(0, 1 - banked - admissionsSince(state, now));
-  const readyAt = Math.max(now, settledAt, lastCollectedAt) + missing / coinsPerMs;
-  return missing > 0 && readyAt > lastCollectedAt + mainCapMs(state) ? null : readyAt - now;
+  const readyAt = Math.max(now, settledAt) + missing / coinsPerMs;
+  return missing > 0 && readyAt > since + mainCapMs(state) ? null : readyAt - now;
 }
 
 /**
- * Banks the admissions earned up to `at` at the visitors the zoo has now, before something changes them (the trash on
- * the ground: a piece falls, a tile is cleaned; a care bonus starts or ends; a habitat is equipped; a trait is picked). Each stretch is then paid at its own visitors, so the order of
- * cleaning and collecting does not matter.
+ * Banks the admissions earned up to `at` at the visitors the zoo has now, before something changes them: a command
+ * (CHANGES_VISITORS in commands.ts), a care bonus that starts or ends, a piece of trash that falls, a cub that is born or
+ * grows up (time.ts). Each stretch is then paid at its own visitors, so it does not matter whether the player collects before
+ * or after a change.
+ *
+ * While not a whole coin waits there is nothing to collect, so the accrual cap starts over at `at`. Otherwise a zoo that
+ * had no visitors for the length of the cap (a new one left alone before its first habitat) would never earn again.
  */
 export function settleAdmissions(state: GameState, at: number, attr?: number): GameState {
   const mb = state.mainBuilding;
   if (at <= mb.settledAt) return state;
-  return { ...state, mainBuilding: { ...mb, banked: mb.banked + admissionsSince(state, at, attr), settledAt: at } };
+  const banked = mb.banked + admissionsSince(state, at, attr);
+  return { ...state, mainBuilding: { ...mb, since: banked < 1 ? at : mb.since, banked, settledAt: at } };
 }
 
 function shopCycles(shop: ShopObj, now: number, rules: ParkRules): { cycles: number; capped: boolean } {

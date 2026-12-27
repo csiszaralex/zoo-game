@@ -31,7 +31,7 @@ describe('waitingCoins', () => {
   it('lists the main building and the connected shops, not the ones off the path', () => {
     const shop = (id: number, x: number, y: number) => ({ id, kind: 'shop' as const, x, y, defId: 'feedingStation', lastCollectedAt: NOW - 5 * HOUR_MS });
     const state = zoo([testPath(10, 7, 13), shop(20, 8, 13), shop(21, 1, 1), testHabitat(1, pair(11), { x: 5, y: 12 })], {
-      mainBuilding: { lastCollectedAt: NOW, settledAt: NOW, banked: 12.5 },
+      mainBuilding: { lastCollectedAt: NOW, since: NOW, settledAt: NOW, banked: 12.5 },
     });
     expect(waitingCoins(state, NOW).map((p) => p.target)).toEqual(['main', 20]);
     expect(waitingCoins(state, NOW)[0]?.coins).toBe(12);

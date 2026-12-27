@@ -39,7 +39,7 @@ describe('coinMarkers', () => {
     const state = {
       ...createNewGame(0, 'p1', 1),
       objects: [testPath(1, 7, 13), shop(2, 8), shop(3, 2)],
-      mainBuilding: { lastCollectedAt: 8 * HOUR_MS, settledAt: 8 * HOUR_MS, banked: 0 },
+      mainBuilding: { lastCollectedAt: 8 * HOUR_MS, since: 8 * HOUR_MS, settledAt: 8 * HOUR_MS, banked: 0 },
     };
     const markers = coinMarkers(state, 8 * HOUR_MS);
     expect(markers.map((m) => [m.key, m.level])).toEqual([['2', 'large']]);

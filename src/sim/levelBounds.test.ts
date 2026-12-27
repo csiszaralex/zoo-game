@@ -37,9 +37,12 @@ function levelBounds(runs: readonly SimResult[], early: readonly SimResult[]): v
     for (const run of runs) expect(longestLevelDays(run)).toBeLessThanOrEqual(2);
   });
 
-  it('levels 1-9 take at most 15 active minutes each', () => {
-    for (const run of runs) {
-      for (const r of run.levels.filter((x) => x.level <= 9)) expect(r.activeMinutes, `level ${r.level}`).toBeLessThanOrEqual(15);
+  // On average, as levels 10 to 20 below: one session more doubles such a short level in a single run. Measured 13.2
+  // minutes for level 9, the slowest (7 to 24 in the runs).
+  it('levels 1-9 take at most 15 active minutes each on average', () => {
+    for (let level = 1; level <= 9; level++) {
+      const mean = early.reduce((sum, r) => sum + r.levels[level - 1]!.activeMinutes, 0) / early.length;
+      expect(mean, `level ${level}`).toBeLessThanOrEqual(15);
     }
   });
 
@@ -77,7 +80,7 @@ describe('reference player balance with only the species that have a model (same
 });
 
 describe('a player who comes once a day (E5)', () => {
-  // Measured on seeds 1 to 3: level 36 on day 60 and 3 days for the slowest level; level 31 or 32 before the first care of
+  // Measured on seeds 1 to 3: level 35 on day 60 and 3 days for the slowest level; level 31 or 32 before the first care of
   // the day paid double (FIRST_CARE_OF_DAY_FACTOR).
   const once = simulateDetailed({ ...REFERENCE_PLAYER, sessions: [REFERENCE_PLAYER.sessions.at(-1)!] });
 

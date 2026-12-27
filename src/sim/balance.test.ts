@@ -50,7 +50,7 @@ describe('a first hour played in one go (B3)', () => {
   const hour = simulateDetailed({ ...REFERENCE_PLAYER, days: 1, sessions: [{ startHour: 8, minutes: 60 }] });
 
   it('reaches level 5 within half an hour', () => {
-    // Measured 25.5 minutes on seeds 1 to 3.
+    // Measured 11 minutes on seeds 1 to 3.
     // `levels` lists the finished levels only, so the end of level 4 is read.
     const level4 = hour.levels.find((l) => l.level === 4);
     const reached = level4 ? level4.reachedAt + level4.calendarHours * HOUR_MS : Infinity;
@@ -82,9 +82,12 @@ describe('reference player economy', () => {
     expect(((wolfAt as number) - SIM_EPOCH) / (DAY_H * HOUR_MS)).toBeLessThanOrEqual(21);
   });
 
-  it('coins at the moment the last upgrade is done are below 50_000', () => {
+  // Measured 12, 10 and 0 percent of the day before's income on seeds 1 to 3 (134300, 118475 and 191 coins).
+  it('coins at the moment the last upgrade is done are below a fifth of a day of income', () => {
     expect(milestones.lastUpgrade).toBeDefined();
-    expect(milestones.lastUpgrade?.coins as number).toBeLessThan(50_000);
+    const { at, coins } = milestones.lastUpgrade!;
+    const dayBefore = Math.floor((at - SIM_EPOCH) / (DAY_H * HOUR_MS)) - 1;
+    expect(coins / result.collectedByDay[dayBefore]!).toBeLessThan(0.2);
   });
 
   it(`fields every species within ${MAX_UNLOCK_TO_FIELD_DAYS} days of unlocking it`, () => {

@@ -132,7 +132,7 @@ describe('migrate', () => {
   it('an older main building without settledAt and banked accrues from its last collection, nothing banked', () => {
     const s = richState();
     const old = { ...s, mainBuilding: { lastCollectedAt: T0 - 5 } };
-    expect(migrate(JSON.parse(JSON.stringify(old))).mainBuilding).toEqual({ lastCollectedAt: T0 - 5, settledAt: T0 - 5, banked: 0 });
+    expect(migrate(JSON.parse(JSON.stringify(old))).mainBuilding).toEqual({ lastCollectedAt: T0 - 5, since: T0 - 5, settledAt: T0 - 5, banked: 0 });
   });
 
   it('a save from before the first steps loads without them; a running list is kept', () => {

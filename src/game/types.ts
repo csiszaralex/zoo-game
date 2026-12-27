@@ -157,10 +157,10 @@ export interface GameState {
   level: number;
   stock: Record<StockItem, number>;
   /**
-   * The main building's admissions: collected last at `lastCollectedAt`; `banked` coins (a fraction) were earned up to
+   * The main building's admissions: collected last at `lastCollectedAt`; the accrual cap runs from `since`, that or the last time not a whole coin waited (settleAdmissions); `banked` coins (a fraction) were earned up to
    * `settledAt` at the visitors of their own time (settleAdmissions), the rest accrues from `settledAt` at today's.
    */
-  mainBuilding: { lastCollectedAt: number; settledAt: number; banked: number };
+  mainBuilding: { lastCollectedAt: number; since: number; settledAt: number; banked: number };
   /** The areas bought beside the plot (src/data/areas.ts). */
   areas: AreaId[];
   /** The park's traits, at most one from each of TRAIT_CHOICES (src/data/traits.ts). */

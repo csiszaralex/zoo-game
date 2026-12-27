@@ -19,10 +19,10 @@ export function shopCollectLevel(fill: number, pending: number): CollectLevel {
   return pending > 0 && fill < SMALL_FROM ? 'small' : collectLevel(fill, pending);
 }
 
-/** How full the main building's admissions are: the time since the last collection over its cap. */
+/** How full the main building's admissions are: the time they have been gathering for over its cap. */
 export function mainFill(state: GameState, at: number): number {
   const cap = mainCapMs(state);
-  return Math.min(1, Math.max(0, at - state.mainBuilding.lastCollectedAt) / cap);
+  return Math.min(1, Math.max(0, at - state.mainBuilding.since) / cap);
 }
 
 /** How full a shop is: the time since its last collection over its cap (it stops earning there). */

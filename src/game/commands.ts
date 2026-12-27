@@ -732,11 +732,8 @@ function care(state: GameState, cmd: Extract<Command, { type: 'care' }>, now: nu
   return success(gained.state, [xpEvent, ...gained.events, ...bonusEvents]);
 }
 
-/**
- * Puts a piece of equipment into a habitat; the one it replaces pays its resale into the price. The visitors rise, so the
- * admissions up to `now` are banked first (settleAdmissions).
- */
-function equip(state: GameState, cmd: Extract<Command, { type: 'equip' }>, now: number): CommandResult {
+/** Puts a piece of equipment into a habitat; the one it replaces pays its resale into the price. */
+function equip(state: GameState, cmd: Extract<Command, { type: 'equip' }>): CommandResult {
   const h = findHabitat(state, cmd.habitatId);
   if (!h) return fail('notFound');
   if (state.level < EQUIPMENT_UNLOCK_LEVEL) return fail('locked');
@@ -745,10 +742,10 @@ function equip(state: GameState, cmd: Extract<Command, { type: 'equip' }>, now: 
   const cost = equipmentCost(getHabitat(h.defId), getSpecies(first.speciesId));
   const coins = state.coins + equipmentResale(h) - cost;
   if (coins < 0) return fail('notEnoughCoins');
-  return success({ ...withHabitat(settleAdmissions(state, now), { ...h, equipment: { kind: cmd.equipment, cost } }), coins });
+  return success({ ...withHabitat(state, { ...h, equipment: { kind: cmd.equipment, cost } }), coins });
 }
 
-function convertHabitat(state: GameState, cmd: Extract<Command, { type: 'convertHabitat' }>, now: number): CommandResult {
+function convertHabitat(state: GameState, cmd: Extract<Command, { type: 'convertHabitat' }>): CommandResult {
   const h = findHabitat(state, cmd.habitatId);
   const to = ALL_HABITATS.find((d) => d.id === cmd.to);
   if (!h || !to) return fail('notFound');
@@ -756,7 +753,7 @@ function convertHabitat(state: GameState, cmd: Extract<Command, { type: 'convert
   if (state.level < to.unlockLevel) return fail('locked');
   const coins = state.coins - conversionCost(h, to);
   if (coins < 0) return fail('notEnoughCoins');
-  return success({ ...withHabitat(settleAdmissions(state, now), { ...h, defId: to.id }), coins });
+  return success({ ...withHabitat(state, { ...h, defId: to.id }), coins });
 }
 
 function buyArea(state: GameState, { area }: Extract<Command, { type: 'buyArea' }>): CommandResult {
@@ -768,7 +765,7 @@ function buyArea(state: GameState, { area }: Extract<Command, { type: 'buyArea' 
 }
 
 /**
- * Gives the park a trait. The new rules hold from `now` on: the admissions up to now are banked first (settleAdmissions), and
+ * Gives the park a trait. The new rules hold from `now` on: the admissions up to now are banked (CHANGES_VISITORS), and
  * a change of how long the shops earn collects them, so nobody loses waiting coins or is paid for hours already past.
  */
 function pickTrait(state: GameState, { trait }: Extract<Command, { type: 'pickTrait' }>, now: number): CommandResult {
@@ -778,7 +775,7 @@ function pickTrait(state: GameState, { trait }: Extract<Command, { type: 'pickTr
   if (old === trait) return fail('notNeeded');
   const cost = traitCost(state, trait, visitorsPerHour(state, now));
   if (state.coins < cost) return fail('notEnoughCoins');
-  let next = settleAdmissions({ ...state, coins: state.coins - cost }, now);
+  let next: GameState = { ...state, coins: state.coins - cost };
   const events: GameEvent[] = [];
   if (trait === 'market' || old === 'market') {
     for (const o of state.objects) {
@@ -796,7 +793,7 @@ function collect(state: GameState, cmd: Extract<Command, { type: 'collect' }>, n
     const coins = pendingMainBuilding(state, now);
     if (coins === 0) return fail('nothingToCollect');
     return success(
-      { ...state, coins: state.coins + coins, mainBuilding: { lastCollectedAt: now, settledAt: now, banked: 0 } },
+      { ...state, coins: state.coins + coins, mainBuilding: { lastCollectedAt: now, since: now, settledAt: now, banked: 0 } },
       [{ type: 'collected', target: 'main', coins }],
     );
   }
@@ -827,15 +824,14 @@ function clean(state: GameState, obj: PathObj | DecorObj, pieces: number, perPie
 }
 
 /**
- * Cleaning raises the visitors, so the admissions up to `now` are banked at the visitors the trash left
- * (settleAdmissions). It also clears the next piece's time, which the pile on the ground stretched (trashIntervalMs):
+ * Cleans a path tile. It also clears the next piece's time, which the pile on the ground stretched (trashIntervalMs):
  * advanceTime schedules it again from the smaller pile.
  */
-function cleanTrash(state: GameState, cmd: Extract<Command, { type: 'cleanTrash' }>, now: number): CommandResult {
+function cleanTrash(state: GameState, cmd: Extract<Command, { type: 'cleanTrash' }>): CommandResult {
   const path = state.objects.find((o) => o.id === cmd.pathId);
   if (path?.kind !== 'path') return fail('notFound');
   if (path.trash === 0) return fail('nothingToCollect');
-  return clean({ ...settleAdmissions(state, now), trashAt: null }, path, path.trash, TRASH_XP_GROUND);
+  return clean({ ...state, trashAt: null }, path, path.trash, TRASH_XP_GROUND);
 }
 
 function emptyBin(state: GameState, cmd: Extract<Command, { type: 'emptyBin' }>): CommandResult {
@@ -844,7 +840,33 @@ function emptyBin(state: GameState, cmd: Extract<Command, { type: 'emptyBin' }>)
   return clean(state, bin, bin.fill, TRASH_XP_BIN);
 }
 
+/**
+ * The commands that can change the visitors. The admissions up to `now` are banked at the visitors before such a command
+ * (settleAdmissions), so it counts only from now on: nothing is paid or lost for hours already past. A care settles on its
+ * own, only when it starts a care bonus.
+ */
+const CHANGES_VISITORS: ReadonlySet<Command['type']> = new Set([
+  'place',
+  'move',
+  'sell',
+  'undoSale',
+  'buyAnimal',
+  'sellAnimal',
+  'moveAnimal',
+  'endSafari',
+  'equip',
+  'convertHabitat',
+  'pickTrait',
+  'cleanTrash',
+] satisfies Command['type'][]);
+
 export function applyCommand(state: GameState, cmd: Command, now: number): CommandResult {
+  const result = run(state, cmd, now);
+  if (!result.ok || !CHANGES_VISITORS.has(cmd.type)) return result;
+  return { ...result, state: { ...result.state, mainBuilding: settleAdmissions(state, now).mainBuilding } };
+}
+
+function run(state: GameState, cmd: Command, now: number): CommandResult {
   switch (cmd.type) {
     case 'place':
       return place(state, cmd, now);
@@ -877,15 +899,15 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
     case 'collect':
       return collect(state, cmd, now);
     case 'equip':
-      return equip(state, cmd, now);
+      return equip(state, cmd);
     case 'convertHabitat':
-      return convertHabitat(state, cmd, now);
+      return convertHabitat(state, cmd);
     case 'buyArea':
       return buyArea(state, cmd);
     case 'pickTrait':
       return pickTrait(state, cmd, now);
     case 'cleanTrash':
-      return cleanTrash(state, cmd, now);
+      return cleanTrash(state, cmd);
     case 'emptyBin':
       return emptyBin(state, cmd);
     case 'undoSale':
