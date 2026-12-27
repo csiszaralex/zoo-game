@@ -1,6 +1,6 @@
-import { PALETTE } from './palette';
 import { between, seeded, type Rand } from './random';
 import { EDGE_BAND, YARDS, clearingDistance, type EntranceYard } from './entranceLayout';
+import { SEASON_LOOKS, type SeasonLook, type Shade } from './season';
 import { SCENERY_OUTER, hidesClearing, hidesZoo, outside, type Areas } from './sceneryLayout';
 import { COS_A, SIN_A, alongView, coverOf, panBounds } from './view';
 import { FOREST_HALF, seenFromSomeView } from './viewReach';
@@ -29,14 +29,6 @@ const JITTER = 0.3;
 /** Fixed seed: the forest is the same in every zoo and on every load. */
 const FOREST_SEED = 0xf0e5f;
 
-/** The crown greens (PALETTE) and how often each is picked; the darker ones dominate, as in a forest seen from above. */
-const CROWN_SHADES: readonly { color: string; weight: number }[] = [
-  { color: PALETTE.canopyDeep, weight: 3 },
-  { color: PALETTE.leafDark, weight: 3 },
-  { color: PALETTE.leaf, weight: 2 },
-  { color: PALETTE.bush, weight: 1 },
-];
-
 /** One canopy crown: a faceted blob standing on the ground at (x, z), `radius` wide and `top` tall, turned by rotY. */
 export interface CrownPiece {
   x: number;
@@ -47,14 +39,14 @@ export interface CrownPiece {
   color: string;
 }
 
-function pickShade(rand: Rand): string {
-  const total = CROWN_SHADES.reduce((s, c) => s + c.weight, 0);
+function pickShade(shades: readonly Shade[], rand: Rand): string {
+  const total = shades.reduce((s, c) => s + c.weight, 0);
   let r = rand() * total;
-  for (const c of CROWN_SHADES) {
+  for (const c of shades) {
     r -= c.weight;
     if (r < 0) return c.color;
   }
-  return CROWN_SHADES[0]!.color;
+  return shades[0]!.color;
 }
 
 /**
@@ -79,9 +71,9 @@ export function forestDepth(x: number, z: number, areas: Areas = [], yard: Entra
  * behind the edge band of the road and the parking lot (EDGE_BAND, where the scenery trees line the clearing), and
  * within CLEARING_FULL behind it only crowns of the full canopy stand. Like the scenery trees a crown hides no part of
  * the zoo, the parking lot or the road near the entrance (hidesZoo, hidesClearing, as a column of its top's height):
- * in front of them it is lowered, or left out. Sorted nearest the camera first (alongView).
+ * in front of them it is lowered, or left out. The season's `look` only colours them. Sorted nearest the camera first (alongView).
  */
-export function forestLayout(areas: Areas = [], yard: EntranceYard = YARDS.apron): CrownPiece[] {
+export function forestLayout(areas: Areas = [], yard: EntranceYard = YARDS.apron, look: SeasonLook = SEASON_LOOKS.summer): CrownPiece[] {
   const rand = seeded(FOREST_SEED);
   const crowns: CrownPiece[] = [];
   const reach = FOREST_HALF;
@@ -94,7 +86,7 @@ export function forestLayout(areas: Areas = [], yard: EntranceYard = YARDS.apron
       const full = between(CROWN_TOP_MIN, CROWN_TOP_MAX, rand);
       const keepRoll = rand();
       const rotY = rand() * 2 * Math.PI;
-      const color = pickShade(rand);
+      const color = pickShade(look.crowns, rand);
       const out = outside(x, z, areas);
       if (out < CANOPY_START) continue;
       const u = Math.min(1, (out - CANOPY_START) / (CANOPY_FULL - CANOPY_START));

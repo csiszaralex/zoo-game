@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'reac
 import type { GameState } from '../game';
 import { t } from '../i18n/t';
 import { setDay, useDaySettings } from '../render/daySetting';
+import { setSeason, useSeasonSettings } from '../render/seasonSetting';
 import { QUALITY_CHOICES, setQualityChoice, useAutoLevel, useQualitySettings } from '../render/quality';
 import { copyBeforeImport, listCopies, type SaveCopy } from '../save/copies';
 import { importSave } from '../save/exportImport';
@@ -82,6 +83,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
     <Panel title={t('settings.title')} icon="settings" onClose={onClose}>
       <SoundSection />
       <DaySection />
+      <SeasonSection />
       <QualitySection />
       <section className="flex flex-col gap-1">
         <Button onClick={downloadSave}>{t('settings.export')}</Button>
@@ -163,6 +165,19 @@ function DaySection() {
         {t('day.always')}
       </Button>
       <p className="text-xs font-semibold text-ink-soft">{t('day.hint')}</p>
+    </PanelSection>
+  );
+}
+
+/** Keeping the land around the park in its summer green (src/render/season.ts). */
+function SeasonSection() {
+  const { alwaysSummer } = useSeasonSettings();
+  return (
+    <PanelSection title={t('season.title')}>
+      <Button pressed={alwaysSummer} onClick={() => setSeason({ alwaysSummer: !alwaysSummer })}>
+        {t('season.always')}
+      </Button>
+      <p className="text-xs font-semibold text-ink-soft">{t('season.hint')}</p>
     </PanelSection>
   );
 }

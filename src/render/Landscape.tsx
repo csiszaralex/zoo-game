@@ -6,6 +6,7 @@ import { WATER_Y } from './habitatProps';
 import { BAYS, BROOK_BANK, brookEdges, landscapeProps } from './landscapeLayout';
 import { PALETTE } from './palette';
 import { PropGroups } from './PropInstances';
+import { useSeasonLook } from './seasonSetting';
 import { useWaterTexture } from './water';
 
 /** World units of the brook per unit of the water texture's u: longer ripples than in a habitat's narrow strip. */
@@ -66,10 +67,11 @@ function Brook() {
 export function Landscape() {
   const areas = useGameStore((s) => s.state.areas);
   const props = useMemo(() => landscapeProps(areas), [areas]);
+  const look = useSeasonLook();
   return (
     <group>
       {areas.includes('brook') && <Brook />}
-      <PropGroups groups={props} onPieceClick={undefined} />
+      <PropGroups groups={props} onPieceClick={undefined} look={look} />
     </group>
   );
 }

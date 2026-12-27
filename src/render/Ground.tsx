@@ -1,5 +1,5 @@
 import type { ThreeEvent } from '@react-three/fiber';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useMemo } from 'react';
 import { Object3D, PlaneGeometry, type InstancedMesh } from 'three';
 import { ENTRANCE, GRID_SIZE } from '../data';
 import { useGameStore } from '../store/gameStore';
@@ -10,6 +10,8 @@ import { PALETTE, PATH_COLORS } from './palette';
 import { isDragClick } from './pointer';
 import { PropGroups, type PropPlacement } from './PropInstances';
 import { propDef } from './props';
+import { meadowColor } from './season';
+import { useSeasonLook } from './seasonSetting';
 import { APRON_DEPTH, FORECOURT_DEPTH, GRID_HALF, MAX_LAND_TILES, apronTile, landTiles, tileCenter, worldToTile, type TileXY } from './tiles';
 
 const TILE_THICKNESS = 0.2;
@@ -54,6 +56,8 @@ const GATE: ReadonlyMap<string, readonly PropPlacement[]> = new Map([
 export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePointerMove, withApron = false }: GroundProps) {
   const tiles = useRef<InstancedMesh>(null);
   const areas = useGameStore((s) => s.state.areas);
+  const look = useSeasonLook();
+  const meadow = useMemo(() => meadowColor(look), [look]);
   const approachType = useGameStore((s) => entrancePathType(s.state));
 
   useLayoutEffect(() => {
@@ -118,7 +122,7 @@ export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePoin
         onPointerMove={withApron ? (e) => onTilePointerMove?.(apronTile(e.point.x, e.point.z), e.nativeEvent) : undefined}
       >
         <planeGeometry args={[GRID_SIZE, APRON_DEPTH]} />
-        <meshLambertMaterial color={PALETTE.meadow} />
+        <meshLambertMaterial color={meadow} />
       </mesh>
 
       {/* The forecourt below the apron, where the larger main buildings stand: only for a sweep to reach them, never drawn. */}

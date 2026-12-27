@@ -265,7 +265,8 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Kész: a 10., 25. és 40. szinten megnő, a két legnagyobb a bejárati út fölött is átível. Csak látvány, a szintlépő ablak is jelzi.
 
 **G4. Évszakok és évfordulók** (jó, M, #60 átalakítva)
-- Legyen: évente visszatérő díszek, a mentés születésnapja. Eseményvaluta, lejáró ajánlat és kizárólagos állat ne legyen.
+- Kész: a park körüli táj a naptár évszakát követi.
+- Legyen még: évente visszatérő ünnepi díszek (Valentin-nap, húsvét, Halloween, karácsony), a mentés születésnapja. Eseményvaluta, lejáró ajánlat és kizárólagos állat ne legyen.
 
 **G5. Szafari** (kell, fő cél, L, #58)
 - Alex döntése: a szafari a játék másik fő célja.
