@@ -4,11 +4,12 @@ import { Box3, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { ALL_DECORATIONS, ALL_SHOPS, BREEDING_CENTRE } from '../data';
-import { CENTRE_PROP, DECOR_PROPS, ENTRANCE_GATE_PROP, MAIN_BUILDING_PROP, SHOP_PROPS, TURNED_DECORATIONS } from './objectProps';
+import { CENTRE_PROP, DECOR_PROPS, ENTRANCE_GATE_PROP, SHOP_PROPS, TURNED_DECORATIONS } from './objectProps';
 import { measureProp } from './propGeometry';
 import { PROPS, VISITOR_PROPS } from './props';
 import { SCENERY_PROPS } from './sceneryLayout';
-import { MAIN_BUILDING_TILES, extent } from './tiles';
+import { MAIN_BUILDING_STAGES } from './mainBuilding';
+import { extent } from './tiles';
 
 const PUBLIC_DIR = join(process.cwd(), 'public');
 /** The PROPS rows carry the numbers `pnpm import-props` prints, rounded to 3 decimals. */
@@ -49,7 +50,7 @@ describe('PROPS', () => {
   it('every shop, decoration, building, scenery and visitor kind has a row', () => {
     for (const s of ALL_SHOPS) expect(PROPS[SHOP_PROPS[s.id] ?? ''], s.id).toBeDefined();
     for (const d of ALL_DECORATIONS) expect(PROPS[DECOR_PROPS[d.id] ?? ''], d.id).toBeDefined();
-    for (const kind of [MAIN_BUILDING_PROP, ENTRANCE_GATE_PROP, ...SCENERY_PROPS.map((p) => p.kind), ...VISITOR_PROPS]) expect(PROPS[kind], kind).toBeDefined();
+    for (const kind of [...MAIN_BUILDING_STAGES.map((s) => s.prop), ENTRANCE_GATE_PROP, ...SCENERY_PROPS.map((p) => p.kind), ...VISITOR_PROPS]) expect(PROPS[kind], kind).toBeDefined();
   });
 
   it('shops and decorations stand inside their footprint, the main building inside its tiles', async () => {
@@ -64,8 +65,8 @@ describe('PROPS', () => {
       const [hx, hz] = await halfSize(kind);
       expect(Math.max(hx, hz), `${id}: ${kind}`).toBeLessThanOrEqual(sizeOf(id) / 2);
     }
-    const [w, d] = extent(MAIN_BUILDING_TILES);
-    const [hx, hz] = await halfSize(MAIN_BUILDING_PROP);
+    const [w, d] = extent(MAIN_BUILDING_STAGES[0]!.tiles);
+    const [hx, hz] = await halfSize(MAIN_BUILDING_STAGES[0]!.prop);
     expect(hx).toBeLessThanOrEqual(w / 2);
     expect(hz).toBeLessThanOrEqual(d / 2);
     const [cx, cz] = await halfSize(CENTRE_PROP);

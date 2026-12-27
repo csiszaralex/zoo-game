@@ -6,6 +6,7 @@
 //   - public/silhouettes/<species id>.webp: the species as a flat shape on a transparent background
 //   - public/trophies/<species id>.webp: the species' golden statue, on white
 //   - public/decor/<decoration id>.webp: the decoration as it looks on the map, on a transparent background
+//   - public/decor/main-building-<n>.webp: the larger main buildings, for the level-up window
 //   - public/equipment/<equipment kind>.webp: the equipment of a habitat, like a decoration
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,6 +16,7 @@ import sharp from 'sharp';
 import { createServer } from 'vite';
 import { ALL_DECORATIONS, ALL_GENES, EQUIPMENT_KINDS, ALL_SPECIES, getSpecies } from '../../src/data';
 import { EQUIPMENT_PROPS } from '../../src/render/equipment';
+import { MAIN_BUILDING_STAGES } from '../../src/render/mainBuilding';
 import { MODELS } from '../../src/render/models';
 import { DECOR_PROPS } from '../../src/render/objectProps';
 import { propDef } from '../../src/render/props';
@@ -70,6 +72,7 @@ try {
     await sharp(await fitted(await trimmed(await page.evaluate((u) => window.drawProp(u), url)))).webp().toFile(file);
   };
   for (const { id } of ALL_DECORATIONS) await drawPropTo(DECOR_PROPS[id] ?? '', join(DECOR, `${id}.webp`));
+  for (const { prop } of MAIN_BUILDING_STAGES.slice(1)) await drawPropTo(prop, join(DECOR, `${prop}.webp`));
   for (const kind of EQUIPMENT_KINDS) await drawPropTo(EQUIPMENT_PROPS[kind], join(EQUIPMENT, `${kind}.webp`));
   console.log(`${ALL_DECORATIONS.length} decorations, ${EQUIPMENT_KINDS.length} pieces of equipment`);
 

@@ -10,7 +10,7 @@ import { PALETTE, PATH_COLORS } from './palette';
 import { isDragClick } from './pointer';
 import { PropGroups, type PropPlacement } from './PropInstances';
 import { propDef } from './props';
-import { APRON_DEPTH, GRID_HALF, MAX_LAND_TILES, apronTile, landTiles, tileCenter, worldToTile, type TileXY } from './tiles';
+import { APRON_DEPTH, FORECOURT_DEPTH, GRID_HALF, MAX_LAND_TILES, apronTile, landTiles, tileCenter, worldToTile, type TileXY } from './tiles';
 
 const TILE_THICKNESS = 0.2;
 /** The apron plane's center: the row below the grid's bottom edge, a hair below the grid tiles' top (y = 0). */
@@ -112,12 +112,25 @@ export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePoin
         position={[0, APRON_Y, APRON_Z]}
         rotation-x={-Math.PI / 2}
         receiveShadow
-        onPointerDown={withApron ? (e) => onTilePointerDown?.(apronTile(e.point.x), e.nativeEvent) : undefined}
-        onPointerMove={withApron ? (e) => onTilePointerMove?.(apronTile(e.point.x), e.nativeEvent) : undefined}
+        onPointerDown={withApron ? (e) => onTilePointerDown?.(apronTile(e.point.x, e.point.z), e.nativeEvent) : undefined}
+        onPointerMove={withApron ? (e) => onTilePointerMove?.(apronTile(e.point.x, e.point.z), e.nativeEvent) : undefined}
       >
         <planeGeometry args={[GRID_SIZE, APRON_DEPTH]} />
         <meshLambertMaterial color={PALETTE.meadow} />
       </mesh>
+
+      {/* The forecourt below the apron, where the larger main buildings stand: only for a sweep to reach them, never drawn. */}
+      {withApron && (
+        <mesh
+          visible={false}
+          position={[0, APRON_Y, APRON_Z + (APRON_DEPTH + FORECOURT_DEPTH) / 2]}
+          rotation-x={-Math.PI / 2}
+          onPointerDown={(e) => onTilePointerDown?.(apronTile(e.point.x, e.point.z), e.nativeEvent)}
+          onPointerMove={(e) => onTilePointerMove?.(apronTile(e.point.x, e.point.z), e.nativeEvent)}
+        >
+          <planeGeometry args={[GRID_SIZE, FORECOURT_DEPTH]} />
+        </mesh>
+      )}
 
       {/* The entrance tile and the approach in front of it look like path: two cobbled tiles of the best path type
           leading from the entrance (entrancePathType). */}

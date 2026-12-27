@@ -5,7 +5,7 @@ import { initGameStore, useGameStore } from '../store/gameStore';
 import { testHabitat, testPath } from '../game/testAnimal';
 import { runCommand } from './command';
 import { placeCommand } from '../render/placement';
-import { MAIN_BUILDING_TILES } from '../render/tiles';
+import { MAIN_BUILDING_STAGES } from '../render/mainBuilding';
 import { NO_MODE, buildToolOf, chooseTool, clickHasEffect, demolishAt, demolishCommand, isOnPicked, moveTarget, objectClickAction, placementOf, placesOnce, stepBack, type Mode } from './mode';
 
 const DIRT = getPath('dirt');
@@ -228,6 +228,6 @@ describe('demolishAt', () => {
     };
     expect(demolishAt(state, { x: 4, y: 4 })).toEqual({ type: 'sell', id: 4 });
     expect(demolishAt(state, { x: 9, y: 9 })).toBeNull();
-    expect(demolishAt(state, MAIN_BUILDING_TILES[0]!)).toBeNull();
+    expect(demolishAt(state, MAIN_BUILDING_STAGES[0]!.tiles[0]!)).toBeNull();
   });
 });

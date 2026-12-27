@@ -1,5 +1,4 @@
 import { ENTRANCE } from '../data';
-import { MAIN_BUILDING_PROP } from './objectProps';
 import type { PropPlacement } from './PropInstances';
 import { tileCenter } from './tiles';
 
@@ -23,8 +22,11 @@ export const LIGHTS: Readonly<Record<string, readonly Light[]>> = {
   pizzeria: [lantern(0.95, 0.62)],
   bookshop: [lantern(-0.95, 0.62), lantern(0.05, 0.62)],
   campfire: [{ x: 0, z: 0, y: 0.3, reach: 1.5 }],
-  // In front of its door.
-  [MAIN_BUILDING_PROP]: [{ x: -0.5, z: 0.75, reach: 1.3 }],
+  // In front of its door; the larger ones have lanterns, and light in the passage.
+  'main-building': [{ x: -0.5, z: 0.75, reach: 1.3 }],
+  'main-building-2': [lantern(-0.75, 1.35), lantern(0.75, 1.35)],
+  'main-building-3': [lantern(-1.1, 1.45), lantern(1.1, 1.45), { x: 0, z: 0.4, reach: 1.4 }, { x: 3.5, z: 1.3, reach: 1.2 }],
+  'main-building-4': [lantern(-1.1, 1.55), lantern(1.1, 1.55), { x: 0, z: 0.2, reach: 1.6 }, { x: 2.5, z: 1.3, reach: 1.2 }, { x: -3, z: 1.3, reach: 1.2 }],
 };
 
 /** A lit spot in world units: the ground under it, and the height of its glowing point if it has one. */

@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { PlacedObject } from '../game';
 import { testPath } from '../game/testAnimal';
 import { clickBoxes } from './clickBoxes';
-import { MAIN_BUILDING_PROP, objectPropPiece, objectPropPieces } from './objectProps';
+import { MAIN_BUILDING_STAGES } from './mainBuilding';
+import { objectPropPiece, objectPropPieces } from './objectProps';
 import { propDef } from './props';
-import { MAIN_BUILDING_TILES, PATH_HEIGHT, extent, tilesCenter } from './tiles';
+import { PATH_HEIGHT, extent, tilesCenter } from './tiles';
 
 const OBJECTS: PlacedObject[] = [
   { id: 1, kind: 'shop', defId: 'feedingStation', x: 3, y: 4, lastCollectedAt: 0 },
@@ -44,8 +45,8 @@ describe('clickBoxes', () => {
     const [bench] = clickBoxes(groups.get('stall-bench') ?? []);
     expect(bench?.center[1]).toBeCloseTo(PATH_HEIGHT + (bench?.size[1] ?? NaN) / 2);
 
-    const [main] = clickBoxes(groups.get(MAIN_BUILDING_PROP) ?? []);
-    const [w, d] = extent(MAIN_BUILDING_TILES);
+    const [main] = clickBoxes(groups.get(MAIN_BUILDING_STAGES[0]!.prop) ?? []);
+    const [w, d] = extent(MAIN_BUILDING_STAGES[0]!.tiles);
     expect([main?.size[0], main?.size[2]]).toEqual([w, d]);
   });
 

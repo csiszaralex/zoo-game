@@ -1,4 +1,4 @@
-import { ALL_AREAS, ENTRANCE, GRID_SIZE, getArea, type AreaId } from '../data';
+import { ALL_AREAS, GRID_SIZE, getArea, type AreaId } from '../data';
 import { onLand } from '../game';
 
 export interface TileXY {
@@ -40,9 +40,9 @@ export function tileCenter(x: number, y: number): [number, number, number] {
   return [x - GRID_HALF + 0.5, 0, y - GRID_HALF + 0.5];
 }
 
-/** The apron tile (row GRID_SIZE, just beyond the grid) at world x `wx`: worldToTile knows no such tile. */
-export function apronTile(wx: number): TileXY {
-  return { x: Math.floor(wx + GRID_HALF), y: GRID_SIZE };
+/** The tile of the apron (row GRID_SIZE, just beyond the grid) or the forecourt below it at world (wx, wz): worldToTile knows no such tile. */
+export function apronTile(wx: number, wz: number): TileXY {
+  return { x: Math.floor(wx + GRID_HALF), y: Math.max(GRID_SIZE, Math.floor(wz + GRID_HALF)) };
 }
 
 /** Inverse of tileCenter on the ground plane: the tile containing world point (wx, wz), or null outside the plot and the `areas` bought. */
@@ -90,18 +90,23 @@ export const CURB_TOP = PATH_HEIGHT + 0.03;
 
 /**
  * Depth (z, world units) of the apron: the one non-playable row just beyond the grid's bottom edge (row GRID_SIZE), with
- * the entrance approach and the main building (Ground, MAIN_BUILDING_TILES).
+ * the entrance approach and the small first main building (Ground, MAIN_BUILDING_STAGES).
  */
 export const APRON_DEPTH = 1;
 
-/**
- * Tiles of the main building: just beyond the bottom grid edge (row GRID_SIZE), right of the entrance,
- * so it never covers a playable tile. Render-only layout; the game logic has no main building position.
- */
-export const MAIN_BUILDING_TILES: readonly TileXY[] = [
-  { x: ENTRANCE.x + 2, y: GRID_SIZE },
-  { x: ENTRANCE.x + 3, y: GRID_SIZE },
-];
+/** The first row of the forecourt: the ground below the apron that the forest and the parking lot leave to the main building. */
+export const FORECOURT_ROW = GRID_SIZE + APRON_DEPTH;
+/** How many rows deep the forecourt is. */
+export const FORECOURT_DEPTH = 3;
+
+/** The tiles, in the plot or not, that the ground rectangle `r` reaches into. */
+export function tilesIn(r: GroundRect): TileXY[] {
+  const cells = (min: number, max: number) => {
+    const first = Math.floor(min + GRID_HALF + 1e-6);
+    return Array.from({ length: Math.ceil(max + GRID_HALF - 1e-6) - first }, (_, i) => first + i);
+  };
+  return cells(r.minZ, r.maxZ).flatMap((y) => cells(r.minX, r.maxX).map((x) => ({ x, y })));
+}
 
 /**
  * Edge-connected tiles from `from` to `to` along the straight line between them, without `from` and with

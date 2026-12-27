@@ -118,6 +118,9 @@ export function levelUpCoins(level: number): number {
 export const VISITORS_PER_ATTRACTIVENESS = 1;
 /** Coins per visitor, see VISITORS_PER_ATTRACTIVENESS. A starter zoo (meadow + 2 zebras, attractiveness 20) earns 100 coins/h. */
 export const TICKET_PRICE = 5;
+/** The levels at which the main building gets a larger look, the first one from the start; its look changes nothing else. */
+export const MAIN_BUILDING_LEVELS = [1, 10, 25, 40] as const;
+
 export const MAIN_BUILDING_BASE_CAP_MS = 1 * HOUR_MS;
 export const MAIN_BUILDING_CAP_PER_LEVEL_MS = 0.11 * HOUR_MS;
 

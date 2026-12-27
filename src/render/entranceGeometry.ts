@@ -1,6 +1,6 @@
 import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, PlaneGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { CAR, PARKING, ROAD, ROAD_TOP, STALL_DEPTH, STALL_WIDTH, STALLS_PER_ROW } from './entranceLayout';
+import { CAR, YARDS, ROAD, ROAD_TOP, STALL_DEPTH, STALL_WIDTH, STALLS_PER_ROW, type EntranceYard } from './entranceLayout';
 import { GROUND_Y } from './forestGeometry';
 import { PALETTE } from './palette';
 import { CURB_TOP } from './tiles';
@@ -16,11 +16,11 @@ function merged(parts: BufferGeometry[]): BufferGeometry {
   return geometry;
 }
 
-/** The concrete of the road and the parking lot: two flat slabs from the ground plane up to ROAD_TOP. Made once. */
-export function concreteGeometry(): BufferGeometry {
+/** The concrete of the road and the parking lot: two flat slabs from the ground plane up to ROAD_TOP. Made once for every yard. */
+export function concreteGeometry({ parking }: EntranceYard = YARDS.apron): BufferGeometry {
   return merged([
     box(ROAD.minX, ROAD.maxX, GROUND_Y, ROAD_TOP, ROAD.minZ, ROAD.maxZ),
-    box(PARKING.minX, PARKING.maxX, GROUND_Y, ROAD_TOP, PARKING.minZ, PARKING.maxZ),
+    box(parking.minX, parking.maxX, GROUND_Y, ROAD_TOP, parking.minZ, parking.maxZ),
   ]);
 }
 
@@ -36,21 +36,21 @@ export type CurbRun = [number, number, number, number];
  * The curbs: along both road edges from CURB_START to the road's end, the -x one open where the parking lot joins the
  * road, and along the parking lot's other three sides.
  */
-export function curbRuns(): CurbRun[] {
+export function curbRuns({ parking }: EntranceYard = YARDS.apron): CurbRun[] {
   const w = ROAD_CURB_WIDTH;
   return [
     [ROAD.maxX - w, ROAD.maxX, CURB_START, ROAD.maxZ],
-    [ROAD.minX, ROAD.minX + w, CURB_START, PARKING.minZ + w],
-    [ROAD.minX, ROAD.minX + w, PARKING.maxZ - w, ROAD.maxZ],
-    [PARKING.minX, PARKING.minX + w, PARKING.minZ, PARKING.maxZ],
-    [PARKING.minX, PARKING.maxX, PARKING.minZ, PARKING.minZ + w],
-    [PARKING.minX, PARKING.maxX, PARKING.maxZ - w, PARKING.maxZ],
+    [ROAD.minX, ROAD.minX + w, CURB_START, parking.minZ + w],
+    [ROAD.minX, ROAD.minX + w, parking.maxZ - w, ROAD.maxZ],
+    [parking.minX, parking.minX + w, parking.minZ, parking.maxZ],
+    [parking.minX, parking.maxX, parking.minZ, parking.minZ + w],
+    [parking.minX, parking.maxX, parking.maxZ - w, parking.maxZ],
   ];
 }
 
-/** All curbs in one geometry, standing on the concrete. Made once. */
-export function curbGeometry(): BufferGeometry {
-  return merged(curbRuns().map(([x0, x1, z0, z1]) => box(x0, x1, ROAD_TOP - 0.01, CURB_TOP, z0, z1)));
+/** All curbs in one geometry, standing on the concrete. Made once for every yard. */
+export function curbGeometry(yard: EntranceYard = YARDS.apron): BufferGeometry {
+  return merged(curbRuns(yard).map(([x0, x1, z0, z1]) => box(x0, x1, ROAD_TOP - 0.01, CURB_TOP, z0, z1)));
 }
 
 /** The painted lines lie this little above the concrete, without z-fighting; this wide. */
@@ -59,14 +59,14 @@ const LINE_WIDTH = 0.04;
 /** A stall line stops this short of the aisle. */
 const LINE_SHORT = 0.1;
 
-/** The stall lines: one between and beside every stall of both rows, from the lot's edge toward the aisle. Made once. */
-export function stallLineGeometry(): BufferGeometry {
+/** The stall lines: one between and beside every stall of both rows, from the lot's edge toward the aisle. Made once for every yard. */
+export function stallLineGeometry({ parking }: EntranceYard = YARDS.apron): BufferGeometry {
   const lines: BufferGeometry[] = [];
   const length = STALL_DEPTH - LINE_SHORT;
-  const rows = [PARKING.minZ + length / 2, PARKING.maxZ - length / 2];
+  const rows = [parking.minZ + length / 2, parking.maxZ - length / 2];
   for (const z of rows) {
     for (let i = 0; i <= STALLS_PER_ROW; i++) {
-      const x = PARKING.minX + i * STALL_WIDTH;
+      const x = parking.minX + i * STALL_WIDTH;
       lines.push(new PlaneGeometry(LINE_WIDTH, length).rotateX(-Math.PI / 2).translate(x, ROAD_TOP + LINE_LIFT, z));
     }
   }

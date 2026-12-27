@@ -2,18 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame, type GameState, type ShopObj } from '../game';
 import { testHabitat, testPath } from '../game/testAnimal';
 import { FLAT_GAIN_HEIGHT, GAIN_CLEARANCE, gainAnchor } from './gainAnchor';
-import { MAIN_BUILDING_PROP, SHOP_PROPS } from './objectProps';
+import { mainBuildingAt } from './mainBuilding';
+import { SHOP_PROPS } from './objectProps';
 import { propHeight } from './props';
-import { MAIN_BUILDING_TILES, tileCenter, tilesCenter } from './tiles';
+import { tileCenter } from './tiles';
 
 const shop: ShopObj = { id: 2, kind: 'shop', x: 4, y: 5, defId: 'feedingStation', lastCollectedAt: 0 };
 const state: GameState = { ...createNewGame(0, 'p1', 1), objects: [testHabitat(1), shop, testPath(3, 7, 13)], nextId: 4 };
 
 describe('gainAnchor', () => {
   it('puts collected coins over the main building and over the shop', () => {
-    const [mx, , mz] = tilesCenter(MAIN_BUILDING_TILES);
+    const { at, prop } = mainBuildingAt(1);
+    const [mx, mz] = at;
     expect(gainAnchor(state, { type: 'collected', target: 'main', coins: 300 })).toEqual({
-      pos: [mx, propHeight(MAIN_BUILDING_PROP) + GAIN_CLEARANCE, mz],
+      pos: [mx, propHeight(prop) + GAIN_CLEARANCE, mz],
       kind: 'coins',
       amount: 300,
     });

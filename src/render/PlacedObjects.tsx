@@ -91,7 +91,8 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
   const paths = useMemo(() => objects.filter((o): o is PathObj => o.kind === 'path'), [objects]);
   const habitats = useMemo(() => objects.filter((o): o is HabitatObj => o.kind === 'habitat'), [objects]);
   const decorations = useMemo(() => objects.filter((o): o is DecorObj => o.kind === 'decor'), [objects]);
-  const models = useMemo(() => objectPropPieces(objects), [objects]);
+  const level = useGameStore((s) => s.state.level);
+  const models = useMemo(() => objectPropPieces(objects, level), [objects, level]);
   const away = useMemo(() => nurseryAnimals(objects), [objects]);
   const onModelClick = useMemo(() => (interactive ? (p: ObjectPropPiece) => onObjectClick(p.target) : undefined), [interactive, onObjectClick]);
 

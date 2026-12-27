@@ -596,6 +596,7 @@ export const hu = {
   'levelUp.title': 'Szintlépés!',
   'levelUp.reward': 'Jutalom',
   'levelUp.unlocked': 'Megnyílt',
+  'levelUp.mainBuilding': 'Megnőtt a főépület!',
   'levelUp.ok': 'Szuper',
   'toast.collected': '+{coins} érme begyűjtve.',
   'float.coins': '+{coins} érme',

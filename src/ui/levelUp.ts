@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { unlocksAt, type Unlock } from '../data';
+import { MAIN_BUILDING_LEVELS, unlocksAt, type Unlock } from '../data';
+import { mainBuildingAt } from '../render/mainBuilding';
 import type { GameEvent } from '../game';
 
 /** One or more level-ups shown together: the levels fromLevel..toLevel were reached, with these summed rewards. */
@@ -23,6 +24,11 @@ export function addLevelUp(
 export function summaryUnlocks(s: LevelUpSummary): Unlock[] {
   const levels = Array.from({ length: s.toLevel - s.fromLevel + 1 }, (_, i) => s.fromLevel + i);
   return levels.flatMap(unlocksAt);
+}
+
+/** The model the main building grew into on the levels of the summary, or null when it stayed as it was. */
+export function summaryMainBuilding(s: LevelUpSummary): string | null {
+  return MAIN_BUILDING_LEVELS.some((level) => level >= s.fromLevel && level <= s.toLevel) ? mainBuildingAt(s.toLevel).prop : null;
 }
 
 /** The level-up summary on screen (LevelUpDialog), or null while there is none. */

@@ -2,7 +2,8 @@ import { getDecoration } from '../data';
 import { footprint, type PlacedObject, type QuarterTurn } from '../game';
 import type { PropPlacement } from './PropInstances';
 import { propDef } from './props';
-import { MAIN_BUILDING_TILES, PATH_HEIGHT, extent, tilesCenter, type TileXY } from './tiles';
+import { mainBuildingAt } from './mainBuilding';
+import { PATH_HEIGHT, extent, tilesCenter, type TileXY } from './tiles';
 
 /** What a click on a placed object opens: 'main' for the main building, otherwise the PlacedObject id. */
 export type ObjectClickTarget = 'main' | number;
@@ -83,8 +84,6 @@ export const STORAGE_PROPS: Readonly<Record<string, string>> = {
 /** Prop kind of the breeding centre: a stone house with a high roof (COMPOSITES in tools/models/import-props.ts). */
 export const CENTRE_PROP = 'breeding-centre';
 
-/** Prop kind of the main building, on MAIN_BUILDING_TILES. */
-export const MAIN_BUILDING_PROP = 'main-building';
 /** Prop kind of the entrance gate (Ground). */
 export const ENTRANCE_GATE_PROP = 'entrance-gate';
 
@@ -163,11 +162,11 @@ export function objectPropPiece(obj: PropObject): { kind: string; piece: ObjectP
 }
 
 /**
- * The models of the shops, the decorations, the breeding centre and the main building, grouped by prop kind for
- * PropGroups. A model stands on its footprint's center; street furniture (DecorationDef.pathOnly) stands on the path
+ * The models of the shops, the decorations, the breeding centre and the main building, as it looks
+ * at `level`, grouped by prop kind for PropGroups. A model stands on its footprint's center; street furniture (DecorationDef.pathOnly) stands on the path
  * tile, the lantern and the bin in its corner (CORNER_OFFSET).
  */
-export function objectPropPieces(objects: readonly PlacedObject[]): Map<string, ObjectPropPiece[]> {
+export function objectPropPieces(objects: readonly PlacedObject[], level = 1): Map<string, ObjectPropPiece[]> {
   const groups = new Map<string, ObjectPropPiece[]>();
   const add = (kind: string, p: ObjectPropPiece) => {
     const list = groups.get(kind);
@@ -178,6 +177,7 @@ export function objectPropPieces(objects: readonly PlacedObject[]): Map<string, 
     const model = obj.kind === 'path' ? null : objectPropPiece(obj);
     if (model) add(model.kind, model.piece);
   }
-  add(MAIN_BUILDING_PROP, piece(MAIN_BUILDING_PROP, 'main', MAIN_BUILDING_TILES, 0, 0));
+  const main = mainBuildingAt(level);
+  add(main.prop, { ...piece(main.prop, 'main', main.tiles, 0, 0), pos: [main.at[0], 0, main.at[1]] });
   return groups;
 }
