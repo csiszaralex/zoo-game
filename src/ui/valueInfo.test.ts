@@ -107,11 +107,11 @@ describe('habitatAttractivenessLine', () => {
 
 describe('parkSummary', () => {
   it('shows attractiveness, visitors and the trash penalty', () => {
-    const fountain = (id: number, x: number, y: number): DecorObj => ({ id, kind: 'decor', x, y, defId: 'fountain', fill: 0 });
+    const decor = (id: number, defId: string, x: number, y: number): DecorObj => ({ id, kind: 'decor', x, y, defId, fill: 0 });
     const objects: PlacedObject[] = [
       ...[7, 6, 5, 4].map((x, i) => ({ ...testPath(10 + i, x, 13), trash: 3 })),
-      fountain(20, 6, 14),
-      fountain(21, 5, 14),
+      decor(20, 'snowyPine', 6, 14),
+      decor(21, 'treeGroup', 4, 11),
     ];
     const state: GameState = { ...createNewGame(T0, 'p1', 1), objects };
     expect(parkSummary(state, T0)).toBe('Vonzerő 40, 35 látogató/óra, szemét −12%');

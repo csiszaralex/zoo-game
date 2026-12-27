@@ -200,12 +200,12 @@ describe('centre jobs', () => {
 });
 
 describe('trash over time', () => {
-  // A row of path tiles from the entrance and five fountains touching it: 100 visitors an hour.
+  // A row of path tiles from the entrance and four different decorations touching it: 100 visitors an hour.
   const littered = (): GameState => ({
     ...createNewGame(T0, 'p1', 3),
     objects: [
       ...[7, 6, 5, 4, 3].map((x, i) => testPath(10 + i, x, 13)),
-      ...[[6, 14], [5, 14], [4, 14], [3, 14], [8, 13]].map(([x, y], i): DecorObj => ({ id: 20 + i, kind: 'decor', x: x!, y: y!, defId: 'fountain', fill: 0 })),
+      ...([['fountain', 6, 14], ['hedgeGate', 5, 14], ['statue', 3, 11], ['treeGroup', 8, 12]] as const).map(([defId, x, y], i): DecorObj => ({ id: 20 + i, kind: 'decor', x, y, defId, fill: 0 })),
     ],
     nextId: 100,
   });

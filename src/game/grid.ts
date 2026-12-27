@@ -57,6 +57,12 @@ export function footprint(o: FootprintSource): Tile[] {
   return tilesOf(o.x, o.y, sizeOf(o));
 }
 
+/** Tiles from the footprint of `a` to that of `b`, a diagonal step counting as one: 1 side by side or corner to corner. */
+export function tileDistance(a: FootprintSource, b: FootprintSource): number {
+  const gap = (from: number, fromSize: number, to: number, toSize: number): number => Math.max(0, to - (from + fromSize - 1), from - (to + toSize - 1));
+  return Math.max(gap(a.x, sizeOf(a), b.x, sizeOf(b)), gap(a.y, sizeOf(a), b.y, sizeOf(b)));
+}
+
 const inArea = (a: AreaDef, x: number, y: number): boolean => x >= a.x && y >= a.y && x < a.x + a.width && y < a.y + a.height;
 
 /** Whether tile (x, y) belongs to the player: on the plot or in an area bought beside it. */

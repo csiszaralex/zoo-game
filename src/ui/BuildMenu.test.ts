@@ -25,6 +25,16 @@ describe('placementBarHint', () => {
   });
 });
 
+describe('placementBarHint of a repeated decoration', () => {
+  it('names its place in the row and what it is worth there', () => {
+    const verdict = { ok: true, unconnected: false, repeat: { rank: 3, attractiveness: 12.8, alone: 20 } } as const;
+    expect(placementBarHint({ kind: 'decor', defId: 'fountain', size: 1 }, null, verdict)).toEqual({
+      hint: 'Ez lenne a 3. ilyen dísz a közelben: 20 helyett 12,8 vonzerőt ad.',
+      tone: 'warn',
+    });
+  });
+});
+
 describe('demolishBarText', () => {
   const path = testPath(1, ENTRANCE.x, ENTRANCE.y - 1);
   const habitat = { ...testHabitat(2, []), x: ENTRANCE.x + 1, y: ENTRANCE.y - 2 };

@@ -1,4 +1,4 @@
-import { applyCommand, connectedObjectIds, nextTurn, objectSize, type Command, type CommandError, type GameState, type PlacedObject, type QuarterTurn } from '../game';
+import { applyCommand, attractivenessOf, connectedObjectIds, nextTurn, objectSize, type Command, type CommandError, type GameState, type PlacedObject, type QuarterTurn } from '../game';
 import type { PathTypeId } from '../data';
 import type { TileXY } from './tiles';
 
@@ -42,9 +42,13 @@ const NEEDS_CONNECTION: ReadonlySet<PlacedObject['kind']> = new Set(['habitat', 
  * What a click at `tile` would do at time `at`: a dry run of the command it sends (placeCommand), so every rule it
  * checks counts, exactly as on the click (grid, unlock level and coins for a place, the grid alone for a move). Refused,
  * it carries the command's error; allowed, `unconnected` says that the habitat, shop or decoration would stand off the
- * paths reaching the entrance (connectedObjectIds), where it neither counts nor earns. A path is never flagged.
+ * paths reaching the entrance (connectedObjectIds), where it neither counts nor earns. A path is never flagged. `repeat` is
+ * set for a new decoration that would repeat others nearby: which one it would be (AttractivenessParts.rank), what it would
+ * attract, and what it would `alone`. A moved one has none: it keeps its place in the order, so others may lose instead.
  */
-export type PlacementVerdict = { ok: true; unconnected: boolean } | { ok: false; error: CommandError };
+export type PlacementVerdict =
+  | { ok: true; unconnected: boolean; repeat?: { rank: number; attractiveness: number; alone: number } }
+  | { ok: false; error: CommandError };
 
 export function placementVerdict(state: GameState, placement: Placement, tile: TileXY, at: number): PlacementVerdict {
   const result = applyCommand(state, placeCommand(placement, tile.x, tile.y), at);
@@ -52,5 +56,11 @@ export function placementVerdict(state: GameState, placement: Placement, tile: T
   if (placement.kind === 'path' || !NEEDS_CONNECTION.has(placement.kind)) return { ok: true, unconnected: false };
   // A placed object gets the next id (place: newObject); a moved one keeps its own.
   const id = placement.moveId ?? state.nextId;
-  return { ok: true, unconnected: !connectedObjectIds(result.state).has(id) };
+  const connected = connectedObjectIds(result.state);
+  const verdict = { ok: true, unconnected: !connected.has(id) } as const;
+  const obj = placement.moveId === undefined ? result.state.objects.find((o) => o.id === id) : undefined;
+  if (obj?.kind !== 'decor') return verdict;
+  const { rank, repeat, total } = attractivenessOf(result.state, obj, at, connected);
+  // A bin attracts nothing, however many there are.
+  return rank === 1 || total === 0 ? verdict : { ...verdict, repeat: { rank, attractiveness: total, alone: total / repeat } };
 }

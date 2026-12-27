@@ -241,13 +241,16 @@ nincs visszatérítés (`src/game/commands.ts:replacePath`):
 
 Egy kifutó vagy dísz vonzereje (`src/game/economy.ts:attractivenessOf`):
 
-`(saját vonzerő + az állatok vonzereje) × (1 + útbónusz) × 0,8^(rang − 1) × gondozási bónusz (1,2 a bónusz idején) × berendezés (1,1 vagy 1,2) × tájelem (1,1 mellette, 3.1) × otthon (1,25 a faj saját típusában, 3.3)`
+`(saját vonzerő + az állatok vonzereje) × (1 + útbónusz) × ismétlés (0,8^(rang − 1)) × gondozási bónusz (1,2 a bónusz idején) × berendezés (1,1 vagy 1,2) × tájelem (1,1 mellette, 3.1) × otthon (1,25 a faj saját típusában, 3.3)`
 
 - **Az állat vonzereje** a faj értéke, kölyökként ×1,5, látható színváltozatként ×2
   (`src/game/genetics.ts:animalAttractiveness`).
 - **Útbónusz:** az oldalszomszédos kő- és díszburkolat mezők +3%-ai összeadva.
 - **Rang:** az azonos fajú bekötött kifutók sorrendje (a régebbi az első); minden további azonos fajú kifutó az
   előző 80%-át vonzza (`REPEAT_ATTRACTIVENESS`). A kifutópanel ki is írja: „3. kifutó ebből a fajból: ×0,64”.
+- **Ismétlődő dísz:** ha 3 mezőn belül (`REPEAT_DECOR_RADIUS`, átlósan is, a szélétől mérve) már áll ugyanolyan bekötött dísz, az újabb az előző
+  80%-át vonzza, de legalább a saját értéke felét (`REPEAT_DECOR_MIN`): szökőkútból 20, 16, 12,8, 10,2, majd végig 10. Távolabb újra teljes
+  értékű. Lerakás közben az alsó sáv kiírja, hányadik lenne és mennyit adna. Áthelyezéskor a dísz a korát megtartja, ezért ilyenkor nem ír számot.
 - **Gondozási bónusz:** amíg fut, a kifutó teljes vonzereje ×1,2 (`CARE_BONUS_FACTOR`,
   `src/game/careBonus.ts:careBonusActive`); a szabályát az 5.3 írja le.
 - **Berendezés** (`src/data/equipment.ts`): a 8. szinttől minden lakott kifutóba egy elem vehető a panelján (`equip` parancs): medence,
