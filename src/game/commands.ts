@@ -22,7 +22,11 @@ import {
   getStorage,
   holidayAt,
   ALL_STOCK,
+  FINISH_UNLOCK_LEVEL,
+  SAFARI_CHOICE_PREMIUM,
   SAFARI_REFILL,
+  finishPremium,
+  steerPremium,
   getGene,
   type AreaId,
   type CareType,
@@ -44,8 +48,8 @@ import { cakeStands, newBirthday, parkAge } from './birthday';
 import { setOwnGoal, swapGoal, type DoneGoal } from './goals';
 import { arrivalMeters, careStockNeed, firstAnimalMeters, firstCareOfDay, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
-import { canDrive, driveTo, refillTrip, safariCoins, safariFound, startTrip } from './safari';
-import { animalResale, drawBoughtGenes } from './genetics';
+import { canDrive, driveTo, refillTrip, safariChoices, safariCoins, safariFound, safariQuarry, startTrip } from './safari';
+import { animalResale, drawBoughtGenes, steerableGenes } from './genetics';
 import { isAdult } from './family';
 import { freeSlots, geneTestFee, nurseryFee, pairChance, pairFee, pairingMs } from './time';
 import { allAnimals, centreOf, findHabitat, inCentre, pickName, withHabitat } from './zoo';
@@ -73,7 +77,10 @@ export type Command =
   | { type: 'sellAnimal'; habitatId: number; animalId: number }
   | { type: 'renameAnimal'; habitatId: number; animalId: number; name: string }
   | { type: 'moveAnimal'; fromHabitatId: number; animalId: number; toHabitatId: number }
-  | { type: 'startPairing'; habitatId: number; maleId: number; femaleId: number }
+  /** `steer` makes that parent surely pass on the gene, for premium that comes back if no cub is born. */
+  | { type: 'startPairing'; habitatId: number; maleId: number; femaleId: number; steer?: { animalId: number; geneId: string } }
+  /** Ends the animal's running pairing, or its stay in the breeding centre, at once for premium. */
+  | { type: 'finishNow'; what: 'pairing' | 'centre'; habitatId: number; animalId: number }
   | { type: 'buyCentreSlot'; centreId: number; kind: CentreSlotKind }
   | { type: 'startNursery'; habitatId: number; animalId: number }
   | { type: 'startGeneTest'; habitatId: number; animalId: number }
@@ -96,8 +103,8 @@ export type Command =
   | { type: 'setOwnGoal'; own: OwnGoal | null }
   /** The player has seen the card of the park's last birthday (src/game/birthday.ts). */
   | { type: 'seeBirthday' }
-  /** The safari (src/game/safari.ts): starting a trip, driving to card `to`, buying the trip's one refill. */
-  | { type: 'startSafari'; region: SafariRegion }
+  /** The safari (src/game/safari.ts): starting a trip (after the chosen gene's carrier, for premium), driving to card `to`, buying the trip's one refill. */
+  | { type: 'startSafari'; region: SafariRegion; geneId?: string }
   | { type: 'driveSafari'; to: number }
   | { type: 'refillSafari' }
   /** Ends the trip. An animal that was found moves in as a `sex`, or pays coins without a `home`. */
@@ -152,7 +159,8 @@ export type GameEvent =
   | { type: 'collected'; target: 'main' | number; coins: number }
   /** A cub was born; `xp` is what the birth gave (the reference player counts it with the care XP). */
   | { type: 'born'; habitatId: number; animalId: number; speciesId: string; name: string; xp: number }
-  | { type: 'pairingFailed'; habitatId: number }
+  /** `premium` came back: what steering a gene had cost. */
+  | { type: 'pairingFailed'; habitatId: number; premium?: number }
   | { type: 'grownUp'; habitatId: number; animalId: number }
   | { type: 'geneTested'; habitatId: number; animalId: number }
   /** Trash picked up from path `id` or emptied from bin `id`, for `xp`. */
@@ -473,6 +481,15 @@ function moveIn(state: GameState, h: HabitatObj, species: SpeciesDef, own: Pick<
   );
 }
 
+function startSafari(state: GameState, { region, geneId }: Extract<Command, { type: 'startSafari' }>, now: number): CommandResult {
+  const next = startTrip(state, region, now, geneId);
+  if (!next) return fail('noTrip');
+  if (geneId === undefined) return success(next);
+  if (!safariChoices(state, region).some((g) => g.id === geneId)) return fail('notFound');
+  if (safariQuarry(state, region)?.id === geneId) return fail('notNeeded');
+  return state.premium < SAFARI_CHOICE_PREMIUM ? fail('notEnoughPremium') : success(next);
+}
+
 function driveSafari(state: GameState, to: number, now: number): CommandResult {
   const { trip } = state.safari;
   if (!trip) return fail('noTrip');
@@ -559,7 +576,35 @@ function startPairing(state: GameState, cmd: Extract<Command, { type: 'startPair
   const fee = pairFee(species);
   if (state.coins < fee) return fail('notEnoughCoins');
   const pairing = { maleId: male.id, femaleId: female.id, endsAt: now + pairingMs(state, species) };
-  return success({ ...withHabitat(state, { ...h, pairing }), coins: state.coins - fee });
+  const { steer } = cmd;
+  if (!steer) return success({ ...withHabitat(state, { ...h, pairing }), coins: state.coins - fee });
+  const parent = [male, female].find((a) => a.id === steer.animalId);
+  if (!parent) return fail('notFound');
+  if (!steerableGenes(parent).some((g) => g.id === steer.geneId)) return fail('notNeeded');
+  const premium = state.premium - steerPremium(species);
+  if (premium < 0) return fail('notEnoughPremium');
+  return success({ ...withHabitat(state, { ...h, pairing: { ...pairing, steer } }), coins: state.coins - fee, premium });
+}
+
+/** Brings the end of a job forward to `now`; advanceTime, which follows every command, then ends it as usual. */
+function finishNow(state: GameState, cmd: Extract<Command, { type: 'finishNow' }>, now: number): CommandResult {
+  const h = findHabitat(state, cmd.habitatId);
+  if (!h) return fail('notFound');
+  const centre = centreOf(state);
+  const slot = centre?.slots.find((s) => s.job?.animalId === cmd.animalId);
+  const pairing = inPairing(h, cmd.animalId) ? h.pairing : null;
+  const job = cmd.what === 'pairing' ? pairing : slot?.job;
+  if (!job) return fail('notFound');
+  if (state.level < FINISH_UNLOCK_LEVEL) return fail('locked');
+  if (job.endsAt <= now) return fail('notNeeded');
+  const premium = state.premium - finishPremium(job.endsAt - now);
+  if (premium < 0) return fail('notEnoughPremium');
+  const paid = { ...state, premium };
+  if (cmd.what === 'pairing') return success(withHabitat(paid, { ...h, pairing: { ...pairing!, endsAt: now } }));
+  const slots = centre!.slots.map((s) => (s === slot ? { ...s, job: { ...s.job!, endsAt: now } } : s));
+  const early = { ...paid, objects: state.objects.map((o) => (o.id === centre!.id ? { ...centre!, slots } : o)) };
+  if (slot!.kind !== 'nursery') return success(early);
+  return success(withHabitat(early, { ...h, animals: h.animals.map((a) => (a.id === cmd.animalId ? { ...a, adultAt: now } : a)) }));
 }
 
 /** Buys the centre's next place of the asked kind (nextCentreSlot) once its level is reached. */
@@ -819,10 +864,10 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return swapGoal(state, cmd, now);
     case 'setOwnGoal':
       return setOwnGoal(state, cmd);
-    case 'startSafari': {
-      const next = startTrip(state, cmd.region, now);
-      return next ? success(next) : fail('noTrip');
-    }
+    case 'finishNow':
+      return finishNow(state, cmd, now);
+    case 'startSafari':
+      return startSafari(state, cmd, now);
     case 'driveSafari':
       return driveSafari(state, cmd.to, now);
     case 'refillSafari':

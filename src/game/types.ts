@@ -35,8 +35,8 @@ export interface HabitatObj extends Base {
   meters: Record<CareType, MeterState>;
   /** When the next spontaneous birth is due; null while none is scheduled (src/game/time.ts). */
   birthAt: number | null;
-  /** The paid pairing running in this habitat, if any. */
-  pairing: { maleId: number; femaleId: number; endsAt: number } | null;
+  /** The paid pairing running in this habitat, if any; `steer` is the parent that surely passes on a gene. */
+  pairing: { maleId: number; femaleId: number; endsAt: number; steer?: { animalId: number; geneId: string } | undefined } | null;
   /** Until when the care bonus runs (still at that instant, src/game/careBonus.ts); 0 when there is none. */
   careBonusUntil: number;
   /** The piece of equipment in it and the coins it cost; absent when it has none. */

@@ -175,7 +175,7 @@ export function birthToasts(births: readonly Extract<GameEvent, { type: 'born' }
 /** Toast texts for pairings that failed together: one per habitat, or a single count when there are many. */
 export function failedPairingToasts(failed: readonly Extract<GameEvent, { type: 'pairingFailed' }>[]): string[] {
   if (failed.length > MAX_PAIRING_TOASTS) return [t('toast.pairingFailedMany', { count: failed.length })];
-  return failed.map((e) => t('toast.pairingFailed', { habitat: habitatNameOf(e.habitatId) }));
+  return failed.map((e) => t(e.premium ? 'toast.pairingFailedBack' : 'toast.pairingFailed', { habitat: habitatNameOf(e.habitatId), premium: e.premium ?? 0 }));
 }
 
 /** The name of habitat `id` as it stands now (habitatName). */

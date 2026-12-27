@@ -6,6 +6,7 @@ import { durationText } from './animalInfo';
 import { Button } from './Button';
 import { Price } from './Cards';
 import { blockedReason, runCommand } from './command';
+import { FinishNow } from './FinishNow';
 import { Icon } from './Icon';
 import { KIND_ICON } from './icons';
 import { Panel, PanelSection } from './Panel';
@@ -34,11 +35,14 @@ export function CentrePanel({ centreId, onClose }: { centreId: number; onClose: 
         {centre.slots.map((slot, i) => {
           const animal = slot.job ? findAnimal(state, slot.job.animalId)?.animal : undefined;
           return (
-            <div key={i} className="flex items-center gap-2 rounded-card bg-mint/60 p-2.5 text-sm ring-1 ring-edge">
-              <span className="font-extrabold">{t(`centre.${slot.kind}`)}</span>
-              <span className="flex-1 text-right font-semibold text-ink-soft">
-                {slot.job ? `${animal?.name ?? ''} · ${durationText(slot.job.endsAt - at)}` : t('centre.free')}
-              </span>
+            <div key={i} className="flex flex-col gap-2 rounded-card bg-mint/60 p-2.5 text-sm ring-1 ring-edge">
+              <div className="flex items-center gap-2">
+                <span className="font-extrabold">{t(`centre.${slot.kind}`)}</span>
+                <span className="flex-1 text-right font-semibold text-ink-soft">
+                  {slot.job ? `${animal?.name ?? ''} · ${durationText(slot.job.endsAt - at)}` : t('centre.free')}
+                </span>
+              </div>
+              {slot.job && <FinishNow state={state} what="centre" habitatId={slot.job.habitatId} animalId={slot.job.animalId} endsAt={slot.job.endsAt} at={at} />}
             </div>
           );
         })}

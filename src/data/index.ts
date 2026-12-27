@@ -14,6 +14,7 @@ export * from './balance';
 export * from './equipment';
 export * from './firstSteps';
 export * from './goals';
+export * from './premium';
 export * from './safari';
 export { HOLIDAY_IDS, holidayAt, nextHoliday, type HolidayId } from './holidays';
 export { PENDING_MODELS, SPECIES_WITH_MODEL, hasModel } from './models';

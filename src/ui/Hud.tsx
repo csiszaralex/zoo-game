@@ -248,7 +248,7 @@ function MoneyBox({ hud, onAlbum, onSafari, onPhoto, onSettings }: { hud: RefObj
     <div className="flex flex-wrap justify-end gap-1.5 justify-self-end">
       <AttractivenessPill hud={hud} />
       <Currency icon="coin" label={t('hud.coins')} value={coins} className="bg-sun-soft" />
-      <Currency icon="premium" label={t('hud.premium')} value={premium} className="bg-gem-soft" />
+      <Currency icon="premium" label={t('hud.premium')} title={t('hud.premiumUse')} value={premium} className="bg-gem-soft" />
       <div className="pointer-events-auto flex min-h-11 items-center gap-1.5">
         <Button onClick={onAlbum} variant="mint" shape="badge" label={t('hud.album', { key: ALBUM_KEY })} className="size-11">
           <Icon name="book" className="size-6" />
@@ -310,12 +310,12 @@ function AttractivenessPill({ hud }: { hud: RefObject<HTMLDivElement | null> }) 
 }
 
 /** A money pill: on a change the number runs to the new value and the pill pulses (useCountUp). */
-function Currency({ icon, label, value, className }: { icon: IconName; label: string; value: number; className: string }) {
+function Currency({ icon, label, value, className, title = label }: { icon: IconName; label: string; value: number; className: string; title?: string }) {
   const { shown, changes } = useCountUp(value);
   return (
     <div
       key={changes}
-      title={label}
+      title={title}
       className={`${MONEY_PILL} gap-1.5 py-1 pl-1 pr-3 motion-reduce:animate-none ${changes > 0 ? 'animate-bump' : ''} ${className}`}
     >
       <Icon name={icon} className="size-7" />

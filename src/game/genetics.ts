@@ -40,6 +40,12 @@ export function inheritGenes(
   return { genes: result, state: next };
 }
 
+/** `a` as a parent that surely passes on gene `geneId`, for inheritGenes and cubVariantChances: a parent with two copies always does. */
+export const steered = (a: Animal, geneId: string): Animal => ({ ...a, genes: { ...a.genes, [geneId]: 2 } });
+
+/** The genes a pairing can be steered to pass on from `a`: known to be there in one copy, so passed on only half the time. */
+export const steerableGenes = (a: Animal): GeneDef[] => (a.geneTested ? liveGenesOf(a.speciesId).filter((g) => a.genes[g.id] === 1) : []);
+
 /** The colour variant the animal shows (dominant: one copy, recessive: two); of several, the lowest priority. */
 export function visibleVariant(a: Animal, genes: readonly GeneDef[]): GeneDef | null {
   const shown = genes.filter((g) => {

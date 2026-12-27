@@ -6,6 +6,7 @@ import {
   isAdult,
   pairChance,
   relation,
+  steered,
   type Animal,
   type CentreSlot,
   type CommandError,
@@ -102,9 +103,9 @@ export function geneLines(a: Animal, genes: readonly GeneDef[]): { gene: GeneDef
   });
 }
 
-/** The chance of each colour variant if the two have a cub; none told unless both had a gene test. */
-export function variantChances(a: Animal, b: Animal): { gene: GeneDef; chance: number }[] {
-  return a.geneTested && b.geneTested ? cubVariantChances(a, b, liveGenesOf(a.speciesId)) : [];
+/** The chance of each colour variant if the two have a cub, `a` surely passing on gene `steer`; none told unless both had a gene test. */
+export function variantChances(a: Animal, b: Animal, steer: string | null = null): { gene: GeneDef; chance: number }[] {
+  return a.geneTested && b.geneTested ? cubVariantChances(steer === null ? a : steered(a, steer), b, liveGenesOf(a.speciesId)) : [];
 }
 
 /** The names of the colour variants a tested animal carries unseen, "ezüstróka, keresztróka"; empty for an untested one. */
