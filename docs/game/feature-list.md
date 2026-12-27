@@ -186,8 +186,10 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Az eredeti gond: a díszek kb. 4 óra alatt megtérültek, akárhány egyforma volt belőlük, és a szökőkút mindet verte.
 - Kész: a 3 mezőn belüli egyformák egyre kevesebb vonzerőt adnak, de legalább a felét (`how-the-game-works.md` 4.1).
 
-**E7. Víztorony és raktár fejlesztése** (jó, S–M, #42)
-- Legyen: egy-egy épület, szintenként nagyobb kapacitással. A C2 után kevésbé sürgős.
+**E7. Víztorony és raktár fejlesztése** (ráér, S–M, #42)
+- Terv: egy-egy épület, szintenként nagyobb kapacitással.
+- Alex döntése (2026-12-28): későbbre marad. A mérés szerint 35 teli kifutó (334 állat) egy teljes köre 334 vizet és ételfajtánként legfeljebb 90
+  egységet kér, ez tároló nélkül is elfér (400 és 200). A G2 új fajai után érdemes újra megmérni.
 
 ### F. Élet és alkotás
 
@@ -263,11 +265,12 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 
 ### H. Mindenkinek: gépek, kezek, szemek
 
-**H1. Tablet és telefon** (jó, S az üzenet, M–L a teljes támogatás, #4)
+**H1. Tablet és telefon** (az üzenet KÉSZ, a teljes támogatás jó, M–L, #4)
 - Alex döntése: a játék elsődlegesen laptopra készül.
 - Ma: érintésre a lerakás és a bontás azonnal megtörténik, előnézet nélkül. A leírások csak rámutatásra jönnek elő.
-- Legyen: a kiadáshoz barátságos „számítógépen a legjobb” üzenet. A teljes támogatás (első koppintás előnézet, második megerősítés, (i) gomb,
-  `h-dvh`, álló nézet) később jöhet.
+- Kész: érintős eszközön egyszer megjelenik egy „Számítógépen a legjobb” kártya, a játék linkjét ki lehet másolni róla (`how-the-game-works.md` 10.1).
+- Később: a teljes támogatás (első koppintás előnézet, második megerősítés, (i) gomb,
+  `h-dvh`, álló nézet).
 
 **H2. Sebesség és minőségi szintek** (KÉSZ, kell, M–L, #4 és új)
 - A teli park (316 állat) 38 helyett 52 képkocka/mp a laptopon: távolról egyszerűbb állatformák, és minden második képkockában frissülő árnyék
@@ -292,6 +295,10 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 **H7. Licencek pótlása** (KÉSZ)
 - A színváltozatok, a képek és az ikonok a `public/models/LICENSES.md` listájában vannak, a programkönyvtárak licenceit a fordítás írja ki
   (`licenses.txt`), és a Beállításokból megnyitható.
+
+**H9. Fiók és szinkron** (tervezés, L, új): az A5 után
+- Alex kérése (2026-12-28): ugyanaz a park telefonon és laptopon is folytatható legyen, és lehessen tudni, hány különböző játékos van.
+- Előbb külön terv kell: belépés módja, szerver és adatbázis, mi történjen, ha két eszközön is játszottak, és az adatvédelem.
 
 **H8. Angol nyelv** (ráér, M, új): a 348 szöveg már egy fájlban van. Akkor érdemes, ha a szövegek leülepedtek.
 
@@ -324,7 +331,7 @@ Alex jóváhagyta, a négy issue lezárva.
 4. **Gyűjtés és egyéniség:** D2, D3, F1, F2.
 5. **Fő célok:** G2 első szakasza, G5, és velük együtt E1, E2, E3. Az új fajok, az E1 és az E2 egy közös kalibrálást kapnak.
 6. **Hely és hosszú táv:** H2, G1, a G2 további szakaszai, E4, talán D4.
-7. **Kiadás:** A5, H1, H4, H7.
+7. **Kiadás:** A5, H1, H4, H7, majd H9.
 8. **Utána, kedv szerint:** F3–F8, G4, H3, H5, H6, H8.
 
 **Ha csak öt dolog készül el még:** B1 (első lépések), C1 (végighúzás), D2 és D3 (album tippekkel), G2 (új fajok), G5 (szafari).

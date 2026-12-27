@@ -699,6 +699,14 @@ export const hu = {
   'save.failed': 'A mentés most nem sikerül. Folyamatosan újrapróbáljuk, addig ne zárd be a lapot, vagy töltsd le a mentést.',
   'save.download': 'Mentés letöltése',
 
+  'touch.title': 'Számítógépen a legjobb',
+  'touch.text': 'A WildNest számítógépre készült. Itt is kipróbálhatod, de építeni egérrel kényelmesebb.',
+  'touch.save': 'A parkod azon a gépen marad, ahol elkezdted.',
+  'touch.copy': 'Link másolása',
+  'touch.copied': 'Kimásoltam a linket.',
+  'touch.copyFailed': 'A másolás nem sikerült. A játék címe: {address}',
+  'touch.ok': 'Kipróbálom',
+
   'boot.loading': 'Az állatkert betöltése…',
   'boot.locked': 'A játék már nyitva van egy másik lapon.',
   'boot.lockedHint': 'Zárd be a másik lapot, majd töltsd újra ezt az oldalt.',

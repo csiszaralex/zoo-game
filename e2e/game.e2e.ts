@@ -576,6 +576,24 @@ test('the loading screen shows its animals before the game arrives, and the file
   expect(await licences.text()).toContain('three');
 });
 
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: ['clipboard-read', 'clipboard-write'] });
+
+  test('a card says once that the game is made for a computer, and copies its address', async ({ page }) => {
+    await openGame(page);
+    const card = page.getByRole('dialog', { name: t('touch.title') });
+    await expect(card).toBeVisible();
+    await button(page, t('touch.copy')).tap();
+    await expect(page.getByText(t('touch.copied'))).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(page.url()).origin);
+    await button(page, t('touch.ok')).tap();
+    await expect(card).toHaveCount(0);
+    await page.reload();
+    await gameLoaded(page);
+    await expect(card).toHaveCount(0);
+  });
+});
+
 test('a new game is asked twice, and the old zoo can be brought back', async ({ page }) => {
   const now = Date.now();
   await storeBeforeStart(page, JSON.stringify({ ...createNewGame(now, 'e2e', 1), playedAt: now, coins: 4321, level: 9, firstSteps: null }));
