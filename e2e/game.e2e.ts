@@ -366,6 +366,26 @@ test('a click puts down one decoration, wherever on its tile it lands', async ({
   await expect.poll(async () => (await storedGame(page))?.objects.filter((o) => o.kind === 'decor').length).toBe(spots.length);
 });
 
+test('the park gets a card and a cake on its birthday, even if the player comes weeks later', async ({ page }) => {
+  const now = Date.now();
+  const opened = now - 380 * 24 * HOUR_MS;
+  await storeBeforeStart(page, JSON.stringify({ ...createNewGame(opened, 'e2e', 1), playedAt: now, level: 20, firstSteps: null }));
+  await openGame(page);
+  await expect(page.getByRole('heading', { name: t('birthday.title') })).toBeVisible();
+  await button(page, t('birthday.place')).click();
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  await expect(page.getByText(t('birthday.stands'))).toBeVisible();
+  expect(await page.getByText(t('error.cakeStands')).count()).toBe(0);
+  const cakes = async () => (await storedGame(page))?.objects.flatMap((o) => (o.kind === 'birthday' ? [o.defId] : []));
+  await expect.poll(cakes).toEqual(['1']);
+
+  await page.reload();
+  await gameLoaded(page);
+  await expect(page.getByRole('heading', { name: t('birthday.title') })).toHaveCount(0);
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  await expect(page.getByText(t('birthday.stands'))).toBeVisible();
+});
+
 test('the seasons can be switched off, and the browser remembers it', async ({ page }) => {
   await openGame(page);
   await button(page, t('settings.title')).click();

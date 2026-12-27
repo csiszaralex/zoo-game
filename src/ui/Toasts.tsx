@@ -100,8 +100,8 @@ function undoableSales(): readonly Sale[] {
   return useToastStore.getState().toasts.find(isSalesToast)?.sales ?? [];
 }
 
-/** A golden statue pays nothing, so its sale is not told in coins. */
-const isTrophySale = (s: Sale): boolean => s.kind === 'object' && s.object.kind === 'trophy';
+/** A golden statue or a birthday cake pays nothing, so its sale is not told in coins. */
+const isTrophySale = (s: Sale): boolean => s.kind === 'object' && (s.object.kind === 'trophy' || s.object.kind === 'birthday');
 
 /** Shows what `sales` paid together, with the undo button, for UNDO_TOAST_MS. */
 function showSales(sales: readonly Sale[]): void {

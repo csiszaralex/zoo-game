@@ -84,6 +84,9 @@ export const STORAGE_PROPS: Readonly<Record<string, string>> = {
 /** Prop kind of the breeding centre: a stone house with a high roof (COMPOSITES in tools/models/import-props.ts). */
 export const CENTRE_PROP = 'breeding-centre';
 
+/** Prop kind of the cake of the park's birthdays (COMPOSITES in tools/models/import-props.ts). */
+export const BIRTHDAY_PROP = 'birthday-cake';
+
 /** Prop kind of the entrance gate (Ground). */
 export const ENTRANCE_GATE_PROP = 'entrance-gate';
 
@@ -143,6 +146,7 @@ export function objectProp(obj: PlacedObject | PropObject): string | undefined {
   if (obj.kind === 'shop') return SHOP_PROPS[obj.defId];
   if (obj.kind === 'decor') return DECOR_PROPS[obj.defId];
   if (obj.kind === 'storage') return STORAGE_PROPS[obj.defId];
+  if (obj.kind === 'birthday') return BIRTHDAY_PROP;
   return undefined;
 }
 

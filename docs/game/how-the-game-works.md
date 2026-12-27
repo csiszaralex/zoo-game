@@ -673,6 +673,9 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - **Évszakok** (`src/render/season.ts`): a park körüli erdő és rét a gép naptárát követi: márciustól virágos tavasz, júniustól nyár, szeptembertől
   sárga és vörös lombok, decembertől hó. A telek füve és a kifutók nem változnak. A Beállítások „Mindig nyár” gombja kikapcsolja, a böngésző
   jegyzi meg. Csak látvány: a játékra nem hat.
+- **A park születésnapja** (`src/game/birthday.ts`): a nyitás napján minden évben egy kártya jön a park számaival és egy ingyen tortával, rajta az év
+  számával. Nem lehet lekésni: ha a játékos csak hetekkel később nézi meg a parkot, akkor kapja meg. Évente egy torta állhat a parkban; amelyik nincs lerakva,
+  az az állatkönyv első oldaláról bármikor letehető. A torta nem hoz sem érmét, sem vonzerőt.
 - Erdő a telek körül, bekötőút és parkoló az alakokkal arányosan telő 16 hellyel, köd.
 - Teljesítmény: példányosítás (ösvény, kerítés, kellékek, erdő, szemét, látogatók), egy árnyékot vető fény,
   legfeljebb 2-es pixelsűrűség, a képen kívüli vagy kicsiben látszó állatok animációja ritkábban frissül. A laptopon

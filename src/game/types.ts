@@ -87,7 +87,13 @@ export interface TrophyObj extends Base {
   /** The species id. */
   defId: string;
 }
-export type PlacedObject = HabitatObj | ShopObj | DecorObj | PathObj | CentreObj | StorageObj | TrophyObj;
+/** The cake of one birthday of the park (src/game/birthday.ts); it only looks good. */
+export interface BirthdayObj extends Base {
+  kind: 'birthday';
+  /** Which birthday: '1' for the first. */
+  defId: string;
+}
+export type PlacedObject = HabitatObj | ShopObj | DecorObj | PathObj | CentreObj | StorageObj | TrophyObj | BirthdayObj;
 
 /** The goal the player picked: a species or a colour variant (by gene id) the zoo never had. */
 export interface OwnGoal {
@@ -140,4 +146,6 @@ export interface GameState {
   /** The first steps already paid (src/game/firstSteps.ts); null once all are, or when the player skipped the list. */
   firstSteps: FirstStep[] | null;
   goals: Goals;
+  /** The last birthday of the park the player has seen (src/game/birthday.ts). */
+  birthdaySeen: number;
 }

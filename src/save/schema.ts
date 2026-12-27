@@ -74,6 +74,7 @@ const placedObjectSchema = z.discriminatedUnion('kind', [
   }),
   z.strictObject({ ...base, kind: z.literal('storage'), defId: catalogId(ALL_STORAGE, 'storage') }),
   z.strictObject({ ...base, kind: z.literal('trophy'), defId: catalogId(ALL_SPECIES, 'species') }),
+  z.strictObject({ ...base, kind: z.literal('birthday'), defId: z.string().regex(/^[1-9]\d*$/) }),
   z.strictObject({
     ...base,
     kind: z.literal('centre'),
@@ -129,6 +130,8 @@ export const gameStateSchema = z.strictObject({
   firstSteps: z.array(z.enum(FIRST_STEPS)).nullable().default(null),
   // Nor does it get the opening goals: it goes on with the ones for now and for the week.
   goals: goalsSchema.default(() => newGoals(false)),
+  // A save from before the birthdays has seen none.
+  birthdaySeen: z.number().int().min(0).default(0),
 });
 
 // Strict type identity (not just mutual assignability, which would let an extra optional field slip through).

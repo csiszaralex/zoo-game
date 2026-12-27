@@ -3,7 +3,8 @@ import { getHabitat, type SpeciesDef } from '../data';
 import { variantOf, type Animal } from '../game';
 import { defName, formatNumber, t } from '../i18n/t';
 import { Icon } from './Icon';
-import { PORTRAIT_PX, portraitUrl, silhouetteUrl, stockIcon, trophyUrl } from './icons';
+import { BIRTHDAY_PROP } from '../render/objectProps';
+import { PORTRAIT_PX, decorUrl, portraitUrl, silhouetteUrl, stockIcon, trophyUrl } from './icons';
 import { animalInfo } from './valueInfo';
 
 /**
@@ -51,6 +52,11 @@ export function Silhouette({ speciesId, className = 'size-16' }: { speciesId: st
 /** The picture of a species' golden statue (public/trophies), in the frame of a Portrait. */
 export function TrophyPortrait({ speciesId, className = 'size-16' }: { speciesId: string; className?: string }) {
   return <Picture src={trophyUrl(speciesId)} className={`bg-white ${className}`} />;
+}
+
+/** The picture of the cake of the park's birthdays, in the frame of a Portrait. */
+export function CakePicture({ className = 'size-16' }: { className?: string }) {
+  return <Picture src={decorUrl(BIRTHDAY_PROP)} className={`bg-white ${className}`} />;
 }
 
 function Picture({ src, className }: { src: string; className: string }) {

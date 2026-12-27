@@ -40,6 +40,7 @@ export function sizeOf(o: FootprintSource): number {
     case 'storage':
       return getStorage(o.defId).size;
     case 'trophy':
+    case 'birthday':
       return 1;
   }
 }

@@ -86,6 +86,10 @@ Az összerakott modellek darabjai és helyük a `COMPOSITES` táblában vannak (
 
 A témák szerinti díszek összerakása a `DECOR_COMPOSITES` táblában van (`tools/models/decorProps.ts`). A csomagban nincs havas fa: ugyanaz a fenyő fehéren, kicsit feljebb tolva ül a zöldön, így minden ág teteje fehér, alatta zöld perem marad. A láng egy narancsra és sárgára színezett levélcsomó. A csomag `windmill` és `watermill` fájlja csak a vitorla és a kerék, a torony és a ház falakból és tetőből készült.
 
+### Szülinapi torta
+
+A `birthday-cake` (`COMPOSITES`, `tools/models/import-props.ts`) a Food Kit `cake-birthday` darabja a Nature Kit lapított `statue_block` talapzatán. Az év számát a játék rajzolja a talapzat két látható oldalára (`src/render/BirthdayPlate.tsx`).
+
 ### Évszakok színei
 
 A tavasz, a nyár, az ősz és a tél ugyanazokat a modelleket használja, csak a színük más (`SEASON_LOOKS`, `src/render/season.ts`): a lomb és a fű árnyalata, télen fehér a felfelé néző lapokon.

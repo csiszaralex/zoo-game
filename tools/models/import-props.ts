@@ -111,6 +111,11 @@ const SHELTER_POST = 1.45;
 
 /** Prop kinds put together from several files, in glTF units with y = 0 on the ground. */
 const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
+  // The number of the birthday goes on the front of its base (BirthdayPlate).
+  'birthday-cake': [
+    { pack: 'nature', file: 'statue_block', scale: [2, 0.857, 2] },
+    { pack: 'food', file: 'cake-birthday', at: [0, 0.3, 0], scale: 1.1 },
+  ],
   // The pieces of food on an animal's tray (src/render/foodPile.ts), each a Food Kit file as it is.
   'food-fish': [{ pack: 'food', file: 'fish' }],
   'food-meat': [{ pack: 'food', file: 'meat-raw' }],

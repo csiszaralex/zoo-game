@@ -24,5 +24,6 @@ export function createNewGame(now: number, playerId: string, seed: number): Game
     trashAt: null,
     firstSteps: [],
     goals: newGoals(true),
+    birthdaySeen: 0,
   };
 }

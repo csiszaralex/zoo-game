@@ -1,14 +1,16 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { ALL_GENES, SPECIES_WITH_MODEL, getSpecies, liveGenesOf, type GeneDef } from '../data';
-import { albumOf, pageDone, variantStep, type Album, type GameState } from '../game';
+import { albumOf, birthdayAt, cakeStands, pageDone, parkAge, variantStep, type Album, type GameState } from '../game';
 import { factsOf } from '../i18n/facts';
 import { defName, formatDate, t } from '../i18n/t';
 import type { Placement } from '../render/Scene';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
-import { Portrait, Silhouette, TrophyPortrait } from './Cards';
+import { cakePlacement } from './BirthdayDialog';
+import { CakePicture, Portrait, Silhouette, TrophyPortrait } from './Cards';
 import { Icon } from './Icon';
 import { Fact, Panel, PanelSection } from './Panel';
+import { useNow } from './useNow';
 import { variantName } from './variantName';
 
 interface AlbumPanelProps {
@@ -31,7 +33,7 @@ export function AlbumPanel({ speciesId, onOpen, onPlace, onClose }: AlbumPanelPr
   }, [speciesId]);
   return (
     <Panel key={speciesId} title={speciesId ? defName('species', speciesId) : t('album.title')} icon="book" onClose={onClose}>
-      {speciesId ? <SpeciesPage state={state} album={album} speciesId={speciesId} onBack={() => onOpen(undefined)} onPlace={onPlace} /> : <SpeciesGrid state={state} album={album} last={last} onOpen={onOpen} />}
+      {speciesId ? <SpeciesPage state={state} album={album} speciesId={speciesId} onBack={() => onOpen(undefined)} onPlace={onPlace} /> : <SpeciesGrid state={state} album={album} last={last} onOpen={onOpen} onPlace={onPlace} />}
     </Panel>
   );
 }
@@ -39,7 +41,7 @@ export function AlbumPanel({ speciesId, onOpen, onPlace, onClose }: AlbumPanelPr
 /** Whether the golden statue of a species stands in the zoo. */
 const trophyStands = (state: GameState, speciesId: string) => state.objects.some((o) => o.kind === 'trophy' && o.defId === speciesId);
 
-function SpeciesGrid({ state, album, last, onOpen }: { state: GameState; album: Album; last: RefObject<string | undefined>; onOpen: (speciesId: string) => void }) {
+function SpeciesGrid({ state, album, last, onOpen, onPlace }: { state: GameState; album: Album; last: RefObject<string | undefined>; onOpen: (speciesId: string) => void; onPlace: (p: Placement) => void }) {
   const lastButton = useRef<HTMLButtonElement>(null);
   // In braces: newer browsers return a promise from scrollIntoView, and an effect may return only its cleanup.
   useEffect(() => {
@@ -73,7 +75,33 @@ function SpeciesGrid({ state, album, last, onOpen }: { state: GameState; album: 
           );
         })}
       </div>
+      <Birthdays state={state} onPlace={onPlace} />
     </>
+  );
+}
+
+/** The park's birthdays: a cake for each one so far, and when the next one is. */
+function Birthdays({ state, onPlace }: { state: GameState; onPlace: (p: Placement) => void }) {
+  const age = parkAge(state, useNow());
+  return (
+    <PanelSection title={t('birthday.section')}>
+      <Note>{t('birthday.next', { date: formatDate(birthdayAt(state, age + 1)) })}</Note>
+      {Array.from({ length: age }, (_, i) => i + 1).map((year) => (
+        <div key={year} className="flex items-center gap-3 rounded-card bg-mint/60 p-2.5 ring-1 ring-edge">
+          <CakePicture className="size-18" />
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+            <span className="font-extrabold">{defName('birthday', String(year))}</span>
+            {cakeStands(state, year) ? (
+              <span className="text-xs font-semibold text-ink-soft">{t('birthday.stands')}</span>
+            ) : (
+              <Button variant="primary" onClick={() => onPlace(cakePlacement(year))}>
+                {t('birthday.place')}
+              </Button>
+            )}
+          </div>
+        </div>
+      ))}
+    </PanelSection>
   );
 }
 

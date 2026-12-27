@@ -35,6 +35,7 @@ import { albumOf, pageDone } from './album';
 import { equipmentResale, habitatResale, pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, shopTileLimit, shopTilesUsed, stockCapacity, stockCost } from './economy';
 import { careBonusActive, earnsCareBonus } from './careBonus';
 import { canPlace, connectedObjectIds, footprint, sizeOf, type GridError } from './grid';
+import { cakeStands, newBirthday, parkAge } from './birthday';
 import { setOwnGoal, swapGoal, type DoneGoal } from './goals';
 import { arrivalMeters, careStockNeed, firstAnimalMeters, firstCareOfDay, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
@@ -84,7 +85,9 @@ export type Command =
   | { type: 'skipFirstSteps' }
   /** Swaps the goal for now or for the week (src/game/goals.ts). */
   | { type: 'swapGoal'; goal: 'now' | 'week' }
-  | { type: 'setOwnGoal'; own: OwnGoal | null };
+  | { type: 'setOwnGoal'; own: OwnGoal | null }
+  /** The player has seen the card of the park's last birthday (src/game/birthday.ts). */
+  | { type: 'seeBirthday' };
 
 export const COMMAND_ERRORS = [
   'outOfBounds',
@@ -118,6 +121,7 @@ export const COMMAND_ERRORS = [
   'decorOnPath',
   'pageNotDone',
   'trophyStands',
+  'cakeStands',
 ] as const;
 export type CommandError = (typeof COMMAND_ERRORS)[number];
 
@@ -174,6 +178,8 @@ function defFor(kind: PlaceCmd['kind'], defId: string | undefined): Def | null {
     if (kind === 'storage') return { ...getStorage(defId), pathOnly: false };
     // A golden statue is free and has no level of its own: the finished page is its condition (place).
     if (kind === 'trophy') return { ...getSpecies(defId), unlockLevel: 0, cost: 0, size: 1, pathOnly: false };
+    // So is the cake of a birthday the park has had (place).
+    if (kind === 'birthday') return { unlockLevel: 0, cost: 0, size: 1, pathOnly: false };
     return getDecoration(defId);
   } catch {
     return null;
@@ -187,7 +193,7 @@ function newObject(cmd: PlaceCmd, id: number, now: number): PlacedObject | null 
   if (kind === 'habitat') return { id, kind, x, y, defId, animals: [], meters: fullMeters(now), birthAt: null, pairing: null, careBonusUntil: 0 };
   if (kind === 'shop') return { id, kind, x, y, defId, turn, lastCollectedAt: now };
   if (kind === 'centre') return { id, kind, x, y, defId, slots: [{ kind: CENTRE_SLOTS[0]!.kind, job: null }] };
-  if (kind === 'storage' || kind === 'trophy') return { id, kind, x, y, defId };
+  if (kind === 'storage' || kind === 'trophy' || kind === 'birthday') return { id, kind, x, y, defId };
   return { id, kind, x, y, defId, turn, fill: 0 };
 }
 
@@ -201,6 +207,11 @@ function place(state: GameState, cmd: PlaceCmd, now: number): CommandResult {
   if (cmd.kind === 'trophy') {
     if (!pageDone(albumOf(state), cmd.defId!)) return fail('pageNotDone');
     if (hasTrophy(state, cmd.defId!)) return fail('trophyStands');
+  }
+  if (cmd.kind === 'birthday') {
+    const year = Number(cmd.defId);
+    if (String(year) !== cmd.defId || !Number.isInteger(year) || year < 1 || year > parkAge(state, now)) return fail('notFound');
+    if (cakeStands(state, year)) return fail('cakeStands');
   }
   // The shop tile limit holds for new shops only: move does not check it, so an older zoo over it keeps its shops.
   if (cmd.kind === 'shop' && shopTilesUsed(state) + def.size ** 2 > shopTileLimit(state)) return fail('shopLimit');
@@ -304,7 +315,7 @@ function sell(state: GameState, cmd: Extract<Command, { type: 'sell' }>, now: nu
     coins = getStorage(obj.defId).resale;
   } else if (obj.kind === 'shop') {
     coins = getShop(obj.defId).resale + pendingShop(obj, connectedObjectIds(state).has(obj.id), now);
-  } else if (obj.kind === 'trophy') {
+  } else if (obj.kind === 'trophy' || obj.kind === 'birthday') {
     coins = 0;
   } else {
     coins = getDecoration(obj.defId).resale;
@@ -334,6 +345,7 @@ function undoSale(state: GameState, cmd: Extract<Command, { type: 'undoSale' }>,
   if (state.objects.some((o) => o.id === obj.id)) return fail('notNeeded');
   if (obj.kind === 'centre' && state.objects.some((o) => o.kind === 'centre')) return fail('alreadyBuilt');
   if (obj.kind === 'trophy' && hasTrophy(state, obj.defId)) return fail('trophyStands');
+  if (obj.kind === 'birthday' && cakeStands(state, Number(obj.defId))) return fail('cakeStands');
   if (obj.kind === 'shop' && shopTilesUsed(state) + sizeOf(obj) ** 2 > Math.max(shopTileLimit(state), sale.shopTiles)) return fail('shopLimit');
   const pathOnly = obj.kind === 'decor' && getDecoration(obj.defId).pathOnly;
   const gridError = canPlace(state, obj.kind, sizeOf(obj), obj.x, obj.y, undefined, { pathOnly });
@@ -730,5 +742,7 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return swapGoal(state, cmd, now);
     case 'setOwnGoal':
       return setOwnGoal(state, cmd);
+    case 'seeBirthday':
+      return newBirthday(state, now) === null ? fail('notNeeded') : success({ ...state, birthdaySeen: parkAge(state, now) });
   }
 }
