@@ -22,6 +22,7 @@ import { ErrorScreen } from './ui/ErrorScreen';
 import { AlbumPanel } from './ui/AlbumPanel';
 import { AreaDialog } from './ui/AreaDialog';
 import { AwayCard } from './ui/AwayCard';
+import { BirthdayDialog } from './ui/BirthdayDialog';
 import { CelebrationDialog } from './ui/CelebrationDialog';
 import { AnimalPanel } from './ui/AnimalPanel';
 import { HabitatPanel } from './ui/HabitatPanel';
@@ -189,9 +190,9 @@ export function App() {
   const back = useCallback((m: Mode) => {
     const r = stepBack(m);
     setMode(r.mode);
-    // A golden statue is placed from its page in the animal book, everything else from the build menu.
+    // A golden statue is placed from its page in the animal book, a birthday cake from the book's first page, everything else from the build menu.
     const placed = m.kind === 'place' ? m.placement : null;
-    if (r.menu) setPanel(placed?.kind === 'trophy' ? { kind: 'album', speciesId: placed.defId } : { kind: 'build' });
+    if (r.menu) setPanel(placed?.kind === 'trophy' ? { kind: 'album', speciesId: placed.defId } : placed?.kind === 'birthday' ? { kind: 'album' } : { kind: 'build' });
   }, []);
   // A click on bare ground (or on nothing) closes the open panel, but not the build menu: build mode stays on until
   // it is switched off.
@@ -503,6 +504,7 @@ export function App() {
       {photo && <PhotoBar />}
       {askedArea && <AreaDialog area={askedArea} onClose={closeArea} />}
       <CelebrationDialog />
+      <BirthdayDialog onPlace={pick} />
       <LevelUpDialog />
     </div>
   );

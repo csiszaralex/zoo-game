@@ -22,6 +22,7 @@ import { propDef } from './props';
 import type { CareCounts } from './reactions';
 import { MAX_LAND_TILES, PATH_HEIGHT, tileCenter, tilesCenter } from './tiles';
 import { Trash } from './Trash';
+import { BirthdayPlate } from './BirthdayPlate';
 import { TrophyView } from './TrophyView';
 import { Visitors } from './Visitors';
 import { sightsByTile } from './visitorInterest';
@@ -144,6 +145,8 @@ function ObjectView({ obj, connected, clickProps, careCounts, away }: ObjectView
       return connected ? null : <ShopMarker obj={obj} clickProps={clickProps} />;
     case 'trophy':
       return <TrophyView obj={obj} clickProps={clickProps} />;
+    case 'birthday':
+      return <BirthdayPlate obj={obj} />;
     case 'decor':
     case 'path':
     case 'centre':

@@ -22,9 +22,9 @@ import { buildInfo } from './valueInfo';
 /**
  * A build-menu tab: one placement kind, or the species catalogue (animals are bought in a habitat, not placed). The
  * storage buildings have no tab of their own: they share the special tab ('centre') with the breeding centre. The golden
- * statues are placed from the animal book (AlbumPanel).
+ * statues and the birthday cakes are placed from the animal book (AlbumPanel).
  */
-type Category = Exclude<Placement['kind'], 'storage' | 'trophy'> | 'animal';
+type Category = Exclude<Placement['kind'], 'storage' | 'trophy' | 'birthday'> | 'animal';
 
 /** The tabs in order; each tab's icon is KIND_ICON[kind] (src/ui/icons.ts). */
 const CATEGORIES: ReadonlyArray<{ kind: Category; label: HuKey }> = [
@@ -382,7 +382,7 @@ export function demolishBarText(state: GameState, id: number | null, at: number)
   const title = t('demolish.target', { name: obj.kind === 'habitat' ? habitatName(obj) : defName(obj.kind, obj.kind === 'path' ? obj.pathType : obj.defId) });
   const result = applyCommand(state, { type: 'sell', id: obj.id }, at);
   if (!result.ok) return { title, hint: t(`error.${result.error}`), tone: 'bad' };
-  if (obj.kind === 'trophy') return { title, hint: t('demolish.trophy'), tone: 'plain' };
+  if (obj.kind === 'trophy' || obj.kind === 'birthday') return { title, hint: t('demolish.trophy'), tone: 'plain' };
   const refund = t('demolish.refund', { coins: result.state.coins - state.coins });
   const detached = detachedBy(state, obj.id);
   if (detached === 0) return { title, hint: refund, tone: 'plain' };

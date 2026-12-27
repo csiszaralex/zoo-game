@@ -18,7 +18,7 @@ import { ALL_DECORATIONS, ALL_GENES, EQUIPMENT_KINDS, ALL_SPECIES, getSpecies } 
 import { EQUIPMENT_PROPS } from '../../src/render/equipment';
 import { MAIN_BUILDING_STAGES } from '../../src/render/mainBuilding';
 import { MODELS } from '../../src/render/models';
-import { DECOR_PROPS } from '../../src/render/objectProps';
+import { BIRTHDAY_PROP, DECOR_PROPS } from '../../src/render/objectProps';
 import { propDef } from '../../src/render/props';
 import { VARIANT_TEXTURES } from '../../src/render/variants';
 import { PORTRAIT_PX } from '../../src/ui/icons';
@@ -73,6 +73,7 @@ try {
   };
   for (const { id } of ALL_DECORATIONS) await drawPropTo(DECOR_PROPS[id] ?? '', join(DECOR, `${id}.webp`));
   for (const { prop } of MAIN_BUILDING_STAGES.slice(1)) await drawPropTo(prop, join(DECOR, `${prop}.webp`));
+  await drawPropTo(BIRTHDAY_PROP, join(DECOR, `${BIRTHDAY_PROP}.webp`));
   for (const kind of EQUIPMENT_KINDS) await drawPropTo(EQUIPMENT_PROPS[kind], join(EQUIPMENT, `${kind}.webp`));
   console.log(`${ALL_DECORATIONS.length} decorations, ${EQUIPMENT_KINDS.length} pieces of equipment`);
 

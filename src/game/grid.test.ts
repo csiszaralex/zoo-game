@@ -10,6 +10,7 @@ function makeState(objects: PlacedObject[] = []): GameState {
     version: 1,
     playerId: 'test',
     createdAt: 0,
+    birthdaySeen: 0,
     playedAt: 0,
     seed: 1,
     rng: 1,

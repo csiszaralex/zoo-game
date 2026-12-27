@@ -130,6 +130,7 @@ export const PROPS: Record<string, PropDef> = {
   'animal-pool': prop('/props/animal-pool.glb', 1.183, 0.28, 0.35),
   'climbing-frame': prop('/props/climbing-frame.glb', 0.898, 0.887, 0.46),
   'animal-shelter': prop('/props/animal-shelter.glb', 0.615, 2.021, 0.65),
+  'birthday-cake': prop('/props/birthday-cake.glb', 0.500, 0.700, 1),
   'food-fish': prop('/props/food-fish.glb', 0.311, 0.322, 0.5),
   'food-meat': prop('/props/food-meat.glb', 0.325, 0.064, 0.5),
   'food-ribs': prop('/props/food-ribs.glb', 0.308, 0.060, 0.5),
