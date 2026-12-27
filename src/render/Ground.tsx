@@ -94,6 +94,8 @@ export function Ground({ onTileClick, onTileHover, onTilePointerDown, onTilePoin
           onTilePointerMove?.(null, e.nativeEvent);
         }}
         onClick={(e) => {
+          // The tiles are boxes: the slanting ray often goes on into the side of the next one, which would be a second click.
+          e.stopPropagation();
           if (isDragClick(e)) return;
           const t = tileOf(e);
           if (t) onTileClick(t.x, t.y);

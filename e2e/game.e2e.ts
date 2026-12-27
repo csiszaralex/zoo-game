@@ -350,6 +350,22 @@ test('a finished page of the animal book gives a golden statue, which stands aft
   await expect(page.getByText(t('album.rewardStands'))).toBeVisible();
 });
 
+test('a click puts down one decoration, wherever on its tile it lands', async ({ page }) => {
+  await storeBeforeStart(page, JSON.stringify({ ...createNewGame(Date.now(), 'e2e', 1), level: 20, coins: 100_000, firstSteps: null }));
+  await openGame(page);
+  await page.keyboard.press('e');
+  await button(page, t('build.cat.decor')).click();
+  await page.getByRole('button', { name: defName('decor', 'bush') }).first().click();
+  const spots = Array.from({ length: 6 }, (_, i) => ({ x: 450 + i * 80, y: 340 + i * 5 }));
+  // The placement bar says the same of the tile just taken; a second command would show it as a toast, which soon goes by itself.
+  const refused = page.locator('[aria-live]').getByText(t('error.occupied'));
+  for (const s of spots) {
+    await page.mouse.click(s.x, s.y);
+    expect(await refused.count()).toBe(0);
+  }
+  await expect.poll(async () => (await storedGame(page))?.objects.filter((o) => o.kind === 'decor').length).toBe(spots.length);
+});
+
 test('a shop is turned while it is placed, and again where it stands', async ({ page }) => {
   const start = createNewGame(Date.now(), 'e2e', 1);
   await storeBeforeStart(page, JSON.stringify({ ...start, level: 20, coins: 100_000, firstSteps: null }));
