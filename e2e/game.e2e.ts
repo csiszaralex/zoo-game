@@ -626,7 +626,8 @@ test('an area beside the plot is bought on its sign, built on, and is there afte
   await page.getByRole('button', { name: defName('habitat', 'savanna') }).first().click();
   // The landscape stays: a click on it says so and builds nothing.
   await page.mouse.click(IN_THE_BAY.x, IN_THE_BAY.y);
-  await expect(page.getByText(t('error.landscape'))).toBeVisible();
+  // The placement bar says it too, before or after the toast.
+  await expect(page.getByText(t('error.landscape')).first()).toBeVisible();
   await page.mouse.click(ON_THE_BROOK.x, ON_THE_BROOK.y);
   await expect.poll(async () => (await storedGame(page))?.objects.map((o) => o.x < 0)).toEqual([true]);
 });
