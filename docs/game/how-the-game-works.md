@@ -652,6 +652,8 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   (`src/ui/BuildMenu.tsx:demolishBarText`).
 - **Értesítések** felül középen, 3 másodpercig (az eladásé 8 másodpercig, „Visszavonás” gombbal, 3.4); **szintlépés ablak** a jutalommal és a „Megnyílt” rácsával;
   visszatéréskor a **„Míg távol voltál” kártya** (9.).
+- **„Számítógépen a legjobb” kártya** (`src/ui/TouchNotice.tsx`): telefonon és tableten, vagyis ahol az ujj a fő mutatóeszköz, böngészőnként egyszer.
+  A játék címe kimásolható róla.
 
 ### 10.2 Panelek
 

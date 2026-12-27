@@ -60,6 +60,7 @@ import { StockPanel } from './ui/StockPanel';
 import { SweepBar, useSweepOffered } from './ui/SweepBar';
 import { SWEEP_TOOLS, sweepStep, type SweepTool } from './ui/sweep';
 import { Toasts, pushToast } from './ui/Toasts';
+import { TouchNotice } from './ui/TouchNotice';
 import { hasWebgl2 } from './ui/webgl';
 
 declare global {
@@ -520,6 +521,7 @@ export function App() {
       <CelebrationDialog />
       <BirthdayDialog onPlace={pick} />
       <LevelUpDialog />
+      <TouchNotice />
     </div>
   );
 }
