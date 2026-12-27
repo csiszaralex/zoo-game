@@ -19,6 +19,7 @@
     "import-texture": "tsx tools/models/import-texture.ts",
     "import-portraits": "tsx tools/models/portraits.ts",
     "import-loading-picture": "tsx tools/models/loading-picture.ts",
+    "import-brand": "tsx tools/brand/brand.ts",
     "import-sounds": "tsx tools/sounds/import.ts"
   },
   "dependencies": {

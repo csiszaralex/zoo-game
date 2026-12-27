@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { assetUrl } from '../assetUrl';
 import { t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
@@ -12,6 +13,7 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
   const state = useGameStore((s) => s.state);
   return (
     <Panel title={t('help.title')} icon="help" onClose={onClose}>
+      <img src={assetUrl('/brand/logo.webp')} alt="" className="mx-auto h-40" />
       {HELP_TOPICS.map((topic) => (
         <section key={topic} className="flex flex-col gap-2">
           <Button expanded={topic === open} onClick={() => setOpen(topic === open ? null : topic)}>

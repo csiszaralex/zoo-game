@@ -3,10 +3,10 @@
  * transform, which the browser goes on doing while the game's start keeps the page busy.
  */
 #loading {
-  /* A pixel of the picture: smaller on a narrow screen, larger on a wide one. */
-  --u: clamp(0.45px, 100vw / 760, 1.35px);
+  /* A pixel of the picture: smaller on a narrow or low screen, larger on a big one. */
+  --u: clamp(0.45px, min(100vw / 760, 100vh / 620), 1.35px);
   /* Where the animals stand, from the top. */
-  --ground: 62%;
+  --ground: 72%;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -50,6 +50,17 @@
   /* The grass, a path as wide as the herd needs, and the grass again. */
   background: linear-gradient(#93c77c 0 calc(6 * var(--u)), #e6d3a8 0 calc(40 * var(--u)), #d3bd8c 0 calc(44 * var(--u)), #93c77c 0);
 }
+/* In the sky between the top of the page and the giraffe's horns. */
+.loading-logo {
+  position: absolute;
+  top: 3%;
+  bottom: calc(100% - var(--ground) + 125 * var(--u));
+  left: 50%;
+  width: 88vw;
+  height: calc(var(--ground) - 125 * var(--u) - 3%);
+  object-fit: contain;
+  translate: -50%;
+}
 .loading-herd {
   position: absolute;
   bottom: calc(100% - var(--ground) - 26 * var(--u));
@@ -74,7 +85,7 @@
 }
 .loading-text {
   position: absolute;
-  inset: calc(var(--ground) + 64 * var(--u)) 0 auto;
+  inset: calc(var(--ground) + 56 * var(--u)) 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;

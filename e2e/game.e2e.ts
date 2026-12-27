@@ -559,13 +559,15 @@ test('the loading screen shows its animals before the game arrives, and the file
   await expect(page.getByText(t('boot.loading'))).toBeVisible();
   const herd = page.locator('.loading-herd img');
   await expect(herd).toHaveCount(5);
+  await expect(page).toHaveTitle(t('game.name'));
+  await expect(page.getByRole('img', { name: t('game.name') })).toBeVisible();
   await expect.poll(() => herd.evaluateAll((all) => all.every((img) => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
   start();
   await gameLoaded(page);
   await expect(page.locator('#loading')).toHaveCount(0);
 
   // Everything but the page itself has its content's hash in its address (assetUrl, public/_headers).
-  const plain = addresses.filter((u) => u.protocol.startsWith('http') && u.pathname !== '/' && u.pathname !== '/favicon.ico');
+  const plain = addresses.filter((u) => u.protocol.startsWith('http') && u.pathname !== '/');
   expect(plain.length).toBeGreaterThan(20);
   expect(plain.filter((u) => !u.pathname.startsWith('/assets/') && !/^\?v=[0-9a-f]{8}$/.test(u.search)).map(String)).toEqual([]);
 

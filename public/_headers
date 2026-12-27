@@ -2,6 +2,8 @@
 # for the rest with it (src/assetUrl.ts), so a changed file always has a new address.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+/brand/*
+  Cache-Control: public, max-age=31536000, immutable
 /decor/*
   Cache-Control: public, max-age=31536000, immutable
 /equipment/*

@@ -3,6 +3,9 @@
  * ./t), `error.<CommandError>` for command errors, the rest per screen. `{name}` marks a variable for t().
  */
 export const hu = {
+  'game.name': 'WildNest',
+  'game.description': 'Építsd fel a saját állatkerted: gondozd az állatokat, tenyéssz ritka színeket, és hozz haza új lakókat a szafariról. Ingyen, a böngészőben.',
+
   'species.zebra': 'Zebra',
   'species.donkey': 'Szamár',
   'species.alpaca': 'Alpaka',
@@ -589,7 +592,7 @@ export const hu = {
   'newGame.second': 'Biztosan újrakezdem',
   'newGame.started': 'Új játék indult. A régi állatkerted a Beállításokban, a „Korábbi mentések” között van.',
 
-  'help.title': 'Súgó',
+  'help.title': 'WildNest súgó',
   'help.topic.care': 'Gondozás',
   'help.topic.money': 'Pénz és látogatók',
   'help.topic.breeding': 'Tenyésztés és gének',
@@ -687,9 +690,9 @@ export const hu = {
   'settings.importFailed': 'A fájl nem érvényes mentés, a jelenlegi játék maradt.',
   'settings.copyFailed': 'A jelenlegi játékról nem sikerült másolatot készíteni, ezért minden maradt a régiben.',
   'settings.saveFailed': 'Az új állást nem sikerült tárolni.',
-  'settings.creditsTitle': 'Készítők',
+  'settings.creditsTitle': 'A WildNest készítői',
   'settings.creditsLibraries': 'A programkönyvtárak és licenceik',
-  'settings.credits': 'Állatmodellek és színváltozatok: Alex, Meshy segítségével. Ikonok: a játékhoz rajzolva. Épületek, díszek és látogatók: Kenney (CC0). Hangok: Kenney, a USC filmes hangkönyvtára és The Designer’s Choice (CC0).',
+  'settings.credits': 'Logó: Alex, Gemini segítségével. Állatmodellek és színváltozatok: Alex, Meshy segítségével. Ikonok: a játékhoz rajzolva. Épületek, díszek és látogatók: Kenney (CC0). Hangok: Kenney, a USC filmes hangkönyvtára és The Designer’s Choice (CC0).',
 
   'save.failed': 'A mentés most nem sikerül. Folyamatosan újrapróbáljuk, addig ne zárd be a lapot, vagy töltsd le a mentést.',
   'save.download': 'Mentés letöltése',

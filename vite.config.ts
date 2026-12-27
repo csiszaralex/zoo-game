@@ -32,14 +32,22 @@ function assetHashes(): Record<string, string> {
   )
 }
 
-/** Fills in what index.html cannot look up: its texts (`{{boot.loading}}`), and the hashes of the files it shows, like assetUrl. */
+/** Where the game is played: a shared link's picture needs a whole address. */
+const SITE = 'https://zoo-game.csalex.dev'
+
+/** Fills in what index.html cannot look up: its texts (`{{boot.loading}}`), the site, and the hashes of its files, like assetUrl. */
 function pageValues(hashes: Record<string, string>): Plugin {
+  const values: Record<string, string> = { ...hu, site: SITE }
   return {
     name: 'page-values',
     transformIndexHtml: (html) =>
       html
-        .replace(/{{([\w.]+)}}/g, (_, key: string) => (hu as Record<string, string>)[key] ?? key)
-        .replace(/\/loading\/[\w-]+\.webp/g, (path) => (hashes[path] ? `${path}?v=${hashes[path]}` : path)),
+        .replace(/{{([\w.]+)}}/g, (_, key: string) => {
+          const value = values[key]
+          if (value === undefined) throw new Error(`index.html: no value for ${key}`)
+          return value
+        })
+        .replace(/\/(?:loading|brand)\/[\w-]+\.\w+/g, (path) => (hashes[path] ? `${path}?v=${hashes[path]}` : path)),
   }
 }
 

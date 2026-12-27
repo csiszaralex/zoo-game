@@ -279,9 +279,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
   (`how-the-game-works.md` 10.5).
 - Később: teljes billentyűzetes játék.
 
-**H4. Saját név és arculat** (kell a kiadáshoz, S, új)
-- Ma: a lap címe „Zoo”, nincs ikonja, leírása és megosztóképe.
-- Legyen: önálló, más játékra nem hasonlító név, ikon, leírás, megosztókép.
+**H4. Saját név és arculat** (KÉSZ)
+- A játék neve WildNest. A logó a betöltőképen és a súgóban látszik, a böngészőfülnek saját ikonja van, a megosztott linkhez leírás és kép jár
+  (`how-the-game-works.md` 11.). A `wildnest.app` cím később jön: a mentés a címhez kötődik, ezért még a játékosok érkezése előtt érdemes költözni.
 
 **H5. Telepíthető, offline is indul** (jó, M, #61): az A5 után, biztonságos frissítési üzenettel.
 
