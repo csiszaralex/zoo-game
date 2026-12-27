@@ -1,0 +1,111 @@
+/*
+ * The loading screen (index.html): the animals walk in place while the land passes behind them. Everything that moves moves by its
+ * transform, which the browser goes on doing while the game's start keeps the page busy.
+ */
+#loading {
+  /* A pixel of the picture: smaller on a narrow screen, larger on a wide one. */
+  --u: clamp(0.45px, 100vw / 760, 1.35px);
+  /* Where the animals stand, from the top. */
+  --ground: 62%;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(#d5eefb, var(--color-mint) var(--ground));
+  color: var(--color-ink);
+}
+#root > #loading {
+  position: fixed;
+}
+.loading-hills,
+.loading-trees {
+  position: absolute;
+  bottom: calc(100% - var(--ground));
+  left: 0;
+  animation: loading-pass var(--time) linear infinite;
+}
+/* Drawn past the right edge by one tile, the length of a round of its movement. */
+.loading-hills {
+  width: calc(100% + var(--tile));
+  background-repeat: repeat-x;
+  background-size: var(--tile) 100%;
+  --tile: calc(1200 * var(--u));
+  --time: 60s;
+  height: calc(170 * var(--u));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 170' preserveAspectRatio='none'%3E%3Cpath fill='%23cfe8c3' d='M0 90C150 10 300 10 450 80S750 150 900 70 1100 40 1200 90V170H0Z'/%3E%3Cpath fill='%23b9dcaa' d='M0 130C200 60 350 100 600 120S1000 60 1200 130V170H0Z'/%3E%3C/svg%3E");
+}
+.loading-trees {
+  --tile: calc(1000 * var(--u));
+  --time: 14s;
+  display: flex;
+}
+/* Enough of them for a screen 4000 pixels wide. */
+.loading-trees img {
+  max-width: none;
+  width: var(--tile);
+  height: calc(165 * var(--u));
+}
+.loading-ground {
+  position: absolute;
+  inset: var(--ground) 0 0;
+  /* The grass, a path as wide as the herd needs, and the grass again. */
+  background: linear-gradient(#93c77c 0 calc(6 * var(--u)), #e6d3a8 0 calc(40 * var(--u)), #d3bd8c 0 calc(44 * var(--u)), #93c77c 0);
+}
+.loading-herd {
+  position: absolute;
+  bottom: calc(100% - var(--ground) - 26 * var(--u));
+  left: 50%;
+  display: flex;
+  align-items: flex-end;
+  gap: calc(20 * var(--u));
+  translate: -50%;
+}
+.loading-herd > div {
+  position: relative;
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  overflow: hidden;
+}
+/* The strip of the walk's ten moments, side by side (STEPS, tools/models/loading-picture.ts). */
+.loading-herd img {
+  max-width: none;
+  width: 1000%;
+  height: 100%;
+  animation: loading-walk var(--time) steps(10) infinite;
+}
+.loading-text {
+  position: absolute;
+  inset: calc(var(--ground) + 64 * var(--u)) 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.loading-track {
+  width: 18rem;
+  height: 0.875rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-leaf-soft);
+  box-shadow: var(--shadow-board);
+}
+.loading-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-leaf);
+  transform: translateX(-100%);
+}
+@keyframes loading-pass {
+  to {
+    transform: translateX(calc(-1 * var(--tile)));
+  }
+}
+@keyframes loading-walk {
+  to {
+    transform: translateX(-100%);
+  }
+}
+[data-less-motion] #loading :is(.loading-hills, .loading-trees, .loading-herd img) {
+  animation: none;
+}

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./ui/loading.css";
 
 /* Reduced motion is the player's choice, the operating system's by default: startView (src/store/viewSettings.ts) sets the attribute. */
 @custom-variant motion-reduce (&:where([data-less-motion], [data-less-motion] *));

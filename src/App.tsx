@@ -422,9 +422,11 @@ export function App() {
   if (booted?.kind === 'locked') return <LockedScreen />;
   if (booted?.kind === 'corrupt') return <RecoveryScreen raw={booted.raw} onNewGame={() => bootNewGame().then(setBooted)} />;
   const loadingScreen = <LoadingScreen booted={booted !== null} firstFrame={firstFrame} />;
-  if (!booted) return loadingScreen;
+  const page = 'relative h-screen w-screen overflow-hidden select-none';
+  // The loading screen has the same place in both, so it goes on when the save arrives instead of starting over.
+  if (!booted) return <div className={page}>{loadingScreen}</div>;
   return (
-    <div className="relative h-screen w-screen overflow-hidden select-none">
+    <div className={page}>
       {loadingScreen}
       <Scene
         onTileClick={onTileClick}

@@ -546,6 +546,30 @@ test('with less motion the park stands still, as the operating system asks or as
   await expect.poll(moves).toBe(true);
 });
 
+test('the loading screen shows its animals before the game arrives, and the files may be kept for good', async ({ page }) => {
+  const addresses: URL[] = [];
+  page.on('request', (r) => addresses.push(new URL(r.url())));
+  let start = () => {};
+  const held = new Promise<void>((resolve) => (start = resolve));
+  await page.route('**/assets/*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(page.getByText(t('boot.loading'))).toBeVisible();
+  const herd = page.locator('.loading-herd img');
+  await expect(herd).toHaveCount(5);
+  await expect.poll(() => herd.evaluateAll((all) => all.every((img) => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  start();
+  await gameLoaded(page);
+  await expect(page.locator('#loading')).toHaveCount(0);
+
+  // Everything but the page itself has its content's hash in its address (assetUrl, public/_headers).
+  const plain = addresses.filter((u) => u.protocol.startsWith('http') && u.pathname !== '/' && u.pathname !== '/favicon.ico');
+  expect(plain.length).toBeGreaterThan(20);
+  expect(plain.filter((u) => !u.pathname.startsWith('/assets/') && !/^\?v=[0-9a-f]{8}$/.test(u.search)).map(String)).toEqual([]);
+});
+
 test('a new game is asked twice, and the old zoo can be brought back', async ({ page }) => {
   const now = Date.now();
   await storeBeforeStart(page, JSON.stringify({ ...createNewGame(now, 'e2e', 1), playedAt: now, coins: 4321, level: 9, firstSteps: null }));
