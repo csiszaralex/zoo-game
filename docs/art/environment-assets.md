@@ -90,6 +90,10 @@ A témák szerinti díszek összerakása a `DECOR_COMPOSITES` táblában van (`t
 
 A `birthday-cake` (`COMPOSITES`, `tools/models/import-props.ts`) a Food Kit `cake-birthday` darabja a Nature Kit lapított `statue_block` talapzatán. Az év számát a játék rajzolja a talapzat két látható oldalára (`src/render/BirthdayPlate.tsx`).
 
+### Ünnepi díszek
+
+Az összeállításuk a `HOLIDAY_COMPOSITES` táblában van (`tools/models/holidayProps.ts`). A Nature Kit és a Food Kit darabjai mellett saját, egyszerű formákból állnak (golyó, tojás, szív, szellem, csillag és társaik, `tools/models/shapes.ts`), mert ilyen fájl nincs a csomagokban. A `garland-<ünnep>` füzér a bejárati úton áll az ünnep alatt.
+
 ### Évszakok színei
 
 A tavasz, a nyár, az ősz és a tél ugyanazokat a modelleket használja, csak a színük más (`SEASON_LOOKS`, `src/render/season.ts`): a lomb és a fű árnyalata, télen fehér a felfelé néző lapokon.

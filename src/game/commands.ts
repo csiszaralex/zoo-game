@@ -19,6 +19,7 @@ import {
   getShop,
   getSpecies,
   getStorage,
+  holidayAt,
   ALL_STOCK,
   type AreaId,
   type CareType,
@@ -122,6 +123,7 @@ export const COMMAND_ERRORS = [
   'pageNotDone',
   'trophyStands',
   'cakeStands',
+  'offSeason',
 ] as const;
 export type CommandError = (typeof COMMAND_ERRORS)[number];
 
@@ -203,6 +205,7 @@ function place(state: GameState, cmd: PlaceCmd, now: number): CommandResult {
   const def = defFor(cmd.kind, cmd.defId);
   if (!def) return fail('notFound');
   if (def.unlockLevel > state.level) return fail('locked');
+  if ('holiday' in def && def.holiday && def.holiday !== holidayAt(now)) return fail('offSeason');
   if (cmd.kind === 'centre' && state.objects.some((o) => o.kind === 'centre')) return fail('alreadyBuilt');
   if (cmd.kind === 'trophy') {
     if (!pageDone(albumOf(state), cmd.defId!)) return fail('pageNotDone');

@@ -22,6 +22,8 @@ export const LIGHTS: Readonly<Record<string, readonly Light[]>> = {
   pizzeria: [lantern(0.95, 0.62)],
   bookshop: [lantern(-0.95, 0.62), lantern(0.05, 0.62)],
   campfire: [{ x: 0, z: 0, y: 0.3, reach: 1.5 }],
+  'jack-o-lantern': [{ x: 0.15, z: 0.15, y: 0.4, reach: 1.1 }],
+  'christmas-tree': [{ x: 0.3, z: 0.3, reach: 1.8 }],
   // In front of its door; the larger ones have lanterns, and light in the passage.
   'main-building': [{ x: -0.5, z: 0.75, reach: 1.3 }],
   'main-building-2': [lantern(-0.75, 1.35), lantern(0.75, 1.35)],

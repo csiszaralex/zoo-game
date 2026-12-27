@@ -180,6 +180,22 @@ A „12 óra alatt” oszlop a plafonig felhalmozott bevétel: 720 perc / ciklus
 | romos oszlopsor (`ruins`) | 59 | 3 400 | 170 | 3 | nem |
 | vízimalom (`watermill`) | 60 | 3 600 | 180 | 3 | nem |
 
+**Ünnepi díszek** (`src/data/holidays.ts`, a gép naptára szerint). Az 1. szinttől, de csak az ünnepük idején vehetők meg, 20 érme pontonként, mint
+a többi dísz. Minden évben visszatérnek, a megvett dísz örökre megmarad, bármikor áthelyezhető, és az eladása visszavonható. A Díszek fül a soron
+lévő ünnepet az elejére teszi, a többinél kiírja, mikor jön legközelebb. Valentin-nap: február 7-től 14-ig. Húsvét: a húsvétvasárnap előtti két hét, húsvéthétfőig.
+Halloween: október 20-tól november 2-ig. Karácsony: december 1-től január 6-ig. Ilyenkor a bejárat és a főépület is felöltözik (`src/render/dressLayout.ts`).
+
+| Dísz | Ünnep | Ár | Vonzerő | Méret |
+| --- | --- | --- | --- | --- |
+| szívkapu (`heartGate`) | Valentin-nap | 240 | 12 | 1 |
+| rózsaágyás (`roseBed`) | Valentin-nap | 160 | 8 | 1 |
+| tojásfészek (`eggNest`) | húsvét | 160 | 8 | 1 |
+| tojásfa (`eggTree`) | húsvét | 240 | 12 | 1 |
+| töklámpás (`jackOLantern`) | Halloween | 160 | 8 | 1 |
+| kísértetfa (`ghostTree`) | Halloween | 240 | 12 | 1 |
+| karácsonyfa (`christmasTree`) | karácsony | 1 200 | 60 | 2 |
+| hóember (`snowman`) | karácsony | 160 | 8 | 1 |
+
 A 12. szinttől nyíló díszek vonzerőpontonként legalább 20 érmébe kerülnek, és mezőnként egyik sem ad többet a szökőkút 20 pontjánál: új
 kinézetet adnak, nem jobb üzletet (`data.test.ts` őrzi). Ösvénnyel együtt számolva a nagyok jobban kihasználják a helyet: díszburkolat két
 oldalán végig rakva a szökőkút 13,7, a vízimalom 18,7 vonzerőt ad mezőnként, a kifutók közepe 20,4, a legjobb 28,5.

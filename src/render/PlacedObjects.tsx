@@ -23,6 +23,7 @@ import type { CareCounts } from './reactions';
 import { MAX_LAND_TILES, PATH_HEIGHT, tileCenter, tilesCenter } from './tiles';
 import { Trash } from './Trash';
 import { BirthdayPlate } from './BirthdayPlate';
+import { HolidayDress } from './HolidayDress';
 import { TrophyView } from './TrophyView';
 import { Visitors } from './Visitors';
 import { sightsByTile } from './visitorInterest';
@@ -108,6 +109,7 @@ export const PlacedObjects = memo(function PlacedObjects({ onObjectClick, intera
       ))}
       <PropGroups groups={models} onPieceClick={onModelClick} pieceTarget={propTarget} />
       <FoodPiles habitats={habitats} />
+      <HolidayDress />
       <LampLights groups={models} />
       <HiddenInPhoto>
         <CoinMarkers />

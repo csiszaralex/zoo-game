@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { ALL_DECORATIONS, DECOR_THEMES, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, SPECIES_WITH_MODEL } from '../data';
+import { ALL_DECORATIONS, DECOR_THEMES, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, HOLIDAY_IDS, SPECIES_WITH_MODEL, holidayAt, nextHoliday, type HolidayId } from '../data';
 import { applyCommand, detachedBy, shopTileLimit, shopTilesUsed, type GameState } from '../game';
-import { defName, t, type HuKey } from '../i18n/t';
+import { defName, formatDate, t, type HuKey } from '../i18n/t';
 import type { Placement, PlacementVerdict } from '../render/Scene';
 import { canTurn } from '../render/placement';
 import { useHighlightStore } from '../render/highlight';
@@ -99,13 +99,37 @@ function itemsOf(kind: Exclude<Category, 'animal' | 'decor'>): Item[] {
   }
 }
 
-/** The cards of a tab, the decorations under a heading for each theme (DECOR_THEMES). */
-function sectionsOf(kind: Exclude<Category, 'animal'>): { title?: HuKey; items: Item[] }[] {
+interface Section {
+  title?: HuKey;
+  /** A line under the title. */
+  note?: string;
+  /** Its cards cannot be picked now. */
+  closed?: boolean;
+  items: Item[];
+}
+
+/**
+ * The cards of a tab, the decorations under a heading for each theme (DECOR_THEMES) and each holiday: the one that is on
+ * at `at` first, the others last, with the day they come back.
+ */
+export function sectionsOf(kind: Exclude<Category, 'animal'>, at: number): Section[] {
   if (kind !== 'decor') return [{ items: itemsOf(kind) }];
-  return DECOR_THEMES.map((theme) => ({
-    title: `build.theme.${theme}` as const,
-    items: ALL_DECORATIONS.filter((d) => d.theme === theme).map((d) => catalogItem('decor', d)),
-  }));
+  const on = holidayAt(at);
+  const holiday = (id: HolidayId): Section => ({
+    title: `holiday.${id}`,
+    note: id === on ? t('build.holidayOn') : t('build.holidayNext', { date: formatDate(nextHoliday(id, at)) }),
+    closed: id !== on,
+    items: ALL_DECORATIONS.filter((d) => d.holiday === id).map((d) => catalogItem('decor', d)),
+  });
+  const others = HOLIDAY_IDS.filter((id) => id !== on).sort((a, b) => nextHoliday(a, at) - nextHoliday(b, at));
+  return [
+    ...(on ? [holiday(on)] : []),
+    ...DECOR_THEMES.map((theme) => ({
+      title: `build.theme.${theme}` as const,
+      items: ALL_DECORATIONS.filter((d) => d.theme === theme).map((d) => catalogItem('decor', d)),
+    })),
+    ...others.map(holiday),
+  ];
 }
 
 /** The card of a shop or decoration. */
@@ -191,19 +215,20 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
           ))}
         </>
       ) : (
-        sectionsOf(category).map((section) => (
+        sectionsOf(category, now()).map((section) => (
           <section key={section.title ?? category} className="flex flex-col gap-1.5">
             {section.title && <h3 className="text-sm font-extrabold">{t(section.title)}</h3>}
+            {section.note && <p className="text-xs font-semibold text-ink-soft">{section.note}</p>}
             <div className="grid grid-cols-2 gap-2.5 pb-1">
               {section.items.map((item) => {
-                const locked = item.unlockLevel > level;
+                const locked = section.closed || item.unlockLevel > level;
                 const built = item.placement.kind === 'centre' && hasCentre;
                 return (
                   // The bubble shows on hover and on keyboard focus, above the card, without moving the grid.
                   <div key={item.key} className="group relative flex flex-col">
                     <Button
                       onClick={() => onPick(item.placement)}
-                      reason={locked ? t('build.unlockAt', { level: item.unlockLevel }) : built ? t('error.alreadyBuilt') : null}
+                      reason={section.closed ? t('error.offSeason') : locked ? t('build.unlockAt', { level: item.unlockLevel }) : built ? t('error.alreadyBuilt') : null}
                       pointed={points.includes(`card:${item.key}`)}
                       shape="card"
                     >

@@ -1,10 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
-import { ALL_GENES, ALL_SPECIES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, equipmentCost, getArea, getHabitat, getShop, getSpecies, type AreaId, type CareType, type FirstStep } from '../src/data';
+import { ALL_GENES, ALL_SPECIES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, equipmentCost, getArea, getHabitat, getShop, getSpecies, nextHoliday, type AreaId, type CareType, type FirstStep } from '../src/data';
 import { advanceTime, albumOf, createNewGame, type GameState, type HabitatObj } from '../src/game';
 import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
 import { factsOf } from '../src/i18n/facts';
-import { defName, t } from '../src/i18n/t';
+import { defName, formatDate, t } from '../src/i18n/t';
 import { QUALITIES } from '../src/render/quality';
 import { BESIDE_HABITAT, GATE, IN_THE_BAY, MAIN_BUILDING, MAP_MIDDLE, ON_THE_BROOK, button, gameLoaded, openGame, storeBeforeStart, storedGame, storedText, test } from './zoo';
 
@@ -395,6 +395,36 @@ test('the seasons can be switched off, and the browser remembers it', async ({ p
   await gameLoaded(page);
   await button(page, t('settings.title')).click();
   await expect(button(page, t('season.always'))).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the decorations of a holiday are sold while it is on, and tell when they return after', async ({ page }) => {
+  // The first of July: no holiday is on, and Halloween is the next one.
+  const shiftTo = (at: number) => page.addInitScript((to) => {
+    const real = Date.now.bind(Date);
+    const start = real();
+    Date.now = () => real() - start + to;
+  }, at);
+  const summer = new Date(2027, 6, 1, 12).getTime();
+  const halloween = nextHoliday('halloween', summer);
+  await shiftTo(summer);
+  await storeBeforeStart(page, JSON.stringify({ ...createNewGame(summer, 'e2e', 1), coins: 1000, firstSteps: null }));
+  await openGame(page);
+  const openDecorations = async () => {
+    await page.keyboard.press('e');
+    await button(page, t('build.cat.decor')).click();
+  };
+  const card = page.getByRole('button', { name: defName('decor', 'jackOLantern') });
+  await openDecorations();
+  await expect(card).toBeDisabled();
+  await expect(page.getByText(t('build.holidayNext', { date: formatDate(halloween) }))).toBeVisible();
+
+  await shiftTo(halloween + HOUR_MS);
+  await page.reload();
+  await gameLoaded(page);
+  await openDecorations();
+  await card.click();
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  await expect.poll(async () => (await storedGame(page))?.objects.some((o) => o.kind === 'decor' && o.defId === 'jackOLantern')).toBe(true);
 });
 
 test('a shop is turned while it is placed, and again where it stands', async ({ page }) => {
