@@ -16,6 +16,7 @@ export * from './firstSteps';
 export * from './goals';
 export * from './premium';
 export * from './safari';
+export * from './traits';
 export { HOLIDAY_IDS, holidayAt, nextHoliday, type HolidayId } from './holidays';
 export { PENDING_MODELS, SPECIES_WITH_MODEL, hasModel } from './models';
 export { ALL_GENES, getGene, liveGenesOf } from './genes';

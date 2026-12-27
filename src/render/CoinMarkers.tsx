@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import type { Group } from 'three';
-import { connectedObjectIds, footprint, pendingMainBuilding, pendingShop, type GameState } from '../game';
+import { connectedObjectIds, footprint, parkRules, pendingMainBuilding, pendingShop, type GameState } from '../game';
 import { now, useGameStore } from '../store/gameStore';
 import { collectLevel, mainFill, shopCollectLevel, shopFill, type CollectLevel } from './collectLevel';
 import { mainBuildingAt } from './mainBuilding';
@@ -38,10 +38,11 @@ export function coinMarkers(state: GameState, at: number): Marker[] {
   const main = mainBuildingAt(state.level);
   add('main', main.top, collectLevel(mainFill(state, at), pendingMainBuilding(state, at)), main.coinScale);
   const connected = connectedObjectIds(state);
+  const rules = parkRules(state);
   for (const o of state.objects) {
     if (o.kind !== 'shop') continue;
     const [x, , z] = tilesCenter(footprint(o));
-    add(String(o.id), [x, propHeight(objectProp(o)), z], shopCollectLevel(shopFill(o, at), pendingShop(o, connected.has(o.id), at)));
+    add(String(o.id), [x, propHeight(objectProp(o)), z], shopCollectLevel(shopFill(o, at, rules), pendingShop(o, connected.has(o.id), at, rules)));
   }
   return markers;
 }

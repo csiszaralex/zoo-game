@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
-import { ALL_GENES, ALL_SPECIES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, SAFARI_CHOICE_PREMIUM, SAFARI_FUEL, SAFARI_SIZE, SAFARI_START, equipmentCost, getArea, getHabitat, getShop, getSpecies, nextHoliday, steerPremium, type AreaId, type CareType, type FirstStep } from '../src/data';
+import { ALL_GENES, ALL_SPECIES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, SAFARI_CHOICE_PREMIUM, SAFARI_FUEL, SAFARI_SIZE, SAFARI_START, equipmentCost, getArea, getHabitat, getShop, getSpecies, nextHoliday, steerPremium, type AreaId, type CareType, type FirstStep, type TraitId } from '../src/data';
 import { advanceTime, albumOf, createNewGame, safariChoices, safariQuarry, type GameState, type HabitatObj } from '../src/game';
 import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
 import { factsOf } from '../src/i18n/facts';
@@ -569,13 +569,35 @@ test('a new game is asked twice, and the old zoo can be brought back', async ({ 
 test('the help opens with its key and from the settings', async ({ page }) => {
   await openGame(page);
   await page.keyboard.press('h');
-  await expect(page.getByText(helpLines('care', 1)[0]!)).toBeVisible();
+  await expect(page.getByText(helpLines('care', { level: 1, traits: [] })[0]!)).toBeVisible();
   await page.keyboard.press('h');
-  await expect(page.getByText(helpLines('care', 1)[0]!)).toHaveCount(0);
+  await expect(page.getByText(helpLines('care', { level: 1, traits: [] })[0]!)).toHaveCount(0);
   await button(page, t('settings.title')).click();
   await button(page, t('settings.help', { key: 'H' })).click();
   await page.getByRole('button', { name: t('help.topic.keys') }).click();
   await expect(page.getByText(t('help.key.zoom'))).toBeVisible();
+});
+
+test('a level 45 park picks its traits, free at first and for coins after', async ({ page }) => {
+  const start = createNewGame(Date.now(), 'e2e', 1);
+  const pair = [testAnimal(10, 'zebra', 'f'), testAnimal(11, 'zebra', 'm')];
+  const objects = [testPath(1, 7, 13), { ...testHabitat(2, pair), x: 5, y: 12 }];
+  await storeBeforeStart(page, JSON.stringify({ ...start, level: 45, coins: 100_000, firstSteps: null, nextId: 100, objects }));
+  await openGame(page);
+  await button(page, t('traits.waiting')).click();
+  const option = (id: TraitId) => page.getByRole('heading', { name: t(`trait.${id}`) }).locator('xpath=../../..').getByRole('button');
+  // The third choice is still closed.
+  await expect(option('market')).toHaveCount(0);
+  await option('night').click();
+  const game = async () => {
+    const s = await storedGame(page);
+    return s && { traits: s.traits, paid: s.coins < 100_000 };
+  };
+  await expect.poll(game).toEqual({ traits: ['night'], paid: false });
+  await option('explorer').click();
+  await expect(button(page, t('traits.waiting'))).toHaveCount(0);
+  await option('family').click();
+  await expect.poll(game).toEqual({ traits: ['explorer', 'family'], paid: true });
 });
 
 test('photo mode hides the interface, saves a picture, and Escape brings the game back', async ({ page }) => {

@@ -22,4 +22,5 @@ export { animalAttractiveness, animalResale, cubVariantChances, drawBoughtGenes,
 export { advanceTime, freeSlots, geneTestFee, giveBirth, kinshipFactor, nurseryFee, pairChance, pairFee, pairingMs, pairSince } from './time';
 export { centreOf, inCentre } from './zoo';
 export { atHome, attractiveness, attractivenessOf, conversionCost, groundTrash, pathBonusTiles, trashPenalty, visitorsPerHour, pendingMainBuilding, equipmentResale, habitatResale, pendingShop, shopTileLimit, shopTilesUsed, stockCapacity, stockCost, type AttractivenessParts } from './economy';
+export { mainCapMs, openTraitChoice, parkRules, pickedTrait, shopCapMs, traitCost } from './traits';
 export { dropTrash, trashIntervalMs, trashSaturated } from './trash';

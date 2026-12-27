@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHOP_ACCRUAL_CAP_MS, SHOP_TILES_MAX, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, getShop, getSpecies, getStock, mainBuildingCapMs } from '../data';
+import { BASE_RULES, SHOP_ACCRUAL_CAP_MS, SHOP_TILES_MAX, TICKET_PRICE, VISITORS_PER_ATTRACTIVENESS, getShop, getSpecies, getStock, mainBuildingCapMs } from '../data';
 import { applyCommand } from './commands';
 import { attractiveness, attractivenessOf, pathBonusTiles, pendingMainBuilding, pendingShop, shopTileLimit, shopTilesUsed, stockCost, visitorsPerHour } from './economy';
 import { createNewGame } from './newGame';
@@ -144,19 +144,19 @@ describe('pendingShop', () => {
   it('shop pays earn per full period and keeps the partial cycle after collecting', () => {
     const now = T0 + 2.5 * STATION_PERIOD;
     const s = zoo([entrancePath, station(T0)]);
-    expect(pendingShop(station(T0), true, now)).toBe(2 * STATION_EARN);
+    expect(pendingShop(station(T0), true, now, BASE_RULES)).toBe(2 * STATION_EARN);
     const r = applyCommand(s, { type: 'collect', target: 20 }, now);
     if (!r.ok) throw new Error(r.error);
     expect(r.state.coins).toBe(s.coins + 2 * STATION_EARN);
     expect(r.events).toEqual([{ type: 'collected', target: 20, coins: 2 * STATION_EARN }]);
     const after = r.state.objects.find((o) => o.id === 20) as ShopObj;
     expect(after.lastCollectedAt).toBe(T0 + 2 * STATION_PERIOD);
-    expect(pendingShop(after, true, now + 0.5 * STATION_PERIOD)).toBe(STATION_EARN);
+    expect(pendingShop(after, true, now + 0.5 * STATION_PERIOD, BASE_RULES)).toBe(STATION_EARN);
   });
 
   it('shop accrual stops at 12 hours', () => {
     const expected = Math.floor(SHOP_ACCRUAL_CAP_MS / STATION_PERIOD) * STATION_EARN;
-    expect(pendingShop(station(T0), true, T0 + 30 * DAY)).toBe(expected);
+    expect(pendingShop(station(T0), true, T0 + 30 * DAY, BASE_RULES)).toBe(expected);
     const s = zoo([entrancePath, station(T0)]);
     const now = T0 + 30 * DAY;
     const r = applyCommand(s, { type: 'collect', target: 20 }, now);
@@ -165,7 +165,7 @@ describe('pendingShop', () => {
   });
 
   it('unconnected shop has 0 pending and cannot be collected, saying it is not connected', () => {
-    expect(pendingShop(station(T0), false, T0 + DAY)).toBe(0);
+    expect(pendingShop(station(T0), false, T0 + DAY, BASE_RULES)).toBe(0);
     const s = zoo([station(T0, 0, 0)]);
     expect(applyCommand(s, { type: 'collect', target: 20 }, T0 + DAY)).toEqual({ ok: false, error: 'notConnected' });
   });
@@ -197,7 +197,7 @@ describe('clock moved backwards', () => {
   it('clock moved backwards yields 0 pending, never negative', () => {
     const s = zoo([meadowWithZebras(7, 11), entrancePath, station(T0)]);
     const past = T0 - HOUR;
-    expect(pendingShop(station(T0), true, past)).toBe(0);
+    expect(pendingShop(station(T0), true, past, BASE_RULES)).toBe(0);
     expect(pendingMainBuilding(s, past)).toBe(0);
     expect(applyCommand(s, { type: 'collect', target: 'main' }, past)).toEqual({ ok: false, error: 'nothingToCollect' });
     expect(applyCommand(s, { type: 'collect', target: 20 }, past)).toEqual({ ok: false, error: 'nothingToCollect' });

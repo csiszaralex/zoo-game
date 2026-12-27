@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { GOAL_COINS, NOW_GOALS_PER_DAY, OWN_GOAL_PREMIUM, WEEK_GOAL_PREMIUM } from '../data';
-import { goalCoins, goalDone, ownGoalChoices, ownGoalSpecies, type DoneGoal, type OwnGoal } from '../game';
+import { GOAL_COINS, NOW_GOALS_PER_DAY, OWN_GOAL_PREMIUM, TRAIT_CHOICES, WEEK_GOAL_PREMIUM } from '../data';
+import { goalCoins, goalDone, openTraitChoice, ownGoalChoices, ownGoalSpecies, type DoneGoal, type OwnGoal } from '../game';
 import { t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
@@ -13,7 +13,7 @@ import { Panel, PanelSection } from './Panel';
 import { useNow } from './useNow';
 
 /** The goal for now, the one for the week, and the player's own: a species or a colour variant to pick from those the zoo never had. */
-export function GoalsPanel({ onClose }: { onClose: () => void }) {
+export function GoalsPanel({ onTraits, onClose }: { onTraits: () => void; onClose: () => void }) {
   const state = useGameStore((s) => s.state);
   const at = useNow();
   const current = currentGoal(state);
@@ -35,6 +35,16 @@ export function GoalsPanel({ onClose }: { onClose: () => void }) {
         )}
       </PanelSection>
       <PanelSection title={t('goals.own')}>{own ? <Own own={own} /> : <OwnChoices />}</PanelSection>
+      {state.level >= TRAIT_CHOICES[0]!.level && (
+        <PanelSection title={t('traits.title')}>
+          <Button onClick={onTraits}>
+            <span className="flex items-center gap-2">
+              <Icon name="trait" className="size-6" />
+              {t(openTraitChoice(state) ? 'traits.waiting' : 'traits.show')}
+            </span>
+          </Button>
+        </PanelSection>
+      )}
     </Panel>
   );
 }

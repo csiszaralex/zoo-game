@@ -1,4 +1,4 @@
-import type { AreaId, CareType, CentreSlotKind, EquipmentKind, FirstStep, NowGoal, OpeningGoal, PathTypeId, SafariRegion, WeekGoal, Sex, StockItem } from '../data';
+import type { AreaId, CareType, CentreSlotKind, EquipmentKind, FirstStep, NowGoal, OpeningGoal, PathTypeId, SafariRegion, WeekGoal, Sex, StockItem, TraitId } from '../data';
 
 export interface MeterState {
   lastFilledAt: number;
@@ -163,6 +163,8 @@ export interface GameState {
   mainBuilding: { lastCollectedAt: number; settledAt: number; banked: number };
   /** The areas bought beside the plot (src/data/areas.ts). */
   areas: AreaId[];
+  /** The park's traits, at most one from each of TRAIT_CHOICES (src/data/traits.ts). */
+  traits: TraitId[];
   objects: PlacedObject[];
   nextId: number;
   /** Animals that left the zoo (sold), as they were when they left; keeps the family tree whole (src/game/family.ts). */

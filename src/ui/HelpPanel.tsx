@@ -9,7 +9,7 @@ import { Panel } from './Panel';
 /** The help: short topics (src/ui/help.ts), one open at a time. */
 export function HelpPanel({ onClose }: { onClose: () => void }) {
   const [open, setOpen] = useState<HelpTopic | null>('care');
-  const level = useGameStore((s) => s.state.level);
+  const state = useGameStore((s) => s.state);
   return (
     <Panel title={t('help.title')} icon="help" onClose={onClose}>
       {HELP_TOPICS.map((topic) => (
@@ -26,7 +26,7 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
               <Keys />
             ) : (
               <ul className="flex list-disc flex-col gap-1.5 pl-6 text-sm font-semibold marker:text-leaf">
-                {helpLines(topic, level).map((line) => (
+                {helpLines(topic, state).map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>

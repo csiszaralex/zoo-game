@@ -1,5 +1,5 @@
-import { HOUR_MS, SHOP_ACCRUAL_CAP_MS, getShop } from '../data';
-import { connectedObjectIds, pendingShop, type GameState, type ShopObj } from '../game';
+import { HOUR_MS, getShop } from '../data';
+import { connectedObjectIds, parkRules, pendingShop, shopCapMs, type GameState, type ShopObj } from '../game';
 
 /** What the shop panel tells about a shop (ShopPanel). */
 export interface ShopInfo {
@@ -12,12 +12,13 @@ export interface ShopInfo {
 
 export function shopInfo(state: GameState, shop: ShopObj, at: number): ShopInfo {
   const { earn, periodMs } = getShop(shop.defId);
+  const rules = parkRules(state);
   const connected = connectedObjectIds(state).has(shop.id);
   const elapsed = Math.max(0, at - shop.lastCollectedAt);
-  const fullMs = Math.max(0, SHOP_ACCRUAL_CAP_MS - elapsed);
+  const fullMs = Math.max(0, shopCapMs(shop.defId, rules) - elapsed);
   return {
     coinsPerHour: (earn * HOUR_MS) / periodMs,
-    pending: pendingShop(shop, connected, at),
+    pending: pendingShop(shop, connected, at, rules),
     times: connected ? { nextMs: fullMs > 0 ? periodMs - (elapsed % periodMs) : null, fullMs } : null,
   };
 }

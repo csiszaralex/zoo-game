@@ -29,6 +29,7 @@ import {
   type ShopDef,
   type SpeciesDef,
   type StockItem,
+  type TraitId,
 } from '../data';
 import {
   advanceTime,
@@ -46,6 +47,7 @@ import {
   isAdult,
   nurseryFee,
   pairFee,
+  parkRules,
   pendingMainBuilding,
   pendingShop,
   shopTileLimit,
@@ -88,6 +90,8 @@ export interface SimOptions {
    * sure, the first steps and the goals (trackGoals) pay. The xp table is measured without it (calibrationSessions): a one-time gift is no income.
    */
   headStart?: boolean;
+  /** The traits the player picks for the park, each as soon as its level offers it; none by default. */
+  traits?: readonly TraitId[];
 }
 
 /** A new game without the head start of SimOptions.headStart: no first steps, and an animal born in the zoo already left it. */
@@ -336,6 +340,7 @@ class Player {
   /** SimOptions.headStart: without it the goals pay nothing either. */
   private readonly withGoals: boolean;
   private readonly species: readonly SpeciesDef[];
+  private readonly traits: readonly TraitId[];
   /** REPEAT_ATTRACTIVENESS for the mixed strategy, 1 for the single one. */
   private readonly repeatFactor: number;
   /** Saves up for the next species (#37); the `single` player stacks the best species instead and does not. */
@@ -349,6 +354,7 @@ class Player {
     this.repeatFactor = opts.strategy === 'single' ? 1 : REPEAT_ATTRACTIVENESS;
     this.savesUp = opts.strategy !== 'single';
     this.species = opts.species ?? ALL_SPECIES;
+    this.traits = opts.traits ?? [];
     const scores = new Map(this.species.map((s) => [s.id, habitatXpPerActiveMinute(s, opts)]));
     this.speciesScore = (s) => scores.get(s.id) as number;
   }
@@ -374,6 +380,8 @@ class Player {
     const passed = advanceTime(this.state, now);
     this.state = passed.state;
     this.report(passed.events, now);
+    // One too early or picked already is refused.
+    for (const trait of this.traits) this.run({ type: 'pickTrait', trait }, now);
     this.collectAll(now);
     this.cleanAll(now);
     this.careAll(now);
@@ -392,7 +400,7 @@ class Player {
     if (pendingMainBuilding(this.state, now) > 0) this.run({ type: 'collect', target: 'main' }, now);
     const connected = connectedObjectIds(this.state);
     for (const o of this.state.objects) {
-      if (o.kind === 'shop' && pendingShop(o, connected.has(o.id), now) > 0) {
+      if (o.kind === 'shop' && pendingShop(o, connected.has(o.id), now, parkRules(this.state)) > 0) {
         this.run({ type: 'collect', target: o.id }, now);
       }
     }
@@ -468,7 +476,7 @@ class Player {
         if (!isAdult(a, now)) {
           if (canSpend(nurseryFee(s)) && this.run({ type: 'startNursery', habitatId: h.id, animalId: a.id }, now)) this.breeding.nursery++;
         } else if (!a.geneTested && liveGenesOf(s.id).length > 0) {
-          if (canSpend(geneTestFee(s)) && this.run({ type: 'startGeneTest', habitatId: h.id, animalId: a.id }, now)) this.breeding.geneTests++;
+          if (canSpend(geneTestFee(s, parkRules(this.state))) && this.run({ type: 'startGeneTest', habitatId: h.id, animalId: a.id }, now)) this.breeding.geneTests++;
         }
       }
     }

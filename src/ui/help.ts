@@ -2,7 +2,6 @@ import {
   BIN_CAPACITY,
   BIN_RADIUS,
   BREEDING,
-  CARE_BONUS_FACTOR,
   CARE_BONUS_MS,
   CARE_BONUS_THRESHOLD,
   CARE_MIN_EMPTINESS,
@@ -17,21 +16,20 @@ import {
   OWN_GOAL_PREMIUM,
   RESALE_RATE,
   SAFARI_CHOICE_PREMIUM,
-  SAFARI_FUEL,
   SAFARI_REFILL,
   SAFARI_ROAD_COST,
   SAFARI_ROUGH_COST,
   SAFARI_TRIPS_MAX,
   SAFARI_UNLOCK_LEVEL,
-  SHOP_ACCRUAL_CAP_MS,
   TICKET_PRICE,
+  TRAIT_CHOICES,
   TRASH_PENALTY_MAX,
   TRASH_PENALTY_PER_PIECE,
   WEEK_GOAL_PREMIUM,
-  mainBuildingCapMs,
   steerPremium,
   type Rarity,
 } from '../data';
+import { mainCapMs, parkRules, type GameState } from '../game';
 import { t, type HuKey } from '../i18n/t';
 import type { IconName } from './icons';
 import { ALBUM_KEY, HELP_KEY, MUTE_KEY, PHOTO_KEY, SAFARI_KEY, STOCK_KEY, TOOL_KEYS, TURN_KEY } from './shortcuts';
@@ -56,25 +54,27 @@ const last = (byRarity: readonly number[]) => hours(byRarity.at(-1)!);
 /** Kinship of two full siblings (src/game/family.ts, kinship). */
 const SIBLINGS = 0.25;
 
-/** The sentences of a topic. Every number comes from the constant the game itself uses, so the help cannot go stale. */
-export function helpLines(topic: Exclude<HelpTopic, 'keys'>, level: number): string[] {
+/** The sentences of a topic, as true for `park`. Every number comes from the constant the game itself uses, so the help cannot go stale. */
+export function helpLines(topic: Exclude<HelpTopic, 'keys'>, park: Pick<GameState, 'level' | 'traits'>): string[] {
+  const rules = parkRules(park);
   switch (topic) {
     case 'care':
       return [
         t('help.care.meters', { empty: percent(CARE_MIN_EMPTINESS) }),
         t('help.care.urgent', { urgent: percent(CARE_URGENT_STEP / CARE_SCALE_STEPS) }),
         t('help.care.noHarm'),
-        t('help.care.bonus', { full: percent(CARE_BONUS_THRESHOLD), hours: hours(CARE_BONUS_MS), bonus: percent(CARE_BONUS_FACTOR - 1) }),
+        t('help.care.bonus', { full: percent(CARE_BONUS_THRESHOLD), hours: hours(CARE_BONUS_MS), bonus: percent(rules.careBonusFactor - 1) }),
         t('help.care.firstOfDay', { factor: FIRST_CARE_OF_DAY_FACTOR }),
         t('help.care.sweep'),
       ];
     case 'money':
       return [
-        t('help.money.tickets', { price: TICKET_PRICE, hours: hours(mainBuildingCapMs(level)) }),
+        t('help.money.tickets', { price: TICKET_PRICE, hours: hours(mainCapMs(park)) }),
         t('help.money.attract', { home: percent(HOME_BONUS) }),
-        t('help.money.shops', { hours: hours(SHOP_ACCRUAL_CAP_MS) }),
+        t('help.money.shops', { hours: hours(rules.shopCapMs) }),
         t('help.money.trash', { piece: percent(TRASH_PENALTY_PER_PIECE), max: percent(TRASH_PENALTY_MAX), radius: BIN_RADIUS, capacity: BIN_CAPACITY }),
         t('help.money.sell', { share: percent(RESALE_RATE) }),
+        t('help.money.traits', { levels: TRAIT_CHOICES.map((c) => `${c.level}.`).join(', ') }),
       ];
     case 'breeding':
       return [
@@ -88,12 +88,12 @@ export function helpLines(topic: Exclude<HelpTopic, 'keys'>, level: number): str
           nurseryTo: last(BREEDING.nurseryMs),
         }),
         t('help.breeding.genes', { chance: percent(BREEDING.carrierChance) }),
-        t('help.breeding.test', { hours: hours(BREEDING.geneTestMs) }),
+        t('help.breeding.test', { hours: hours(rules.geneTestMs) }),
       ];
     case 'safari':
       return [
         t('help.safari.trips', { level: SAFARI_UNLOCK_LEVEL, max: SAFARI_TRIPS_MAX }),
-        t('help.safari.fuel', { fuel: SAFARI_FUEL, road: SAFARI_ROAD_COST, rough: SAFARI_ROUGH_COST }),
+        t('help.safari.fuel', { fuel: rules.safariFuel, road: SAFARI_ROAD_COST, rough: SAFARI_ROUGH_COST }),
         t('help.safari.tracks'),
         t('help.safari.animal'),
       ];

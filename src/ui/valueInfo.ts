@@ -1,7 +1,7 @@
 import {
   ALL_STOCK,
+  BASE_RULES,
   BIN_CAPACITY,
-  BREEDING,
   BIN_ID,
   BIN_RADIUS,
   CARE_TYPES,
@@ -16,6 +16,7 @@ import {
   getStock,
   getStorage,
   liveGenesOf,
+  type ParkRules,
   type PathTypeId,
   type SpeciesDef,
   type StockItem,
@@ -28,8 +29,8 @@ import { durationText } from './animalInfo';
 // cards, the habitat panel's header, the park summary under the HUD and the stock panel; the bin's fill is
 // binFillLine (src/render/trashLayout.ts), next to the bin's drawing.
 
-/** What the build menu's bubble says about an item: its description, then the numbers that set it apart. */
-export function buildInfo(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'storage' | 'path', id: string): string {
+/** What the build menu's bubble says about an item: its description, then the numbers that set it apart, by the park's `rules`. */
+export function buildInfo(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'storage' | 'path', id: string, rules: ParkRules = BASE_RULES): string {
   if (kind === 'path') return `${t('build.pathHint')} ${pathEffect(id as PathTypeId)}`;
   const desc = t(`desc.${kind}.${id}` as HuKey);
   switch (kind) {
@@ -37,7 +38,7 @@ export function buildInfo(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'stora
       return `${desc} ${t('info.attractiveness', { amount: getHabitat(id).attractiveness })} ${homeOf(id)}`;
     case 'decor':
       if (id === BIN_ID) return `${desc} ${t('info.bin', { capacity: BIN_CAPACITY, radius: BIN_RADIUS })}`;
-      return `${desc} ${t('info.attractiveness', { amount: getDecoration(id).attractiveness })}`;
+      return `${desc} ${t('info.attractiveness', { amount: getDecoration(id).attractiveness * rules.decorRate })}`;
     case 'shop': {
       const shop = getShop(id);
       return `${desc} ${t('build.earns', { coins: shop.earn, period: durationText(shop.periodMs) })}`;
@@ -81,7 +82,7 @@ function storageRoom(id: string): string {
  * drinks, the XP each care pays an animal, then how much more a cub brings and, for a species with a colour variant
  * in play (liveGenesOf), a variant, and the equipment it likes best.
  */
-export function animalInfo(species: SpeciesDef): string {
+export function animalInfo(species: SpeciesDef, rules: ParkRules = BASE_RULES): string {
   const care = t('info.animal', {
     attractiveness: species.attractiveness,
     feedEvery: everyText(species.drainMs.feed),
@@ -91,8 +92,8 @@ export function animalInfo(species: SpeciesDef): string {
   const xp = t('info.careXp', {
     cares: CARE_TYPES.map((c) => t('info.careXpItem', { care: t(`care.${c}`).toLowerCase(), xp: species.xp[c] })).join(', '),
   });
-  const more = [t('info.cub', { rate: BREEDING.cubAttractivenessRate })];
-  if (liveGenesOf(species.id).length > 0) more.push(t('info.variant', { rate: BREEDING.variantAttractivenessRate }));
+  const more = [t('info.cub', { rate: rules.cubRate })];
+  if (liveGenesOf(species.id).length > 0) more.push(t('info.variant', { rate: rules.variantRate }));
   return `${t('info.headcount', { count: species.maxAdults })}. ${care}. ${xp}. ${more.join(', ')}. ${t('info.favourite', { equipment: defName('equipment', species.favourite).toLowerCase() })}.`;
 }
 

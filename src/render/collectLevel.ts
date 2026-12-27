@@ -1,5 +1,5 @@
-import { SHOP_ACCRUAL_CAP_MS, mainBuildingCapMs } from '../data';
-import type { GameState, ShopObj } from '../game';
+import type { ParkRules } from '../data';
+import { mainCapMs, shopCapMs, type GameState, type ShopObj } from '../game';
 
 /** How full a coin store is before the coin marker shows (Alex: from 20 % a small coin, from 60 % a big one); a shop's small one comes sooner (shopCollectLevel). */
 const SMALL_FROM = 0.2;
@@ -19,13 +19,13 @@ export function shopCollectLevel(fill: number, pending: number): CollectLevel {
   return pending > 0 && fill < SMALL_FROM ? 'small' : collectLevel(fill, pending);
 }
 
-/** How full the main building's admissions are: the time since the last collection over its level cap. */
+/** How full the main building's admissions are: the time since the last collection over its cap. */
 export function mainFill(state: GameState, at: number): number {
-  const cap = mainBuildingCapMs(state.level);
+  const cap = mainCapMs(state);
   return Math.min(1, Math.max(0, at - state.mainBuilding.lastCollectedAt) / cap);
 }
 
-/** How full a shop is: the time since its last collection over SHOP_ACCRUAL_CAP_MS (it stops earning there). */
-export function shopFill(shop: ShopObj, at: number): number {
-  return Math.min(1, Math.max(0, at - shop.lastCollectedAt) / SHOP_ACCRUAL_CAP_MS);
+/** How full a shop is: the time since its last collection over its cap (it stops earning there). */
+export function shopFill(shop: ShopObj, at: number, rules: ParkRules): number {
+  return Math.min(1, Math.max(0, at - shop.lastCollectedAt) / shopCapMs(shop.defId, rules));
 }

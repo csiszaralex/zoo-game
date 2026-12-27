@@ -1,4 +1,4 @@
-import { BREEDING, getSpecies, liveGenesOf, type GeneDef } from '../data';
+import { BASE_RULES, getSpecies, liveGenesOf, type GeneDef, type ParkRules } from '../data';
 import { isAdult } from './family';
 import { drawRandom } from './random';
 import type { Animal, GameState } from './types';
@@ -76,11 +76,11 @@ export function cubVariantChances(mother: Animal, father: Animal, genes: readonl
     });
 }
 
-/** Visitors an animal draws at `at`: its species' attractiveness, more while a cub and more when it shows a variant. */
-export function animalAttractiveness(a: Animal, at: number, genes: readonly GeneDef[]): number {
+/** Visitors an animal draws at `at`: its species' attractiveness, more while a cub and more when it shows a variant, by the park's rules. */
+export function animalAttractiveness(a: Animal, at: number, genes: readonly GeneDef[], rules: ParkRules = BASE_RULES): number {
   let value = getSpecies(a.speciesId).attractiveness;
-  if (!isAdult(a, at)) value *= BREEDING.cubAttractivenessRate;
-  if (visibleVariant(a, genes)) value *= BREEDING.variantAttractivenessRate;
+  if (!isAdult(a, at)) value *= rules.cubRate;
+  if (visibleVariant(a, genes)) value *= rules.variantRate;
   return value;
 }
 

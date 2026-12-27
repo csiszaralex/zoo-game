@@ -1,5 +1,5 @@
 import { BIN_ID } from '../data';
-import { connectedObjectIds, footprint, pendingShop, type Command, type GameState } from '../game';
+import { connectedObjectIds, footprint, parkRules, pendingShop, type Command, type GameState } from '../game';
 import { movePlacement, type MovePlacement } from '../render/placement';
 import type { ObjectClickTarget, Placement } from '../render/Scene';
 import { objectAt } from '../render/highlight';
@@ -95,7 +95,7 @@ export function objectClickAction(
   if (target === 'main') return { type: 'collect' };
   const obj = state.objects.find((o) => o.id === target);
   if (obj?.kind === 'shop') {
-    const pending = pendingShop(obj, connectedObjectIds(state).has(obj.id), at);
+    const pending = pendingShop(obj, connectedObjectIds(state).has(obj.id), at, parkRules(state));
     return pending > 0 ? { type: 'collect' } : { type: 'open', panel: { kind: 'shop', id: obj.id } };
   }
   if (obj?.kind === 'path' && obj.trash > 0) return { type: 'clean' };

@@ -1,5 +1,5 @@
 import { CARE_TYPES, HOUR_MS, type CareType } from '../data';
-import { connectedObjectIds, findAnimal, firstCareOfDay, pendingMainBuilding, pendingShop, type Animal, type GameEvent, type GameState } from '../game';
+import { connectedObjectIds, findAnimal, firstCareOfDay, parkRules, pendingMainBuilding, pendingShop, type Animal, type GameEvent, type GameState } from '../game';
 import { t } from '../i18n/t';
 import { sweepStep } from './sweep';
 
@@ -22,7 +22,7 @@ export function awayAnimals(state: GameState, events: readonly GameEvent[]): { t
 /** Every place with coins to collect at `at`: the main building and the connected shops. */
 export function waitingCoins(state: GameState, at: number): { target: 'main' | number; coins: number }[] {
   const connected = connectedObjectIds(state);
-  const shops = state.objects.flatMap((o) => (o.kind === 'shop' ? [{ target: o.id, coins: pendingShop(o, connected.has(o.id), at) }] : []));
+  const shops = state.objects.flatMap((o) => (o.kind === 'shop' ? [{ target: o.id, coins: pendingShop(o, connected.has(o.id), at, parkRules(state)) }] : []));
   return [{ target: 'main' as const, coins: pendingMainBuilding(state, at) }, ...shops].filter((p) => p.coins > 0);
 }
 

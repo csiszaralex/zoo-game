@@ -39,9 +39,11 @@ import {
   type FirstStep,
   type SpeciesDef,
   type StockItem,
+  type TraitId,
+  choiceOf,
 } from '../data';
 import { albumOf, pageDone } from './album';
-import { conversionCost, equipmentResale, habitatResale, pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, shopTileLimit, shopTilesUsed, stockCapacity, stockCost } from './economy';
+import { conversionCost, equipmentResale, habitatResale, pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, shopTileLimit, shopTilesUsed, stockCapacity, stockCost, visitorsPerHour } from './economy';
 import { careBonusActive, earnsCareBonus } from './careBonus';
 import { canPlace, connectedObjectIds, footprint, sizeOf, type GridError } from './grid';
 import { cakeStands, newBirthday, parkAge } from './birthday';
@@ -53,6 +55,7 @@ import { animalResale, drawBoughtGenes, steerableGenes } from './genetics';
 import { isAdult } from './family';
 import { freeSlots, geneTestFee, nurseryFee, pairChance, pairFee, pairingMs } from './time';
 import { allAnimals, centreOf, findHabitat, inCentre, pickName, withHabitat } from './zoo';
+import { parkRules, pickedTrait, traitCost } from './traits';
 import { assertType } from './typeAssert';
 import type { Animal, CentreObj, DecorObj, GameState, HabitatObj, PathObj, PlacedObject, OwnGoal, QuarterTurn, SafariCard } from './types';
 
@@ -91,6 +94,8 @@ export type Command =
   | { type: 'equip'; habitatId: number; equipment: EquipmentKind }
   /** Buys an area beside the plot for good. */
   | { type: 'buyArea'; area: AreaId }
+  /** Picks a trait for the park, in place of the one from the same choice (src/game/traits.ts). */
+  | { type: 'pickTrait'; trait: TraitId }
   | { type: 'cleanTrash'; pathId: number }
   | { type: 'emptyBin'; binId: number }
   | { type: 'undoSale'; sale: Sale }
@@ -343,7 +348,7 @@ function sell(state: GameState, cmd: Extract<Command, { type: 'sell' }>, now: nu
     if (ALL_STOCK.some((s) => state.stock[s.id] > stockCapacity(rest, s.id))) return fail('overCapacity');
     coins = getStorage(obj.defId).resale;
   } else if (obj.kind === 'shop') {
-    coins = getShop(obj.defId).resale + pendingShop(obj, connectedObjectIds(state).has(obj.id), now);
+    coins = getShop(obj.defId).resale + pendingShop(obj, connectedObjectIds(state).has(obj.id), now, parkRules(state));
   } else if (obj.kind === 'trophy' || obj.kind === 'birthday') {
     coins = 0;
   } else {
@@ -661,14 +666,15 @@ function startNursery(state: GameState, cmd: Extract<Command, { type: 'startNurs
   );
 }
 
-/** A gene test shows the animal's genes after BREEDING.geneTestMs. */
+/** A gene test shows the animal's genes after the rules' geneTestMs. */
 function startGeneTest(state: GameState, cmd: Extract<Command, { type: 'startGeneTest' }>, now: number): CommandResult {
+  const rules = parkRules(state);
   return startCentreJob(
     state,
     cmd,
     'geneTest',
     (a) => (a.geneTested ? 'notNeeded' : null),
-    (a, species) => ({ endsAt: now + BREEDING.geneTestMs, fee: geneTestFee(species), animal: a }),
+    (a, species) => ({ endsAt: now + rules.geneTestMs, fee: geneTestFee(species, rules), animal: a }),
   );
 }
 
@@ -761,6 +767,30 @@ function buyArea(state: GameState, { area }: Extract<Command, { type: 'buyArea' 
   return success({ ...state, coins: state.coins - def.cost, areas: [...state.areas, area] }, [{ type: 'areaBought', area }]);
 }
 
+/**
+ * Gives the park a trait. The new rules hold from `now` on: the admissions up to now are banked first (settleAdmissions), and
+ * a change of how long the shops earn collects them, so nobody loses waiting coins or is paid for hours already past.
+ */
+function pickTrait(state: GameState, { trait }: Extract<Command, { type: 'pickTrait' }>, now: number): CommandResult {
+  const choice = choiceOf(trait);
+  if (state.level < choice.level) return fail('locked');
+  const old = pickedTrait(state, choice);
+  if (old === trait) return fail('notNeeded');
+  const cost = traitCost(state, trait, visitorsPerHour(state, now));
+  if (state.coins < cost) return fail('notEnoughCoins');
+  let next = settleAdmissions({ ...state, coins: state.coins - cost }, now);
+  const events: GameEvent[] = [];
+  if (trait === 'market' || old === 'market') {
+    for (const o of state.objects) {
+      const collected = o.kind === 'shop' ? collect(next, { type: 'collect', target: o.id }, now) : null;
+      if (!collected?.ok) continue;
+      next = collected.state;
+      events.push(...collected.events);
+    }
+  }
+  return success({ ...next, traits: [...next.traits.filter((id) => id !== old), trait] }, events);
+}
+
 function collect(state: GameState, cmd: Extract<Command, { type: 'collect' }>, now: number): CommandResult {
   if (cmd.target === 'main') {
     const coins = pendingMainBuilding(state, now);
@@ -774,9 +804,9 @@ function collect(state: GameState, cmd: Extract<Command, { type: 'collect' }>, n
   if (shop?.kind !== 'shop') return fail('notFound');
   // A shop off the path earns nothing; say so instead of "nothing to collect", which reads as "wait".
   if (!connectedObjectIds(state).has(shop.id)) return fail('notConnected');
-  const coins = pendingShop(shop, true, now);
+  const coins = pendingShop(shop, true, now, parkRules(state));
   if (coins === 0) return fail('nothingToCollect');
-  const lastCollectedAt = shopCollectedAt(shop, now);
+  const lastCollectedAt = shopCollectedAt(shop, now, parkRules(state));
   return success(
     {
       ...state,
@@ -852,6 +882,8 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return convertHabitat(state, cmd, now);
     case 'buyArea':
       return buyArea(state, cmd);
+    case 'pickTrait':
+      return pickTrait(state, cmd, now);
     case 'cleanTrash':
       return cleanTrash(state, cmd, now);
     case 'emptyBin':

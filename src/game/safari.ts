@@ -1,5 +1,5 @@
 import {
-  ALL_STOCK, SAFARI_CARDS, SAFARI_CHOICE_PREMIUM, SAFARI_FEED, SAFARI_FLAT_COST, SAFARI_FUEL, SAFARI_MIN_STEPS, SAFARI_REFILL, SAFARI_REGIONS, SAFARI_ROAD_COST, SAFARI_ROUGH_CHANCE,
+  ALL_STOCK, SAFARI_CARDS, SAFARI_CHOICE_PREMIUM, SAFARI_FEED, SAFARI_FLAT_COST, SAFARI_MIN_STEPS, SAFARI_REFILL, SAFARI_REGIONS, SAFARI_ROAD_COST, SAFARI_ROUGH_CHANCE,
   SAFARI_ROUGH_COST, SAFARI_SIZE, SAFARI_START, SAFARI_TRIPS_MAX, SAFARI_UNLOCK_LEVEL, SPECIES_WITH_MODEL, getGene, safariGenes, type GeneDef, type SafariRegion, type StockItem,
 } from '../data';
 import { dayOf } from './day';
@@ -8,6 +8,7 @@ import { animalResale } from './genetics';
 import { goalCoins } from './goals';
 import { stockCapacity } from './economy';
 import { drawRandom, mulberry32, pickRandom } from './random';
+import { parkRules } from './traits';
 import type { GameState, SafariCard, SafariTrip } from './types';
 
 // The safari: the player drives from card to card over a grid, every step costs fuel, and the tracks found on the way point
@@ -92,7 +93,7 @@ export function startTrip(state: GameState, region: SafariRegion, now: number, c
   const fed = new Set<StockItem>(SPECIES_WITH_MODEL.filter((s) => s.unlockLevel <= state.level).map((s) => s.feed));
   const feed = pickRandom(dealt.state, ALL_STOCK.filter((s) => fed.has(s.id)));
   const trip: SafariTrip = {
-    region, geneId: chosen ?? quarry.id, cards: dealt.cards, at: SAFARI_START, fuel: SAFARI_FUEL, refilled: false, feed: feed.item.id, coins: 0, feedGot: 0,
+    region, geneId: chosen ?? quarry.id, cards: dealt.cards, at: SAFARI_START, fuel: parkRules(state).safariFuel, refilled: false, feed: feed.item.id, coins: 0, feedGot: 0,
   };
   const premium = state.premium - (chosen === undefined ? 0 : SAFARI_CHOICE_PREMIUM);
   return { ...feed.state, premium, safari: { trips: trips - 1, day: Math.max(state.safari.day, dayOf(now)), made: state.safari.made + 1, trip } };

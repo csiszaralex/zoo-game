@@ -10,6 +10,7 @@ export type OpenPanel =
   | { kind: 'settings' }
   | { kind: 'help' }
   | { kind: 'goals' }
+  | { kind: 'traits' }
   | { kind: 'safari' }
   | { kind: 'album'; speciesId?: string }
   | { kind: 'habitat'; id: number }

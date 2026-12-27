@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BREEDING, BREEDING_CENTRE, CARE_TYPES, CENTRE_SLOTS, ENTRANCE, FIRST_PAIRING_MS, MAX_NAME_LENGTH, getPath, getShop, getSpecies, START_COINS, START_PREMIUM, namesFor } from '../data';
+import { BASE_RULES, BREEDING, BREEDING_CENTRE, CARE_TYPES, CENTRE_SLOTS, ENTRANCE, FIRST_PAIRING_MS, MAX_NAME_LENGTH, getPath, getShop, getSpecies, START_COINS, START_PREMIUM, namesFor } from '../data';
 import { applyCommand, type Command } from './commands';
 import { pendingShop, shopTileLimit } from './economy';
 import { createNewGame } from './newGame';
@@ -506,7 +506,7 @@ describe('undoSale', () => {
     const def = getShop('feedingStation');
     const obj = s.objects[0]!;
     if (obj.kind !== 'shop') throw new Error('test setup');
-    const waiting = pendingShop(obj, true, later);
+    const waiting = pendingShop(obj, true, later, BASE_RULES);
     expect(waiting).toBeGreaterThan(0);
     const r = sold(s, { type: 'sell', id: obj.id }, later);
     expect(r.state.coins).toBe(s.coins + def.resale + waiting);
