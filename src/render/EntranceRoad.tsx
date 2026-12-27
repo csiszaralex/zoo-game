@@ -1,9 +1,9 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { Color, Object3D } from 'three';
 import { carPaintGeometry, carTrimGeometry, concreteGeometry, curbGeometry, stallLineGeometry } from './entranceGeometry';
 import { visitorsPerHour } from '../game';
 import { now, useGameStore } from '../store/gameStore';
-import { ROAD_TOP, carsFor, parkedCars, parkingStalls, type CarPiece } from './entranceLayout';
+import { ROAD_TOP, carsFor, parkedCars, parkingStalls, type CarPiece, type EntranceYard } from './entranceLayout';
 import { visitorFigureCount } from './wander';
 import { InstancedPieces } from './InstancedPieces';
 import { PALETTE } from './palette';
@@ -25,12 +25,13 @@ function paintCar(c: CarPiece, target: Color) {
  * (entranceLayout). Render only, not clickable (no handlers, so R3F does not raycast it), no shadows. Five draw calls:
  * the concrete, the curbs, the stall lines, the cars' paint and the cars' windows and tyres.
  */
-export function EntranceRoad() {
-  const concrete = useMemo(() => concreteGeometry(), []);
-  const curbs = useMemo(() => curbGeometry(), []);
-  const lines = useMemo(() => stallLineGeometry(), []);
+export function EntranceRoad({ yard }: { yard: EntranceYard }) {
+  const concrete = useMemo(() => concreteGeometry(yard), [yard]);
+  const curbs = useMemo(() => curbGeometry(yard), [yard]);
+  const lines = useMemo(() => stallLineGeometry(yard), [yard]);
+  useEffect(() => () => [concrete, curbs, lines].forEach((g) => g.dispose()), [concrete, curbs, lines]);
   const figures = useGameStore((s) => visitorFigureCount(visitorsPerHour(s.state, now())));
-  const cars = useMemo(() => parkedCars(carsFor(figures, STALLS)), [figures]);
+  const cars = useMemo(() => parkedCars(carsFor(figures, STALLS), yard), [figures, yard]);
   const paint = useMemo(() => carPaintGeometry(), []);
   const trim = useMemo(() => carTrimGeometry(), []);
   return (

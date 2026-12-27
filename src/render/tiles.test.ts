@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AREA_IDS, GRID_SIZE } from '../data';
 import { footprint } from '../game';
-import { MAIN_BUILDING_TILES, MAX_LAND_TILES, areaRect, landTiles, tileCenter, tileStepsBetween, tilesCenter, worldToTile } from './tiles';
+import { MAX_LAND_TILES, areaRect, landTiles, tileCenter, tileStepsBetween, tilesCenter, worldToTile } from './tiles';
 
 describe('tileCenter', () => {
   it('centers the grid on the origin', () => {
@@ -69,15 +69,6 @@ describe('tilesCenter', () => {
 
   it('rejects an empty list', () => {
     expect(() => tilesCenter([])).toThrow();
-  });
-});
-
-describe('MAIN_BUILDING_TILES', () => {
-  it('lies entirely outside the playable grid', () => {
-    for (const t of MAIN_BUILDING_TILES) {
-      const [wx, , wz] = tileCenter(t.x, t.y);
-      expect(worldToTile(wx, wz)).toBeNull();
-    }
   });
 });
 

@@ -4,10 +4,9 @@ import type { Group } from 'three';
 import { ENTRANCE } from '../data';
 import { firstStepHabitat, footprint, nextFirstStep, type GameState } from '../game';
 import { useGameStore } from '../store/gameStore';
-import { MAIN_BUILDING_PROP } from './objectProps';
+import { mainBuildingAt } from './mainBuilding';
 import { PALETTE } from './palette';
-import { propHeight } from './props';
-import { MAIN_BUILDING_TILES, tilesCenter } from './tiles';
+import { tilesCenter } from './tiles';
 
 /** Height of the arrow over a habitat, in world units: over the care bubble (CARE_BUBBLE_HEIGHT), which may be there too. */
 const HABITAT_HEIGHT = 2.7;
@@ -28,8 +27,8 @@ export function firstStepMarkerAt(state: GameState): [number, number, number] | 
     return [x, GROUND_HEIGHT, z];
   }
   if (step === 'collect') {
-    const [x, , z] = tilesCenter(MAIN_BUILDING_TILES);
-    return [x, propHeight(MAIN_BUILDING_PROP) + MAIN_CLEARANCE, z];
+    const [x, y, z] = mainBuildingAt(state.level).top;
+    return [x, y + MAIN_CLEARANCE, z];
   }
   const h = firstStepHabitat(state);
   if (!h) return null;

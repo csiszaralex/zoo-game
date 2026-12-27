@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { footprint, objectSize, type GameState } from '../game';
-import { MAIN_BUILDING_TILES, type TileXY } from './tiles';
+import { mainBuildingAt } from './mainBuilding';
+import type { TileXY } from './tiles';
 
 /**
  * How a highlight reads: `point` (the UI points at it, e.g. a move target under the pointer) or `demolish` (a click
@@ -25,7 +26,7 @@ export function objectAt(state: GameState, tile: TileXY): number | 'main' | null
 
 /** Everything that stands on `tile`, in the order of objectAt: a path comes after what stands on it. */
 export function objectsAt(state: GameState, tile: TileXY): (number | 'main')[] {
-  if (MAIN_BUILDING_TILES.some((t) => t.x === tile.x && t.y === tile.y)) return ['main'];
+  if (mainBuildingAt(state.level).tiles.some((t) => t.x === tile.x && t.y === tile.y)) return ['main'];
   const here = state.objects.filter((o) => footprint(o).some((f) => f.x === tile.x && f.y === tile.y));
   return [...here.filter((o) => o.kind !== 'path'), ...here.filter((o) => o.kind === 'path')].map((o) => o.id);
 }

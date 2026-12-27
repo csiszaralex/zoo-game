@@ -251,7 +251,7 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
   szintenként egy, hanem elosztva. Mindegyikhez albumlap és színváltozat.
 
 **G3. Nagyobb főépület** (jó, M, #70)
-- Legyen: a park rangjával együtt nő (például a 10., 25. és 40. szinten), így a haladás messziről is látszik.
+- Kész: a 10., 25. és 40. szinten megnő, a két legnagyobb a bejárati út fölött is átível. Csak látvány, a szintlépő ablak is jelzi.
 
 **G4. Évszakok és évfordulók** (jó, M, #60 átalakítva)
 - Legyen: évente visszatérő díszek, a mentés születésnapja. Eseményvaluta, lejáró ajánlat és kizárólagos állat ne legyen.
@@ -321,7 +321,7 @@ Alex jóváhagyta, a négy issue lezárva.
 5. **Fő célok:** G2 első szakasza, G5, és velük együtt E1, E2, E3. Az új fajok, az E1 és az E2 egy közös kalibrálást kapnak.
 6. **Hely és hosszú táv:** H2, G1, a G2 további szakaszai, E4, talán D4.
 7. **Kiadás:** A5, H1, H4, H7.
-8. **Utána, kedv szerint:** F3–F8, G3, G4, H3, H5, H6, H8.
+8. **Utána, kedv szerint:** F3–F8, G4, H3, H5, H6, H8.
 
 **Ha csak öt dolog készül el még:** B1 (első lépések), C1 (végighúzás), D2 és D3 (album tippekkel), G2 (új fajok), G5 (szafari).
 

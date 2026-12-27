@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LAST_CONTENT_LEVEL, unlocksAt } from '../data';
 import { defName } from '../i18n/t';
-import { addLevelUp, dismissLevelUp, recordLevelUp, summaryUnlocks, useLevelUpStore } from './levelUp';
+import { addLevelUp, dismissLevelUp, recordLevelUp, summaryMainBuilding, summaryUnlocks, useLevelUpStore } from './levelUp';
 
 describe('level-up summary', () => {
   it('starts from one level-up', () => {
@@ -26,6 +26,14 @@ describe('level-up store', () => {
     expect(useLevelUpStore.getState().summary).toEqual({ fromLevel: 3, toLevel: 4, coins: 225, premium: 2 });
     dismissLevelUp();
     expect(useLevelUpStore.getState().summary).toBeNull();
+  });
+});
+
+describe('summaryMainBuilding', () => {
+  const grown = (fromLevel: number, toLevel: number) => summaryMainBuilding({ fromLevel, toLevel, coins: 0, premium: 0 });
+
+  it('shows the building only when one of the levels made it grow, the newest look at that', () => {
+    expect([grown(9, 9), grown(10, 10), grown(11, 24), grown(24, 26), grown(9, 40)]).toEqual([null, 'main-building-2', null, 'main-building-3', 'main-building-4']);
   });
 });
 

@@ -1,4 +1,5 @@
 import { BufferGeometry, Color, Float32BufferAttribute, IcosahedronGeometry } from 'three';
+import { YARDS, type EntranceYard } from './entranceLayout';
 import { forestDepth } from './forestLayout';
 import { outside, type Areas } from './sceneryLayout';
 import { PALETTE } from './palette';
@@ -33,11 +34,11 @@ export function groundShade(depth: number, target: Color): Color {
 }
 
 /**
- * The ground around the zoo that owns `areas`: a square lattice of GROUND_STEP cells out to GROUND_HALF, without the
+ * The ground around the zoo that owns `areas` and has this `yard`: a square lattice of GROUND_STEP cells out to GROUND_HALF, without the
  * cells under its tiles, so no ground fragment is shaded under them. Each vertex carries its groundShade, so the color follows
- * the forest's depth around the ring and the clearing alike. Made once for every set of areas.
+ * the forest's depth around the ring and the clearing alike. Made once for every set of areas and yard.
  */
-export function groundGeometry(areas: Areas = []): BufferGeometry {
+export function groundGeometry(areas: Areas = [], yard: EntranceYard = YARDS.apron): BufferGeometry {
   const n = Math.round((2 * GROUND_HALF) / GROUND_STEP);
   const position: number[] = [];
   const color: number[] = [];
@@ -47,7 +48,7 @@ export function groundGeometry(areas: Areas = []): BufferGeometry {
     for (let i = 0; i <= n; i++) {
       const [x, z] = [at(i), at(j)];
       position.push(x, 0, z);
-      groundShade(forestDepth(x, z, areas), shade);
+      groundShade(forestDepth(x, z, areas, yard), shade);
       color.push(shade.r, shade.g, shade.b);
     }
   }

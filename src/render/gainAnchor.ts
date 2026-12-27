@@ -1,7 +1,8 @@
 import { footprint, type GameEvent, type GameState } from '../game';
-import { MAIN_BUILDING_PROP, objectProp } from './objectProps';
+import { mainBuildingAt } from './mainBuilding';
+import { objectProp } from './objectProps';
 import { propHeight } from './props';
-import { MAIN_BUILDING_TILES, tilesCenter } from './tiles';
+import { tilesCenter } from './tiles';
 
 /** Gap between the top of what was collected, cared for or cleaned and where its gain starts to float up. */
 export const GAIN_CLEARANCE = 0.3;
@@ -22,8 +23,8 @@ export interface GainAnchor {
  */
 export function gainAnchor(state: GameState, e: GameEvent): GainAnchor | null {
   if (e.type === 'collected' && e.target === 'main') {
-    const [x, , z] = tilesCenter(MAIN_BUILDING_TILES);
-    return { pos: [x, propHeight(MAIN_BUILDING_PROP) + GAIN_CLEARANCE, z], kind: 'coins', amount: e.coins };
+    const [x, y, z] = mainBuildingAt(state.level).top;
+    return { pos: [x, y + GAIN_CLEARANCE, z], kind: 'coins', amount: e.coins };
   }
   const at =
     e.type === 'collected'

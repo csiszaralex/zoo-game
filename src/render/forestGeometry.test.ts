@@ -1,6 +1,6 @@
 import { Color, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { EDGE_BAND, PARKING, ROAD } from './entranceLayout';
+import { EDGE_BAND, ROAD, YARDS } from './entranceLayout';
 import {
   EDGE_SHADE_DEPTH,
   FLOOR_DEPTH,
@@ -135,10 +135,10 @@ describe('groundGeometry', () => {
     const past = EDGE_BAND + MEADOW_DEPTH - 0.1;
     const corner = Math.SQRT1_2 * past;
     for (const [x, z] of [
-      [PARKING.minX - past, (PARKING.minZ + PARKING.maxZ) / 2],
-      [(PARKING.minX + PARKING.maxX) / 2, PARKING.maxZ + past],
-      [PARKING.minX - corner, PARKING.maxZ + corner],
-      [PARKING.minX - corner, PARKING.minZ - corner],
+      [YARDS.apron.parking.minX - past, (YARDS.apron.parking.minZ + YARDS.apron.parking.maxZ) / 2],
+      [(YARDS.apron.parking.minX + YARDS.apron.parking.maxX) / 2, YARDS.apron.parking.maxZ + past],
+      [YARDS.apron.parking.minX - corner, YARDS.apron.parking.maxZ + corner],
+      [YARDS.apron.parking.minX - corner, YARDS.apron.parking.minZ - corner],
       [ROAD.maxX + past, 30],
       [ROAD.minX - past, 30],
     ] as const) {

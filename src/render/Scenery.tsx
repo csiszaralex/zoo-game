@@ -4,6 +4,7 @@ import { EntranceRoad } from './EntranceRoad';
 import { GROUND_Y, crownGeometry, groundGeometry } from './forestGeometry';
 import { forestChunks, forestLayout, type CrownPiece } from './forestLayout';
 import { InstancedPieces } from './InstancedPieces';
+import { mainBuildingAt } from './mainBuilding';
 import { PropGroups } from './PropInstances';
 import { sceneryLayout } from './sceneryLayout';
 import { useGameStore } from '../store/gameStore';
@@ -35,24 +36,26 @@ const GROUND_RENDER_ORDER = 1;
  * fades the farthest forest a little.
  */
 export function Scenery() {
-  // Buying an area clears the trees off it.
+  // Buying an area clears the trees off it, and so does a main building that grows into the forest.
   const areas = useGameStore((s) => s.state.areas);
-  const props = useMemo(() => sceneryLayout(areas), [areas]);
-  const chunks = useMemo(() => forestChunks(forestLayout(areas)), [areas]);
-  const ground = useMemo(() => groundGeometry(areas), [areas]);
+  const yard = useGameStore((s) => mainBuildingAt(s.state.level).yard);
+  const props = useMemo(() => sceneryLayout(areas, yard), [areas, yard]);
+  const chunks = useMemo(() => forestChunks(forestLayout(areas, yard)), [areas, yard]);
+  const ground = useMemo(() => groundGeometry(areas, yard), [areas, yard]);
   useEffect(() => () => ground.dispose(), [ground]);
   const crown = useMemo(() => crownGeometry(), []);
   const crownMaterial = useMemo(() => new MeshLambertMaterial({ vertexColors: true, flatShading: true }), []);
+  const layoutKey = `${areas.join()}:${yard.parking.minZ}:${yard.building.length}`;
   return (
     <group>
       {/* Lambert, not standard: flat matte ground needs no PBR, and it covers much of the screen. */}
       <mesh geometry={ground} position={[0, GROUND_Y, 0]} renderOrder={GROUND_RENDER_ORDER} receiveShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
-      <EntranceRoad />
+      <EntranceRoad yard={yard} />
       <PropGroups groups={props} onPieceClick={undefined} castShadow={false} receiveShadow={false} />
       {chunks.map((crowns, i) => (
-        <InstancedPieces key={`${areas.join()}:${i}`} capacity={crowns.length} pieces={crowns} place={placeCrown} color={colorCrown} onPieceClick={undefined}>
+        <InstancedPieces key={`${layoutKey}:${i}`} capacity={crowns.length} pieces={crowns} place={placeCrown} color={colorCrown} onPieceClick={undefined}>
           <primitive object={crown} attach="geometry" />
           <primitive object={crownMaterial} attach="material" />
         </InstancedPieces>

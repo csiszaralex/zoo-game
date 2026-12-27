@@ -20,7 +20,8 @@ describe('LIGHTS', () => {
       .map((f) => f.replace('.glb', ''))
       .filter((kind) => kind !== 'lantern')
       .flatMap((kind) => nodesOf(kind).filter((n) => n.name === 'lantern' && n.translation).map((n) => `${kind} ${n.translation![0]!.toFixed(2)} ${n.translation![2]!.toFixed(2)}`));
-    const lit = ['drink-stand', 'pizzeria', 'bookshop'].flatMap((kind) => LIGHTS[kind]!.map((l) => `${kind} ${l.x.toFixed(2)} ${l.z.toFixed(2)}`));
+    // The lights without a height only light the ground: a door or a passage.
+    const lit = ['drink-stand', 'pizzeria', 'bookshop', 'main-building-2', 'main-building-3', 'main-building-4'].flatMap((kind) => LIGHTS[kind]!.filter((l) => l.y !== undefined).map((l) => `${kind} ${l.x.toFixed(2)} ${l.z.toFixed(2)}`));
     expect(built.sort()).toEqual(lit.sort());
   });
 

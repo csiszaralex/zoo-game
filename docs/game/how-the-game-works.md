@@ -38,8 +38,11 @@ keresztül hat egymásra.
 - Az új játék üres telekkel indul: 1000 érme, 10 prémium, 1. szint, üres készlet
   (`src/game/newGame.ts:createNewGame`, `START_COINS`, `START_PREMIUM`).
 - A főépület, a bejárati kapu, a bekötőút, a parkoló és az autók a telken kívül, csak díszletként vannak
-  (`src/render/tiles.ts:MAIN_BUILDING_TILES`, `src/render/EntranceRoad.tsx`); a főépület nem játékbeli objektum, nem
+  (`src/render/mainBuilding.ts`, `src/render/EntranceRoad.tsx`); a főépület nem játékbeli objektum, nem
   adható el és nem mozdítható.
+- **A főépület a parkkal nő** (`MAIN_BUILDING_LEVELS`): az 1. szinten kis faház, a 10.-től emeletes ház, a 25.-től nagy épület, amelynek
+  az emelete átível a bejárati út fölött, a 40.-től az utat átfogó kapuház tornyokkal és szökőkúttal. Csak látvány, a bevételre nem hat.
+  A szintlépő ablak képpel jelzi, ha megnőtt. Az erdő és a parkoló csak ekkor ad neki helyet (`YARDS`): a parkoló a 25. szinten kerül lejjebb.
 - **Megvehető területek** (`src/data/areas.ts`): a telek három oldalán egy-egy 15×3 mezős sáv, érméért. Egymástól
   függetlenek, a sorrend szabad, és nem adhatók el.
 
@@ -664,7 +667,7 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   A játék betöltéskor számolja ki őket, a textúrát is figyelve, hogy a csíkok és a foltok épek maradjanak.
 - **Napszakok** (`src/render/dayTime.ts`): a parkban 24 perc egy nap: 15 perc nappal, 3 perc naplemente, 4 perc este, 2 perc hajnal, folyamatos
   átmenettel. Az órát követi, nem mentett adat. A fény és a köd színe és ereje változik, az árnyék iránya nem. Az este világosabb a valódinál, hogy
-  minden látszódjon. Sötétben fénylik a lámpás, a tábortűz, a boltok lámpái (italos, pizzéria, könyvesbolt), a főépület ajtaja és a bejárat
+  minden látszódjon. Sötétben fénylik a lámpás, a tábortűz, a boltok lámpái (italos, pizzéria, könyvesbolt), a főépület (az ajtaja, a nagyobbaknál a lámpásai és az átjárója is) és a bejárat
   (`src/render/lampSpots.ts`). Ezek festett fények, nem fényforrások. A Beállítások „Mindig nappal” gombja kikapcsolja, a böngésző jegyzi meg.
   Csak látvány: a játékra nem hat.
 - Erdő a telek körül, bekötőút és parkoló az alakokkal arányosan telő 16 hellyel, köd.

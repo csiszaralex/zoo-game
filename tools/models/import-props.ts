@@ -30,6 +30,7 @@ import { PALETTE } from '../../src/render/palette';
 import { measureProp } from '../../src/render/propGeometry';
 import { PROPS } from '../../src/render/props';
 import { DECOR_COMPOSITES } from './decorProps';
+import { MAIN_BUILDING_COMPOSITES } from './mainBuilding';
 import { QUARTER, wall, type Pack, type Part } from './parts';
 import { MAX_VISITOR_JOINTS, VISITOR_CLIPS, VISITOR_JOINTS_EXTRA, VISITOR_JOINT_ATTRIBUTE } from '../../src/render/visitorAnimation';
 
@@ -128,7 +129,7 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
     { pack: 'town', file: 'cart-high' },
     { pack: 'food', file: 'fries', at: [0, 0.82, 0.05], rotY: -QUARTER / 2, scale: 2 },
   ],
-  // The main building: two cells along x (MAIN_BUILDING_TILES, src/render/tiles.ts), the door on the +z side, which
+  // The main building: two cells along x (MAIN_BUILDING_STAGES, src/render/mainBuilding.ts; its larger stages are in mainBuilding.ts), the door on the +z side, which
   // the camera sees (CAMERA_AZIMUTH, src/render/view.ts), windows on the other walls, and on each cell a gable roof
   // (closed at both ends, ridge along x) resting on the 1 unit high walls.
   'main-building': [
@@ -439,7 +440,7 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
 };
 
 function partsOf(kind: string): readonly Part[] {
-  const composite = COMPOSITES[kind] ?? DECOR_COMPOSITES[kind];
+  const composite = COMPOSITES[kind] ?? DECOR_COMPOSITES[kind] ?? MAIN_BUILDING_COMPOSITES[kind];
   if (composite) return composite;
   const variant = PROP_VARIANTS[kind];
   if (variant) return [{ pack: 'nature', file: variant.source, colors: variant.colors }];

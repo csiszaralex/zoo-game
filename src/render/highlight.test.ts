@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createNewGame, type GameState } from '../game';
 import { testHabitat, testPath } from '../game/testAnimal';
 import { highlightedFootprint, objectAt, setHighlight, useHighlightStore } from './highlight';
-import { MAIN_BUILDING_TILES } from './tiles';
+import { MAIN_BUILDING_STAGES } from './mainBuilding';
 
 const state: GameState = {
   ...createNewGame(0, 'p1', 1),
@@ -36,7 +36,7 @@ describe('objectAt and the demolish tone', () => {
     expect(objectAt(zoo, { x: 1, y: 1 })).toBe(9);
     expect(objectAt(zoo, { x: 2, y: 1 })).toBe(10);
     expect(objectAt(zoo, { x: 0, y: 0 })).toBeNull();
-    expect(objectAt(zoo, MAIN_BUILDING_TILES[0]!)).toBe('main');
+    for (const { level, tiles } of MAIN_BUILDING_STAGES) for (const t of tiles) expect(objectAt({ ...zoo, level }, t)).toBe('main');
   });
 
   it('keeps the tone it was set with', () => {

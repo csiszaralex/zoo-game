@@ -6,7 +6,8 @@ import { Portrait } from './Cards';
 import { ConfettiBurst } from './ConfettiBurst';
 import { Dialog } from './Dialog';
 import { DefPicture, Icon } from './Icon';
-import { dismissLevelUp, recordLevelUp, summaryUnlocks, useLevelUpStore } from './levelUp';
+import { decorUrl } from './icons';
+import { dismissLevelUp, recordLevelUp, summaryMainBuilding, summaryUnlocks, useLevelUpStore } from './levelUp';
 
 /** The picture of an unlock: a species its portrait, anything else its definition's (DefPicture). */
 function UnlockPicture({ unlock }: { unlock: Unlock }) {
@@ -28,6 +29,7 @@ export function LevelUpDialog() {
 
   if (!summary) return null;
   const unlocks = summaryUnlocks(summary);
+  const building = summaryMainBuilding(summary);
   return (
     <Dialog
       id="level-up-title"
@@ -55,6 +57,12 @@ export function LevelUpDialog() {
           </span>
         </div>
       </section>
+      {building && (
+        <section className="flex flex-col items-center gap-1">
+          <h3 className="text-sm font-extrabold text-ink-soft">{t('levelUp.mainBuilding')}</h3>
+          <img src={decorUrl(building)} alt="" className="size-32" />
+        </section>
+      )}
       {unlocks.length > 0 && (
         <section className="flex flex-col items-center gap-2">
           <h3 className="text-sm font-extrabold text-ink-soft">{t('levelUp.unlocked')}</h3>

@@ -1,5 +1,5 @@
 import { AREA_DEPTH, type AreaId } from '../data';
-import { EDGE_BAND, PARKING, ROAD, ROAD_KEPT_IN_VIEW, clearingDistance } from './entranceLayout';
+import { EDGE_BAND, FORECOURT_MAX_X, PARKING_MIN_X, ROAD_KEPT_IN_VIEW, YARDS, clearingDistance, type EntranceYard } from './entranceLayout';
 import { offBrook } from './landscapeLayout';
 import type { PropPlacement } from './PropInstances';
 import { propDef } from './props';
@@ -102,16 +102,15 @@ export function hidesZoo(x: number, z: number, height: number, radius: number, a
 }
 
 /**
- * True when something `height` tall reaching `radius` around (x, z) could hide part of the parking lot, or of the road
- * from the apron out to ROAD_KEPT_IN_VIEW.maxZ (hidesRect), the same rule as for the zoo.
+ * True when something `height` tall reaching `radius` around (x, z) could hide part of the `yard`, or of the road from the apron out to ROAD_KEPT_IN_VIEW.maxZ (hidesRect), the same rule as for the zoo.
  */
-export function hidesClearing(x: number, z: number, height: number, radius: number): boolean {
-  return hidesRect(x, z, height, radius, PARKING) || hidesRect(x, z, height, radius, ROAD_KEPT_IN_VIEW);
+export function hidesClearing(x: number, z: number, height: number, radius: number, yard: EntranceYard = YARDS.apron): boolean {
+  return [yard.parking, ...yard.building, ROAD_KEPT_IN_VIEW].some((r) => hidesRect(x, z, height, radius, r));
 }
 
 /** True when something could hide part of the zoo or of the clearing (hidesZoo, hidesClearing). */
-function hidesAny(x: number, z: number, height: number, radius: number, areas: Areas): boolean {
-  return hidesZoo(x, z, height, radius, areas) || hidesClearing(x, z, height, radius);
+function hidesAny(x: number, z: number, height: number, radius: number, areas: Areas, yard: EntranceYard): boolean {
+  return hidesZoo(x, z, height, radius, areas) || hidesClearing(x, z, height, radius, yard);
 }
 
 /**
@@ -145,8 +144,8 @@ export function clearance(x: number, z: number, areas: Areas = []): number {
  * True where the ring's lattice may put scenery: in the ring, clear of the zoo and the apron row (clearance), and
  * beyond the edge band of the road and the parking lot (EDGE_BAND), which gets its own row of models (sceneryLayout).
  */
-export function inSceneryRing(x: number, z: number, areas: Areas = []): boolean {
-  return clearance(x, z, areas) >= 0 && outside(x, z, areas) <= SCENERY_OUTER && clearingDistance(x, z) >= EDGE_BAND;
+export function inSceneryRing(x: number, z: number, areas: Areas = [], yard: EntranceYard = YARDS.apron): boolean {
+  return clearance(x, z, areas) >= 0 && outside(x, z, areas) <= SCENERY_OUTER && clearingDistance(x, z, yard) >= EDGE_BAND;
 }
 
 /** Spacing and jitter of the candidate spots in the edge band along the road and the parking lot. */
@@ -171,13 +170,13 @@ function pick(list: readonly SceneryProp[], rand: Rand): SceneryProp {
 }
 
 /** The model for a spot after the view rule, with its scale, or null where nothing may stand there. */
-function placeable(x: number, z: number, picked: SceneryProp, low: SceneryProp, factor: number, areas: Areas): { prop: SceneryProp; scale: number } | null {
+function placeable(x: number, z: number, picked: SceneryProp, low: SceneryProp, factor: number, areas: Areas, yard: EntranceYard): { prop: SceneryProp; scale: number } | null {
   // A tree that could hide part of the zoo or of the clearing (at the tallest tree's size) gives way to a low bush or
   // rock, and a low one that still would (at its own size) is left out.
-  const prop = picked.tall && hidesAny(x, z, TALL_HEIGHT, TALL_REACH, areas) ? low : picked;
+  const prop = picked.tall && hidesAny(x, z, TALL_HEIGHT, TALL_REACH, areas, yard) ? low : picked;
   const def = propDef(prop.kind);
   const scale = def.scale * factor;
-  if (!prop.tall && hidesAny(x, z, def.rawHeight * scale, prop.rawReach * scale, areas)) return null;
+  if (!prop.tall && hidesAny(x, z, def.rawHeight * scale, prop.rawReach * scale, areas, yard)) return null;
   return { prop, scale };
 }
 
@@ -191,7 +190,7 @@ function add(props: Map<string, PropPlacement[]>, kind: string, placement: PropP
 }
 
 /**
- * The scenery around the zoo that owns `areas`, the same on every call, and away from a new area as it was before: trees, bushes and rocks on a jittered lattice over the ring
+ * The scenery around the zoo that owns `areas` and has this `yard`, the same on every call, and away from a new area or a larger yard as it was before: trees, bushes and rocks on a jittered lattice over the ring
  * (inSceneryRing), and a denser row of them in the edge band along the road and the parking lot (EDGE_BAND), from the
  * apron out to the forest's edge, so the forest meets the clearing with whole trees rather than canopy crowns. An edge
  * model keeps its whole reach off the clearing (EDGE_GAP). Nothing hides any part of the zoo, the parking lot or the
@@ -199,7 +198,7 @@ function add(props: Map<string, PropPlacement[]>, kind: string, placement: PropP
  * them holds only bushes and rocks, and the trees stand farther out; on their far sides the trees stay. Grouped by
  * prop kind for PropGroups.
  */
-export function sceneryLayout(areas: Areas = []): Map<string, PropPlacement[]> {
+export function sceneryLayout(areas: Areas = [], yard: EntranceYard = YARDS.apron): Map<string, PropPlacement[]> {
   const rand = seeded(SCENERY_SEED);
   const props = new Map<string, PropPlacement[]>();
   // Over the ring of a zoo with every area, so every spot keeps its draws whichever areas are bought.
@@ -213,14 +212,14 @@ export function sceneryLayout(areas: Areas = []): Map<string, PropPlacement[]> {
       const keep = rand() < DENSITY;
       const factor = between(SCALE_MIN, SCALE_MAX, rand);
       const rotY = rand() * 2 * Math.PI;
-      if (!keep || !inSceneryRing(x, z, areas)) continue;
-      const placed = placeable(x, z, picked, low, factor, areas);
+      if (!keep || !inSceneryRing(x, z, areas, yard)) continue;
+      const placed = placeable(x, z, picked, low, factor, areas, yard);
       if (placed && offBrook(x, z, placed.prop.rawReach * placed.scale, areas)) add(props, placed.prop.kind, { pos: [x, 0, z], rotY, scale: placed.scale });
     }
   }
-  // The edge band: over the surroundings of the road and the parking lot, from the grid's bottom edge to past FOREST_HALF.
+  // The edge band: over the surroundings of the road and the widest yard, so every spot keeps its draws in every yard, from the grid's bottom edge to past FOREST_HALF.
   for (let gz = GRID_HALF; gz <= FOREST_HALF + EDGE_BAND; gz += BAND_SPACING) {
-    for (let gx = PARKING.minX - EDGE_BAND; gx <= ROAD.maxX + EDGE_BAND; gx += BAND_SPACING) {
+    for (let gx = PARKING_MIN_X - EDGE_BAND; gx <= FORECOURT_MAX_X + EDGE_BAND; gx += BAND_SPACING) {
       const x = gx + between(-BAND_JITTER, BAND_JITTER, rand);
       const z = gz + between(-BAND_JITTER, BAND_JITTER, rand);
       const picked = pick(SCENERY_PROPS, rand);
@@ -228,9 +227,9 @@ export function sceneryLayout(areas: Areas = []): Map<string, PropPlacement[]> {
       const keep = rand() < BAND_DENSITY;
       const factor = between(SCALE_MIN, SCALE_MAX, rand);
       const rotY = rand() * 2 * Math.PI;
-      const d = clearingDistance(x, z);
+      const d = clearingDistance(x, z, yard);
       if (!keep || d >= EDGE_BAND || clearance(x, z, areas) < 0 || !seenFromSomeView(x, z, TALL_SEEN_MARGIN)) continue;
-      const placed = placeable(x, z, picked, low, factor, areas);
+      const placed = placeable(x, z, picked, low, factor, areas, yard);
       if (placed && d - placed.prop.rawReach * placed.scale >= EDGE_GAP) {
         add(props, placed.prop.kind, { pos: [x, 0, z], rotY, scale: placed.scale });
       }

@@ -4,10 +4,11 @@ import type { Group } from 'three';
 import { connectedObjectIds, footprint, pendingMainBuilding, pendingShop, type GameState } from '../game';
 import { now, useGameStore } from '../store/gameStore';
 import { collectLevel, mainFill, shopCollectLevel, shopFill, type CollectLevel } from './collectLevel';
-import { MAIN_BUILDING_PROP, objectProp } from './objectProps';
+import { mainBuildingAt } from './mainBuilding';
+import { objectProp } from './objectProps';
 import { PALETTE } from './palette';
 import { propHeight } from './props';
-import { MAIN_BUILDING_TILES, tilesCenter } from './tiles';
+import { tilesCenter } from './tiles';
 
 /** How often the markers are worked out again: coins pile up slowly, so not every frame. */
 const RECHECK_MS = 5000;
@@ -22,21 +23,23 @@ interface Marker {
   key: string;
   pos: [number, number, number];
   level: Exclude<CollectLevel, 'none'>;
+  scale: number;
 }
 
 /** A coin over the main building and every shop with coins to collect (collectLevel, shopCollectLevel). */
 export function coinMarkers(state: GameState, at: number): Marker[] {
   const markers: Marker[] = [];
-  const add = (key: string, tiles: Parameters<typeof tilesCenter>[0], height: number, level: CollectLevel) => {
+  const add = (key: string, [x, y, z]: readonly [number, number, number], level: CollectLevel, scale = 1) => {
     if (level === 'none') return;
-    const [x, , z] = tilesCenter(tiles);
-    markers.push({ key, pos: [x, height + CLEARANCE, z], level });
+    markers.push({ key, pos: [x, y + CLEARANCE, z], level, scale });
   };
-  add('main', MAIN_BUILDING_TILES, propHeight(MAIN_BUILDING_PROP), collectLevel(mainFill(state, at), pendingMainBuilding(state, at)));
+  const main = mainBuildingAt(state.level);
+  add('main', main.top, collectLevel(mainFill(state, at), pendingMainBuilding(state, at)), main.coinScale);
   const connected = connectedObjectIds(state);
   for (const o of state.objects) {
     if (o.kind !== 'shop') continue;
-    add(String(o.id), footprint(o), propHeight(objectProp(o)), shopCollectLevel(shopFill(o, at), pendingShop(o, connected.has(o.id), at)));
+    const [x, , z] = tilesCenter(footprint(o));
+    add(String(o.id), [x, propHeight(objectProp(o)), z], shopCollectLevel(shopFill(o, at), pendingShop(o, connected.has(o.id), at)));
   }
   return markers;
 }
@@ -52,13 +55,13 @@ export function CoinMarkers() {
   return (
     <>
       {coinMarkers(state, now()).map((m) => (
-        <Coin key={m.key} pos={m.pos} level={m.level} />
+        <Coin key={m.key} pos={m.pos} level={m.level} scale={m.scale} />
       ))}
     </>
   );
 }
 
-function Coin({ pos, level }: Marker) {
+function Coin({ pos, level, scale }: Omit<Marker, 'key'>) {
   const ref = useRef<Group>(null);
   useFrame(({ clock }) => {
     const g = ref.current;
@@ -67,7 +70,7 @@ function Coin({ pos, level }: Marker) {
     const pulse = level === 'full' ? 1 + 0.18 * Math.sin(clock.elapsedTime * PULSE_PER_S * 2 * Math.PI) : 1;
     g.scale.setScalar(pulse);
   });
-  const r = RADIUS[level];
+  const r = RADIUS[level] * scale;
   return (
     <group ref={ref} position={pos}>
       {/* Standing on its edge, so the spin shows its face; a flat cylinder reads as a coin from any side. */}
