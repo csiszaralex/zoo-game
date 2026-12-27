@@ -66,7 +66,7 @@ ugyanazok (a tigrisen mérve 2026-12-05: 3632 és 3638 csúcs, mindkettőben 285
 4. **Ellenőrzés:** a Meshy előnézetén a minta a helyén van (csíkok a testen, nem elcsúszva), és a
    stílus a többi állatéhoz illik.
 5. **Feljegyzés:** a felhasznált kredit és a választott modell (Meshy 6 vagy 6 Lite).
-6. **Bekötés a játékba:** `pnpm import-texture <alap id> <új id>` 1024 px-es JPEG-et készít belőle a
+6. **Bekötés a játékba:** `pnpm import-texture <alap id> <új id>` 1024 px-es WebP-képet készít belőle a
    `public/textures/` mappába (`tools/models/import-texture.ts`); a gén a `TEXTURES_READY` halmazba
    (`src/data/genes.ts`), az útvonala a `VARIANT_TEXTURES` táblába (`src/render/variants.ts`) kerül.
 

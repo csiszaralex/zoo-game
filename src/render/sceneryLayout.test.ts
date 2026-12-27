@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Mesh, Vector3 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { AREA_DEPTH, AREA_IDS, type AreaId } from '../data';
+import { parseGlb } from './glbLoader';
 import { CAR_REACH, CAR_TOP, EDGE_BAND, ROAD, clearingDistance, parkingStalls } from './entranceLayout';
 import { forestLayout } from './forestLayout';
 import { PROPS } from './props';
@@ -90,7 +90,7 @@ describe('sceneryLayout', () => {
       const def = PROPS[sp.kind];
       if (!def) throw new Error(`No prop ${sp.kind}`);
       const buf = readFileSync(join(process.cwd(), 'public', def.url));
-      const gltf = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, '');
+      const gltf = await parseGlb(buf);
       gltf.scene.updateMatrixWorld(true);
       let reach = 0;
       const v = new Vector3();

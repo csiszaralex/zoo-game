@@ -8,9 +8,8 @@
 // slide. The script prints `walkSpeed / stroke speed` per model. The dog clip models (the clips walkSpeed was tuned
 // by eye on) give the reference; a clip set's rate is its models' ratio over the reference median.
 import { readFileSync } from 'node:fs';
-import { NodeIO } from '@gltf-transform/core';
 import { AnimationClip, AnimationMixer, SkinnedMesh, Vector3 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { parseGlb } from '../../src/render/glbLoader';
 import { MODELS, type ClipSetName } from '../../src/render/models';
 
 const SAMPLES = 120;
@@ -18,11 +17,7 @@ const VERTEX_SAMPLES = 6000;
 const FOOT_BAND = 0.02;
 
 async function strokeSpeed(url: string, walkClip: string): Promise<number> {
-  const io = new NodeIO();
-  const doc = await io.readBinary(new Uint8Array(readFileSync(`public${url}`)));
-  for (const t of doc.getRoot().listTextures()) t.dispose();
-  const bare = await io.writeBinary(doc);
-  const gltf = await new GLTFLoader().parseAsync(bare.buffer.slice(bare.byteOffset, bare.byteOffset + bare.byteLength) as ArrayBuffer, '');
+  const gltf = await parseGlb(readFileSync(`public${url}`));
   const clip = AnimationClip.findByName(gltf.animations, walkClip);
   if (!clip) throw new Error(`${url}: no clip ${walkClip}`);
   let mesh: SkinnedMesh | undefined;

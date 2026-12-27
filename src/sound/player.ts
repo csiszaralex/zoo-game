@@ -1,10 +1,11 @@
+import { assetUrl } from '../assetUrl';
 import { AMBIENCE_LOOP, SOUND_FILES, fileOf, mostImportant, sameSoundGapMs, type Cue, type Effect } from './sounds';
 import { gainOf, useSoundSettings } from './settings';
 
 // Plays the sounds with Web Audio. Browsers allow no sound before the player's first click or key, so prepareSound loads
 // everything ahead, and that click is already heard.
 
-const url = (id: string) => `${import.meta.env.BASE_URL}sounds/${id}.mp3`;
+const url = (id: string) => assetUrl(`/sounds/${id}.mp3`);
 
 interface Player {
   ctx: AudioContext;

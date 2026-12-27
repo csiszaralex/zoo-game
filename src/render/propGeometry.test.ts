@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BoxGeometry, BufferAttribute, Group, Mesh, MeshStandardMaterial, Texture } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
+import { parseGlb } from './glbLoader';
 import { mergedProp } from './propGeometry';
 import { PROPS } from './props';
 
@@ -12,7 +12,7 @@ describe('mergedProp', () => {
   it('merges every prop file into one geometry with vertex colors', async () => {
     for (const [kind, def] of Object.entries(PROPS)) {
       const buf = readFileSync(join(PUBLIC_DIR, def.url));
-      const gltf = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, '');
+      const gltf = await parseGlb(buf);
       const g = mergedProp(gltf.scene);
       expect(Object.keys(g.attributes).sort(), kind).toEqual(['color', 'normal', 'position']);
       expect(g.getAttribute('color').count, kind).toBe(g.getAttribute('position').count);

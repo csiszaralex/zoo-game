@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Mesh, Vector3 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { MAIN_BUILDING_LEVELS } from '../data';
+import { parseGlb } from './glbLoader';
 import { CAR, CAR_TOP, ENTRANCE_X } from './entranceLayout';
 import { MAIN_BUILDING_STAGES, mainBuildingAt, type MainBuildingStage } from './mainBuilding';
 import { propDef } from './props';
@@ -14,7 +14,7 @@ import { COS_A, coverOf } from './view';
 async function vertices({ prop, at }: MainBuildingStage): Promise<Vector3[]> {
   const { url, scale } = propDef(prop);
   const buf = readFileSync(join(process.cwd(), 'public', url));
-  const { scene } = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, '');
+  const { scene } = await parseGlb(buf);
   scene.scale.setScalar(scale);
   scene.position.set(at[0], 0, at[1]);
   scene.updateMatrixWorld(true);

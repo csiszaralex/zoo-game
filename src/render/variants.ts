@@ -1,4 +1,5 @@
 import { SRGBColorSpace, TextureLoader, type Texture } from 'three';
+import { assetUrl } from '../assetUrl';
 import { liveGenesOf } from '../data';
 import { visibleVariant, type Animal } from '../game';
 
@@ -8,27 +9,27 @@ import { visibleVariant, type Animal } from '../game';
  * imported by `pnpm import-texture` (tools/models/import-texture.ts).
  */
 export const VARIANT_TEXTURES: Readonly<Record<string, string>> = {
-  goldenZebra: '/textures/zebra_golden.jpg',
-  whiteDonkey: '/textures/donkey_white.jpg',
-  blackAlpaca: '/textures/alpaca_black.jpg',
-  brownAlpaca: '/textures/alpaca_brown.jpg',
-  whiteAlpaca: '/textures/alpaca_white.jpg',
-  whiteDeer: '/textures/deer_white.jpg',
-  silverFox: '/textures/fox_silver.jpg',
-  crossFox: '/textures/fox_cross.jpg',
-  blackWolf: '/textures/wolf_black.jpg',
-  albinoRaccoon: '/textures/raccoon_albino.jpg',
-  albinoCrocodile: '/textures/crocodile_albino.jpg',
-  whiteCamel: '/textures/camel_white.jpg',
-  whiteReindeer: '/textures/reindeer_white.jpg',
-  kingCheetah: '/textures/cheetah_king.jpg',
-  whiteBison: '/textures/bison_white.jpg',
-  blackPanther: '/textures/leopard_black.jpg',
-  whiteTiger: '/textures/tiger_white.jpg',
-  goldenTiger: '/textures/tiger_golden.jpg',
-  whiteGiraffe: '/textures/giraffe_white.jpg',
-  brownPanda: '/textures/panda_brown.jpg',
-  whiteLion: '/textures/lion_white.jpg',
+  goldenZebra: '/textures/zebra_golden.webp',
+  whiteDonkey: '/textures/donkey_white.webp',
+  blackAlpaca: '/textures/alpaca_black.webp',
+  brownAlpaca: '/textures/alpaca_brown.webp',
+  whiteAlpaca: '/textures/alpaca_white.webp',
+  whiteDeer: '/textures/deer_white.webp',
+  silverFox: '/textures/fox_silver.webp',
+  crossFox: '/textures/fox_cross.webp',
+  blackWolf: '/textures/wolf_black.webp',
+  albinoRaccoon: '/textures/raccoon_albino.webp',
+  albinoCrocodile: '/textures/crocodile_albino.webp',
+  whiteCamel: '/textures/camel_white.webp',
+  whiteReindeer: '/textures/reindeer_white.webp',
+  kingCheetah: '/textures/cheetah_king.webp',
+  whiteBison: '/textures/bison_white.webp',
+  blackPanther: '/textures/leopard_black.webp',
+  whiteTiger: '/textures/tiger_white.webp',
+  goldenTiger: '/textures/tiger_golden.webp',
+  whiteGiraffe: '/textures/giraffe_white.webp',
+  brownPanda: '/textures/panda_brown.webp',
+  whiteLion: '/textures/lion_white.webp',
 };
 
 /** The texture the animal is drawn with instead of its species' own: that of the variant it shows, or null. */
@@ -43,7 +44,7 @@ const loaded = new Map<string, Promise<Texture>>();
 export function loadVariantTexture(url: string): Promise<Texture> {
   let p = loaded.get(url);
   if (!p) {
-    p = new TextureLoader().loadAsync(url).then((tex) => {
+    p = new TextureLoader().loadAsync(assetUrl(url)).then((tex) => {
       tex.flipY = false;
       tex.colorSpace = SRGBColorSpace;
       return tex;

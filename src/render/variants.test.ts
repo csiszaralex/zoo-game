@@ -12,7 +12,7 @@ describe('variant textures', () => {
 
   it('a zebra cub with two golden genes gets the golden zebra texture, a zebra without the gene key none', () => {
     const zebra = testAnimal(2, 'zebra', 'f');
-    expect(variantTextureUrl({ ...zebra, genes: { goldenZebra: 2 } })).toBe('/textures/zebra_golden.jpg');
+    expect(variantTextureUrl({ ...zebra, genes: { goldenZebra: 2 } })).toBe('/textures/zebra_golden.webp');
     expect(variantTextureUrl({ ...zebra, genes: {} })).toBeNull();
   });
 
