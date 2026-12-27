@@ -247,8 +247,19 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Alex döntése: a sok-sok új faj a játék egyik fő célja.
 - **Az első kör kész:** 40 faj van. A 34. szint fölött háromszintenként nyílik egy: alpesi kőszáli kecske (36), arab bejza (39),
   rózsás flamingó (42), jávorszarvas (45), maláj tapír (48) és törpe víziló (51). Színváltozatuk még nincs.
-- Hátra: pingvin, egy majom és egy nagy futómadár. Utána a rét, a sziklás és a sarki kifutó hosszú üres szakaszai. Ne
-  szintenként egy, hanem elosztva. Mindegyikhez albumlap és színváltozat.
+- **A cél (Alex, 2026-12-27):** a 60. szintig minden szinten nyíljon legalább egy faj. A hiányzó 20 elfogadott terve:
+  - rét: Przewalski-ló (35), emu (43), szajga (49), hangyász (56);
+  - szavanna: strucc (40), gnú (47), varacskos disznó (57);
+  - erdő: hiúz (41), európai bölény (52);
+  - sziklás: puma (44), nagyszarvú juh (53);
+  - sivatag: kenguru (46), sivatagi róka (54);
+  - sarki: pingvin (37), sarki róka (55), pézsmatulok (59);
+  - dzsungel: csimpánz (38), gorilla (50), orangután (58), gyűrűsfarkú maki (60).
+- Ötös körökben készül. Az első a 35–41. szint, legfeljebb 170 Meshy kreditből (a pingvinnek már van próbamodellje). **Jegelve, amíg
+  Alex nem szól, hogy újratöltődött a kredit.**
+- A 34. szint fölött lassabban nőjön az ár (`habitatCostAt`): a mai görbével a 35–60. szint teli kifutói kb. 64 millió érmébe
+  kerülnének, a szimulált játékos a 25. és a 60. nap közt kb. 22 milliót keres. A pontos értéket mérés után Alex hagyja jóvá.
+- Mindegyikhez albumlap, később színváltozat.
 
 **G3. Nagyobb főépület** (jó, M, #70)
 - Kész: a 10., 25. és 40. szinten megnő, a két legnagyobb a bejárati út fölött is átível. Csak látvány, a szintlépő ablak is jelzi.
