@@ -9,6 +9,7 @@ import {
   isAdult,
   nurseryFee,
   pairFee,
+  parkRules,
   pairingMs,
   personalityOf,
   siblingsOf,
@@ -376,6 +377,7 @@ function Pairing({ state, h, animal, pairing, at }: PairingProps) {
 function Genes({ state, h, animal, at }: { state: GameState; h: HabitatObj; animal: Animal; at: number }) {
   const genes = liveGenesOf(animal.speciesId);
   if (genes.length === 0) return null;
+  const rules = parkRules(state);
   const shown = visibleVariant(animal, genes);
   const job = centreJobOf(state, animal.id, 'geneTest');
   const cmd = { type: 'startGeneTest', habitatId: h.id, animalId: animal.id } as const;
@@ -402,8 +404,8 @@ function Genes({ state, h, animal, at }: { state: GameState; h: HabitatObj; anim
           <Button onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd, at)}>
             <span className="flex items-center gap-1.5">
               <Icon name={KIND_ICON.centre} className="size-5" />
-              {t('animalPanel.geneTest')} · {durationText(BREEDING.geneTestMs)}
-              <Price coins={geneTestFee(getSpecies(animal.speciesId))} className="text-sm" />
+              {t('animalPanel.geneTest')} · {durationText(rules.geneTestMs)}
+              <Price coins={geneTestFee(getSpecies(animal.speciesId), rules)} className="text-sm" />
             </span>
           </Button>
         </>

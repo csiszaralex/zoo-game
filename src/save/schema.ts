@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ALL_DECORATIONS, AREA_IDS, ALL_GENES, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ALL_STORAGE, CARE_TYPES, EQUIPMENT_KINDS, FIRST_STEPS, NOW_GOALS, OPENING_GOALS, PATH_TYPES, SAFARI_REGIONS, SAFARI_SIZE, SAFARI_TRIPS_MAX, WEEK_GOALS, type StockItem } from '../data';
+import { ALL_DECORATIONS, AREA_IDS, ALL_GENES, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ALL_STORAGE, CARE_TYPES, EQUIPMENT_KINDS, FIRST_STEPS, NOW_GOALS, OPENING_GOALS, PATH_TYPES, SAFARI_REGIONS, SAFARI_SIZE, SAFARI_TRIPS_MAX, TRAIT_CHOICES, TRAIT_IDS, WEEK_GOALS, type StockItem } from '../data';
 import { newGoals, type GameState } from '../game';
 import { assertType } from '../game/typeAssert';
 
@@ -146,6 +146,11 @@ export const gameStateSchema = z.strictObject({
     .transform((m) => ({ lastCollectedAt: m.lastCollectedAt, settledAt: m.settledAt ?? m.lastCollectedAt, banked: m.banked })),
   // A save from before the areas could be bought has none.
   areas: z.array(z.enum(AREA_IDS)).default([]),
+  // Nor does one from before the traits.
+  traits: z
+    .array(z.enum(TRAIT_IDS))
+    .refine((ids) => TRAIT_CHOICES.every((c) => c.traits.filter((id) => ids.includes(id)).length <= 1), { message: 'two traits of one choice' })
+    .default([]),
   objects: z.array(placedObjectSchema),
   nextId: z.number(),
   studbook: z.array(animalSchema).default([]),

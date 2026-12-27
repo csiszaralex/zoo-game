@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOUR_MS, mainBuildingCapMs } from '../data';
+import { BASE_RULES, HOUR_MS, mainBuildingCapMs } from '../data';
 import { createNewGame } from '../game';
 import { testPath } from '../game/testAnimal';
 import { coinMarkers } from './CoinMarkers';
@@ -22,8 +22,8 @@ describe('shopCollectLevel', () => {
 describe('fill', () => {
   it('a shop fills over the 12 hour accrual cap', () => {
     const shop = { id: 1, kind: 'shop' as const, x: 0, y: 0, defId: 'toyBooth', lastCollectedAt: 0 };
-    expect(shopFill(shop, 6 * HOUR_MS)).toBeCloseTo(0.5);
-    expect(shopFill(shop, 13 * HOUR_MS)).toBe(1);
+    expect(shopFill(shop, 6 * HOUR_MS, BASE_RULES)).toBeCloseTo(0.5);
+    expect(shopFill(shop, 13 * HOUR_MS, BASE_RULES)).toBe(1);
   });
 
   it('the main building fills over its level cap', () => {

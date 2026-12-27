@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { SAFARI_CHOICE_PREMIUM, SAFARI_FLAT_COST, SAFARI_FUEL, SAFARI_MIN_STEPS, SAFARI_REFILL, SAFARI_REGIONS, SAFARI_ROAD_COST, SAFARI_ROUGH_COST, SAFARI_SIZE, SAFARI_START, SAFARI_TRIPS_MAX, getGene, type SafariRegion, type Sex } from '../data';
+import { SAFARI_CHOICE_PREMIUM, SAFARI_FLAT_COST, SAFARI_MIN_STEPS, SAFARI_REFILL, SAFARI_REGIONS, SAFARI_ROAD_COST, SAFARI_ROUGH_COST, SAFARI_SIZE, SAFARI_START, SAFARI_TRIPS_MAX, getGene, type SafariRegion, type Sex } from '../data';
 import {
-  albumOf, canDrive, cardCost, msToNextDay, safariChoices, safariCoins, safariFound, safariQuarry, safariStuck, safariTrips, trackDirection, type GameState, type HabitatObj, type SafariCard, type SafariTrip,
+  albumOf, canDrive, cardCost, msToNextDay, safariChoices, parkRules, safariCoins, safariFound, safariQuarry, safariStuck, safariTrips, trackDirection, type GameState, type HabitatObj, type SafariCard, type SafariTrip,
 } from '../game';
 import { defName, formatNumber, t, type HuKey } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
@@ -187,6 +187,7 @@ function hereText(trip: SafariTrip): string {
 /** The fuel left, and beside it what was found so far. */
 function Fuel({ trip }: { trip: SafariTrip }) {
   const { fuel } = trip;
+  const tank = parkRules({ traits: useGameStore((s) => s.state.traits) }).safariFuel;
   const low = fuel <= 3;
   return (
     <div className="flex flex-1 flex-col gap-1">
@@ -198,7 +199,7 @@ function Fuel({ trip }: { trip: SafariTrip }) {
         <Loot trip={trip} />
       </div>
       <span aria-hidden className="flex gap-0.5">
-        {Array.from({ length: Math.max(SAFARI_FUEL, fuel) }, (_, i) => (
+        {Array.from({ length: Math.max(tank, fuel) }, (_, i) => (
           <span key={i} className={`h-3 flex-1 rounded-sm ${i >= fuel ? 'bg-edge' : low ? 'bg-berry' : 'bg-leaf'}`} />
         ))}
       </span>

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { HOME_BONUS, getHabitat, type SpeciesDef } from '../data';
-import { variantOf, type Animal } from '../game';
+import { parkRules, variantOf, type Animal } from '../game';
 import { defName, formatNumber, t } from '../i18n/t';
+import { useGameStore } from '../store/gameStore';
 import { Icon } from './Icon';
 import { BIRTHDAY_PROP } from '../render/objectProps';
 import { PORTRAIT_PX, decorUrl, portraitUrl, silhouetteUrl, stockIcon, trophyUrl } from './icons';
@@ -98,6 +99,7 @@ function Chip({ title, children }: { title: string; children: ReactNode }) {
  * `children` (the buy buttons) go under it and are shown only while the species is unlocked.
  */
 export function SpeciesCard({ species, level, children }: { species: SpeciesDef; level: number; children?: ReactNode }) {
+  const traits = useGameStore((s) => s.state.traits);
   const locked = species.unlockLevel > level;
   const habitat = getHabitat(species.habitat);
   return (
@@ -122,7 +124,7 @@ export function SpeciesCard({ species, level, children }: { species: SpeciesDef;
           {locked ? <Locked level={species.unlockLevel} /> : <Price coins={species.cost} className="text-sm" />}
         </div>
       </div>
-      <p className="text-xs font-semibold text-ink-soft">{animalInfo(species)}</p>
+      <p className="text-xs font-semibold text-ink-soft">{animalInfo(species, parkRules({ traits }))}</p>
       {!locked && children}
     </div>
   );

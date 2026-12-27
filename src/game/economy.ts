@@ -1,7 +1,8 @@
-import { AREA_SHOP_TILES, CARE_BONUS_FACTOR, HOME_BONUS, HOUR_MS, LANDSCAPE_BONUS, REPEAT_ATTRACTIVENESS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, SHOP_TILES_BASE, SHOP_TILES_LEVELS, SHOP_TILES_MAX, getDecoration, equipmentBonus, getHabitat, getPath, getShop, getSpecies, getStock, liveGenesOf, mainBuildingCapMs, getStorage, resaleOf, stockDiscountPercent, type HabitatDef, type StockItem } from '../data';
+import { AREA_SHOP_TILES, HOME_BONUS, HOUR_MS, REPEAT_ATTRACTIVENESS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_TILES_BASE, SHOP_TILES_LEVELS, SHOP_TILES_MAX, getDecoration, equipmentBonus, getHabitat, getPath, getShop, getSpecies, getStock, liveGenesOf, getStorage, resaleOf, stockDiscountPercent, type HabitatDef, type ParkRules, type StockItem } from '../data';
 import { careBonusActive } from './careBonus';
 import { animalAttractiveness } from './genetics';
 import { NEIGHBOUR_DIRS, besideLandscape, connectedObjectIds, footprint, tileKey } from './grid';
+import { mainCapMs, parkRules, shopCapMs } from './traits';
 import type { DecorObj, GameState, HabitatObj, PathObj, ShopObj } from './types';
 
 /** The path tiles with a neighbour bonus (stone, fancy) side by side with `obj`'s footprint, each counted once. */
@@ -32,6 +33,7 @@ export function pathBonusTiles(state: Pick<GameState, 'objects'>, obj: HabitatOb
  * `total = (own + animals) * (1 + bonusPct) * repeat * careBonus * equipment * landscape`.
  */
 export interface AttractivenessParts {
+  /** The object's own; a decoration's is raised by the rules' decorRate. */
   own: number;
   animals: number;
   /** The path neighbour bonus: each bonus tile beside the object adds its type's neighbourBonus (0.03 = +3%). */
@@ -40,11 +42,11 @@ export interface AttractivenessParts {
   rank: number;
   /** REPEAT_ATTRACTIVENESS to the power rank - 1: a repeated species attracts less. */
   repeat: number;
-  /** CARE_BONUS_FACTOR while the habitat's care bonus runs (careBonusActive), otherwise 1 (and for a decoration). */
+  /** The rules' careBonusFactor while the habitat's care bonus runs (careBonusActive), otherwise 1 (and for a decoration). */
   careBonus: number;
   /** 1 + the bonus of the habitat's equipment for the species living there; 1 without either. */
   equipment: number;
-  /** 1 + LANDSCAPE_BONUS for a habitat beside a landscape feature of a bought area, otherwise 1 (and for a decoration). */
+  /** 1 + the rules' landscapeBonus for a habitat beside a landscape feature of a bought area, otherwise 1 (and for a decoration). */
   landscape: number;
   /** 1 + HOME_BONUS where the species living there is at home (atHome), otherwise 1 (and for a decoration). */
   home: number;
@@ -71,20 +73,21 @@ function speciesRank(state: Pick<GameState, 'objects'>, h: HabitatObj, connected
  * less, a running care bonus, a piece of equipment, the landscape beside it and its species' own type more). `connected` is connectedObjectIds(state), passed in when the caller already has it.
  */
 export function attractivenessOf(
-  state: Pick<GameState, 'objects'>,
+  state: Pick<GameState, 'objects' | 'traits'>,
   obj: HabitatObj | DecorObj,
   at: number,
   connected: ReadonlySet<number> = connectedObjectIds(state),
 ): AttractivenessParts {
-  const own = obj.kind === 'habitat' ? getHabitat(obj.defId).attractiveness : getDecoration(obj.defId).attractiveness;
+  const rules = parkRules(state);
+  const own = obj.kind === 'habitat' ? getHabitat(obj.defId).attractiveness : getDecoration(obj.defId).attractiveness * rules.decorRate;
   const animals =
-    obj.kind === 'habitat' ? obj.animals.reduce((sum, a) => sum + animalAttractiveness(a, at, liveGenesOf(a.speciesId)), 0) : 0;
+    obj.kind === 'habitat' ? obj.animals.reduce((sum, a) => sum + animalAttractiveness(a, at, liveGenesOf(a.speciesId), rules), 0) : 0;
   const bonusPct = bonusPathsBeside(state, obj).reduce((sum, p) => sum + getPath(p.pathType).neighbourBonus, 0);
   const rank = obj.kind === 'habitat' ? speciesRank(state, obj, connected) : 1;
   const repeat = REPEAT_ATTRACTIVENESS ** (rank - 1);
-  const careBonus = obj.kind === 'habitat' && careBonusActive(obj, at) ? CARE_BONUS_FACTOR : 1;
+  const careBonus = obj.kind === 'habitat' && careBonusActive(obj, at) ? rules.careBonusFactor : 1;
   const equipment = obj.kind === 'habitat' ? equipmentFactor(obj) : 1;
-  const landscape = obj.kind === 'habitat' && besideLandscape(obj) ? 1 + LANDSCAPE_BONUS : 1;
+  const landscape = obj.kind === 'habitat' && besideLandscape(obj) ? 1 + rules.landscapeBonus : 1;
   const home = obj.kind === 'habitat' && atHome(obj) ? 1 + HOME_BONUS : 1;
   const total = (own + animals) * (1 + bonusPct) * repeat * careBonus * equipment * landscape * home;
   return { own, animals, bonusPct, rank, repeat, careBonus, equipment, landscape, home, total };
@@ -143,11 +146,11 @@ export function visitorsPerHour(state: GameState, at: number, attr = attractiven
 
 /**
  * Admission coins earned from `settledAt` to `to` at the visitors of `state`, counting only the time inside the accrual
- * cap that runs from the last collection (mainBuildingCapMs); a backwards clock earns nothing.
+ * cap that runs from the last collection (mainCapMs); a backwards clock earns nothing.
  */
 function admissionsSince(state: GameState, to: number, attr?: number): number {
   const { lastCollectedAt, settledAt } = state.mainBuilding;
-  const capEnd = lastCollectedAt + mainBuildingCapMs(state.level);
+  const capEnd = lastCollectedAt + mainCapMs(state);
   const ms = Math.max(0, Math.min(to, capEnd) - Math.max(settledAt, lastCollectedAt));
   return (visitorsPerHour(state, to, attr) * TICKET_PRICE * ms) / HOUR_MS;
 }
@@ -167,12 +170,12 @@ export function mainBuildingWaitMs(state: GameState, now: number): number | null
   if (coinsPerMs <= 0) return null;
   const missing = Math.max(0, 1 - banked - admissionsSince(state, now));
   const readyAt = Math.max(now, settledAt, lastCollectedAt) + missing / coinsPerMs;
-  return missing > 0 && readyAt > lastCollectedAt + mainBuildingCapMs(state.level) ? null : readyAt - now;
+  return missing > 0 && readyAt > lastCollectedAt + mainCapMs(state) ? null : readyAt - now;
 }
 
 /**
  * Banks the admissions earned up to `at` at the visitors the zoo has now, before something changes them (the trash on
- * the ground: a piece falls, a tile is cleaned; a care bonus starts or ends; a habitat is equipped). Each stretch is then paid at its own visitors, so the order of
+ * the ground: a piece falls, a tile is cleaned; a care bonus starts or ends; a habitat is equipped; a trait is picked). Each stretch is then paid at its own visitors, so the order of
  * cleaning and collecting does not matter.
  */
 export function settleAdmissions(state: GameState, at: number, attr?: number): GameState {
@@ -181,19 +184,19 @@ export function settleAdmissions(state: GameState, at: number, attr?: number): G
   return { ...state, mainBuilding: { ...mb, banked: mb.banked + admissionsSince(state, at, attr), settledAt: at } };
 }
 
-function shopCycles(shop: ShopObj, now: number): { cycles: number; capped: boolean } {
+function shopCycles(shop: ShopObj, now: number, rules: ParkRules): { cycles: number; capped: boolean } {
   const elapsed = Math.max(0, now - shop.lastCollectedAt);
-  const periodMs = getShop(shop.defId).periodMs;
+  const cap = shopCapMs(shop.defId, rules);
   return {
-    cycles: Math.floor(Math.min(elapsed, SHOP_ACCRUAL_CAP_MS) / periodMs),
-    capped: elapsed >= SHOP_ACCRUAL_CAP_MS,
+    cycles: Math.floor(Math.min(elapsed, cap) / getShop(shop.defId).periodMs),
+    capped: elapsed >= cap,
   };
 }
 
 /** Coins waiting in a shop; 0 when it is not connected to the entrance. */
-export function pendingShop(shop: ShopObj, connected: boolean, now: number): number {
+export function pendingShop(shop: ShopObj, connected: boolean, now: number, rules: ParkRules): number {
   if (!connected) return 0;
-  return shopCycles(shop, now).cycles * getShop(shop.defId).earn;
+  return shopCycles(shop, now, rules).cycles * getShop(shop.defId).earn;
 }
 
 /** Ms until a connected shop's first cycle since its last collection ends; 0 once coins wait in it. */
@@ -202,8 +205,8 @@ export function shopWaitMs(shop: ShopObj, now: number): number {
 }
 
 /** New lastCollectedAt after collecting: the partial cycle is kept unless the cap was reached. Never moves backwards. */
-export function shopCollectedAt(shop: ShopObj, now: number): number {
-  const { cycles, capped } = shopCycles(shop, now);
+export function shopCollectedAt(shop: ShopObj, now: number, rules: ParkRules): number {
+  const { cycles, capped } = shopCycles(shop, now, rules);
   if (capped) return now;
   return shop.lastCollectedAt + cycles * getShop(shop.defId).periodMs;
 }

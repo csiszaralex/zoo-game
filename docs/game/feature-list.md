@@ -172,9 +172,9 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Kész: a gyűjtés eszköze lett. Szafarira (üzemanyag, választott állat), egy gén irányítására és siettetésre költhető (`how-the-game-works.md` 7.3).
 - Kimaradt: a nyílt nap, mert érmét adna prémiumért; a biztos párosítás, mert a színes kölyök esélyén nem változtat; az asszisztens, mert elvenné a gondozást.
 
-**E4. Parkjellem a 35. szinttől** (jó, M, új)
-- Legyen: öt szintenként választás három tartós tulajdonságból, például éjszakai park (tovább gyűlik a belépő), családi park (a kölykök
-  jobban vonzanak), kutatópark (olcsóbb génteszt). Érméért később cserélhető, XP-t nem érint.
+**E4. Parkjellem a 35. szinttől** (KÉSZ, jó, M)
+- Kész: a 35., a 45. és az 55. szinten választás három tartós tulajdonságból, érméért cserélhető, XP-t közvetlenül nem ad (`how-the-game-works.md` 7.8).
+- Ötszintenkénti hat helyett három választás van: hathoz 18 tulajdonság kellene, amelyek már alig különböznének.
 
 **E5. A rendszeres játék jutalma** (KÉSZ)
 - Alex kérése: a rendszeres játék érjen többet, de betegség nélkül.

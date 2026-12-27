@@ -15,6 +15,7 @@ import {
   nextCentreSlot,
   liveGenesOf,
   SPECIES_WITH_MODEL,
+  TRAIT_CHOICES,
   unlocksAt,
   type Unlock,
 } from '.';
@@ -62,6 +63,7 @@ describe('unlocksAt', () => {
       ...EQUIPMENT_KINDS.map((id) => ({ kind: 'equipment' as const, id })),
       ...ALL_AREAS.map((a) => ({ kind: 'area' as const, id: a.id })),
       { kind: 'feature' as const, id: 'safari' },
+      ...TRAIT_CHOICES.map(() => ({ kind: 'feature' as const, id: 'trait' })),
     ];
     expect(all).toHaveLength(expected.length);
     expect(all).toEqual(expect.arrayContaining(expected));

@@ -75,8 +75,8 @@ function run(state: GameState, drive: (trip: SafariTrip) => number, refill: bool
   }
 }
 
-for (const [name, drive, refill] of [['wanders', wanderer, false], ['follows the tracks', tracker, false], [`follows them, +${SAFARI_REFILL.fuel} fuel`, tracker, true]] as const) {
-  const all = Array.from({ length: TRIPS }, (_, i) => run({ ...createNewGame(0, 'sim', i + 1), level: 20, premium: 100 }, drive, refill));
+for (const [name, drive, refill, trait] of [['wanders', wanderer, false], ['follows the tracks', tracker, false], [`follows them, +${SAFARI_REFILL.fuel} fuel`, tracker, true], ['follows them, explorer park', tracker, false, 'explorer']] as const) {
+  const all = Array.from({ length: TRIPS }, (_, i) => run({ ...createNewGame(0, 'sim', i + 1), level: 20, premium: 100, traits: trait ? [trait] : [] }, drive, refill));
   const mean = (of: (r: (typeof all)[number]) => number) => (all.reduce((n, r) => n + of(r), 0) / TRIPS).toFixed(2);
   const opened = (kind: string) => mean((r) => r.trip.cards.filter((c) => c.open && c.hides === kind).length);
   console.log(`${name}: found ${mean((r) => r.found)}, steps ${mean((r) => r.steps)}, coins ${opened('coins')}, feed ${opened('feed')}, flats ${opened('flat')}, refills ${mean((r) => r.refills)}`);

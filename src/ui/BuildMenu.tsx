@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { ALL_DECORATIONS, DECOR_THEMES, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, HOLIDAY_IDS, SPECIES_WITH_MODEL, holidayAt, nextHoliday, type HolidayId } from '../data';
-import { applyCommand, detachedBy, shopTileLimit, shopTilesUsed, type GameState } from '../game';
+import { ALL_DECORATIONS, BASE_RULES, DECOR_THEMES, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, HOLIDAY_IDS, SPECIES_WITH_MODEL, holidayAt, nextHoliday, type HolidayId, type ParkRules } from '../data';
+import { applyCommand, detachedBy, parkRules, shopTileLimit, shopTilesUsed, type GameState } from '../game';
 import { defName, formatDate, t, type HuKey } from '../i18n/t';
 import type { Placement, PlacementVerdict } from '../render/Scene';
 import { canTurn } from '../render/placement';
@@ -48,7 +48,7 @@ interface Item {
   info: string;
 }
 
-function itemsOf(kind: Exclude<Category, 'animal' | 'decor'>): Item[] {
+function itemsOf(kind: Exclude<Category, 'animal' | 'decor'>, rules: ParkRules): Item[] {
   switch (kind) {
     case 'habitat':
       return ALL_HABITATS.map((d) => ({
@@ -61,7 +61,7 @@ function itemsOf(kind: Exclude<Category, 'animal' | 'decor'>): Item[] {
         info: buildInfo(kind, d.id),
       }));
     case 'shop':
-      return ALL_SHOPS.map((d) => catalogItem(kind, d));
+      return ALL_SHOPS.map((d) => catalogItem(kind, d, rules));
     case 'centre':
       return [
         {
@@ -94,7 +94,7 @@ function itemsOf(kind: Exclude<Category, 'animal' | 'decor'>): Item[] {
             info: buildInfo(kind, d.id),
           }),
         ),
-        ...ALL_DECORATIONS.filter((d) => d.pathOnly).map((d) => catalogItem('decor', d)),
+        ...ALL_DECORATIONS.filter((d) => d.pathOnly).map((d) => catalogItem('decor', d, rules)),
       ];
   }
 }
@@ -112,29 +112,29 @@ interface Section {
  * The cards of a tab, the decorations under a heading for each theme (DECOR_THEMES) and each holiday: the one that is on
  * at `at` first, the others last, with the day they come back.
  */
-export function sectionsOf(kind: Exclude<Category, 'animal'>, at: number): Section[] {
-  if (kind !== 'decor') return [{ items: itemsOf(kind) }];
+export function sectionsOf(kind: Exclude<Category, 'animal'>, at: number, rules: ParkRules = BASE_RULES): Section[] {
+  if (kind !== 'decor') return [{ items: itemsOf(kind, rules) }];
   const on = holidayAt(at);
   const holiday = (id: HolidayId): Section => ({
     title: `holiday.${id}`,
     note: id === on ? t('build.holidayOn') : t('build.holidayNext', { date: formatDate(nextHoliday(id, at)) }),
     closed: id !== on,
-    items: ALL_DECORATIONS.filter((d) => d.holiday === id).map((d) => catalogItem('decor', d)),
+    items: ALL_DECORATIONS.filter((d) => d.holiday === id).map((d) => catalogItem('decor', d, rules)),
   });
   const others = HOLIDAY_IDS.filter((id) => id !== on).sort((a, b) => nextHoliday(a, at) - nextHoliday(b, at));
   return [
     ...(on ? [holiday(on)] : []),
     ...DECOR_THEMES.map((theme) => ({
       title: `build.theme.${theme}` as const,
-      items: ALL_DECORATIONS.filter((d) => d.theme === theme).map((d) => catalogItem('decor', d)),
+      items: ALL_DECORATIONS.filter((d) => d.theme === theme).map((d) => catalogItem('decor', d, rules)),
     })),
     ...others.map(holiday),
   ];
 }
 
 /** The card of a shop or decoration. */
-function catalogItem(kind: 'shop' | 'decor', d: { id: string; size: number; cost: number; unlockLevel: number }): Item {
-  return { key: d.id, placement: { kind, defId: d.id, size: d.size }, name: defName(kind, d.id), cost: d.cost, unlockLevel: d.unlockLevel, info: buildInfo(kind, d.id) };
+function catalogItem(kind: 'shop' | 'decor', d: { id: string; size: number; cost: number; unlockLevel: number }, rules: ParkRules): Item {
+  return { key: d.id, placement: { kind, defId: d.id, size: d.size }, name: defName(kind, d.id), cost: d.cost, unlockLevel: d.unlockLevel, info: buildInfo(kind, d.id, rules) };
 }
 
 /** Display name of what is being placed. */
@@ -159,6 +159,8 @@ interface BuildMenuProps {
  */
 export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
   const level = useGameStore((s) => s.state.level);
+  const traits = useGameStore((s) => s.state.traits);
+  const rules = parkRules({ traits });
   // A zoo has one breeding centre (place refuses a second with alreadyBuilt); its card says so up front.
   const hasCentre = useGameStore((s) => s.state.objects.some((o) => o.kind === 'centre'));
   // The shop tab says how many shop tiles are taken of what the level allows (place refuses a shop over it: shopLimit).
@@ -215,7 +217,7 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
           ))}
         </>
       ) : (
-        sectionsOf(category, now()).map((section) => (
+        sectionsOf(category, now(), rules).map((section) => (
           <section key={section.title ?? category} className="flex flex-col gap-1.5">
             {section.title && <h3 className="text-sm font-extrabold">{t(section.title)}</h3>}
             {section.note && <p className="text-xs font-semibold text-ink-soft">{section.note}</p>}

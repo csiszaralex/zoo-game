@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { CARE_BONUS_FACTOR, CARE_BONUS_MS, HOUR_MS } from '../data';
-import { findAnimal, type GameEvent, type HabitatObj, type Sale } from '../game';
+import { CARE_BONUS_MS, HOUR_MS } from '../data';
+import { findAnimal, parkRules, type GameEvent, type HabitatObj, type Sale } from '../game';
 import { defName, t } from '../i18n/t';
 import { playCue } from '../sound/player';
 import { useGameStore } from '../store/gameStore';
@@ -228,7 +228,7 @@ export function eventText(e: GameEvent): string | null {
       return t('toast.careBonus', {
         habitat: habitatNameOf(e.habitatId),
         hours: CARE_BONUS_MS / HOUR_MS,
-        pct: Math.round((CARE_BONUS_FACTOR - 1) * 100),
+        pct: Math.round((parkRules(useGameStore.getState().state).careBonusFactor - 1) * 100),
       });
   }
 }

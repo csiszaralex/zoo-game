@@ -1,4 +1,4 @@
-import { BREEDING, FIRST_PAIRING_MS, getSpecies, liveGenesOf, steerPremium, type Sex, type SpeciesDef } from '../data';
+import { BREEDING, FIRST_PAIRING_MS, getSpecies, liveGenesOf, steerPremium, type ParkRules, type Sex, type SpeciesDef } from '../data';
 import type { GameEvent } from './commands';
 import { hadCub, isAdult, kinship } from './family';
 import { payFirstSteps } from './firstSteps';
@@ -53,8 +53,8 @@ export function pairFee(species: SpeciesDef): number {
 export function nurseryFee(species: SpeciesDef): number {
   return Math.round(species.cost * BREEDING.nurseryFeeRate);
 }
-export function geneTestFee(species: SpeciesDef): number {
-  return Math.round(species.cost * BREEDING.geneTestFeeRate);
+export function geneTestFee(species: SpeciesDef, rules: ParkRules): number {
+  return Math.round(species.cost * rules.geneTestFeeRate);
 }
 
 /** Whether a pairing started now is the zoo's first try for a cub: none was ever born and no pairing runs. It is short and sure. */

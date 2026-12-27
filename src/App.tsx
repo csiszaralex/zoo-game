@@ -18,6 +18,7 @@ import { runCommand } from './ui/command';
 import { FirstStepsCard } from './ui/FirstStepsCard';
 import { GoalsCard } from './ui/GoalsCard';
 import { GoalsPanel } from './ui/GoalsPanel';
+import { TraitsPanel } from './ui/TraitsPanel';
 import { HelpPanel } from './ui/HelpPanel';
 import { ErrorScreen } from './ui/ErrorScreen';
 import { AlbumPanel } from './ui/AlbumPanel';
@@ -467,9 +468,10 @@ export function App() {
           <ActionDock building={tool !== null} onBuildMode={onBuildMode} />
           <FirstStepsCard />
           {/* The ring menu may need the card's place (ringCentre leaves room for the first steps card only). */}
-          {ring === null && <GoalsCard onOpen={() => setPanel({ kind: 'goals' })} />}
+          {ring === null && <GoalsCard onOpen={() => setPanel({ kind: 'goals' })} onTraits={() => setPanel({ kind: 'traits' })} />}
           {tool === null && ring === null && <SweepBar tool={mode.kind === 'sweep' ? mode.tool : null} onTool={onSweepTool} />}
-          {panel?.kind === 'goals' && <GoalsPanel onClose={closePanel} />}
+          {panel?.kind === 'goals' && <GoalsPanel onTraits={() => setPanel({ kind: 'traits' })} onClose={closePanel} />}
+          {panel?.kind === 'traits' && <TraitsPanel onClose={closePanel} />}
           {panel?.kind === 'album' && <AlbumPanel speciesId={panel.speciesId} onOpen={(speciesId) => setPanel({ kind: 'album', speciesId })} onPlace={pick} onClose={closePanel} />}
           {panel?.kind === 'safari' && <SafariPanel onClose={closePanel} />}
           {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}

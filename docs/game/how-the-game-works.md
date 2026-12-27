@@ -449,6 +449,7 @@ boltot, a többin egy díszt. Röviden:
 | 21–34 | egy-egy nagy faj szintenként, a bölénytől az oroszlánig; bölcsődehelyek a 21., 24., 28. szinten; új bolt a 22., 25., 28., 31. és 34. szinten |
 | 35 és 58 között | új faj a 36., 39., 42., 45., 48. és 51. szinten; új bolt a 37., 40., 43., 46., 49., 52., 55. és 58. szinten, a többi szinten egy-egy dísz |
 | 20, 30, 40 | egy-egy megvehető terület (3.1) |
+| 35, 45, 55 | egy-egy parkjellem-választás (7.8) |
 | 59 és 60 | romos oszlopsor, vízimalom |
 | 61+ | semmi |
 
@@ -523,6 +524,32 @@ lehet venni belőle, és valódi pénzért sem kapható. **Mire költhető** (`s
   együtt 86%-a ér el az állathoz.
 - **A pénz benne kevés:** a talált érme átlagosan a napi bevétel 0,7–1,9%-a, és ha a játékos minden megtalált állatot elenged, akkor is
   legfeljebb kb. 6% (a referenciajátékos 3., 7., 14. és 30. napján mérve, két cél érméjével számolva). Az igazi jutalom a génhordozó: 10 helyett 100% eséllyel. A referenciajátékos nem szafarizik.
+
+### 7.8 Parkjellem
+
+A 35., a 45. és az 55. szinten a játékos egyet választ három tartós tulajdonság közül (`src/data/traits.ts`, `pickTrait` parancs). Az első
+választás ingyenes és nem jár le, a csere 12 órányi belépő ára (`TRAIT_SWAP_HOURS`). Közvetlenül egyik sem ad XP-t. A Célok panelről nyílik, és amíg van
+nyitott választás, a célkártya fölött gomb is jelzi.
+
+| Szint | Tulajdonság | Mit ad | Alapból |
+| --- | --- | --- | --- |
+| 35 | Éjszakai park | a főépület 3 órával tovább gyűjt | lásd 4.2 |
+| 35 | Családi park | a kölykök vonzereje ×2 | ×1,5 |
+| 35 | Gondos park | a gondozási bónusz ×1,3 | ×1,2 |
+| 45 | Kutatópark | a génteszt az ár 10%-a, 30 perc | 20%, 1 óra |
+| 45 | Színes park | a színváltozatok vonzereje ×2,5 | ×2 |
+| 45 | Felfedező park | a szafari 12 üzemanyaggal indul | 10 |
+| 55 | Vásári park | a boltok legfeljebb 18 órányit gyűjtenek, egész ciklusokban (16–18 óra) | 12 óra |
+| 55 | Díszpark | a díszek vonzereje +25% | |
+| 55 | Tájpark | a tájelem melletti kifutó +30% | +10% |
+
+- Az érvényes számokat egy helyen a `src/game/traits.ts:parkRules` adja, a súgó és a panelek is ezt olvassák.
+- Választáskor az addigi belépő a régi szabállyal rögzül (`settleAdmissions`). Ha a boltok ideje változik, a várakozó bevételük is befolyik.
+- **Mérés** (referenciajátékos, napi három belépés, a 60 nap utolsó 10 napjának bevétele a tulajdonság nélkülihez képest, 1–3. mag): Éjszakai +8–11%,
+  Családi +7–10%, Gondos +5–7%. A szint legfeljebb eggyel változik, a boltok aránya 23–25%.
+- Egy kész park (1. mag, 60. nap) 24 órás távollét után: Éjszakai +22%, Vásári +20%. Aki 12 óránál sűrűbben jön, annak a Vásári park nem ad semmit. Ilyen
+  ritka belépésnél a boltok aránya eleve 40%, a Vásári parkkal 50%; a 20–35%-os cél a napi háromszor belépő referenciajátékosra szól.
+- A Gondos park eredetileg 10 órára nyújtotta volna a bónuszt, de az csak 1–3%-ot ért, mert a főépület 5–7,5 óra alatt megtelik.
 
 ## 8. Tenyésztés
 
