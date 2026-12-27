@@ -16,7 +16,8 @@ interface PanelProps {
  * Side panel frame shared by the build menu, the habitat, shop, stock and settings panels: a white board framed in
  * leaf green with a green title plate. It fills the height of the area under the HUD (App) and scrolls inside.
  * The scrolling body keeps the arrow keys (ARROW_KEYS_UI_ATTR) while the focus is in it, so they scroll the list
- * instead of panning the map. tabIndex -1 lets a click on a bare spot of the list focus it (not reachable by Tab).
+ * instead of panning the map. Its children keep their height (shrink-0): a full panel scrolls instead of squeezing a
+ * button with a long reason. tabIndex -1 lets a click on a bare spot of the list focus it (not reachable by Tab).
  */
 export function Panel({ title, icon, onClose, children }: PanelProps) {
   return (
@@ -30,7 +31,7 @@ export function Panel({ title, icon, onClose, children }: PanelProps) {
           <Icon name="close" className="size-4" />
         </Button>
       </div>
-      <div {...{ [ARROW_KEYS_UI_ATTR]: '' }} tabIndex={-1} className="flex flex-1 flex-col gap-3 overflow-y-auto p-3 outline-none">
+      <div {...{ [ARROW_KEYS_UI_ATTR]: '' }} tabIndex={-1} className="flex flex-1 flex-col gap-3 overflow-y-auto p-3 outline-none *:shrink-0">
         {children}
       </div>
     </div>

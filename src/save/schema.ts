@@ -30,6 +30,7 @@ const animalSchema = z.strictObject({
   genes: z.record(z.string(), z.union([z.literal(0), z.literal(1), z.literal(2)])).default({}),
   restUntil: z.number().default(0),
   geneTested: z.boolean().default(false),
+  starred: z.boolean().optional(),
 });
 
 const base = { id: z.number(), x: z.number(), y: z.number() };

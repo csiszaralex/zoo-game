@@ -22,7 +22,7 @@ describe('buying an area', () => {
 
   it('is refused below its level, without the coins, and a second time', () => {
     const { unlockLevel, cost } = getArea('oldForest');
-    expect(run(zoo({ level: unlockLevel - 1 }), { type: 'buyArea', area: 'oldForest' })).toEqual({ ok: false, error: 'locked' });
+    expect(run(zoo({ level: unlockLevel - 1 }), { type: 'buyArea', area: 'oldForest' })).toEqual({ ok: false, error: 'locked', level: unlockLevel });
     expect(run(zoo({ coins: cost - 1 }), { type: 'buyArea', area: 'oldForest' })).toEqual({ ok: false, error: 'notEnoughCoins' });
     expect(run(zoo({ areas: ['oldForest'] }), { type: 'buyArea', area: 'oldForest' })).toEqual({ ok: false, error: 'notNeeded' });
   });

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { ALL_DECORATIONS, BASE_RULES, DECOR_THEMES, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, HOLIDAY_IDS, SPECIES_WITH_MODEL, holidayAt, nextHoliday, type HolidayId, type ParkRules } from '../data';
+import { ALL_DECORATIONS, BASE_RULES, DECOR_THEMES, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, HOLIDAY_IDS, SPECIES_WITH_MODEL, holidayAt, nextHoliday, type HolidayId, type ParkRules, type SpeciesDef } from '../data';
 import { applyCommand, detachedBy, parkRules, shopTileLimit, shopTilesUsed, type GameState } from '../game';
 import { defName, formatDate, t, type HuKey } from '../i18n/t';
 import type { Placement, PlacementVerdict } from '../render/Scene';
@@ -8,7 +8,7 @@ import { canTurn } from '../render/placement';
 import { useHighlightStore } from '../render/highlight';
 import { now, useGameStore } from '../store/gameStore';
 import { Button } from './Button';
-import { Price, SpeciesCard } from './Cards';
+import { Portrait, Price, SpeciesCard } from './Cards';
 import { pointsOf } from './firstSteps';
 import { habitatName } from './habitatName';
 import { DefPicture, Icon } from './Icon';
@@ -17,7 +17,7 @@ import { isFreeKey } from '../render/keys';
 import { TURN_KEY, appShortcutOf } from './shortcuts';
 import { KIND_ICON } from './icons';
 import { Panel } from './Panel';
-import { buildInfo } from './valueInfo';
+import { buildInfo, speciesAtHome } from './valueInfo';
 
 /**
  * A build-menu tab: one placement kind, or the species catalogue (animals are bought in a habitat, not placed). The
@@ -46,6 +46,8 @@ interface Item {
   tileColor?: string;
   /** The hover bubble's text: what the item is, and for a shop what it earns. */
   info: string;
+  /** The species at home in a habitat, shown as small portraits; the names are in the bubble. */
+  home?: readonly SpeciesDef[];
 }
 
 function itemsOf(kind: Exclude<Category, 'animal' | 'decor'>, rules: ParkRules): Item[] {
@@ -59,6 +61,7 @@ function itemsOf(kind: Exclude<Category, 'animal' | 'decor'>, rules: ParkRules):
         unlockLevel: d.unlockLevel,
         tileColor: d.groundColor,
         info: buildInfo(kind, d.id),
+        home: speciesAtHome(d.id),
       }));
     case 'shop':
       return ALL_SHOPS.map((d) => catalogItem(kind, d, rules));
@@ -256,6 +259,13 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
                       </span>
                       <span className="truncate text-center text-sm font-extrabold">{item.name}</span>
                       <Price coins={item.cost} className="justify-center text-sm" />
+                      {item.home && (
+                        <span className="flex flex-wrap justify-center gap-0.5">
+                          {item.home.map((s) => (
+                            <Portrait key={s.id} id={s.id} className={`size-7 ${s.unlockLevel > level ? 'opacity-60 grayscale' : ''}`} />
+                          ))}
+                        </span>
+                      )}
                     </Button>
                     <span
                       role="tooltip"

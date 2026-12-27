@@ -44,7 +44,7 @@ describe('trait data', () => {
 
 describe('pickTrait', () => {
   it('is locked below its level, free the first time, and refused twice', () => {
-    expect(applyCommand(zoo({ level: 34 }), { type: 'pickTrait', trait: 'night' }, T0)).toEqual({ ok: false, error: 'locked' });
+    expect(applyCommand(zoo({ level: 34 }), { type: 'pickTrait', trait: 'night' }, T0)).toEqual({ ok: false, error: 'locked', level: 35 });
     const s = pick(zoo(), 'night');
     expect([s.traits, s.coins]).toEqual([['night'], 1_000_000]);
     expect(applyCommand(s, { type: 'pickTrait', trait: 'night' }, T0)).toEqual({ ok: false, error: 'notNeeded' });

@@ -82,3 +82,14 @@ describe('waiting admissions', () => {
     expect(pendingMainBuilding(born.state, LATER)).toBe(Math.floor(3 * before));
   });
 });
+
+describe('starAnimal', () => {
+  it('keeps a starred animal from being sold until the star comes off', () => {
+    const star = (starred: boolean): Command => ({ type: 'starAnimal', habitatId: 1, animalId: 2, starred });
+    const sell: Command = { type: 'sellAnimal', habitatId: 1, animalId: 2 };
+    const starred = run(zoo(mares()), star(true), T0);
+    expect(applyCommand(starred, sell, T0)).toEqual({ ok: false, error: 'starred' });
+    expect(applyCommand(starred, star(true), T0)).toEqual({ ok: false, error: 'notNeeded' });
+    expect(applyCommand(run(starred, star(false), T0), sell, T0).ok).toBe(true);
+  });
+});

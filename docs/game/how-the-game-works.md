@@ -209,7 +209,7 @@ nincs visszatérítés (`src/game/commands.ts:replacePath`):
 
 | Ösvény | Szint | Ár | Hatás |
 | --- | --- | --- | --- |
-| földút (`dirt`) | 1 | 5 | nincs |
+| földút (`dirt`) | 1 | 5 | csak beköt |
 | kavicsos (`gravel`) | 5 | 15 | fele annyi szemét |
 | kőburkolat (`stone`) | 8 | 25 | +3% vonzerő minden oldalszomszédos kifutónak és dísznek |
 | díszburkolat (`fancy`) | 14 | 80 | +3% vonzerő és fele annyi szemét |
@@ -359,6 +359,7 @@ Egy élőhely két egymást követő faja közt legfeljebb 18 szint telik el (a 
 - Az állat átnevezhető (legfeljebb 20 karakter), másik azonos fajú kifutóba ingyen áthelyezhető, eladható. Az eladott
   állat a törzskönyvbe kerül (`GameState.studbook`), így a családfa megmarad; a visszavont eladás kiveszi onnan, és a
   még futó gondozási bónuszt is visszaadja, ha az utolsó állat eladása törölte.
+- **Kedvenc:** az állat lapján csillag tehető rá (`starAnimal`). A csillagos állat nem adható el, amíg a csillag rajta van; más hatása nincs.
 
 ### 5.3 Gondozás
 
@@ -587,7 +588,7 @@ nyitott választás, a célkártya fölött gomb is jelzi.
 ### 8.3 Génteszt
 
 A génteszt 1 óra alatt megmutatja egy állat minden génjének állapotát (látszik, hordozó, nincs); díja az ár 20%-a,
-a centrum génteszthelye kell hozzá (`startGeneTest`). A gének a mentésben mindig ott vannak, a teszt csak a
+a centrum génteszthelye kell hozzá (`startGeneTest`); amíg nincs ilyen hely, a gomb azt írja, hogy előbb azt kell megvenni. A gének a mentésben mindig ott vannak, a teszt csak a
 kijelzést nyitja; a látható változat teszt nélkül is látszik.
 
 ### 8.4 Tenyészközpont
@@ -653,14 +654,17 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 
 - **Építés:** hat fül (Kifutók, Állatok, Boltok, Különleges, Díszek, Ösvény), képes kártyák méret-, ár- és
   szintjelzéssel; a Díszek fül témánként csoportosít (`DECOR_THEMES`), a díszek képe a játékbeli modell (`pnpm import-portraits decor`); az Állatok fül csak katalógus (állatot a kifutóban lehet venni), a Boltok fül tetején a boltok
-  által foglalt és a szinten lehetséges mezők száma áll (3.3). Részletek egérrel fölé állva
+  által foglalt és a szinten lehetséges mezők száma áll (3.3). A kifutók kártyáján kis képek mutatják, mely fajok vannak ott otthon (a még zároltak
+  szürkén). Részletek egérrel fölé állva
   vagy billentyűfókusszal (`src/ui/valueInfo.ts:buildInfo`). A pénzhiány a menüben nem látszik, csak lerakáskor.
 - **Kifutó:** a neve mellett a lakói („Rét, rókák”, az üzenetekben és az áthelyezésnél is, `src/ui/habitatName.ts`), vonzerő bontásban (futó gondozási bónusznál a hátralévő idővel), négy mérő 5 fokú skálán (a fok a
   telítettség felfelé kerekítve, `src/game/meters.ts:meterStep`; a 0–2. fok, azaz 40% és alatta, piros; az 5. fok csak addig
   látszik, amíg még nem lehet gondozni) és négy gondozógomb (az etetés és itatás adagjával, vagy azzal, hogy hány perc
-  múlva lehet gondozni), állatlista kölyök-, hordozó-, bölcsőde- és párosításjelzéssel, a 8. szinttől berendezés (szív jelöli a faj kedvencét), állatvásárlás
-  (hím/nőstény), kifutó eladása. A gondozógomb ugyanaz, mint a pálya körmenüjében (`src/ui/CareButton.tsx`).
-- **Állat:** név (szerkeszthető), nem, kor, származás, család (az eladottak szürkén, a testvérek és a kölykök közül „+N eladott” gomb mögött), párosítás (partnerenként díj,
+  múlva lehet gondozni), állatlista csillag-, kölyök-, hordozó-, bölcsőde- és párosításjelzéssel, a 8. szinttől berendezés (szív jelöli a faj kedvencét), állatvásárlás
+  (hím/nőstény; elöl az itt otthon lévő, megnyílt fajok, a később megnyílók egy gomb mögött, `speciesOffer`), kifutó eladása. A gondozógomb ugyanaz, mint a pálya körmenüjében (`src/ui/CareButton.tsx`).
+- **Fajkártya** (a kifutóban és az Állatok fülön): kép, élőhely, ár vagy szint, három adat ikonnal (vonzerő, étel, víz: mennyi idő alatt ürül ki a
+  mérő, és mennyi tölti fel), a többi a „Részletek” alatt (`src/ui/valueInfo.ts:animalFigures`, `animalDetails`).
+- **Állat:** csillag, név (szerkeszthető), nem, kor, élettörténet (érkezés vagy születés, az első kölyök, a színváltozat, `lifeStory`), család (az eladottak szürkén, a testvérek és a kölykök közül „+N eladott” gomb mögött), párosítás (partnerenként díj,
   esély, idő, rokonsági címke, két tesztelt állatnál a kölyök színváltozatainak esélye), bölcsőde, gének (génes fajoknál), áthelyezés (a célt a pályán kiemeli), eladás
   (figyelmeztet, ha nem marad pár).
 - **Bolt:** az óránkénti bevétel, egy adag értéke és ideje, mikor jön a következő adag és mikor telik meg, begyűjtés (ha van
@@ -674,7 +678,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   A számokat a játék saját állandóiból veszi (`src/ui/help.ts:helpLines`), a billentyűk listáját teszt veti össze a valódi gyorsbillentyűkkel.
 
 Minden letiltott gomb lapos és halvány hátterű, de a szövege teljes erősségű. Alatta ott az ok, ugyanabból a próbafuttatásból, amit a parancs is használ
-(`src/ui/command.ts:blockedReason`).
+(`src/ui/command.ts:blockedReason`). A zárolt dolognál az ok a szint („14. szinten nyílik meg”).
 
 ### 10.3 Irányítás
 

@@ -22,8 +22,9 @@ import {
   type StockItem,
 } from '../data';
 import { attractiveness, stockCapacity, trashPenalty, visitorsPerHour, type AttractivenessParts, type GameState } from '../game';
-import { defName, t, type HuKey } from '../i18n/t';
+import { defName, formatNumber, t, type HuKey } from '../i18n/t';
 import { durationText } from './animalInfo';
+import { stockIcon, type IconName } from './icons';
 
 // Every value a decision depends on, as text (spec "Minden érték látható"): the build menu's bubbles, the species
 // cards, the habitat panel's header, the park summary under the HUD and the stock panel; the bin's fill is
@@ -50,9 +51,11 @@ export function buildInfo(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'stora
   }
 }
 
-/** Who is at home in habitat type `id`, in the order they unlock. */
+/** The species at home in habitat type `id`, in the order they unlock. */
+export const speciesAtHome = (id: string): SpeciesDef[] => SPECIES_WITH_MODEL.filter((s) => s.habitat === id);
+
 function homeOf(id: string): string {
-  const species = SPECIES_WITH_MODEL.filter((s) => s.habitat === id).map((s) => defName('speciesMany', s.id));
+  const species = speciesAtHome(id).map((s) => defName('speciesMany', s.id));
   return t('info.homeOf', { pct: Math.round(HOME_BONUS * 100), species: species.join(', ') });
 }
 
@@ -77,29 +80,37 @@ function storageRoom(id: string): string {
   return room.map(([item, amount]) => t('info.storageItem', { amount, item: defName('stock', item).toLowerCase() })).join(' ');
 }
 
+/** The three figures of a species card: the attractiveness an animal brings, how long its feed and water last, and what each care takes. */
+export function animalFigures(species: SpeciesDef): { icon: IconName; value: string; label: string; hint: string }[] {
+  const care = (item: StockItem, units: number, drainMs: number) => ({
+    icon: stockIcon(item),
+    value: spanText(drainMs),
+    label: t('info.figure.units', { units, item: defName('stock', item).toLowerCase() }),
+    hint: t('info.figure.careHint'),
+  });
+  return [
+    { icon: 'heart', value: `+${formatNumber(species.attractiveness)}`, label: t('info.figure.attractiveness'), hint: t('info.figure.attractivenessHint') },
+    care(species.feed, species.feedUnits, species.drainMs.feed),
+    care('water', species.waterUnits, species.drainMs.water),
+  ];
+}
+
 /**
- * A species card's line: how many fit in a habitat, the attractiveness an animal brings and how often it eats and
- * drinks, the XP each care pays an animal, then how much more a cub brings and, for a species with a colour variant
+ * The details of a species card: how many fit in a habitat, the XP each care pays an animal, then how much more a cub brings and, for a species with a colour variant
  * in play (liveGenesOf), a variant, and the equipment it likes best.
  */
-export function animalInfo(species: SpeciesDef, rules: ParkRules = BASE_RULES): string {
-  const care = t('info.animal', {
-    attractiveness: species.attractiveness,
-    feedEvery: everyText(species.drainMs.feed),
-    feedUnits: species.feedUnits,
-    waterEvery: everyText(species.drainMs.water),
-  });
+export function animalDetails(species: SpeciesDef, rules: ParkRules = BASE_RULES): string {
   const xp = t('info.careXp', {
     cares: CARE_TYPES.map((c) => t('info.careXpItem', { care: t(`care.${c}`).toLowerCase(), xp: species.xp[c] })).join(', '),
   });
   const more = [t('info.cub', { rate: rules.cubRate })];
   if (liveGenesOf(species.id).length > 0) more.push(t('info.variant', { rate: rules.variantRate }));
-  return `${t('info.headcount', { count: species.maxAdults })}. ${care}. ${xp}. ${more.join(', ')}. ${t('info.favourite', { equipment: defName('equipment', species.favourite).toLowerCase() })}.`;
+  return `${t('info.headcount', { count: species.maxAdults })}. ${xp}. ${more.join(', ')}. ${t('info.favourite', { equipment: defName('equipment', species.favourite).toLowerCase() })}.`;
 }
 
-/** How often something comes round: in whole hours when it is a whole number of them, else in minutes. */
-function everyText(ms: number): string {
-  return ms % HOUR_MS === 0 ? t('info.everyHours', { hours: ms / HOUR_MS }) : t('info.everyMinutes', { minutes: Math.round(ms / MINUTE_MS) });
+/** A time span in whole hours when it is a whole number of them, else in minutes. */
+function spanText(ms: number): string {
+  return ms % HOUR_MS === 0 ? t('info.figure.hours', { hours: ms / HOUR_MS }) : t('info.figure.minutes', { minutes: Math.round(ms / MINUTE_MS) });
 }
 
 /**
