@@ -568,6 +568,10 @@ test('the loading screen shows its animals before the game arrives, and the file
   const plain = addresses.filter((u) => u.protocol.startsWith('http') && u.pathname !== '/' && u.pathname !== '/favicon.ico');
   expect(plain.length).toBeGreaterThan(20);
   expect(plain.filter((u) => !u.pathname.startsWith('/assets/') && !/^\?v=[0-9a-f]{8}$/.test(u.search)).map(String)).toEqual([]);
+
+  await button(page, t('settings.title')).click();
+  const licences = await page.request.get((await page.getByRole('link', { name: t('settings.creditsLibraries') }).getAttribute('href'))!);
+  expect(await licences.text()).toContain('three');
 });
 
 test('a new game is asked twice, and the old zoo can be brought back', async ({ page }) => {
