@@ -38,6 +38,9 @@ export const sameSoundGapMs = (effect: Effect): number => (effect === 'cuddle' |
  */
 export const AMBIENCE_LOOP = { start: 0.5, end: 64.5 } as const;
 
+/** What turning over a safari card sounds like, by what it hides. */
+const SAFARI_EFFECT = { animal: 'goal', coins: 'coin', feed: 'coin', flat: 'error', tracks: 'groom', nothing: 'click' } as const;
+
 /** The sound of a game event, or null for one that is only seen. `speciesIn` tells the species of a habitat. */
 export function cueOf(e: GameEvent, speciesIn: (habitatId: number) => string | null): Cue | null {
   switch (e.type) {
@@ -64,6 +67,8 @@ export function cueOf(e: GameEvent, speciesIn: (habitatId: number) => string | n
       return { effect: 'coin' };
     case 'cleaned':
       return { effect: 'clean' };
+    case 'safariCard':
+      return { effect: SAFARI_EFFECT[e.found] };
     // Not a reward and nobody's mistake: its toast is enough.
     case 'pairingFailed':
       return null;

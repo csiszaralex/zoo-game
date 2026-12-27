@@ -56,6 +56,9 @@ export const ICON_NAMES = [
   'heart',
   'male',
   'female',
+  'jeep',
+  'tyre',
+  'arrow',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -125,7 +128,8 @@ export const KIND_ICON = {
 } as const satisfies Record<Placement['kind'] | 'animal', IconName>;
 
 /** Icon of a catalog definition: a shop its own (DEF_ICONS), a habitat or path type its tab's; a decoration has a picture (DefPicture). */
-export function defIcon(kind: 'habitat' | 'shop' | 'centre' | 'centreSlot' | 'storage' | 'path' | 'trophy' | 'birthday', defId: string): IconName {
+export function defIcon(kind: 'feature' | 'habitat' | 'shop' | 'centre' | 'centreSlot' | 'storage' | 'path' | 'trophy' | 'birthday', defId: string): IconName {
+  if (kind === 'feature') return 'jeep';
   if (kind === 'habitat' || kind === 'path' || kind === 'trophy' || kind === 'birthday') return KIND_ICON[kind];
   if (kind === 'centre' || kind === 'centreSlot') return KIND_ICON.centre;
   return DEF_ICONS[kind][defId] ?? 'build';

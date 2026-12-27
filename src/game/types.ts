@@ -1,4 +1,4 @@
-import type { AreaId, CareType, CentreSlotKind, EquipmentKind, FirstStep, NowGoal, OpeningGoal, PathTypeId, WeekGoal, Sex, StockItem } from '../data';
+import type { AreaId, CareType, CentreSlotKind, EquipmentKind, FirstStep, NowGoal, OpeningGoal, PathTypeId, SafariRegion, WeekGoal, Sex, StockItem } from '../data';
 
 export interface MeterState {
   lastFilledAt: number;
@@ -115,6 +115,32 @@ export interface Goals {
   own: OwnGoal | null;
 }
 
+/** A card of the safari's grid. */
+export interface SafariCard {
+  /** Hard ground, which takes more fuel; seen before the card is turned over. */
+  rough: boolean;
+  hides: 'nothing' | 'tracks' | 'coins' | 'feed' | 'flat' | 'animal';
+  open: boolean;
+}
+
+/** A trip under way (src/game/safari.ts). */
+export interface SafariTrip {
+  region: SafariRegion;
+  /** The gene the animal carries, which also tells its species. */
+  geneId: string;
+  /** SAFARI_SIZE rows from the top, each from the left. */
+  cards: SafariCard[];
+  /** The card the car is on. */
+  at: number;
+  fuel: number;
+  /** Whether the trip's one refill was bought. */
+  refilled: boolean;
+  /** The feed found on this trip, and what was found so far (paid already). */
+  feed: StockItem;
+  coins: number;
+  feedGot: number;
+}
+
 export interface GameState {
   version: 1;
   playerId: string;
@@ -148,4 +174,6 @@ export interface GameState {
   goals: Goals;
   /** The last birthday of the park the player has seen (src/game/birthday.ts). */
   birthdaySeen: number;
+  /** The safari: `trips` waited on day `day` (safariTrips counts on from there), `made` were started so far. */
+  safari: { trips: number; day: number; made: number; trip: SafariTrip | null };
 }

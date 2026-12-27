@@ -438,7 +438,7 @@ boltot, a többin egy díszt. Röviden:
 | Szint | Nyílik |
 | --- | --- |
 | 1 | zebra; rét, szavanna; szikla, bokor; földút |
-| 2–9 | szamár, alpaka, mosómedve, szarvas, kecske, róka, vaddisznó, farkas; sziklás, erdő; boltok sorban; díszek; kavics (5), kő (8); víztorony (6), élelmiszer-tároló (8) |
+| 2–9 | szafari (7); szamár, alpaka, mosómedve, szarvas, kecske, róka, vaddisznó, farkas; sziklás, erdő; boltok sorban; díszek; kavics (5), kő (8); víztorony (6), élelmiszer-tároló (8) |
 | 10–12 | vízidisznó, szurikáta, vörös panda; mocsár, sivatag; szobor; étterem |
 | 13 | óriásteknős; Tenyészközpont; génteszthely |
 | 14–20 | hiéna, krokodil, okapi, teve, rénszarvas, gepárd, hópárduc; díszburkolat (14); dzsungel és ajándékbolt (16); sarki és tó (18); pattogatott kukoricás (19); 2. bölcsődehely (14) |
@@ -450,7 +450,7 @@ boltot, a többin egy díszt. Röviden:
 
 ### 7.3 Prémium
 
-10-zel indul, szintenként +3, az első lépések végén +5. **Jelenleg semmire nem költhető**, csak a felső sávban látszik.
+10-zel indul, szintenként +3, az első lépések végén +5. **Egyetlen helyen költhető:** a szafarin, utanként egyszer 3 prémiumért +3 üzemanyagra (7.7).
 
 ### 7.4 Első lépések
 
@@ -487,6 +487,24 @@ boltot, a többin egy díszt. Röviden:
 - A park első ilyen színű állatánál ünneplő ablak nyílik (`src/ui/CelebrationDialog.tsx`), és a kész lapnál is.
 - **Kész lap:** született itt kölyke, és minden színváltozata élt már a parkban (`src/game/album.ts:pageDone`). Jutalma az állat
   aranyszobra: a lapról ingyen letehető, 1×1-es, fajonként egy, bontáskor nem ad érmét, de újra letehető. Vonzerőt nem ad. Kattintásra a faj lapja nyílik.
+
+### 7.7 Szafari
+
+- A 7. szinttől a felső sáv terepjárójával vagy az S billentyűvel nyílik (`src/ui/SafariPanel.tsx`; a szabályok: `src/game/safari.ts`, a számok:
+  `src/data/safari.ts`). Naponta egy út jön (UTC szerint), legfeljebb három gyűlik össze. A folyamatban lévő út a mentésben megvár.
+- **Három régió:** Szavanna, Erdő és hegyvidék, Dzsungel és mocsár. Indulás előtt mindegyiknél látszik, melyik állat nyomait látták ott
+  (`safariQuarry`): egy már megnyílt génes fajé, minden út után újra sorsolva (ahol kevés a megnyílt faj, ismétlődhet). Ahol a játékos még nem ismer fajt, oda nem indulhat (a dzsungelbe a krokodilig).
+- **Az út:** 5×5 lefordított mező, a kocsi alul középről indul 10 üzemanyaggal, mindig a szomszéd mezőre (kattintás vagy nyilak). Az út 1, a nehéz
+  terep 2 üzemanyag, és ez előre látszik. A mezők alatt: 6 nyom (nyíl az állat irányába), 3 érme (annyi, mint egy cél mostanra), 3 takarmány
+  (20 darab egy használt fajtából, a készlet határáig), 3 defekt (2 üzemanyag), az állat, a többi üres. Az állat legalább 4 lépésre van a rajttól, ezt a panel az induláskor meg is mondja.
+- Amit a játékos talál, azt rögtön megkapja, és akkor is megmarad, ha elfogy az üzemanyag. Utanként egyszer 3 prémiumért +3 üzemanyag vehető.
+- **A megtalált állat** ingyen beköltözik egy kifutóba, ahol van helye, a játékos választotta nemmel: felnőtt, senkinek nem rokona, és biztosan
+  hordozza a gént (tesztelve). A fekete farkas génje domináns, ő rögtön fekete. Ha nincs hely, megvárja, amíg lesz, vagy elengedhető
+  érméért: két cél érméje, de legalább az állat eladási ára (`safariCoins`).
+- **Mérés** (`pnpm simulate-safari`, 4000 út, 20. szint): találomra bolyongva az utak 14%-a, a nyomokat követve 73%-a, a vett üzemanyaggal
+  együtt 86%-a ér el az állathoz.
+- **A pénz benne kevés:** a talált érme átlagosan a napi bevétel 0,7–1,9%-a, és ha a játékos minden megtalált állatot elenged, akkor is
+  legfeljebb kb. 6% (a referenciajátékos 3., 7., 14. és 30. napján mérve, két cél érméjével számolva). Az igazi jutalom a génhordozó: 10 helyett 100% eséllyel. A referenciajátékos nem szafarizik.
 
 ## 8. Tenyésztés
 
@@ -562,7 +580,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   a szint körgyűrűvel (kattintásra „{szint}. szint, {xp} / {kell} XP”), jobbra a vonzerő szív ikonnal (kattintásra
   „Vonzerő …, … látogató/óra, szemét −…%”), az érme és a prémium.
 - **Bal oldali gombsor:** Építés, Bontás, Áthelyezés, Készlet, Beállítások.
-- **Jobb oldali panel**, egyszerre egy: Építés, Kifutó, Állat, Bolt, Tenyészközpont, Készlet, Célok, Állatkönyv, Beállítások.
+- **Jobb oldali panel**, egyszerre egy: Építés, Kifutó, Állat, Bolt, Tenyészközpont, Készlet, Célok, Állatkönyv, Szafari, Beállítások.
 - **Első lépések kártya** a bal oldalon egy új játékban (7.4): a következő lépés, a módja és a jutalma. A hozzá tartozó
   gombot sárga keret emeli ki (`src/ui/firstSteps.ts:pointsOf`), a pályán nyíl mutat a helyre (`src/render/FirstStepMarker.tsx`).
 - **Cél-kártya** ugyanott, az első lépések után: a mostani cél, a haladás és a jutalom (7.5). Kattintásra a Célok panel nyílik.

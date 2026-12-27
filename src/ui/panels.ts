@@ -9,6 +9,7 @@ export type OpenPanel =
   | { kind: 'stock'; focus?: StockItem }
   | { kind: 'settings' }
   | { kind: 'goals' }
+  | { kind: 'safari' }
   | { kind: 'album'; speciesId?: string }
   | { kind: 'habitat'; id: number }
   | { kind: 'animal'; habitatId: number; animalId: number }

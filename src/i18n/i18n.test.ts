@@ -17,6 +17,7 @@ describe('hu', () => {
       ...ALL_DECORATIONS.map((d) => ['decor', d.id] as [DefKind, string]),
       ...ALL_STOCK.map((d) => ['stock', d.id] as [DefKind, string]),
       ...EQUIPMENT_KINDS.map((id) => ['equipment', id] as [DefKind, string]),
+      ['feature', 'safari'],
     ];
     for (const [kind, id] of ids) {
       const key = `${kind}.${id}`;

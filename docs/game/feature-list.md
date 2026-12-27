@@ -269,11 +269,11 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Kész: Valentin-napkor, húsvétkor, Halloweenkor és karácsonykor két-két dísz vehető meg, minden évben újra, és a bejárat is felöltözik.
   Eseményvaluta, lejáró ajánlat és kizárólagos állat nincs.
 
-**G5. Szafari** (kell, fő cél, L, #58)
+**G5. Szafari** (KÉSZ, kell, fő cél, L, #58)
 - Alex döntése: a szafari a játék másik fő célja.
 - Az eredeti terv: kártyarács, lépésenként fogyó üzemanyag, terep, csapdák, nyomok, naponta egy út, régiónként más állatok.
-- Legyen: rövid, döntésekkel teli út, amely új fajt, ritka génhordozót vagy friss vérvonalat ad, így a tenyésztést és az albumot is szolgálja.
-  A részletekhez külön terv kell.
+- Kész: a 7. szinttől naponta egy rövid út három régió egyikébe, nyomokkal, fogyó üzemanyaggal és defekttel. A zsákmány egy biztos génhordozó, nem rokon állat.
+  Új fajt még nem ad: az a G2 folytatásával jöhet.
 
 ### H. Mindenkinek: gépek, kezek, szemek
 

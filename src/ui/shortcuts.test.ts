@@ -5,12 +5,13 @@ import { appShortcutOf, toolAfterKey } from './shortcuts';
 const press = (key: string, repeat = false) => appShortcutOf({ key, repeat });
 
 describe('appShortcutOf', () => {
-  it('maps E, B and A to the build tools in either case, K to the stock, F to the animal book, M to muting, R to turning, P to photo mode, 1 to 9 to the build tabs', () => {
+  it('maps E, B and A to the build tools in either case, K to the stock, F to the animal book, S to the safari, M to muting, R to turning, P to photo mode, 1 to 9 to the build tabs', () => {
     expect(press('e')).toEqual({ type: 'tool', tool: 'build' });
     expect(press('B')).toEqual({ type: 'tool', tool: 'demolish' });
     expect(press('a')).toEqual({ type: 'tool', tool: 'move' });
     expect(press('k')).toEqual({ type: 'stock' });
     expect(press('f')).toEqual({ type: 'album' });
+    expect(press('s')).toEqual({ type: 'safari' });
     expect(press('m')).toEqual({ type: 'mute' });
     expect(press('r')).toEqual({ type: 'turn' });
     expect(press('p')).toEqual({ type: 'photo' });
