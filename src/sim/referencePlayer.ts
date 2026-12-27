@@ -33,8 +33,10 @@ import {
 import {
   advanceTime,
   applyCommand,
+  atHome,
   careStockNeed,
   connectedObjectIds,
+  conversionCost,
   createNewGame,
   equipmentResale,
   freeSlots,
@@ -377,6 +379,7 @@ class Player {
     this.careAll(now);
     this.breed(now);
     this.fillHabitats(now);
+    this.convertHabitats(now);
     this.equipHabitats(now);
     this.buildHabitat(now);
     this.buyArea(now);
@@ -552,6 +555,17 @@ class Player {
     }
   }
 
+  /** Turns every habitat into the type its species is at home in, from the coins over the reserve. */
+  private convertHabitats(now: number): void {
+    const reserve = this.reserve();
+    for (const h of this.habitats()) {
+      const first = h.animals[0];
+      if (!first || atHome(h)) continue;
+      const to = getSpecies(first.speciesId).habitat;
+      if (this.state.coins - reserve >= conversionCost(h, getHabitat(to))) this.run({ type: 'convertHabitat', habitatId: h.id, to }, now);
+    }
+  }
+
   /** Puts the favourite equipment of the species living there into every habitat, from the coins over the reserve. */
   private equipHabitats(now: number): void {
     if (this.state.level < EQUIPMENT_UNLOCK_LEVEL) return;
@@ -599,8 +613,8 @@ class Player {
 
   /**
    * Places a habitat in the next free slot with the best species whose first pair is affordable
-   * (together with the path and the cheapest unlocked habitat), in the most attractive unlocked
-   * habitat the rest of the coins pay for.
+   * (together with the path and the cheapest unlocked habitat), in the type
+   * the species is at home in, or the most attractive unlocked one the rest of the coins pay for.
    */
   private buildHabitat(now: number): void {
     const slot = this.freeSlot();
@@ -617,7 +631,8 @@ class Player {
       .reduce<SpeciesDef | undefined>((a, b) => (!a || this.worth(b) > this.worth(a) ? b : a), undefined);
     if (!species) return;
     const budget = this.state.coins - paths.length * PATH_COST - 2 * species.cost;
-    const def = bestUnlocked(
+    const home = getHabitat(species.habitat);
+    const def = home.cost <= budget ? home : bestUnlocked(
       habitats.filter((h) => h.cost <= budget),
       level,
       habitatScore,

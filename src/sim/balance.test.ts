@@ -193,10 +193,11 @@ describe('trash curve (#38)', () => {
   });
 
   // Without its bins: with them, they catch every piece of a session and none reaches the ground.
-  it('a session in the late park without bins drops 1 to 3 pieces', () => {
+  // At most 3 before the home bonus brought more visitors (Alex, 2026-12-27).
+  it('a session in the late park without bins drops 1 to 4 pieces', () => {
     const session = trashAfter(result.final, REFERENCE_PLAYER.days, SESSION_MINUTES / 60, true);
     expect(session).toBeGreaterThanOrEqual(1);
-    expect(session).toBeLessThanOrEqual(3);
+    expect(session).toBeLessThanOrEqual(4);
   });
 
   it('an early park gathers less, and a day and a half away stays well under the cap', () => {

@@ -166,7 +166,7 @@ export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onOpenAlbum, on
       <Button variant="danger" onClick={() => runCommand(sellCmd)} reason={blockedReason(state, sellCmd, at)}>
         <span className="flex items-center gap-1.5">
           {t('animalPanel.sell')}
-          <Price coins={animalResale(animal, liveGenesOf(animal.speciesId))} gain />
+          <Price coins={animalResale(animal)} gain />
         </span>
       </Button>
     </Panel>

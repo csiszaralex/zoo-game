@@ -158,24 +158,14 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 
 ### E. Gazdaság és döntések
 
-**E1. A tenyésztés ne fogjon vissza** (kell, M, új, kalibrálás)
-- Ma, a 60. nap szintje az 1. magon ✔ (átnézői szimulátormásolattal, saját újrafuttatással):
+**E1. A tenyésztés ne fogjon vissza** (KÉSZ, kell, M, új, kalibrálás)
+- Az eredeti gond: aki tenyésztett, a 60. napra 64. szintig jutott, aki nem, a 75.-ig, mert a kölyök elfoglalja egy XP-t adó felnőtt helyét.
+- Kész: a párosítás ára a faj árának 20%-a (50% volt), a születés 5 etetésnyi XP-t ad (3 volt), a színváltozat a rendes áron adható el.
+  Ma a tenyésztő a 64., a nem tenyésztő a 63. szintig jut. Külön kölyökhely nincs: Alex kétszer is elvetette (`2026-12-06-breeding-4-design.md`).
 
-| Játékos | Szint | El nem költött érme |
-|---|---|---|
-| referencia: helyet csinál a kölyköknek és párosít | 61 | 3 ezer |
-| ugyanaz, de helycsinálásért nem ad el felnőttet | 74 | 7,9 millió |
-| nem tenyészt | 70 | 9,6 millió |
-
-- Két külön hiba: a szimulált játékos rosszul játszik, és a szabály is rossz, mert a kölyök elfoglalja egy XP-t adó felnőtt helyét.
-- Legyen: olcsóbb párosítás (ma a faj árának 50%-a) és több értelem a kölyöknek (album, tippek, szafari). A szintlépés sebessége
-  változhat. Külön kölyökhely nem lesz: Alex kétszer is elvetette (`2026-12-06-breeding-4-design.md`). Előbb a referenciajátékos szabályát kell javítani, mert **az XP-tábla ma a gyengébb játékmódra van hangolva**: aki jobban játszik,
-  a tervezettnél gyorsabban halad.
-
-**E2. Számítson a kifutó típusa** (kell, S–M, #44 és #17, kalibrálást ellenőrizni)
-- Ma: a szimulált park 35 kifutójából 25 rét, és csak 4 faj él a javasolt típusban. A jegesmedve is réten van ✔.
-- Legyen: vonzerőbónusz a javasolt típusban (levél jelzi), büntetés soha. XP-bónusz ne legyen. A kifutó helyben átalakítható legyen az
-  árkülönbségért.
+**E2. Számítson a kifutó típusa** (KÉSZ, kell, S–M, #44, kalibrálva)
+- Kész: a saját típusában élő faj kifutója 25%-kal vonzóbb (levél jelzi), máshol nincs büntetés, és XP-t nem érint. A kifutó helyben
+  átalakítható az árkülönbségért. A boltok bevétele ezzel együtt nőtt, hogy továbbra is a bevétel negyedét adják.
 
 **E3. Mire jó a prémium?** (kell, S–M, #43 átalakítva)
 - Ma: a 60. napra 190 gyűlik össze, és semmi nem költi ✔.

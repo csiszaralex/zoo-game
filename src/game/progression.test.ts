@@ -11,14 +11,15 @@ describe('xpToNext', () => {
     for (let l = 1; l < 500; l++) expect(xpToNext(l + 1)).toBeGreaterThanOrEqual(xpToNext(l));
   });
   // The late levels may grow only as the design makes them grow: a full habitat's XP a minute (the species value
-  // curve) times the level's target minutes, with 10% to spare for the measured table (Alex, 2026-12-06; this replaced
+  // curve) times the level's target minutes, with 30% to spare for the measured table and for the births, whose XP the
+  // curve does not hold (at most 25% measured, at level 27; Alex, 2026-12-27; 10% before births paid more; this replaced
   // a straight 5%-a-level bound, which the 4%-a-level species curve and the longer late levels outgrow by design).
   // Each area opened below the level adds its share of habitats, a seventh of the plot's (AREA_VISITORS; Alex, 2026-12-26).
   it('growth after level 20 stays within the species value curve, the target minutes and the areas', () => {
     const areas = (l: number) => ALL_AREAS.filter((a) => a.unlockLevel < l).length;
     const designed = (l: number) => habitatXpPerMinuteAt(l) * targetMinutes(l) * (1 + AREA_VISITORS * areas(l));
     for (let l = 20; l <= MEASURED_XP_PER_ACTIVE_MINUTE.length; l++) {
-      expect(xpToNext(l), `level ${l}`).toBeLessThanOrEqual(xpToNext(20) * (designed(l) / designed(20)) * 1.1);
+      expect(xpToNext(l), `level ${l}`).toBeLessThanOrEqual(xpToNext(20) * (designed(l) / designed(20)) * 1.3);
     }
   });
   // Past the measured table the XP a minute stays at its last entry and the target minutes are already flat, so the

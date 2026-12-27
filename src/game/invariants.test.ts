@@ -29,9 +29,11 @@ describe('invariants', () => {
     // The holidays' own have their rule tested in holiday.test.ts; the seed was picked for a stream without them.
     const decorIds = ALL_DECORATIONS.filter((d) => !d.holiday).map((d) => d.id);
 
-    // Level 3 leaves some definitions locked until care XP levels the player up. The coins plus what
-    // collect brings in keep most purchases affordable, yet still run short now and then (notEnoughCoins).
-    let state: GameState = { ...createNewGame(0, 'inv', 7), coins: 15_000, level: 3 };
+    // Level 3 leaves some definitions locked until care XP levels the player up. The coins, filled up
+    // every REFILL_EVERY commands, keep most purchases affordable, yet still run short now and then (notEnoughCoins).
+    const REFILL_EVERY = 200;
+    const REFILL = 15_000;
+    let state: GameState = { ...createNewGame(0, 'inv', 7), coins: 0, level: 3 };
     let now = 0;
     let successes = 0;
     const failures = new Map<CommandError, number>();
@@ -77,6 +79,7 @@ describe('invariants', () => {
         }
         case 7:
         case 8:
+          if (rnd() < 0.2) return { type: 'convertHabitat', habitatId: habId(), to: pick(habitatIds) };
           return { type: 'care', habitatId: habId(), care: pick(CARE_TYPES) };
         case 9:
           return { type: 'collect', target: rnd() < 0.4 ? 'main' : shops.length > 0 && rnd() < 0.9 ? pick(shops) : anyId() };
@@ -88,6 +91,7 @@ describe('invariants', () => {
     };
 
     for (let i = 0; i < 4000; i++) {
+      if (i % REFILL_EVERY === 0) state = { ...state, coins: state.coins + REFILL };
       // Mostly forward; one step in ten moves the clock back (a device clock correction).
       now += rnd() < 0.1 ? -int(60 * MIN) : int(40 * MIN);
       const cmd = randomCommand();

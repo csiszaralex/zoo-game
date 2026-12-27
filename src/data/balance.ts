@@ -36,7 +36,7 @@ export const LEVEL_UP_PREMIUM = 3;
 /** Hourly coins per tile of a 1x1 shop at unlock level 2, the start of the curve (shopEarnPerTileHour in src/data/shops.ts). */
 export const SHOP_BASE_TILE_HOUR = 100;
 /** Per-level growth of the per-tile income up to the highest species unlock level (tuned so the shops bring about a quarter of the collected coins of the reference player, see the test in src/sim/balance.test.ts). */
-export const SHOP_GROWTH_EARLY = 1.03;
+export const SHOP_GROWTH_EARLY = 1.038;
 /** Per-level growth after the highest species unlock level; it stays below SHOP_GROWTH_EARLY. */
 export const SHOP_GROWTH_LATE = 1.02;
 /** A 2x2 shop earns this many times the 1x1 base per tile. */
@@ -143,8 +143,8 @@ export const BREEDING = {
   pairMs: [1 * HOUR_MS, 2 * HOUR_MS, 3 * HOUR_MS, 4 * HOUR_MS],
   /** Success chance of a paid pairing between unrelated animals. */
   pairChance: [0.9, 0.8, 0.65, 0.5],
-  /** Pairing fee as a share of the species' price. */
-  pairFeeRate: 0.5,
+  /** Pairing fee as a share of the species' price: a cub must never cost less than it sells for (RESALE_RATE, src/game/genetics.test.ts). */
+  pairFeeRate: 0.2,
   /** Rest after a failed pairing before the two animals can pair again. */
   restMs: 2 * HOUR_MS,
   /** Time from birth to adulthood. */
@@ -161,12 +161,11 @@ export const BREEDING = {
   nurseryFeeRate: 0.1,
   geneTestFeeRate: 0.2,
   geneTestMs: 1 * HOUR_MS,
-  /** XP for a birth: the species' feed XP times this. */
-  birthXpRate: 3,
-  /** Attractiveness multiplier of a cub, of an animal showing a colour variant, and the resale multiplier of the latter. */
+  /** XP for a birth: the species' feed XP times this. With the low fee it repays the places kept free for cubs, so a zoo that breeds does not fall behind. */
+  birthXpRate: 5,
+  /** Attractiveness multiplier of a cub and of an animal showing a colour variant. */
   cubAttractivenessRate: 1.5,
   variantAttractivenessRate: 2,
-  variantResaleRate: 3,
 } as const;
 
 // Species values (spec 2026-12-06-breeding-4 "A elv"): a full habitat is worth its species' unlock level, and the
@@ -209,3 +208,6 @@ export const habitatXpPerMinuteAt = curve(13.4, 0, 1.04);
  * third 64%; spec 2026-12-06-breeding-4 "Csökkenő hozam"): many of one species earn XP well, but little money.
  */
 export const REPEAT_ATTRACTIVENESS = 0.8;
+
+/** A habitat whose animals are at home in its type (SpeciesDef.habitat) attracts this much more. */
+export const HOME_BONUS = 0.25;

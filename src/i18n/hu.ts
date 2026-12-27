@@ -349,6 +349,8 @@ export const hu = {
   'info.repeat': '{rank}. kifutó ebből a fajból: ×{factor}',
   'info.careBonus': 'gondozási bónusz ×{factor}, még {left}',
   'info.equipment': 'berendezés ×{factor}',
+  'info.home': 'a saját élőhelyükön ×{factor}',
+  'info.homeOf': 'Itt vannak otthon (+{pct}% vonzerő): {species}.',
   'info.landscape': 'a táj mellett ×{factor}',
   'info.favourite': 'Kedvenc berendezése: {equipment}',
   'info.park': 'Vonzerő {attractiveness}, {visitors} látogató/óra, szemét −{pct}%',
@@ -384,7 +386,7 @@ export const hu = {
   'build.shopTiles': 'Boltok által foglalt mezők: {used} / {limit}',
   'build.animalHint': 'Állatot a kifutójában vehetsz: kattints egy kifutóra a pályán.',
 
-  'card.habitat': 'Javasolt kifutó',
+  'card.habitat': 'Itt van otthon, +{pct}% vonzerő',
   'card.feed': 'Eledel',
 
   'demolish.title': 'Bontás',
@@ -447,6 +449,12 @@ export const hu = {
   'habitatPanel.equipmentBonus': '+{pct}% vonzerő',
   'habitatPanel.favourite': 'a faj kedvence',
   'habitatPanel.equipped': 'Berendezve',
+  'habitatPanel.atHome': 'Itt vannak otthon: +{pct}% vonzerő',
+  'habitatPanel.notAtHome': 'A saját élőhelyükön (ez náluk: {type}) +{pct}% vonzerőt hoznának.',
+  'habitatPanel.convert': 'Átalakítom',
+  'habitatPanel.free': 'ingyen',
+  'habitatPanel.types': 'Kifutó típusa',
+  'habitatPanel.typesHint': 'Az átalakítás az árkülönbségbe kerül, az állatok maradnak. Olcsóbb típusnál ingyenes, de pénz nem jár vissza.',
   'habitatPanel.cub': 'kölyök',
   'habitatPanel.careBuy': '+{amount} {item}',
 

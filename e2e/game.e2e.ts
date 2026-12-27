@@ -594,3 +594,23 @@ test('a safari follows the tracks to an animal, waits over a reload, and the ani
   // No trip is left today.
   await expect(button(page, t('safari.start')).first()).toBeDisabled();
 });
+
+test('a habitat turns into the type where its animals are at home, and stays so after a reload', async ({ page }) => {
+  const now = Date.now();
+  const pair = [testAnimal(11, 'zebra', 'm'), testAnimal(12, 'zebra', 'f')];
+  await storeBeforeStart(
+    page,
+    JSON.stringify({ ...createNewGame(now, 'e2e', 1), level: 5, firstSteps: null, objects: [testHabitat(1, pair, { x: 7, y: 6, defId: 'meadow' })], nextId: 100 }),
+  );
+  await openGame(page);
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  await page.getByRole('button', { name: t('habitatPanel.convert') }).click();
+  await expect(page.getByText(t('habitatPanel.atHome', { pct: 25 }))).toBeVisible();
+  const type = async () => (await storedGame(page))?.objects.map((o) => (o.kind === 'habitat' ? [o.defId, o.animals.length] : null));
+  await expect.poll(type).toEqual([['savanna', 2]]);
+
+  await page.reload();
+  await gameLoaded(page);
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  await expect(page.getByText(t('habitatPanel.atHome', { pct: 25 }))).toBeVisible();
+});

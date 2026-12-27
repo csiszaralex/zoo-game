@@ -77,7 +77,7 @@ export function cueOf(e: GameEvent, speciesIn: (habitatId: number) => string | n
 
 /** The sound of a command that succeeded, for what no event tells: something was put down on the map. */
 export const cueOfCommand = (cmd: Command): Cue | null =>
-  cmd.type === 'place' || cmd.type === 'move' || cmd.type === 'buyCentreSlot' || cmd.type === 'equip' ? { effect: 'build' } : null;
+  cmd.type === 'place' || cmd.type === 'move' || cmd.type === 'buyCentreSlot' || cmd.type === 'equip' || cmd.type === 'convertHabitat' ? { effect: 'build' } : null;
 
 /** The one sound to play for what happened at once: the most important (EFFECTS), or null without any. */
 export function mostImportant(cues: readonly Cue[]): Cue | null {
