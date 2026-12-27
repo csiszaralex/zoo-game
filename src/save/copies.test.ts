@@ -3,7 +3,7 @@ import { clear, get, keys, set } from 'idb-keyval';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '../game';
 import type { GameState } from '../game';
-import { copyBeforeImport, createSaveWriter, listCopies } from './copies';
+import { copyBefore, createSaveWriter, listCopies } from './copies';
 import { SAVE_KEY, saveGame } from './storage';
 
 /** Noon on a day of December 2026, local time. */
@@ -77,11 +77,22 @@ describe('createSaveWriter', () => {
   });
 });
 
-describe('copyBeforeImport', () => {
+describe('copyBefore', () => {
   it('keeps only the game before the last import', async () => {
-    await copyBeforeImport(withCoins(1), noon(1));
-    await copyBeforeImport(withCoins(2), noon(2));
+    await copyBefore('beforeImport', withCoins(1), noon(1));
+    await copyBefore('beforeImport', withCoins(2), noon(2));
     expect(await listed()).toEqual([['beforeImport', noon(2), 2]]);
+  });
+
+  it('keeps the last three games before a new one, and an import does not take them', async () => {
+    for (const day of [1, 2, 3, 4]) await copyBefore('beforeNew', withCoins(day), noon(day));
+    await copyBefore('beforeImport', withCoins(5), noon(5));
+    expect(await listed()).toEqual([
+      ['beforeImport', noon(5), 5],
+      ['beforeNew', noon(4), 4],
+      ['beforeNew', noon(3), 3],
+      ['beforeNew', noon(2), 2],
+    ]);
   });
 });
 
@@ -92,7 +103,7 @@ describe('listCopies', () => {
     await set('something-else', 'x');
     await set(`save-corrupt-${noon(1)}-1`, '{not json');
     await set(`save-daily-${noon(3)}`, JSON.stringify(withCoins(3)));
-    await copyBeforeImport(withCoins(2), noon(2));
+    await copyBefore('beforeImport', withCoins(2), noon(2));
     expect(await listed()).toEqual([
       ['daily', noon(3), 3],
       ['beforeImport', noon(2), 2],

@@ -3,11 +3,11 @@ import type { GameState } from '../game';
 import { localDay } from './localDay';
 import { SAVE_KEY, SET_ASIDE_PREFIX, readSave, saveGame, textOf } from './storage';
 
-/** How many daily copies are kept. */
-const DAILY_COPIES = 3;
+/** How many copies are kept of a kind; a save set aside stays for good. A few of the games before a new one, so that starting over twice does not lose the real zoo. */
+const KEPT = { daily: 3, beforeImport: 1, beforeNew: 3 } as const;
 
-/** setAside: an unreadable save (startOver); daily: createSaveWriter; beforeImport: copyBeforeImport. */
-export type CopyKind = 'setAside' | 'daily' | 'beforeImport';
+/** setAside: an unreadable save (startOver); daily: createSaveWriter; beforeImport, beforeNew: copyBefore. */
+export type CopyKind = 'setAside' | 'daily' | 'beforeImport' | 'beforeNew';
 
 /** An earlier save kept beside the current one. */
 export interface SaveCopy {
@@ -25,6 +25,7 @@ const PREFIX: Record<CopyKind, string> = {
   setAside: SET_ASIDE_PREFIX,
   daily: 'save-daily-',
   beforeImport: 'save-before-import-',
+  beforeNew: 'save-before-new-',
 };
 const KINDS = Object.keys(PREFIX) as CopyKind[];
 
@@ -56,10 +57,15 @@ async function copyDaily(now: number): Promise<void> {
   if (raw === undefined || readSave(raw) === null) return;
   const key = `${PREFIX.daily}${now}`;
   await set(key, raw);
+  await dropOldest('daily', [...copies, { key, at: now }], now);
+}
+
+/** Drops the oldest `copies` of a kind beyond KEPT. */
+async function dropOldest(kind: keyof typeof KEPT, copies: readonly { key: string; at: number }[], now: number): Promise<void> {
   // A copy dated in the future (the clock was set ahead once) counts as the oldest, or it would outlive every new one.
   const age = (c: { at: number }) => (c.at > now ? Infinity : now - c.at);
-  const kept = [...copies, { key, at: now }].sort((a, b) => age(a) - age(b));
-  await delMany(kept.slice(DAILY_COPIES).map((c) => c.key));
+  const newestFirst = [...copies].sort((a, b) => age(a) - age(b));
+  await delMany(newestFirst.slice(KEPT[kind]).map((c) => c.key));
 }
 
 /**
@@ -82,10 +88,8 @@ export function createSaveWriter(now: () => number): (state: GameState) => Promi
   };
 }
 
-/** Keeps the game an import is about to replace; only the last one is kept. Rejects when it cannot be stored. */
-export async function copyBeforeImport(state: GameState, now: number): Promise<void> {
-  const old = await keysOf('beforeImport');
-  const key = `${PREFIX.beforeImport}${now}`;
-  await set(key, JSON.stringify(state));
-  await delMany(old.map((c) => c.key).filter((k) => k !== key));
+/** Keeps the game an import or a new game is about to replace. Rejects when it cannot be stored. */
+export async function copyBefore(kind: 'beforeImport' | 'beforeNew', state: GameState, now: number): Promise<void> {
+  await set(`${PREFIX[kind]}${now}`, JSON.stringify(state));
+  await dropOldest(kind, await keysOf(kind), now);
 }

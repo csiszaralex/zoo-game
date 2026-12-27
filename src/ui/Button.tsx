@@ -7,10 +7,10 @@ import type { ReactNode, Ref } from 'react';
 export type ButtonVariant = 'plain' | 'mint' | 'primary' | 'danger';
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
-  plain: 'bg-board text-ink shadow-press ring-1 ring-edge hover:bg-leaf-soft disabled:hover:bg-board',
-  mint: 'bg-mint text-ink shadow-press ring-1 ring-edge hover:bg-leaf-soft disabled:hover:bg-mint',
-  primary: 'bg-leaf text-white shadow-press-leaf hover:brightness-110 disabled:hover:brightness-100',
-  danger: 'bg-berry text-white shadow-press-berry hover:brightness-110 disabled:hover:brightness-100',
+  plain: 'bg-board text-ink shadow-press ring-1 ring-edge hover:bg-leaf-soft',
+  mint: 'bg-mint text-ink shadow-press ring-1 ring-edge hover:bg-leaf-soft',
+  primary: 'bg-leaf text-white shadow-press-leaf hover:brightness-110',
+  danger: 'bg-berry text-white shadow-press-berry hover:brightness-110',
 };
 
 /** The 44x44 px touch minimum, as the button's own size. */
@@ -42,12 +42,11 @@ const SHAPE_CLASS: Record<ButtonShape, string> = {
   pill: "relative min-w-11 items-center justify-center rounded-full py-1 pl-1.5 pr-2.5 before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 before:content-['']",
 };
 
-const REASON_CLASS: Record<ButtonVariant, string> = {
-  plain: 'text-ink-soft',
-  mint: 'text-ink-soft',
-  primary: 'text-white/85',
-  danger: 'text-white/85',
-};
+/**
+ * A disabled button of any variant: flat, without its edge, and pale, with only its pictures faded. The text stays at full
+ * strength, since it says why the button is off (src/ui/contrast.test.ts checks the pair of colours).
+ */
+const OFF = 'cursor-not-allowed bg-mint text-ink-soft ring-1 ring-edge [&_img]:opacity-50';
 
 const POINTED = 'animate-point outline-4 outline-offset-1 outline-sun motion-reduce:animate-none';
 
@@ -97,10 +96,10 @@ export function Button({ onClick, children, reason, disabled, pressed, expanded,
       aria-expanded={expanded}
       aria-label={label}
       title={label}
-      className={`flex flex-col gap-0.5 text-sm font-bold transition-[translate,box-shadow,filter] duration-75 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sun active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-55 disabled:active:translate-y-0 motion-reduce:transition-none ${SHAPE_CLASS[shape]} ${VARIANT_CLASS[look]} ${pointed ? POINTED : ''} ${className}`}
+      className={`flex flex-col gap-0.5 text-sm font-bold transition-[translate,box-shadow,filter] duration-75 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sun not-disabled:active:translate-y-[3px] active:shadow-none motion-reduce:transition-none ${SHAPE_CLASS[shape]} ${off ? OFF : VARIANT_CLASS[look]} ${pointed ? POINTED : ''} ${className}`}
     >
       {children}
-      {reason && <span className={`text-xs font-semibold ${REASON_CLASS[look]}`}>{reason}</span>}
+      {reason && <span className="text-xs font-semibold">{reason}</span>}
     </button>
   );
 }

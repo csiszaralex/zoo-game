@@ -10,16 +10,18 @@ export const ALBUM_KEY = 'F';
 export const SAFARI_KEY = 'S';
 /** Mutes the game, or lets it sound again. */
 export const MUTE_KEY = 'M';
+/** Opens or closes the help. */
+export const HELP_KEY = 'H';
 /** Turns the shop or decoration being placed or moved by 90 degrees. */
 export const TURN_KEY = 'R';
 /** Starts photo mode. */
 export const PHOTO_KEY = 'P';
 
 /**
- * A keyboard shortcut of the interface: a build tool, the stock panel, the animal book, the safari, muting, turning, photo mode, or a build menu tab by its index (keys 1 to 9).
+ * A keyboard shortcut of the interface: a build tool, the stock panel, the animal book, the safari, the help, muting, turning, photo mode, or a build menu tab by its index (keys 1 to 9).
  * The camera's keys (zoom, centre) are in src/render/keys.ts.
  */
-export type AppShortcut = { type: 'tool'; tool: BuildTool } | { type: 'stock' } | { type: 'album' } | { type: 'safari' } | { type: 'mute' } | { type: 'turn' } | { type: 'photo' } | { type: 'tab'; index: number };
+export type AppShortcut = { type: 'tool'; tool: BuildTool } | { type: 'stock' } | { type: 'album' } | { type: 'safari' } | { type: 'help' } | { type: 'mute' } | { type: 'turn' } | { type: 'photo' } | { type: 'tab'; index: number };
 
 /**
  * The interface shortcut of a key press (KeyboardEvent.key, letters in either case), or null. Check isFreeKey first.
@@ -33,6 +35,7 @@ export function appShortcutOf({ key, repeat }: { key: string; repeat: boolean })
   if (letter === STOCK_KEY) return { type: 'stock' };
   if (letter === ALBUM_KEY) return { type: 'album' };
   if (letter === SAFARI_KEY) return { type: 'safari' };
+  if (letter === HELP_KEY) return { type: 'help' };
   if (letter === MUTE_KEY) return { type: 'mute' };
   if (letter === TURN_KEY) return { type: 'turn' };
   if (letter === PHOTO_KEY) return { type: 'photo' };

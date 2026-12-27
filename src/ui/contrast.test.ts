@@ -36,4 +36,8 @@ describe('theme contrast', () => {
   it('berry and soft ink text on the white board meet WCAG AA (errors, hints)', () => {
     for (const name of ['berry', 'ink-soft']) expect(contrast(color(name), color('board')), name).toBeGreaterThanOrEqual(AA);
   });
+
+  it('soft ink on mint meets WCAG AA (disabled buttons, locked cards)', () => {
+    expect(contrast(color('ink-soft'), color('mint'))).toBeGreaterThanOrEqual(AA);
+  });
 });

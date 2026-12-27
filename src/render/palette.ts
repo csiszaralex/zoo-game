@@ -81,6 +81,8 @@ export const PALETTE = {
   notConnected: '#e0483e',
   ghostOk: '#4caf50',
   ghostBad: '#e53935',
+  /** The cross over a red footprint (CrossMark). */
+  cross: '#ffffff',
   /** The pulsing box over an object the UI points at (ObjectHighlight). */
   highlight: '#ffb300',
   /** The coin over a building with coins to collect (CoinMarkers). */

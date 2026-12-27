@@ -602,7 +602,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   a szint körgyűrűvel (kattintásra „{szint}. szint, {xp} / {kell} XP”), jobbra a vonzerő szív ikonnal (kattintásra
   „Vonzerő …, … látogató/óra, szemét −…%”), az érme és a prémium.
 - **Bal oldali gombsor:** Építés, Bontás, Áthelyezés, Készlet, Beállítások.
-- **Jobb oldali panel**, egyszerre egy: Építés, Kifutó, Állat, Bolt, Tenyészközpont, Készlet, Célok, Állatkönyv, Szafari, Beállítások.
+- **Jobb oldali panel**, egyszerre egy: Építés, Kifutó, Állat, Bolt, Tenyészközpont, Készlet, Célok, Állatkönyv, Szafari, Beállítások, Súgó.
 - **Első lépések kártya** a bal oldalon egy új játékban (7.4): a következő lépés, a módja és a jutalma. A hozzá tartozó
   gombot sárga keret emeli ki (`src/ui/firstSteps.ts:pointsOf`), a pályán nyíl mutat a helyre (`src/render/FirstStepMarker.tsx`).
 - **Cél-kártya** ugyanott, az első lépések után: a mostani cél, a haladás és a jutalom (7.5). Kattintásra a Célok panel nyílik.
@@ -638,9 +638,12 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 - **Tenyészközpont:** a helyek és a bennük lévő állat hátralévő ideje, fajtánként egy „Új hely” gomb, eladás.
 - **Készlet:** tételenként mennyiség / kapacitás, sáv, +10, +50, +200 és „Tele”, a gombon a kedvezménnyel és az árral.
 - **Célok:** a mostani, a heti és a saját cél, a csere, és a választható fajok és színváltozatok.
-- **Beállítások:** a parkzaj és a hatások hangereje, némítás (10.4), mentés exportálása és importálása (megerősítéssel), korábbi mentések (12.), készítők.
+- **Beállítások:** súgó, a parkzaj és a hatások hangereje, némítás (10.4), szövegméret és kevesebb mozgás (10.5), napszakok, évszakok, képminőség (11.),
+  mentés exportálása és importálása (megerősítéssel), korábbi mentések és új játék (12.), készítők.
+- **Súgó** (H, vagy a Beállítások első gombja; `src/ui/HelpPanel.tsx`): hat rövid téma: gondozás, pénz és látogatók, tenyésztés és gének, szafari, prémium, billentyűk.
+  A számokat a játék saját állandóiból veszi (`src/ui/help.ts:helpLines`), a billentyűk listáját teszt veti össze a valódi gyorsbillentyűkkel.
 
-Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a parancs is használ
+Minden letiltott gomb lapos és halvány hátterű, de a szövege teljes erősségű. Alatta ott az ok, ugyanabból a próbafuttatásból, amit a parancs is használ
 (`src/ui/command.ts:blockedReason`).
 
 ### 10.3 Irányítás
@@ -666,7 +669,7 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   mozgatja. Gondozásnál minden kifutó fölött buborék áll, ahol az a gondozás elvégezhető. Amit nem kell, azt szó nélkül
   átugorja. Ha kevés a készlet, tételenként és húzásonként egyszer szól, és nem vásárol. Az eszközt az Escape, a jobb kattintás vagy
   ugyanaz a gomb teszi el.
-- **Lerakás:** a szellemkép zöld vagy piros (ok nélkül; az ok a kattintás után értesítésként jön). Kifutó, bolt,
+- **Lerakás:** a szellemkép zöld, vagy piros egy fehér X-szel; az okot az alsó módsáv írja ki. Kifutó, bolt,
   centrum, tároló egyszer rakódik le; dísz és ösvény után a mód marad. Ösvény: kattintás a kezdő- és a végpontra
   (árral), vagy húzás; érintésen koppintásonként egy mező. Boltnál, dísznél, centrumnál és tárolónál a szellemkép a modellt is mutatja.
 - **Forgatás** (R vagy a módsáv gombja): bolt és dísz 90 fokonként fordul. Lerakáskor a következő darab is úgy áll, áthelyezéskor a
@@ -685,6 +688,16 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
 - Külön hangerő a kettőnek és némítás (M) a Beállításokban; a böngészőben tárolódik, nem a mentésben (`src/sound/settings.ts`).
 - Az első kattintásig vagy billentyűig csend van, mert a böngésző nem enged hangot. Rejtett lapon és némítva a hang áll (`src/sound/player.ts`).
 - A hangok forrása és licence: `public/sounds/LICENSES.md`; előállításuk: `pnpm import-sounds`.
+
+### 10.5 Hozzáférhetőség
+
+- **Szövegméret:** normál, nagy (115%), nagyobb (130%). Az egész felület vele nő, mert minden mérete `rem`-ben van (`src/store/viewSettings.ts:TEXT_SIZES`).
+- **Kevesebb mozgás:** magától az operációs rendszer beállítását követi, a kapcsoló felülírja. Bekapcsolva a felület animációi elmaradnak
+  (a `motion-reduce` változat, `src/index.css`), a pályán a látogatók és az állatok egy helyben állnak, a víz, az érmék és a jelek nem mozognak
+  (`motionTime`), és a kamera nem csúszik tovább. Az állatok helyben esznek, ha etetik vagy itatják őket. A játékra nem hat.
+- **Nem csak a szín jelez:** az értesítésen pipa vagy felkiáltójel, az alacsony mérőn és a fogyó üzemanyagon felkiáltójel áll, a piros szellemképen, a piros
+  ösvénymezőn és a bontásra kijelölt dolgon fehér X (`src/ui/Sign.tsx`, `src/render/CrossMark.tsx`).
+- Mindkét beállítást a böngésző jegyzi meg, nem a mentés. Teljes billentyűzetes játék még nincs: a pályán építeni csak egérrel vagy érintéssel lehet.
 
 ## 11. A 3D jelenet
 
@@ -752,11 +765,11 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   (`src/ui/ErrorScreen.tsx`) újratöltést, mentésletöltést és másolható hibajelentést ad: verzió, idő, böngésző,
   videokártya és a hiba, a mentés tartalma nélkül. WebGL 2 nélkül a játék el sem indul, ugyanez a képernyő mondja meg, mit lehet tenni.
 - **Másolatok** (`src/save/copies.ts`): minden nap első mentése előtt az addigi mentésről napi másolat készül, a három
-  legfrissebb marad meg. Import és visszatöltés előtt a futó játékról is készül egy, ebből csak a legutóbbi marad. Ha ez nem
-  sikerül, a betöltés elmarad. A Beállítások „Korábbi mentések” része mindet mutatja a félretettekkel együtt.
+  legfrissebb marad meg. Import és visszatöltés előtt a futó játékról is készül egy, ebből csak a legutóbbi marad. Új játék
+  előtt szintén, ebből a három legutóbbi marad (`copyBefore`). Ha a másolat nem sikerül, a csere elmarad. A Beállítások „Korábbi mentések” része mindet mutatja a félretettekkel együtt.
 - A 2. szinttől a játék oldalmegnyitásonként egyszer megkéri a böngészőt, hogy helyhiány miatt se törölje a mentést
   (`src/save/keepStorage.ts`).
-- Export és import a Beállításokban.
+- Export és import a Beállításokban. Ugyanott új játék is kezdhető, kétszeri megerősítéssel; a régi állatkert a „Korábbi mentések” közül visszatölthető.
 
 ## 13. Szimulátor és egyensúly
 

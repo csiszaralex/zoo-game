@@ -16,6 +16,7 @@ import { Panel, PanelSection } from './Panel';
 import { pushToast } from './Toasts';
 import { useNow } from './useNow';
 import { variantName } from './variantName';
+import { Sign } from './Sign';
 
 /** The safari (src/game/safari.ts): choosing a region, the trip itself, then the animal's new home. The trip waits while the panel is closed. */
 export function SafariPanel({ onClose }: { onClose: () => void }) {
@@ -186,15 +187,19 @@ function hereText(trip: SafariTrip): string {
 /** The fuel left, and beside it what was found so far. */
 function Fuel({ trip }: { trip: SafariTrip }) {
   const { fuel } = trip;
+  const low = fuel <= 3;
   return (
     <div className="flex flex-1 flex-col gap-1">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-extrabold">{t('safari.fuel', { fuel })}</span>
+        <span className="flex items-center gap-1.5 text-sm font-extrabold">
+          {t('safari.fuel', { fuel })}
+          {low && <Sign bad />}
+        </span>
         <Loot trip={trip} />
       </div>
       <span aria-hidden className="flex gap-0.5">
         {Array.from({ length: Math.max(SAFARI_FUEL, fuel) }, (_, i) => (
-          <span key={i} className={`h-3 flex-1 rounded-sm ${i >= fuel ? 'bg-edge' : fuel <= 3 ? 'bg-berry' : 'bg-leaf'}`} />
+          <span key={i} className={`h-3 flex-1 rounded-sm ${i >= fuel ? 'bg-edge' : low ? 'bg-berry' : 'bg-leaf'}`} />
         ))}
       </span>
     </div>
@@ -208,7 +213,9 @@ function Legend() {
   return (
     <p className="flex items-center justify-center gap-1.5 text-xs font-semibold text-ink-soft">
       <span aria-hidden className={`size-4 rounded-sm ring-1 ring-edge ${ROAD}`} />
-      <span aria-hidden className={`size-4 rounded-sm ring-1 ring-edge ${ROUGH}`} />
+      <span aria-hidden className={`grid size-4 place-items-center rounded-sm ring-1 ring-edge ${ROUGH}`}>
+        <Icon name="tree" className="size-3" />
+      </span>
       {t('safari.legend', { road: SAFARI_ROAD_COST, rough: SAFARI_ROUGH_COST })}
     </p>
   );

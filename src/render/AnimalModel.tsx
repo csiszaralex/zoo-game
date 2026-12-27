@@ -38,6 +38,7 @@ import { HOP_S, hopHeight, reactionFor, type CareCounts } from './reactions';
 import { pickShape, twoShapes } from './simplified';
 import { TEMPERS, walkRate } from './temper';
 import { animalArea, randomPointInArea, turnToward } from './wander';
+import { lessMotion } from '../store/viewSettings';
 
 // Nothing is preloaded: a model file loads when the first animal of its species is drawn.
 
@@ -386,7 +387,19 @@ export const AnimalModel = memo(function AnimalModel({
     const g = group.current;
     if (!g) return;
     const t = clock.elapsedTime;
-    if (Number.isNaN(m.idleUntil)) m.idleUntil = t + between(0, temper.idleMaxS);
+    // With less motion it stands where it is: a walk ends at once (a jump first lands), and waiting never does. It still
+    // eats when it is cared for.
+    const calm = lessMotion();
+    if (calm && m.mode === 'walk' && m.y === 0 && !m.jump) {
+      m.mode = 'idle';
+      m.use = null;
+      m.look = null;
+      m.hungry = false;
+      const own = anchors.get(animalId);
+      if (own) own.spot = null;
+      play(clips.idle);
+    }
+    if (Number.isNaN(m.idleUntil) || (calm && t >= m.idleUntil)) m.idleUntil = t + between(0, temper.idleMaxS);
 
     const counts = careCounts.get(habitatId);
     if (counts) {
@@ -395,8 +408,9 @@ export const AnimalModel = memo(function AnimalModel({
         if (counts[care] === m.careSeen[i]) continue;
         m.careSeen[i] = counts[care];
         const reaction = reactionFor(care);
-        if (reaction === 'hop') m.hopStart = t;
-        else if (care === 'feed') {
+        if (reaction === 'hop') {
+          if (!calm) m.hopStart = t;
+        } else if (care === 'feed' && !calm) {
           const h = habitatOf(habitatId);
           if (h) goToTray(h);
         } else if (reaction === 'eat') {

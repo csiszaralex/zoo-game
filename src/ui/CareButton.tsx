@@ -46,10 +46,10 @@ export function CareButton({ state, habitat, species, care, emptiness, at, withM
       onClick={() => runCommand(cmd)}
       disabled={look !== 'ready'}
       pointed={pointed}
-      className={`relative ${look === 'short' ? 'ring-2 ring-sun disabled:opacity-90' : ''} ${className}`}
+      className={`relative ${look === 'short' ? 'ring-2 ring-sun' : ''} ${className}`}
     >
       {look !== 'notNeeded' && firstCareOfDay(habitat, care, at) && (
-        <span className="absolute -top-2 right-1 rounded-full bg-sun px-1.5 text-[10px] leading-4 font-extrabold text-ink ring-1 ring-white">
+        <span className="absolute -top-2 right-1 rounded-full bg-sun px-1.5 text-[0.625rem] leading-4 font-extrabold text-ink ring-1 ring-white">
           {t('care.firstOfDay', { factor: FIRST_CARE_OF_DAY_FACTOR })}
         </span>
       )}

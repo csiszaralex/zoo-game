@@ -37,7 +37,7 @@ const newPlayerId = (): string =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 
 /** The only place a fresh playerId and seed are generated. */
-function newGame(now: number): GameState {
+export function newGame(now: number): GameState {
   const [seed = 0] = crypto.getRandomValues(new Uint32Array(1));
   return createNewGame(now, newPlayerId(), seed);
 }

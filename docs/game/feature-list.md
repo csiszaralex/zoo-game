@@ -122,7 +122,7 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - A menü a képernyő szabad részén marad, és amíg nyitva van, a többi buborék eltűnik. A felső sáv a buborékot sem takarja
   (`how-the-game-works.md` 10.3).
 
-**C6. Kisebb kényelmi javítások** (jó, darabonként S; a beállítások sora van hátra)
+**C6. Kisebb kényelmi javítások** (KÉSZ)
 
 | Mi | Miért | Issue |
 |---|---|---|
@@ -132,7 +132,7 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 | Kifutónév a fajjal („Rét, rókák”) (KÉSZ, átnevezés nélkül) | több „Rét” között nem tudni, melyikről szól az üzenet | új |
 | Egyszer kiírt XP (KÉSZ) | ma lebegve és üzenetben is megjelenik | új |
 | A betöltés a modellek megjelenéséig tart (NEM KELL) | a kész játék már megvárja: 42 kifutóval, lassított letöltésnél is minden modell a töltőképernyő alatt jött meg (2026-12-25) | – |
-| Beállítások: hang, minőség, mozgáscsökkentés, új játék, súgó | ma csak export, import és stáblista van | új |
+| Beállítások: hang, minőség, mozgáscsökkentés, új játék, súgó (KÉSZ) | ma csak export, import és stáblista van | új |
 
 ### D. Cél és gyűjtés
 
@@ -273,9 +273,10 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
   (`docs/perf/2026-12-animals-and-visuals.md`).
 - A Beállításokban automatikus, magas, közepes és alacsony képminőség (`src/render/quality.ts`); a közepes 60 képkocka/mp ugyanott.
 
-**H3. Hozzáférhetőség** (jó, S–M, új)
-- Legyen: állítható szövegméret, mozgáscsökkentés a 3D térképen is, ikon minden piros és zöld jelzés mellett, olvasható zárolt kártyák, később
-  teljes billentyűzetes játék.
+**H3. Hozzáférhetőség** (KÉSZ, a billentyűzetes játék kivételével)
+- Állítható szövegméret, mozgáscsökkentés a 3D térképen is, jel minden piros és zöld jelzés mellett, olvasható zárolt kártyák
+  (`how-the-game-works.md` 10.5).
+- Később: teljes billentyűzetes játék.
 
 **H4. Saját név és arculat** (kell a kiadáshoz, S, új)
 - Ma: a lap címe „Zoo”, nincs ikonja, leírása és megosztóképe.

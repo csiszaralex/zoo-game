@@ -35,6 +35,7 @@ import { hush, lookTime, mayThink, passChatTime, passGuestTime, setGuests, think
 import { chooseSight, isSpecial, type Sight } from './visitorInterest';
 import { nearestAnimal } from './animalPlaces';
 import { MAX_VISITORS, entranceTile, nextTile, spreadOffset, turnToward, visitorFigureCount } from './wander';
+import { lessMotion } from '../store/viewSettings';
 
 /** Visitor i is drawn as figure kind i % FIGURE_KINDS, in slot i / FIGURE_KINDS (rounded down) of that kind's mesh. */
 const FIGURE_KINDS = VISITOR_PROPS.length;
@@ -316,7 +317,7 @@ export const Visitors = memo(function Visitors({ tiles, sights }: VisitorsProps)
     // and this effect re-seats them.
     if (tiles.length === 0) return;
     for (const w of walkersRef.current) {
-      if (!keys.has(tileKey(w.from.x, w.from.y)) || !keys.has(tileKey(w.to.x, w.to.y))) enter(w, tiles, keys);
+      if (!keys.has(tileKey(w.from.x, w.from.y)) || !keys.has(tileKey(w.to.x, w.to.y))) (lessMotion() ? seat : enter)(w, tiles, keys);
     }
   }, [keys, tiles]);
 
@@ -329,12 +330,14 @@ export const Visitors = memo(function Visitors({ tiles, sights }: VisitorsProps)
   );
 
   useFrame((_, dt) => {
+    // With less motion the visitors stand where they are, and new ones appear on the paths instead of walking in.
+    const calm = lessMotion();
     const walkers = walkersRef.current;
     const figures = figuresRef.current;
     // The walkers of the first frame (the zoo as loaded) are spread over the paths; every later one, also the first
     // visitors of a new zoo, comes in through the entrance. Walkers above the count leave for good, so a later rise
     // brings new ones through the entrance instead of the old ones reappearing where they vanished.
-    const entering = filled.current;
+    const entering = filled.current && !calm;
     filled.current = true;
     if (walkers.length > count) for (const gone of walkers.splice(count)) hush(gone);
     while (walkers.length < count) walkers.push(newWalker(walkers.length, tiles, keys, entering));
@@ -349,8 +352,10 @@ export const Visitors = memo(function Visitors({ tiles, sights }: VisitorsProps)
       const dx = w.toX + w.ox - w.x;
       const dz = w.toZ + w.oz - w.z;
       const dist = Math.hypot(dx, dz);
-      const walking = w.wait <= 0;
-      if (!walking) {
+      const walking = w.wait <= 0 && !calm;
+      if (calm) {
+        // Neither its wait nor its idle clip goes on.
+      } else if (!walking) {
         w.wait -= dt;
         const look = watchHeading(w);
         if (look !== null) w.heading = turnToward(w.heading, look, TURN_SPEED * dt);
@@ -370,7 +375,7 @@ export const Visitors = memo(function Visitors({ tiles, sights }: VisitorsProps)
       }
       w.walkWeight = walking ? Math.min(1, w.walkWeight + dt / CLIP_BLEND_S) : Math.max(0, w.walkWeight - dt / CLIP_BLEND_S);
       if (!figure) continue;
-      w.idlePhase = (w.idlePhase + dt / figure.idleDuration) % 1;
+      if (!calm) w.idlePhase = (w.idlePhase + dt / figure.idleDuration) % 1;
       const slot = Math.floor(i / FIGURE_KINDS);
       dummy.position.set(w.x, PATH_HEIGHT, w.z);
       dummy.rotation.set(0, w.heading, 0);

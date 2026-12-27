@@ -18,6 +18,7 @@ import { runCommand } from './ui/command';
 import { FirstStepsCard } from './ui/FirstStepsCard';
 import { GoalsCard } from './ui/GoalsCard';
 import { GoalsPanel } from './ui/GoalsPanel';
+import { HelpPanel } from './ui/HelpPanel';
 import { ErrorScreen } from './ui/ErrorScreen';
 import { AlbumPanel } from './ui/AlbumPanel';
 import { AreaDialog } from './ui/AreaDialog';
@@ -372,7 +373,7 @@ export function App() {
     setPanel(p);
   };
   // Keyboard shortcuts (src/ui/shortcuts.ts): a tool's letter switches to it or, when active, leaves build mode, as the
-  // buttons do; K opens the stock panel like a HUD stock pill, or closes it, F the animal book, S the safari; M mutes; R turns what is being placed or moved; P starts and ends photo mode, where the others do nothing. Outside build mode the digits pick the sweep
+  // buttons do; K opens the stock panel like a HUD stock pill, or closes it, F the animal book, S the safari, H the help; M mutes; R turns what is being placed or moved; P starts and ends photo mode, where the others do nothing. Outside build mode the digits pick the sweep
   // tools; the build menu takes its tab digits itself.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -393,6 +394,8 @@ export function App() {
         setPanel((p) => (p?.kind === 'album' ? null : { kind: 'album' }));
       } else if (shortcut?.type === 'safari') {
         if (useGameStore.getState().state.level >= SAFARI_UNLOCK_LEVEL) onSafari();
+      } else if (shortcut?.type === 'help') {
+        setPanel((p) => (p?.kind === 'help' ? null : { kind: 'help' }));
       } else if (shortcut?.type === 'mute') {
         const muted = !useSoundSettings.getState().muted;
         setSound({ muted });
@@ -471,7 +474,8 @@ export function App() {
           {panel?.kind === 'safari' && <SafariPanel onClose={closePanel} />}
           {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}
           {panel?.kind === 'stock' && <StockPanel focus={panel.focus} onClose={closePanel} />}
-          {panel?.kind === 'settings' && <SettingsPanel onClose={closePanel} />}
+          {panel?.kind === 'settings' && <SettingsPanel onHelp={() => setPanel({ kind: 'help' })} onClose={closePanel} />}
+          {panel?.kind === 'help' && <HelpPanel onClose={closePanel} />}
           {panel?.kind === 'habitat' && (
             <HabitatPanel
               key={panel.id}

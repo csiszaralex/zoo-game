@@ -4,6 +4,7 @@ import { DoubleSide, Shape, ShapeGeometry, type Group, type Mesh, type MeshBasic
 import { ALL_SPECIES, CARE_TYPES, type CareType } from '../data';
 import { PALETTE } from './palette';
 import { fxProgress, seedSeen, startFx, type CareCounts, type FxState } from './reactions';
+import { motionTime } from '../store/viewSettings';
 
 /** Where an animal is, in its habitat's local coordinates; AnimalModel updates it in place every frame. */
 export interface AnimalAnchor {
@@ -118,6 +119,8 @@ export function CareEffects({ habitatId, careCounts, anchors }: CareEffectsProps
     }
     g.visible = true;
     const hop = fx.current!.kind === 'hop';
+    // How far they have risen, turned and twinkled: with less motion they only appear and fade.
+    const moved = motionTime(p);
     // Fade out over the second half.
     const opacity = p < 0.5 ? 1 : 1 - (p - 0.5) * 2;
 
@@ -129,7 +132,7 @@ export function CareEffects({ habitatId, careCounts, anchors }: CareEffectsProps
         heart.visible = hop && !!anchor;
         if (anchor && hop) {
           (heart.material as MeshBasicMaterial).opacity = opacity;
-          heart.position.set(anchor.x, anchor.top + 0.1 + p * HEART_RISE, anchor.z);
+          heart.position.set(anchor.x, anchor.top + 0.1 + moved * HEART_RISE, anchor.z);
           heart.quaternion.copy(camera.quaternion);
           heart.scale.setScalar(HEART_SIZE * (0.6 + 0.4 * Math.min(1, p * 4)) * Math.max(0.6, anchor.top));
         }
@@ -153,16 +156,16 @@ export function CareEffects({ habitatId, careCounts, anchors }: CareEffectsProps
         const perAnimal = Math.ceil(SPARKLES / n);
         // A fixed pseudo-random fraction per sparkle spreads radius and height.
         const frac = (k * 0.618) % 1;
-        const angle = (slot / perAnimal) * Math.PI * 2 + p * 3 + k % n;
+        const angle = (slot / perAnimal) * Math.PI * 2 + moved * 3 + k % n;
         const r = SPARKLE_RADIUS * Math.max(0.6, anchor.top) * (0.7 + 0.6 * frac);
         sp.position.set(
           anchor.x + Math.cos(angle) * r,
-          anchor.top * (SPARKLE_BASE + SPARKLE_SPREAD * frac) + p * SPARKLE_RISE,
+          anchor.top * (SPARKLE_BASE + SPARKLE_SPREAD * frac) + moved * SPARKLE_RISE,
           anchor.z + Math.sin(angle) * r,
         );
         sp.quaternion.copy(camera.quaternion);
         // Twinkle: a fast scale pulse, a different phase per sparkle.
-        sp.scale.setScalar(SPARKLE_SIZE * Math.max(0.6, anchor.top) * pop * (0.75 + 0.25 * Math.sin(p * 30 + k * 2)));
+        sp.scale.setScalar(SPARKLE_SIZE * Math.max(0.6, anchor.top) * pop * (0.75 + 0.25 * Math.sin(moved * 30 + k * 2)));
       }
     }
   });

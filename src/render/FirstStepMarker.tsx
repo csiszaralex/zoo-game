@@ -7,6 +7,7 @@ import { useGameStore } from '../store/gameStore';
 import { mainBuildingAt } from './mainBuilding';
 import { PALETTE } from './palette';
 import { tilesCenter } from './tiles';
+import { motionTime } from '../store/viewSettings';
 
 /** Height of the arrow over a habitat, in world units: over the care bubble (CARE_BUBBLE_HEIGHT), which may be there too. */
 const HABITAT_HEIGHT = 2.7;
@@ -46,7 +47,7 @@ export function FirstStepMarker() {
 function Arrow({ pos: [x, y, z] }: { pos: [number, number, number] }) {
   const ref = useRef<Group>(null);
   useFrame(({ clock }) => {
-    if (ref.current) ref.current.position.y = y + BOB_HEIGHT * Math.sin(clock.elapsedTime * BOBS_PER_S * 2 * Math.PI);
+    if (ref.current) ref.current.position.y = y + BOB_HEIGHT * Math.sin(motionTime(clock.elapsedTime) * BOBS_PER_S * 2 * Math.PI);
   });
   // Unlit, so it stands out from the lawn in its own full colour.
   const material = <meshBasicMaterial color={PALETTE.stepArrow} toneMapped={false} />;

@@ -1,6 +1,7 @@
 import { Suspense, useMemo } from 'react';
 import { MeshStandardMaterial } from 'three';
 import { useGameStore } from '../store/gameStore';
+import { CrossMark } from './CrossMark';
 import { ModelErrorBoundary } from './ModelErrorBoundary';
 import { objectPropPiece, type ObjectPropPiece } from './objectProps';
 import { PALETTE } from './palette';
@@ -34,7 +35,7 @@ interface PlacementGhostProps {
 
 /**
  * Translucent box over the footprint anchored at the hovered tile: green when the click's place or move command
- * would succeed there (`ok`, from placementVerdict in Scene), red otherwise. In it stands the model, turned as it would
+ * would succeed there (`ok`, from placementVerdict in Scene), red with a cross over it otherwise. In it stands the model, turned as it would
  * be placed; a habitat, a path and a golden statue have the box alone.
  */
 export function PlacementGhost({ placement, tile, id, ok }: PlacementGhostProps) {
@@ -54,6 +55,7 @@ export function PlacementGhost({ placement, tile, id, ok }: PlacementGhostProps)
           depthWrite={false}
         />
       </mesh>
+      {!ok && <CrossMark position={[ax + offset, GHOST_HEIGHT, az + offset]} size={placement.size} />}
       {model && (
         <ModelErrorBoundary key={model.kind} fallback={null}>
           <Suspense fallback={null}>
@@ -70,7 +72,7 @@ const LINE_GHOST_HEIGHT = 0.08;
 
 /**
  * The path of `type` a second click would lay from `anchor` to `tile` (pathLinePlan): the tiles it places in green
- * (replaced paths of another type included), the tiles it cannot place in red; tiles already of `type` are not drawn.
+ * (replaced paths of another type included), the tiles it cannot place in red with a cross; tiles already of `type` are not drawn.
  */
 export function PathLineGhost({ anchor, tile, type }: { anchor: TileXY; tile: TileXY; type: PathTypeId }) {
   const state = useGameStore((s) => s.state);
@@ -88,6 +90,10 @@ export function PathLineGhost({ anchor, tile, type }: { anchor: TileXY; tile: Ti
     <>
       {plan.tiles.map((t) => box(t, true))}
       {plan.blocked.map((t) => box(t, false))}
+      {plan.blocked.map((t) => {
+        const [x, , z] = tileCenter(t.x, t.y);
+        return <CrossMark key={`${t.x},${t.y}`} position={[x, LINE_GHOST_HEIGHT, z]} size={1} />;
+      })}
     </>
   );
 }

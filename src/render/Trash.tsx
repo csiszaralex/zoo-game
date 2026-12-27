@@ -13,6 +13,7 @@ import { propDef } from './props';
 import { MAX_LAND_TILES, type TileXY } from './tiles';
 import { binFillLine, trashPieces, type TrashPiece } from './trashLayout';
 import { MAP_LABEL_Z_RANGE } from './view';
+import { motionTime } from '../store/viewSettings';
 
 /** Every path tile full of trash: the most pieces there can be, so the mesh never needs rebuilding. */
 const MAX_PIECES = MAX_LAND_TILES * TRASH_MAX_PER_TILE;
@@ -61,7 +62,7 @@ function FullBinMark({ bin }: { bin: DecorObj }) {
   const ref = useRef<Mesh>(null);
   const pos = useMemo(() => overBin(bin, CLEARANCE), [bin]);
   useFrame(({ clock }) => {
-    ref.current?.scale.setScalar(1 + 0.18 * Math.sin(clock.elapsedTime * PULSE_PER_S * 2 * Math.PI));
+    ref.current?.scale.setScalar(1 + 0.18 * Math.sin(motionTime(clock.elapsedTime) * PULSE_PER_S * 2 * Math.PI));
   });
   return (
     <mesh ref={ref} position={pos} raycast={() => null}>
