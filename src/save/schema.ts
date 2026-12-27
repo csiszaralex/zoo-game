@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ALL_DECORATIONS, AREA_IDS, ALL_GENES, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ALL_STORAGE, CARE_TYPES, EQUIPMENT_KINDS, FIRST_STEPS, NOW_GOALS, OPENING_GOALS, PATH_TYPES, WEEK_GOALS, type StockItem } from '../data';
+import { ALL_DECORATIONS, AREA_IDS, ALL_GENES, BREEDING_CENTRE, ALL_HABITATS, ALL_SHOPS, ALL_SPECIES, ALL_STOCK, ALL_STORAGE, CARE_TYPES, EQUIPMENT_KINDS, FIRST_STEPS, NOW_GOALS, OPENING_GOALS, PATH_TYPES, SAFARI_REGIONS, SAFARI_SIZE, SAFARI_TRIPS_MAX, WEEK_GOALS, type StockItem } from '../data';
 import { newGoals, type GameState } from '../game';
 import { assertType } from '../game/typeAssert';
 
@@ -103,6 +103,23 @@ const goalsSchema = z.strictObject({
     .nullable(),
 });
 
+const safariTripSchema = z
+  .strictObject({
+    region: z.enum(SAFARI_REGIONS),
+    geneId: catalogId(ALL_GENES, 'gene'),
+    cards: z
+      .array(z.strictObject({ rough: z.boolean(), hides: z.enum(['nothing', 'tracks', 'coins', 'feed', 'flat', 'animal']), open: z.boolean() }))
+      .length(SAFARI_SIZE ** 2),
+    at: z.number().int().min(0).max(SAFARI_SIZE ** 2 - 1),
+    fuel: z.number().int().min(0),
+    refilled: z.boolean(),
+    feed: z.enum(STOCK_IDS),
+    coins: z.number().min(0),
+    feedGot: z.number().min(0),
+  })
+  // The tracks point to it (trackDirection).
+  .refine((s) => s.cards.filter((c) => c.hides === 'animal').length === 1, { message: 'a trip needs one animal' });
+
 export const gameStateSchema = z.strictObject({
   version: z.literal(1),
   playerId: z.string(),
@@ -132,6 +149,10 @@ export const gameStateSchema = z.strictObject({
   goals: goalsSchema.default(() => newGoals(false)),
   // A save from before the birthdays has seen none.
   birthdaySeen: z.number().int().min(0).default(0),
+  // A save from before the safari starts with every trip that can wait.
+  safari: z
+    .strictObject({ trips: z.number().int().min(0), day: z.number(), made: z.number().int().min(0), trip: safariTripSchema.nullable() })
+    .default(() => ({ trips: SAFARI_TRIPS_MAX, day: 0, made: 0, trip: null })),
 });
 
 // Strict type identity (not just mutual assignability, which would let an extra optional field slip through).

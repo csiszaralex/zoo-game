@@ -21,11 +21,14 @@ import {
   getStorage,
   holidayAt,
   ALL_STOCK,
+  SAFARI_REFILL,
+  getGene,
   type AreaId,
   type CareType,
   type CentreSlotKind,
   type EquipmentKind,
   type PathDef,
+  type SafariRegion,
   type Sex,
   liveGenesOf,
   type FirstStep,
@@ -40,12 +43,13 @@ import { cakeStands, newBirthday, parkAge } from './birthday';
 import { setOwnGoal, swapGoal, type DoneGoal } from './goals';
 import { arrivalMeters, careStockNeed, firstAnimalMeters, firstCareOfDay, fullMeters, habitatNeeds } from './meters';
 import { addXp } from './progression';
+import { canDrive, driveTo, refillTrip, safariCoins, safariFound, startTrip } from './safari';
 import { animalResale, drawBoughtGenes } from './genetics';
 import { isAdult } from './family';
 import { freeSlots, geneTestFee, nurseryFee, pairChance, pairFee, pairingMs } from './time';
 import { allAnimals, centreOf, findHabitat, inCentre, pickName, withHabitat } from './zoo';
 import { assertType } from './typeAssert';
-import type { Animal, CentreObj, DecorObj, GameState, HabitatObj, PathObj, PlacedObject, OwnGoal, QuarterTurn } from './types';
+import type { Animal, CentreObj, DecorObj, GameState, HabitatObj, PathObj, PlacedObject, OwnGoal, QuarterTurn, SafariCard } from './types';
 
 /**
  * What a sale took away, for undoing it (undoSale): the object or the animal as it was, and the `coins` it paid. An
@@ -88,7 +92,13 @@ export type Command =
   | { type: 'swapGoal'; goal: 'now' | 'week' }
   | { type: 'setOwnGoal'; own: OwnGoal | null }
   /** The player has seen the card of the park's last birthday (src/game/birthday.ts). */
-  | { type: 'seeBirthday' };
+  | { type: 'seeBirthday' }
+  /** The safari (src/game/safari.ts): starting a trip, driving to card `to`, buying the trip's one refill. */
+  | { type: 'startSafari'; region: SafariRegion }
+  | { type: 'driveSafari'; to: number }
+  | { type: 'refillSafari' }
+  /** Ends the trip. An animal that was found moves in as a `sex`, or pays coins without a `home`. */
+  | { type: 'endSafari'; home?: { habitatId: number; sex: Sex } };
 
 export const COMMAND_ERRORS = [
   'outOfBounds',
@@ -124,6 +134,9 @@ export const COMMAND_ERRORS = [
   'trophyStands',
   'cakeStands',
   'offSeason',
+  'noTrip',
+  'noFuel',
+  'notEnoughPremium',
 ] as const;
 export type CommandError = (typeof COMMAND_ERRORS)[number];
 
@@ -144,6 +157,8 @@ export type GameEvent =
   /** A placed object or an animal was sold for `coins` (a shop's uncollected income included); `sale` undoes it. */
   | { type: 'sold'; coins: number; sale: Sale }
   | { type: 'animalBought'; habitatId: number; animalId: number; speciesId: string; name: string }
+  /** A card of the safari was turned over. */
+  | { type: 'safariCard'; found: SafariCard['hides'] }
   | { type: 'stockBought'; item: StockItem; amount: number }
   | { type: 'areaBought'; area: AreaId }
   /** A care started habitat `habitatId`'s care bonus, running until `until`; extending a running one says nothing. */
@@ -412,38 +427,81 @@ function buyAnimal(state: GameState, cmd: Extract<Command, { type: 'buyAnimal' }
     return fail('notFound');
   }
   if (species.unlockLevel > state.level) return fail('locked');
-  const first = h.animals[0];
-  if (first && first.speciesId !== species.id) return fail('wrongSpecies');
-  if (freeSlots(h, species) <= 0) return fail('habitatFull');
+  const refused = noRoom(h, species);
+  if (refused) return fail(refused);
   if (state.coins < species.cost) return fail('notEnoughCoins');
   const named = pickName(state, species.id, cmd.sex);
   const drawn = drawBoughtGenes(named.state, liveGenesOf(species.id));
+  const own = { name: named.name, sex: cmd.sex, genes: drawn.genes, geneTested: false };
+  return moveIn({ ...drawn.state, coins: state.coins - species.cost }, h, species, own, now);
+}
+
+/** Why a new animal of `species` cannot live in `h`, or null. */
+function noRoom(h: HabitatObj, species: SpeciesDef): CommandError | null {
+  const first = h.animals[0];
+  if (first && first.speciesId !== species.id) return 'wrongSpecies';
+  return freeSlots(h, species) <= 0 ? 'habitatFull' : null;
+}
+
+/** A grown animal from outside the zoo moves into `h`, which has room for it (noRoom). */
+function moveIn(state: GameState, h: HabitatObj, species: SpeciesDef, own: Pick<Animal, 'name' | 'sex' | 'genes' | 'geneTested'>, now: number): CommandResult {
+  const first = h.animals[0];
   const animal: Animal = {
     id: state.nextId,
     speciesId: species.id,
-    sex: cmd.sex,
-    name: named.name,
+    sex: own.sex,
+    name: own.name,
     bornAt: now,
     motherId: null,
     fatherId: null,
     adultAt: now,
-    genes: drawn.genes,
+    genes: own.genes,
     restUntil: 0,
-    geneTested: false,
+    geneTested: own.geneTested,
   };
   const isVeryFirst = state.studbook.length === 0 && allAnimals(state).length === 0;
   const meters = first ? h.meters : isVeryFirst ? firstAnimalMeters(species, now) : fullMeters(now);
   return success(
     {
-      ...withHabitat(drawn.state, { ...h, animals: [...h.animals, animal], meters }),
-      coins: state.coins - species.cost,
+      ...withHabitat(state, { ...h, animals: [...h.animals, animal], meters }),
       nextId: state.nextId + 1,
     },
     [{ type: 'animalBought', habitatId: h.id, animalId: animal.id, speciesId: species.id, name: animal.name }],
   );
 }
 
+function driveSafari(state: GameState, to: number, now: number): CommandResult {
+  const { trip } = state.safari;
+  if (!trip) return fail('noTrip');
+  if (!canDrive(trip, to)) return fail('noFuel');
+  const { state: next, found } = driveTo(state, trip, to, now);
+  return success(next, found ? [{ type: 'safariCard', found }] : []);
+}
 
+function refillSafari(state: GameState): CommandResult {
+  const { trip } = state.safari;
+  if (!trip || safariFound(trip)) return fail('noTrip');
+  if (trip.refilled) return fail('notNeeded');
+  if (state.premium < SAFARI_REFILL.premium) return fail('notEnoughPremium');
+  return success(refillTrip(state, trip));
+}
+
+function endSafari(state: GameState, cmd: Extract<Command, { type: 'endSafari' }>, now: number): CommandResult {
+  const { trip } = state.safari;
+  if (!trip) return fail('noTrip');
+  const home = { ...state, safari: { ...state.safari, trip: null } };
+  if (!safariFound(trip)) return cmd.home ? fail('notFound') : success(home);
+  if (!cmd.home) return success({ ...home, coins: state.coins + safariCoins(state, trip, now) });
+  const gene = getGene(trip.geneId);
+  const species = getSpecies(gene.speciesId);
+  const h = findHabitat(state, cmd.home.habitatId);
+  if (!h) return fail('notFound');
+  const refused = noRoom(h, species);
+  if (refused) return fail(refused);
+  const genes = Object.fromEntries(liveGenesOf(species.id).map((g) => [g.id, g.id === gene.id ? 1 : 0])) as Animal['genes'];
+  const named = pickName(home, species.id, cmd.home.sex);
+  return moveIn(named.state, h, species, { name: named.name, sex: cmd.home.sex, genes, geneTested: true }, now);
+}
 
 function renameAnimal(state: GameState, cmd: Extract<Command, { type: 'renameAnimal' }>): CommandResult {
   const h = findHabitat(state, cmd.habitatId);
@@ -745,6 +803,16 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return swapGoal(state, cmd, now);
     case 'setOwnGoal':
       return setOwnGoal(state, cmd);
+    case 'startSafari': {
+      const next = startTrip(state, cmd.region, now);
+      return next ? success(next) : fail('noTrip');
+    }
+    case 'driveSafari':
+      return driveSafari(state, cmd.to, now);
+    case 'refillSafari':
+      return refillSafari(state);
+    case 'endSafari':
+      return endSafari(state, cmd, now);
     case 'seeBirthday':
       return newBirthday(state, now) === null ? fail('notNeeded') : success({ ...state, birthdaySeen: parkAge(state, now) });
   }

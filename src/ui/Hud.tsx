@@ -1,13 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import type { StockItem } from '../data';
-import { attractiveness, xpToNext } from '../game';
+import { SAFARI_UNLOCK_LEVEL, type StockItem } from '../data';
+import { attractiveness, safariTrips, xpToNext } from '../game';
 import { defName, formatNumber, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
 import { useCountUp } from './countUp';
 import { Icon } from './Icon';
 import { KeyHint } from './KeyHint';
-import { ALBUM_KEY, PHOTO_KEY, STOCK_KEY, TOOL_KEYS } from './shortcuts';
+import { ALBUM_KEY, PHOTO_KEY, SAFARI_KEY, STOCK_KEY, TOOL_KEYS } from './shortcuts';
 import { usePointed } from './firstSteps';
 import { relevantStock } from './relevantStock';
 import { stockIcon, type IconName } from './icons';
@@ -28,6 +28,7 @@ const MONEY_PILL = 'pointer-events-auto flex items-center rounded-full text-ink 
 interface HudProps {
   onStockItem: (item: StockItem) => void;
   onAlbum: () => void;
+  onSafari: () => void;
   onPhoto: () => void;
   onSettings: () => void;
   /** The build mode's tool in use (buildToolOf), or null when build mode is off: then no tool picker shows. */
@@ -37,10 +38,10 @@ interface HudProps {
 
 /**
  * Top row floating over the scene: the feed stock pills on the left, the level badge in the middle (in build mode with
- * the tool picker under it), the coin and premium pills, the animal book, photo mode and settings buttons on the right. The gaps between them
+ * the tool picker under it), the coin and premium pills, the animal book, safari, photo mode and settings buttons on the right. The gaps between them
  * let clicks through to the scene. The pills wrap inside their column on narrow screens.
  */
-export function Hud({ onStockItem, onAlbum, onPhoto, onSettings, tool, onTool }: HudProps) {
+export function Hud({ onStockItem, onAlbum, onSafari, onPhoto, onSettings, tool, onTool }: HudProps) {
   const ref = useRef<HTMLDivElement>(null);
   return (
     <div ref={ref} className="pointer-events-none grid grid-cols-[1fr_auto_1fr] items-start gap-2 p-2">
@@ -50,7 +51,7 @@ export function Hud({ onStockItem, onAlbum, onPhoto, onSettings, tool, onTool }:
         <LevelBadge hud={ref} />
         {tool && <ToolPicker hud={ref} tool={tool} onTool={onTool} />}
       </div>
-      <MoneyBox hud={ref} onAlbum={onAlbum} onPhoto={onPhoto} onSettings={onSettings} />
+      <MoneyBox hud={ref} onAlbum={onAlbum} onSafari={onSafari} onPhoto={onPhoto} onSettings={onSettings} />
     </div>
   );
 }
@@ -239,8 +240,8 @@ function LevelBadge({ hud }: { hud: RefObject<HTMLDivElement | null> }) {
   );
 }
 
-/** The zoo's attractiveness, then coins and premium, one pill each, then the round buttons of the animal book, photo mode and the settings. */
-function MoneyBox({ hud, onAlbum, onPhoto, onSettings }: { hud: RefObject<HTMLDivElement | null>; onAlbum: () => void; onPhoto: () => void; onSettings: () => void }) {
+/** The zoo's attractiveness, then coins and premium, one pill each, then the round buttons of the animal book, the safari, photo mode and the settings. */
+function MoneyBox({ hud, onAlbum, onSafari, onPhoto, onSettings }: { hud: RefObject<HTMLDivElement | null>; onAlbum: () => void; onSafari: () => void; onPhoto: () => void; onSettings: () => void }) {
   const coins = useGameStore((s) => s.state.coins);
   const premium = useGameStore((s) => s.state.premium);
   return (
@@ -252,6 +253,7 @@ function MoneyBox({ hud, onAlbum, onPhoto, onSettings }: { hud: RefObject<HTMLDi
         <Button onClick={onAlbum} variant="mint" shape="badge" label={t('hud.album', { key: ALBUM_KEY })} className="size-11">
           <Icon name="book" className="size-6" />
         </Button>
+        <SafariButton onClick={onSafari} />
         <Button onClick={onPhoto} variant="mint" shape="badge" label={t('hud.photo', { key: PHOTO_KEY })} className="size-11">
           <Icon name="camera" className="size-6" />
         </Button>
@@ -260,6 +262,24 @@ function MoneyBox({ hud, onAlbum, onPhoto, onSettings }: { hud: RefObject<HTMLDi
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Opens the safari, from the level that unlocks it: with the number of trips that wait, or an exclamation mark while one is running. */
+function SafariButton({ onClick }: { onClick: () => void }) {
+  const state = useGameStore((s) => s.state);
+  const trips = safariTrips(state, useNow());
+  if (state.level < SAFARI_UNLOCK_LEVEL) return null;
+  const running = state.safari.trip !== null;
+  return (
+    <Button onClick={onClick} variant="mint" shape="badge" label={t(running ? 'hud.safariRunning' : 'hud.safari', { trips, key: SAFARI_KEY })} className="relative size-11">
+      <Icon name="jeep" className="size-7" />
+      {(running || trips > 0) && (
+        <span aria-hidden className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-sun text-xs font-extrabold text-ink ring-2 ring-white">
+          {running ? '!' : trips}
+        </span>
+      )}
+    </Button>
   );
 }
 

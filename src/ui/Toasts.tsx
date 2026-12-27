@@ -209,6 +209,8 @@ export function eventText(e: GameEvent): string | null {
     case 'sold':
     case 'stockBought':
       return null;
+    // The panel tells what a card hid (SafariPanel).
+    case 'safariCard':
     // Their XP floats up where it was earned (gainAnchor).
     case 'xpGained':
     case 'cleaned':
@@ -254,6 +256,7 @@ export function tallyOf(e: GameEvent): Tally | null {
     case 'careBonus':
     case 'firstStep':
     case 'goalDone':
+    case 'safariCard':
       return null;
   }
 }

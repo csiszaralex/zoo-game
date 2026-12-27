@@ -61,6 +61,7 @@ describe('unlocksAt', () => {
       ...CENTRE_SLOTS.filter((s) => s.cost > 0).map((s) => ({ kind: 'centreSlot' as const, id: s.kind })),
       ...EQUIPMENT_KINDS.map((id) => ({ kind: 'equipment' as const, id })),
       ...ALL_AREAS.map((a) => ({ kind: 'area' as const, id: a.id })),
+      { kind: 'feature' as const, id: 'safari' },
     ];
     expect(all).toHaveLength(expected.length);
     expect(all).toEqual(expect.arrayContaining(expected));

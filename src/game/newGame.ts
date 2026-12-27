@@ -1,4 +1,5 @@
 import { ALL_STOCK, START_COINS, START_PREMIUM, type StockItem } from '../data';
+import { dayOf } from './day';
 import { newGoals } from './goals';
 import type { GameState } from './types';
 
@@ -25,5 +26,6 @@ export function createNewGame(now: number, playerId: string, seed: number): Game
     firstSteps: [],
     goals: newGoals(true),
     birthdaySeen: 0,
+    safari: { trips: 1, day: dayOf(now), made: 0, trip: null },
   };
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AreaId, StockItem } from './data';
+import { SAFARI_UNLOCK_LEVEL, type AreaId, type StockItem } from './data';
 import { Scene, type ObjectClickTarget, type Placement, type PlacementVerdict } from './render/Scene';
 import { keepsPath, pathLinePlan } from './render/pathLine';
 import { endPhoto, startPhoto, usePhotoMode } from './render/photo';
@@ -50,6 +50,7 @@ import {
 } from './ui/mode';
 import { PhotoBar } from './ui/PhotoBar';
 import { RecoveryScreen } from './ui/RecoveryScreen';
+import { SafariPanel } from './ui/SafariPanel';
 import { SaveFailedBar } from './ui/SaveFailedBar';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { ShopPanel } from './ui/ShopPanel';
@@ -363,6 +364,7 @@ export function App() {
     }
   }, [mode, placement]);
   const sweepOffered = useSweepOffered();
+  const onSafari = useCallback(() => setPanel((p) => (p?.kind === 'safari' ? null : { kind: 'safari' })), []);
   // Where the card of a returning player leads: out of any map mode, to a panel.
   const openFromCard = (p: OpenPanel) => {
     setRing(null);
@@ -370,7 +372,7 @@ export function App() {
     setPanel(p);
   };
   // Keyboard shortcuts (src/ui/shortcuts.ts): a tool's letter switches to it or, when active, leaves build mode, as the
-  // buttons do; K opens the stock panel like a HUD stock pill, or closes it, F the animal book; M mutes; R turns what is being placed or moved; P starts and ends photo mode, where the others do nothing. Outside build mode the digits pick the sweep
+  // buttons do; K opens the stock panel like a HUD stock pill, or closes it, F the animal book, S the safari; M mutes; R turns what is being placed or moved; P starts and ends photo mode, where the others do nothing. Outside build mode the digits pick the sweep
   // tools; the build menu takes its tab digits itself.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -389,6 +391,8 @@ export function App() {
         setPanel((p) => (p?.kind === 'stock' ? null : { kind: 'stock' }));
       } else if (shortcut?.type === 'album') {
         setPanel((p) => (p?.kind === 'album' ? null : { kind: 'album' }));
+      } else if (shortcut?.type === 'safari') {
+        if (useGameStore.getState().state.level >= SAFARI_UNLOCK_LEVEL) onSafari();
       } else if (shortcut?.type === 'mute') {
         const muted = !useSoundSettings.getState().muted;
         setSound({ muted });
@@ -402,7 +406,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tool, onTool, onBuildMode, onTurn, onSweepTool, sweepOffered, photo, onPhoto]);
+  }, [tool, onTool, onBuildMode, onTurn, onSweepTool, sweepOffered, photo, onPhoto, onSafari]);
   // The mode bar's Done: placing returns to the build menu, demolish and move leave build mode.
   const exitMode = useCallback(() => back(mode.kind === 'place' ? { ...mode, anchor: null } : mode), [mode, back]);
   const cancelMode = useCallback(() => back(mode), [mode, back]);
@@ -449,6 +453,7 @@ export function App() {
         <Hud
           onStockItem={(item) => setPanel({ kind: 'stock', focus: item })}
           onAlbum={() => setPanel((p) => (p?.kind === 'album' ? null : { kind: 'album' }))}
+          onSafari={onSafari}
           onPhoto={onPhoto}
           onSettings={() => setPanel({ kind: 'settings' })}
           tool={tool}
@@ -463,6 +468,7 @@ export function App() {
           {tool === null && ring === null && <SweepBar tool={mode.kind === 'sweep' ? mode.tool : null} onTool={onSweepTool} />}
           {panel?.kind === 'goals' && <GoalsPanel onClose={closePanel} />}
           {panel?.kind === 'album' && <AlbumPanel speciesId={panel.speciesId} onOpen={(speciesId) => setPanel({ kind: 'album', speciesId })} onPlace={pick} onClose={closePanel} />}
+          {panel?.kind === 'safari' && <SafariPanel onClose={closePanel} />}
           {panel?.kind === 'build' && <BuildMenu onPick={pick} onClose={closePanel} />}
           {panel?.kind === 'stock' && <StockPanel focus={panel.focus} onClose={closePanel} />}
           {panel?.kind === 'settings' && <SettingsPanel onClose={closePanel} />}

@@ -5,9 +5,11 @@ export type { Command, CommandResult, CommandError, GameEvent, Sale } from './co
 export { NEIGHBOUR_DIRS, canPlace, connectedObjectIds, detachedBy, footprint, onLand, onLandscape, sizeOf as objectSize, tileKey } from './grid';
 export type { GridError } from './grid';
 export { xpToNext, addXp } from './progression';
+export { msToNextDay } from './day';
 export { drawRandom, mulberry32, pickRandom } from './random';
 export { awayMs, markPlayed } from './away';
 export { birthdayAt, cakeStands, newBirthday, parkAge } from './birthday';
+export { canDrive, cardCost, safariCoins, safariFound, safariQuarry, safariSteps, safariStuck, safariTrips, trackDirection } from './safari';
 export { careBonusActive, earnsCareBonus } from './careBonus';
 export { waitMs } from './waiting';
 export { careStockNeed, firstCareOfDay, fullness, habitatNeeds, isUrgentStep, meterStep } from './meters';

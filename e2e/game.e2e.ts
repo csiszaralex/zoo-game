@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
-import { ALL_GENES, ALL_SPECIES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, equipmentCost, getArea, getHabitat, getShop, getSpecies, nextHoliday, type AreaId, type CareType, type FirstStep } from '../src/data';
+import { ALL_GENES, ALL_SPECIES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, SAFARI_FUEL, SAFARI_SIZE, SAFARI_START, equipmentCost, getArea, getHabitat, getShop, getSpecies, nextHoliday, type AreaId, type CareType, type FirstStep } from '../src/data';
 import { advanceTime, albumOf, createNewGame, type GameState, type HabitatObj } from '../src/game';
 import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
 import { factsOf } from '../src/i18n/facts';
@@ -557,4 +557,40 @@ test('an area beside the plot is bought on its sign, built on, and is there afte
   await expect(page.getByText(t('error.landscape'))).toBeVisible();
   await page.mouse.click(ON_THE_BROOK.x, ON_THE_BROOK.y);
   await expect.poll(async () => (await storedGame(page))?.objects.map((o) => o.x < 0)).toEqual([true]);
+});
+
+test('a safari follows the tracks to an animal, waits over a reload, and the animal moves in', async ({ page }) => {
+  const now = Date.now();
+  const at = SAFARI_START;
+  const animal = at - 2 * SAFARI_SIZE;
+  const cards = Array.from({ length: SAFARI_SIZE ** 2 }, (_, i) => ({
+    rough: false,
+    hides: i === animal ? ('animal' as const) : i === at - SAFARI_SIZE ? ('tracks' as const) : ('nothing' as const),
+    open: i === at,
+  }));
+  const zoo = createNewGame(now, 'e2e', 1);
+  const trip = { region: 'highland' as const, geneId: 'silverFox', cards, at, fuel: SAFARI_FUEL, refilled: false, feed: 'meat' as const, coins: 0, feedGot: 0 };
+  await storeBeforeStart(
+    page,
+    JSON.stringify({ ...zoo, level: 10, firstSteps: null, objects: [testHabitat(1, [], { defId: 'forest', x: 2, y: 2 })], nextId: 2, safari: { ...zoo.safari, trips: 0, trip } }),
+  );
+  await openGame(page);
+  await page.keyboard.press('s');
+  await button(page, t('safari.driveTo', { dir: t('safari.dir.0,-1'), cost: 1 })).click();
+  await expect(page.getByText(t('safari.at.tracks', { dir: t('safari.dir.0,-1') }))).toBeVisible();
+  await expect.poll(async () => (await storedGame(page))?.safari.trip?.at).toBe(at - SAFARI_SIZE);
+
+  await page.reload();
+  await gameLoaded(page);
+  await page.keyboard.press('s');
+  await expect(page.getByText(t('safari.fuel', { fuel: SAFARI_FUEL - 1 }))).toBeVisible();
+  // The arrow keys drive while the board has the focus.
+  await page.getByRole('group', { name: t('safari.board') }).focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByText(t('safari.met', { species: defName('species', 'fox').toLocaleLowerCase('hu') }))).toBeVisible();
+  await button(page, t('sex.f')).click();
+  const animals = async () => (await storedGame(page))?.objects.flatMap((o) => (o.kind === 'habitat' ? o.animals.map((a) => [a.speciesId, a.sex, a.genes.silverFox]) : []));
+  await expect.poll(animals).toEqual([['fox', 'f', 1]]);
+  // No trip is left today.
+  await expect(button(page, t('safari.start')).first()).toBeDisabled();
 });
