@@ -93,11 +93,11 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - A túl korai begyűjtés és gondozás azt írja, hány perc múlva lehet. A bolt érméje az első kész ciklus után megjelenik, és a mérő nem mutat
   5/5-öt, ha már lehet gondozni (`how-the-game-works.md` 4.3 és 10.2).
 
-**B5. Érthető kártyák** (jó, S, új)
+**B5. Érthető kártyák** (KÉSZ, jó, S, új)
 - Legyen: a kifutó kártyáján látszik, mely állatok szeretik. A vételi listában elöl a megnyitott és ide illő állatok, a zároltak
   összecsukva. A sűrű számszöveg helyett ikonok, az XP a „Részletek” alatt.
 
-**B6. Félrevezető szövegek** (jó, S, új)
+**B6. Félrevezető szövegek** (KÉSZ, jó, S, új)
 - „Hatás: nincs” a földúton: írja azt, hogy a bejárathoz köt. „Még nincs feloldva”: írja ki a szintet. A génteszt „Nincs szabad hely”
   szövege helyett: „Előbb vegyél génteszt helyet”.
 
@@ -154,7 +154,7 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
   ér, ezért a rokonság végre számít. A szakaszok látványt, táblát és címet adnak, a végük után a cél lineárisan nő tovább. XP nem jár érte.
 - Döntés, amit teremt: eladom, megtartom vagy szabadon engedem?
 
-**D5. Kedvencek és élettörténet** (jó, S, új)
+**D5. Kedvencek és élettörténet** (KÉSZ, jó, S, új)
 - Legyen: csillagozható állat, amelyet nem lehet véletlenül eladni, rövid idővonallal (született, első kölyök, változat).
 
 ### E. Gazdaság és döntések

@@ -22,6 +22,8 @@ export interface Animal {
   restUntil: number;
   /** Whether a gene test of the breeding centre has shown its genes. */
   geneTested: boolean;
+  /** The player's star: a starred animal cannot be sold. */
+  starred?: boolean;
 }
 interface Base {
   id: number;

@@ -19,10 +19,10 @@ import {
   type GameState,
   type HabitatObj,
 } from '../game';
-import { t, type HuKey } from '../i18n/t';
+import { formatDate, t, type HuKey } from '../i18n/t';
 import { setHighlight } from '../render/highlight';
 import { useGameStore } from '../store/gameStore';
-import { ageText, centreJobOf, durationText, geneLines, leavesNoPair, moveTargets, pairCandidates, variantChances } from './animalInfo';
+import { ageText, centreJobOf, durationText, geneLines, leavesNoPair, lifeStory, moveTargets, pairCandidates, variantChances } from './animalInfo';
 import { Button } from './Button';
 import { AnimalPortrait, PremiumPrice, Price } from './Cards';
 import { blockedReason, runCommand } from './command';
@@ -46,7 +46,7 @@ interface AnimalPanelProps {
 }
 
 /**
- * Sheet of one animal: portrait, editable name, sex, age and origin, its family, pairing, moving it to another
+ * Sheet of one animal: portrait, the player's star, editable name, sex and age, its life story and family, pairing, moving it to another
  * habitat, selling it. App keeps `habitatId` current when the animal moves and returns to the habitat panel when it
  * is sold.
  */
@@ -65,6 +65,7 @@ export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onOpenAlbum, on
   const personality = personalityOf(animal);
   const targets = moveTargets(state, h.id, animal.id);
   const pairing = h.pairing && (h.pairing.maleId === animal.id || h.pairing.femaleId === animal.id) ? h.pairing : null;
+  const starred = animal.starred ?? false;
   const sellCmd = { type: 'sellAnimal', habitatId: h.id, animalId: animal.id } as const;
 
   // A refused name (empty or too long) shows its error as a toast and the old name comes back.
@@ -87,12 +88,20 @@ export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onOpenAlbum, on
         <AnimalPortrait animal={animal} className="size-24" />
         <span className="flex flex-col items-start gap-2">
           <span className="text-lg font-extrabold">{kindName(animal)}</span>
-          <Button onClick={() => onOpenAlbum(animal.speciesId)}>
-            <span className="flex items-center gap-1.5">
-              <Icon name="book" className="size-5" />
-              {t('album.title')}
-            </span>
-          </Button>
+          <span className="flex flex-wrap gap-2">
+            <Button onClick={() => onOpenAlbum(animal.speciesId)}>
+              <span className="flex items-center gap-1.5">
+                <Icon name="book" className="size-5" />
+                {t('album.title')}
+              </span>
+            </Button>
+            <Button pressed={starred} onClick={() => runCommand({ type: 'starAnimal', habitatId: h.id, animalId: animal.id, starred: !starred })}>
+              <span className="flex items-center gap-1.5" title={t('animalPanel.starHint')}>
+                <Icon name="star" className="size-5" />
+                {t('animalPanel.star')}
+              </span>
+            </Button>
+          </span>
         </span>
       </div>
 
@@ -116,8 +125,18 @@ export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onOpenAlbum, on
           {t(`sex.${animal.sex}`)}
         </Fact>
         <Fact label={t('animalPanel.age')}>{ageText(animal, at)}</Fact>
-        <Fact label={t('animalPanel.origin')}>{t(animal.motherId === null ? 'animalPanel.bought' : 'animalPanel.bornHere')}</Fact>
       </dl>
+
+      <PanelSection title={t('animalPanel.story')}>
+        <ul className="flex flex-col gap-1 text-sm font-semibold">
+          {lifeStory(state, animal).map(({ at: day, text }) => (
+            <li key={text}>
+              {day !== null && <span className="text-ink-soft">{formatDate(day)} </span>}
+              {text}
+            </li>
+          ))}
+        </ul>
+      </PanelSection>
 
       <PanelSection title={t('animalPanel.personality', { personality: t(`personality.${personality}`) })}>
         <p className="text-sm font-semibold">{t(`personalityText.${personality}`)}</p>

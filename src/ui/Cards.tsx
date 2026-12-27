@@ -5,8 +5,8 @@ import { defName, formatNumber, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { Icon } from './Icon';
 import { BIRTHDAY_PROP } from '../render/objectProps';
-import { PORTRAIT_PX, decorUrl, portraitUrl, silhouetteUrl, stockIcon, trophyUrl } from './icons';
-import { animalInfo } from './valueInfo';
+import { PORTRAIT_PX, decorUrl, portraitUrl, silhouetteUrl, trophyUrl } from './icons';
+import { animalDetails, animalFigures } from './valueInfo';
 
 /**
  * A coin amount: the coin icon and the number; screen readers get the full "N érme". `gain` marks money the
@@ -95,7 +95,8 @@ function Chip({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * Species card: portrait, name, suggested habitat (with its ground colour), feed, price or unlock level.
+ * Species card: portrait, name, the habitat it is at home in (with its ground colour), price or unlock level, its three
+ * figures (animalFigures) and the rest folded under "Részletek".
  * `children` (the buy buttons) go under it and are shown only while the species is unlocked.
  */
 export function SpeciesCard({ species, level, children }: { species: SpeciesDef; level: number; children?: ReactNode }) {
@@ -115,17 +116,24 @@ export function SpeciesCard({ species, level, children }: { species: SpeciesDef;
               <span className="sr-only">{t('card.habitat', { pct: Math.round(HOME_BONUS * 100) })}:</span>
               {defName('habitat', habitat.id)}
             </Chip>
-            <Chip title={t('card.feed')}>
-              <Icon name={stockIcon(species.feed)} className="size-4" />
-              <span className="sr-only">{t('card.feed')}:</span>
-              {defName('stock', species.feed)}
-            </Chip>
           </div>
           {locked ? <Locked level={species.unlockLevel} /> : <Price coins={species.cost} className="text-sm" />}
         </div>
       </div>
-      <p className="text-xs font-semibold text-ink-soft">{animalInfo(species, parkRules({ traits }))}</p>
+      <ul className="grid grid-cols-3 gap-1.5">
+        {animalFigures(species).map((f) => (
+          <li key={f.icon} title={f.hint} className="flex flex-col items-center rounded-card bg-board px-1 py-1.5 text-center leading-tight">
+            <Icon name={f.icon} />
+            <span className="text-sm font-extrabold">{f.value}</span>
+            <span className="text-xs font-semibold text-ink-soft">{f.label}</span>
+          </li>
+        ))}
+      </ul>
       {!locked && children}
+      <details className="text-xs font-semibold text-ink-soft">
+        <summary className="cursor-pointer rounded-control py-2 font-bold text-ink focus-visible:outline-3 focus-visible:outline-sun">{t('card.details')}</summary>
+        {animalDetails(species, parkRules({ traits }))}
+      </details>
     </div>
   );
 }

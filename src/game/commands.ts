@@ -79,6 +79,8 @@ export type Command =
   | { type: 'buyAnimal'; habitatId: number; speciesId: string; sex: Sex }
   | { type: 'sellAnimal'; habitatId: number; animalId: number }
   | { type: 'renameAnimal'; habitatId: number; animalId: number; name: string }
+  /** Puts the player's star on an animal, which then cannot be sold, or takes it off. */
+  | { type: 'starAnimal'; habitatId: number; animalId: number; starred: boolean }
   | { type: 'moveAnimal'; fromHabitatId: number; animalId: number; toHabitatId: number }
   /** `steer` makes that parent surely pass on the gene, for premium that comes back if no cub is born. */
   | { type: 'startPairing'; habitatId: number; maleId: number; femaleId: number; steer?: { animalId: number; geneId: string } }
@@ -140,7 +142,9 @@ export const COMMAND_ERRORS = [
   'alreadyBuilt',
   'noCentre',
   'centreFull',
+  'noTestPlace',
   'inCentre',
+  'starred',
   'centreBusy',
   'overCapacity',
   'shopLimit',
@@ -186,9 +190,13 @@ export type GameEvent =
 
 export type CommandResult =
   | { ok: true; state: GameState; events: GameEvent[] }
-  | { ok: false; error: CommandError };
+  /** `level` is the one that opens it when the error is 'locked'. */
+  | { ok: false; error: CommandError; level?: number };
 
-const fail = (error: CommandError): CommandResult => ({ ok: false, error });
+/** Every error but 'locked', which comes with its level (locked). */
+type Refusal = Exclude<CommandError, 'locked'>;
+const fail = (error: Refusal): CommandResult => ({ ok: false, error });
+const locked = (level: number): CommandResult => ({ ok: false, error: 'locked', level });
 const success = (state: GameState, events: GameEvent[] = []): CommandResult => ({ ok: true, state, events });
 
 type PlaceCmd = Extract<Command, { type: 'place' }>;
@@ -235,7 +243,7 @@ const hasTrophy = (state: GameState, speciesId: string): boolean => state.object
 function place(state: GameState, cmd: PlaceCmd, now: number): CommandResult {
   const def = defFor(cmd.kind, cmd.defId);
   if (!def) return fail('notFound');
-  if (def.unlockLevel > state.level) return fail('locked');
+  if (def.unlockLevel > state.level) return locked(def.unlockLevel);
   if ('holiday' in def && def.holiday && def.holiday !== holidayAt(now)) return fail('offSeason');
   if (cmd.kind === 'centre' && state.objects.some((o) => o.kind === 'centre')) return fail('alreadyBuilt');
   if (cmd.kind === 'trophy') {
@@ -442,7 +450,7 @@ function buyAnimal(state: GameState, cmd: Extract<Command, { type: 'buyAnimal' }
   } catch {
     return fail('notFound');
   }
-  if (species.unlockLevel > state.level) return fail('locked');
+  if (species.unlockLevel > state.level) return locked(species.unlockLevel);
   const refused = noRoom(h, species);
   if (refused) return fail(refused);
   if (state.coins < species.cost) return fail('notEnoughCoins');
@@ -453,7 +461,7 @@ function buyAnimal(state: GameState, cmd: Extract<Command, { type: 'buyAnimal' }
 }
 
 /** Why a new animal of `species` cannot live in `h`, or null. */
-function noRoom(h: HabitatObj, species: SpeciesDef): CommandError | null {
+function noRoom(h: HabitatObj, species: SpeciesDef): Refusal | null {
   const first = h.animals[0];
   if (first && first.speciesId !== species.id) return 'wrongSpecies';
   return freeSlots(h, species) <= 0 ? 'habitatFull' : null;
@@ -537,6 +545,14 @@ function renameAnimal(state: GameState, cmd: Extract<Command, { type: 'renameAni
   return success(withHabitat(state, { ...h, animals: h.animals.map((a) => (a.id === animal.id ? { ...a, name } : a)) }));
 }
 
+function starAnimal(state: GameState, cmd: Extract<Command, { type: 'starAnimal' }>): CommandResult {
+  const h = findHabitat(state, cmd.habitatId);
+  const animal = h?.animals.find((a) => a.id === cmd.animalId);
+  if (!h || !animal) return fail('notFound');
+  if ((animal.starred ?? false) === cmd.starred) return fail('notNeeded');
+  return success(withHabitat(state, { ...h, animals: h.animals.map((a) => (a.id === animal.id ? { ...a, starred: cmd.starred } : a)) }));
+}
+
 /**
  * Moves an animal, unchanged and for free, into another habitat. An empty target takes the source's meters; a non-empty
  * one averages them with the arriving animal's (arrivalMeters).
@@ -600,7 +616,7 @@ function finishNow(state: GameState, cmd: Extract<Command, { type: 'finishNow' }
   const pairing = inPairing(h, cmd.animalId) ? h.pairing : null;
   const job = cmd.what === 'pairing' ? pairing : slot?.job;
   if (!job) return fail('notFound');
-  if (state.level < FINISH_UNLOCK_LEVEL) return fail('locked');
+  if (state.level < FINISH_UNLOCK_LEVEL) return locked(FINISH_UNLOCK_LEVEL);
   if (job.endsAt <= now) return fail('notNeeded');
   const premium = state.premium - finishPremium(job.endsAt - now);
   if (premium < 0) return fail('notEnoughPremium');
@@ -618,7 +634,7 @@ function buyCentreSlot(state: GameState, cmd: Extract<Command, { type: 'buyCentr
   if (!centre) return fail('notFound');
   const next = nextCentreSlot(centre.slots, cmd.kind);
   if (!next) return fail('notNeeded');
-  if (next.unlockLevel > state.level) return fail('locked');
+  if (next.unlockLevel > state.level) return locked(next.unlockLevel);
   if (state.coins < next.cost) return fail('notEnoughCoins');
   const bought: CentreObj = { ...centre, slots: [...centre.slots, { kind: next.kind, job: null }] };
   return success({ ...state, coins: state.coins - next.cost, objects: state.objects.map((o) => (o.id === centre.id ? bought : o)) });
@@ -632,7 +648,7 @@ function startCentreJob(
   state: GameState,
   cmd: { habitatId: number; animalId: number },
   kind: CentreSlotKind,
-  check: (a: Animal) => CommandError | null,
+  check: (a: Animal) => Refusal | null,
   job: (a: Animal, species: SpeciesDef) => { endsAt: number; fee: number; animal: Animal },
 ): CommandResult {
   const h = findHabitat(state, cmd.habitatId);
@@ -644,7 +660,8 @@ function startCentreJob(
   if (refused) return fail(refused);
   if (inCentre(state, animal.id)) return fail('inCentre');
   const slot = centre.slots.findIndex((s) => s.kind === kind && s.job === null);
-  if (slot < 0) return fail('centreFull');
+  // A centre starts with a nursery place; the first gene test place is bought.
+  if (slot < 0) return fail(kind === 'geneTest' && !centre.slots.some((s) => s.kind === kind) ? 'noTestPlace' : 'centreFull');
   const { endsAt, fee, animal: changed } = job(animal, getSpecies(animal.speciesId));
   if (state.coins < fee) return fail('notEnoughCoins');
   const slots = centre.slots.map((s, i) => (i === slot ? { ...s, job: { habitatId: h.id, animalId: animal.id, endsAt } } : s));
@@ -684,6 +701,7 @@ function sellAnimal(state: GameState, cmd: Extract<Command, { type: 'sellAnimal'
   if (!h || !animal) return fail('notFound');
   if (inPairing(h, animal.id)) return fail('busy');
   if (inCentre(state, animal.id)) return fail('inCentre');
+  if (animal.starred) return fail('starred');
   const coins = animalResale(animal);
   return success(
     {
@@ -736,7 +754,7 @@ function care(state: GameState, cmd: Extract<Command, { type: 'care' }>, now: nu
 function equip(state: GameState, cmd: Extract<Command, { type: 'equip' }>): CommandResult {
   const h = findHabitat(state, cmd.habitatId);
   if (!h) return fail('notFound');
-  if (state.level < EQUIPMENT_UNLOCK_LEVEL) return fail('locked');
+  if (state.level < EQUIPMENT_UNLOCK_LEVEL) return locked(EQUIPMENT_UNLOCK_LEVEL);
   const first = h.animals[0];
   if (!first || h.equipment?.kind === cmd.equipment) return fail('notNeeded');
   const cost = equipmentCost(getHabitat(h.defId), getSpecies(first.speciesId));
@@ -750,7 +768,7 @@ function convertHabitat(state: GameState, cmd: Extract<Command, { type: 'convert
   const to = ALL_HABITATS.find((d) => d.id === cmd.to);
   if (!h || !to) return fail('notFound');
   if (h.defId === to.id) return fail('notNeeded');
-  if (state.level < to.unlockLevel) return fail('locked');
+  if (state.level < to.unlockLevel) return locked(to.unlockLevel);
   const coins = state.coins - conversionCost(h, to);
   if (coins < 0) return fail('notEnoughCoins');
   return success({ ...withHabitat(state, { ...h, defId: to.id }), coins });
@@ -759,7 +777,7 @@ function convertHabitat(state: GameState, cmd: Extract<Command, { type: 'convert
 function buyArea(state: GameState, { area }: Extract<Command, { type: 'buyArea' }>): CommandResult {
   const def = getArea(area);
   if (state.areas.includes(area)) return fail('notNeeded');
-  if (state.level < def.unlockLevel) return fail('locked');
+  if (state.level < def.unlockLevel) return locked(def.unlockLevel);
   if (state.coins < def.cost) return fail('notEnoughCoins');
   return success({ ...state, coins: state.coins - def.cost, areas: [...state.areas, area] }, [{ type: 'areaBought', area }]);
 }
@@ -770,7 +788,7 @@ function buyArea(state: GameState, { area }: Extract<Command, { type: 'buyArea' 
  */
 function pickTrait(state: GameState, { trait }: Extract<Command, { type: 'pickTrait' }>, now: number): CommandResult {
   const choice = choiceOf(trait);
-  if (state.level < choice.level) return fail('locked');
+  if (state.level < choice.level) return locked(choice.level);
   const old = pickedTrait(state, choice);
   if (old === trait) return fail('notNeeded');
   const cost = traitCost(state, trait, visitorsPerHour(state, now));
@@ -884,6 +902,8 @@ function run(state: GameState, cmd: Command, now: number): CommandResult {
       return sellAnimal(state, cmd);
     case 'renameAnimal':
       return renameAnimal(state, cmd);
+    case 'starAnimal':
+      return starAnimal(state, cmd);
     case 'moveAnimal':
       return moveAnimal(state, cmd, now);
     case 'startPairing':

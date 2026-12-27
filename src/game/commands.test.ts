@@ -62,7 +62,7 @@ describe('place', () => {
 
   it('placing a locked item fails with locked', () => {
     const r = applyCommand(fresh(), { type: 'place', kind: 'habitat', defId: 'forest', x: 0, y: 0 }, NOW);
-    expect(r).toEqual({ ok: false, error: 'locked' });
+    expect(r).toEqual({ ok: false, error: 'locked', level: 4 });
   });
 
   it('without enough coins fails with notEnoughCoins and state is unchanged', () => {
@@ -661,7 +661,7 @@ describe('breeding centre', () => {
   const centre = (s: GameState) => s.objects.find((o) => o.kind === 'centre') as CentreObj;
 
   it('opens at level 13 with one free nursery place and costs the centre price', () => {
-    expect(build(at(12))).toEqual({ ok: false, error: 'locked' });
+    expect(build(at(12))).toEqual({ ok: false, error: 'locked', level: 13 });
     const s = built(13);
     expect(centre(s).slots).toEqual([{ kind: 'nursery', job: null }]);
     expect(s.coins).toBe(1_000_000 - BREEDING_CENTRE.cost);
@@ -674,7 +674,7 @@ describe('breeding centre', () => {
   it('buys the next place of the asked kind from its level, until all of that kind are bought', () => {
     let s = built(13);
     const buy = (kind: 'nursery' | 'geneTest') => applyCommand(s, { type: 'buyCentreSlot', centreId: centre(s).id, kind }, NOW);
-    expect(buy('nursery')).toEqual({ ok: false, error: 'locked' });
+    expect(buy('nursery')).toEqual({ ok: false, error: 'locked', level: 14 });
     s = { ...s, level: 14 };
     const r = buy('nursery');
     if (!r.ok) throw new Error(r.error);
@@ -769,6 +769,6 @@ describe('nursery and gene test', () => {
     expect(geneTest(r.state)).toEqual({ ok: false, error: 'inCentre' });
     const tested = { ...s, objects: s.objects.map((o) => (o.kind === 'habitat' && o.id === 1 ? { ...o, animals: o.animals.map((a) => ({ ...a, geneTested: true })) } : o)) };
     expect(geneTest(tested)).toEqual({ ok: false, error: 'notNeeded' });
-    expect(geneTest(zoo(centreWith('nursery')))).toEqual({ ok: false, error: 'centreFull' });
+    expect(geneTest(zoo(centreWith('nursery')))).toEqual({ ok: false, error: 'noTestPlace' });
   });
 });

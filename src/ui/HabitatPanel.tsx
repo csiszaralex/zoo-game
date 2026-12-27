@@ -1,9 +1,9 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { ALL_HABITATS, CARE_SCALE_STEPS, CARE_TYPES, EQUIPMENT_KINDS, EQUIPMENT_UNLOCK_LEVEL, HOME_BONUS, SPECIES_WITH_MODEL, equipmentBonus, equipmentCost, getHabitat, getSpecies, hasModel, type CareType, type Sex, type SpeciesDef } from '../data';
 import { atHome, attractivenessOf, careBonusActive, conversionCost, equipmentResale, firstStepHabitat, freeSlots, habitatNeeds, habitatResale, inCentre, isAdult, isUrgentStep, meterStep, type GameState, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
-import { carriedText, durationText } from './animalInfo';
+import { carriedText, durationText, speciesOffer } from './animalInfo';
 import { Button } from './Button';
 import { AnimalPortrait, Price, SpeciesCard } from './Cards';
 import { CareButton } from './CareButton';
@@ -34,6 +34,7 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
   const pointedSex: Record<Sex, boolean> = { m: usePointed('sex:m'), f: usePointed('sex:f') };
   const pointedAnimal = usePointed('animal');
   const buySection = useRef<HTMLDivElement>(null);
+  const [showLater, setShowLater] = useState(false);
   const h = state.objects.find((o): o is HabitatObj => o.id === habitatId && o.kind === 'habitat');
   // App closes the panel once the habitat is gone; until then render nothing.
   if (!h) return null;
@@ -48,6 +49,7 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
   // A full habitat offers nothing to buy (freeSlots counts a running pairing's place too).
   const full = species !== null && freeSlots(h, species) <= 0;
   const buyable: readonly SpeciesDef[] = full ? [] : species ? (hasModel(species.id) ? [species] : []) : SPECIES_WITH_MODEL;
+  const { open, later } = speciesOffer(buyable, h.defId, state.level);
   const sellCmd = { type: 'sell', id: h.id } as const;
   const bonusLeftMs = careBonusActive(h, at) ? h.careBonusUntil - at : 0;
 
@@ -81,6 +83,12 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="flex items-center gap-1 font-bold">
                     <span className="truncate">{a.name}</span>
+                    {a.starred && (
+                      <span title={t('animalPanel.star')}>
+                        <Icon name="star" className="size-4" />
+                        <span className="sr-only">{t('animalPanel.star')}</span>
+                      </span>
+                    )}
                     <Icon name={sexIcon(a.sex)} className="size-4" />
                     <span className="sr-only">{t(`sex.${a.sex}`)}</span>
                   </span>
@@ -112,7 +120,7 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
       {buyable.length > 0 && (
         <div ref={buySection}>
           <PanelSection title={t('habitatPanel.buy')}>
-            {buyable.map((s) => (
+            {open.map((s) => (
               <SpeciesCard key={s.id} species={s} level={state.level}>
                 <div className="flex gap-2">
                   {SEXES.map((sex) => {
@@ -122,7 +130,7 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
                       if (runCommand(cmd)) requestAnimationFrame(() => buySection.current?.scrollIntoView({ block: 'nearest' }));
                     };
                     return (
-                      <Button key={sex} pointed={isStepHabitat && s === buyable[0] && pointedSex[sex]} className="flex-1" onClick={buy} reason={blockedReason(state, cmd, at)}>
+                      <Button key={sex} pointed={isStepHabitat && s === open[0] && pointedSex[sex]} className="flex-1" onClick={buy} reason={blockedReason(state, cmd, at)}>
                         <span className="flex items-center gap-1">
                           <Icon name={sexIcon(sex)} className="size-4" />
                           {t(`sex.${sex}`)}
@@ -133,6 +141,15 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
                 </div>
               </SpeciesCard>
             ))}
+            {later.length > 0 && (
+              <Button expanded={showLater} onClick={() => setShowLater(!showLater)}>
+                <span className="flex items-center gap-1.5">
+                  <Icon name="lock" className="size-4" />
+                  {t('habitatPanel.lockedSpecies', { count: later.length })}
+                </span>
+              </Button>
+            )}
+            {showLater && later.map((s) => <SpeciesCard key={s.id} species={s} level={state.level} />)}
           </PanelSection>
         </div>
       )}

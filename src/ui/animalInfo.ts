@@ -1,7 +1,8 @@
-import { HOUR_MS, MINUTE_MS, liveGenesOf, type CentreSlotKind, type GeneDef } from '../data';
+import { HOUR_MS, MINUTE_MS, liveGenesOf, type CentreSlotKind, type GeneDef, type SpeciesDef } from '../data';
 import {
   applyCommand,
   centreOf,
+  childrenOf,
   cubVariantChances,
   isAdult,
   pairChance,
@@ -13,6 +14,7 @@ import {
   type GameState,
   type HabitatObj,
   type Relation,
+  variantOf,
 } from '../game';
 import { t, type HuKey } from '../i18n/t';
 
@@ -26,6 +28,31 @@ export function ageText(a: Animal, at: number): string {
   else if (age < DAY_MS) text = t('animalPanel.ageHours', { hours: Math.floor(age / HOUR_MS) });
   else text = t('animalPanel.ageDays', { days: Math.floor(age / DAY_MS) });
   return isAdult(a, at) ? text : t('animalPanel.cubAge', { age: text });
+}
+
+/** An animal's life so far, oldest first: how it came to the zoo, its first cub, and the colour variant it shows (no date). */
+export function lifeStory(state: GameState, a: Animal): { at: number | null; text: string }[] {
+  // childrenOf goes by id, so the first is the first born.
+  const cub = childrenOf(state, a.id)[0];
+  const variant = variantOf(a);
+  return [
+    { at: a.bornAt, text: t(a.motherId === null ? 'animalPanel.storyArrived' : 'animalPanel.storyBorn') },
+    ...(cub ? [{ at: cub.bornAt, text: t('animalPanel.storyFirstCub', { name: cub.name }) }] : []),
+    ...(variant ? [{ at: null, text: t('animalPanel.storyVariant', { variant: t(`gene.${variant}` as HuKey) }) }] : []),
+  ];
+}
+
+/**
+ * The species an empty habitat of type `habitatId` offers at `level`: the open ones with those at home there first, and
+ * the ones a later level opens, each group in the order given.
+ */
+export function speciesOffer(all: readonly SpeciesDef[], habitatId: string, level: number): { open: SpeciesDef[]; later: SpeciesDef[] } {
+  const unlocked = all.filter((s) => s.unlockLevel <= level);
+  const isHome = (s: SpeciesDef) => s.habitat === habitatId;
+  return {
+    open: [...unlocked.filter(isHome), ...unlocked.filter((s) => !isHome(s))],
+    later: all.filter((s) => s.unlockLevel > level),
+  };
 }
 
 /** A time span left, in whole minutes rounded up, in the short or the "in ... minutes" wording. */

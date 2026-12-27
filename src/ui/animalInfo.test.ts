@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame, type Animal, type GameState, type HabitatObj } from '../game';
 import { testAnimal, testHabitat } from '../game/testAnimal';
-import { ALL_GENES, BREEDING, type GeneDef } from '../data';
+import { ALL_GENES, BREEDING, SPECIES_WITH_MODEL, type GeneDef } from '../data';
 import { hu } from '../i18n/hu';
-import { ageText, animalHome, centreJobOf, durationText, geneLines, leavesNoPair, moveTargets, pairCandidates } from './animalInfo';
+import { ageText, animalHome, centreJobOf, durationText, geneLines, leavesNoPair, lifeStory, moveTargets, pairCandidates, speciesOffer } from './animalInfo';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -22,6 +22,35 @@ describe('ageText', () => {
 
   it('calls a cub a cub', () => {
     expect(ageText({ ...grown, adultAt: DAY }, 5 * HOUR)).toBe('Kölyök · 5 órás');
+  });
+});
+
+describe('lifeStory', () => {
+  const mother = testAnimal(1, 'fox', 'f');
+  const cub = (id: number, bornAt: number, name: string): Animal => ({ ...testAnimal(id, 'fox', 'f'), name, bornAt, motherId: 1, fatherId: 2, genes: { silverFox: 2 } });
+  const state: GameState = { ...createNewGame(0, 'p1', 1), objects: [testHabitat(9, [mother, cub(5, 2 * DAY, 'Málna')])], studbook: [cub(4, DAY, 'Rozi')] };
+
+  it('tells the arrival and the first cub, a sold one included', () => {
+    expect(lifeStory(state, mother)).toEqual([
+      { at: 0, text: 'Megérkezett az állatkertbe.' },
+      { at: DAY, text: 'Megszületett az első kölyke, Rozi.' },
+    ]);
+  });
+
+  it('tells the birth and the colour variant', () => {
+    expect(lifeStory(state, cub(5, 2 * DAY, 'Málna'))).toEqual([
+      { at: 2 * DAY, text: 'Itt született.' },
+      { at: null, text: 'Ritka színváltozat: ezüstróka.' },
+    ]);
+  });
+});
+
+describe('speciesOffer', () => {
+  it('puts the open species at home there first and the locked ones apart', () => {
+    const { open, later } = speciesOffer(SPECIES_WITH_MODEL, 'forest', 6);
+    expect(open.map((s) => s.id)).toEqual(['raccoon', 'deer', 'zebra', 'donkey', 'alpaca', 'goat']);
+    expect(later).toHaveLength(SPECIES_WITH_MODEL.length - open.length);
+    expect(later.every((s) => s.unlockLevel > 6)).toBe(true);
   });
 });
 

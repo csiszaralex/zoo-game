@@ -3,7 +3,7 @@ import { CARE_BONUS_FACTOR, HOUR_MS, MINUTE_MS, getShop, getSpecies } from '../d
 import { createNewGame, type DecorObj, type GameState, type PlacedObject } from '../game';
 import { testPath } from '../game/testAnimal';
 import { durationText } from './animalInfo';
-import { animalInfo, buildInfo, habitatAttractivenessLine, parkSummary, stockCapacityLine } from './valueInfo';
+import { animalDetails, animalFigures, buildInfo, habitatAttractivenessLine, parkSummary, stockCapacityLine } from './valueInfo';
 
 const T0 = 1_000_000;
 
@@ -18,7 +18,7 @@ describe('buildInfo', () => {
     expect(buildInfo('path', 'fancy')).toContain('fele annyi szemét');
     expect(buildInfo('path', 'fancy')).toMatch(/Hatás: szomszédoknak \+3% vonzerő, fele annyi szemét\.$/);
     expect(buildInfo('path', 'gravel')).toMatch(/Hatás: fele annyi szemét\.$/);
-    expect(buildInfo('path', 'dirt')).toMatch(/Hatás: nincs\.$/);
+    expect(buildInfo('path', 'dirt')).toMatch(/Beköti az épületeket a bejárathoz, más hatása nincs\.$/);
   });
 
   it('a bin shows what it holds and how far it reaches', () => {
@@ -35,25 +35,31 @@ describe('buildInfo', () => {
   });
 });
 
-describe('animalInfo', () => {
+describe('animalFigures', () => {
   it('shows attractiveness, feeding and watering', () => {
-    const camel = getSpecies('camel');
-    expect(animalInfo(camel)).toContain('víz 8 óránként');
-    expect(animalInfo(getSpecies('tiger'))).toMatch(/Vonzerő \+[\d,]+, étel 7 óránként \(4 egység\), víz \d+ (óránként|percenként)\./);
-    expect(animalInfo(getSpecies('zebra'))).toContain('étel 90 percenként');
+    const tiger = getSpecies('tiger');
+    const [attractiveness, feed] = animalFigures(tiger);
+    expect(attractiveness).toMatchObject({ icon: 'heart', label: 'Vonzerő' });
+    expect(attractiveness!.value).toMatch(/^\+[\d,]+$/);
+    expect(feed).toMatchObject({ icon: 'meat', value: '7 óra', label: '4 hús' });
+    expect(animalFigures(getSpecies('camel'))[2]).toMatchObject({ icon: 'water', value: '8 óra', label: `${getSpecies('camel').waterUnits} víz` });
+    expect(animalFigures(getSpecies('zebra'))[1]!.value).toBe('90 perc');
   });
+});
+
+describe('animalDetails', () => {
 
   it('shows the head count and the XP each care pays an animal', () => {
     const zebra = getSpecies('zebra');
-    expect(animalInfo(zebra).startsWith(`Egy kifutóba legfeljebb ${zebra.maxAdults}. `)).toBe(true);
-    expect(animalInfo(zebra)).toContain(
+    expect(animalDetails(zebra).startsWith(`Egy kifutóba legfeljebb ${zebra.maxAdults}. `)).toBe(true);
+    expect(animalDetails(zebra)).toContain(
       `XP állatonként: etetés ${zebra.xp.feed}, itatás ${zebra.xp.water}, ápolás ${zebra.xp.groom}, simogatás ${zebra.xp.cuddle}.`,
     );
   });
 
   it('shows how much more a cub brings, and a colour variant where the species has one', () => {
-    expect(animalInfo(getSpecies('goat'))).toMatch(/\. Kölyökként ×1,5\. Kedvenc berendezése: mászóka\.$/);
-    expect(animalInfo(getSpecies('tiger'))).toMatch(/\. Kölyökként ×1,5, színváltozatként ×2\. Kedvenc berendezése: medence\.$/);
+    expect(animalDetails(getSpecies('goat'))).toMatch(/\. Kölyökként ×1,5\. Kedvenc berendezése: mászóka\.$/);
+    expect(animalDetails(getSpecies('tiger'))).toMatch(/\. Kölyökként ×1,5, színváltozatként ×2\. Kedvenc berendezése: medence\.$/);
   });
 });
 

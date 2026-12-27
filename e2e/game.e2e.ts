@@ -748,3 +748,43 @@ test('premium steers a gene, ends the pairing at once and chooses the animal of 
   await button(page, `${t('safari.start')} ${t('common.premium', { premium: SAFARI_CHOICE_PREMIUM })}`).click();
   await expect.poll(async () => (await storedGame(page))?.safari.trip?.geneId).toBe(choice.id);
 });
+
+test('a starred animal keeps its place until the star comes off, and its sheet tells its life', async ({ page }) => {
+  const now = Date.now();
+  const mother = { ...testAnimal(11, 'fox', 'f'), name: 'Iny', bornAt: now - 5 * 24 * HOUR_MS };
+  const cub = { ...testAnimal(12, 'fox', 'f'), name: 'Vuk', bornAt: now - 24 * HOUR_MS, motherId: 11, fatherId: 10 };
+  await storeBeforeStart(
+    page,
+    JSON.stringify({ ...createNewGame(now, 'e2e', 1), level: 10, firstSteps: null, objects: [testHabitat(1, [mother, cub], { defId: 'forest', x: 7, y: 6 })], nextId: 100 }),
+  );
+  await openGame(page);
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  await page.getByRole('button', { name: /Iny/ }).click();
+  await expect(page.getByText(t('animalPanel.storyArrived'))).toBeVisible();
+  await expect(page.getByText(t('animalPanel.storyFirstCub', { name: 'Vuk' }))).toBeVisible();
+
+  const star = button(page, t('animalPanel.star'));
+  const sell = page.getByRole('button', { name: new RegExp(`^${t('animalPanel.sell')}`) });
+  await star.click();
+  await expect(sell).toBeDisabled();
+  await expect(sell).toContainText(t('error.starred'));
+  const starred = async () => (await storedGame(page))?.objects.flatMap((o) => (o.kind === 'habitat' ? o.animals.map((a) => a.starred ?? false) : []));
+  await expect.poll(starred).toEqual([true, false]);
+
+  await star.click();
+  await expect(sell).toBeEnabled();
+});
+
+test('an empty habitat offers the open species first and keeps the later ones folded', async ({ page }) => {
+  const now = Date.now();
+  await storeBeforeStart(
+    page,
+    JSON.stringify({ ...createNewGame(now, 'e2e', 1), level: 6, firstSteps: null, objects: [testHabitat(1, [], { defId: 'forest', x: 7, y: 6 })], nextId: 100 }),
+  );
+  await openGame(page);
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  const names = page.getByText(new RegExp(`^(${['raccoon', 'zebra', 'fox'].map((id) => defName('species', id)).join('|')})$`));
+  await expect(names).toHaveText([defName('species', 'raccoon'), defName('species', 'zebra')]);
+  await page.getByRole('button', { name: /Később megnyíló fajok/ }).click();
+  await expect(names).toHaveCount(3);
+});
