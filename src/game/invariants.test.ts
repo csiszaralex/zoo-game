@@ -26,7 +26,8 @@ describe('invariants', () => {
     const speciesIds = ALL_SPECIES.map((s) => s.id);
     const habitatIds = ALL_HABITATS.map((h) => h.id);
     const shopIds = ALL_SHOPS.map((s) => s.id);
-    const decorIds = ALL_DECORATIONS.map((d) => d.id);
+    // The holidays' own have their rule tested in holiday.test.ts; the seed was picked for a stream without them.
+    const decorIds = ALL_DECORATIONS.filter((d) => !d.holiday).map((d) => d.id);
 
     // Level 3 leaves some definitions locked until care XP levels the player up. The coins plus what
     // collect brings in keep most purchases affordable, yet still run short now and then (notEnoughCoins).

@@ -139,7 +139,10 @@ describe('decorations', () => {
   });
 
   it('the street furniture is exactly what stands on a path', () => {
-    for (const d of ALL_DECORATIONS) expect(d.theme === 'street', d.id).toBe(d.pathOnly);
+    for (const d of ALL_DECORATIONS) {
+      expect(d.theme === 'street', d.id).toBe(d.pathOnly);
+      expect(d.theme === 'holiday', d.id).toBe(d.holiday !== undefined);
+    }
   });
 });
 

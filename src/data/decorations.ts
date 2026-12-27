@@ -4,7 +4,7 @@ import type { DecorationDef, DecorTheme } from './types';
 /** The decoration id of the bin, the street furniture that catches trash. */
 export const BIN_ID = 'bin';
 
-/** The themes the decoration tab groups by, in its order; street furniture stands on the path tab instead. */
+/** The themes the decoration tab groups by, in its order; the holidays have their own groups there, and street furniture stands on the path tab. */
 export const DECOR_THEMES = ['garden', 'forest', 'savanna', 'camp', 'winter', 'sights'] as const satisfies readonly DecorTheme[];
 
 const TABLE: ReadonlyArray<Omit<DecorationDef, 'resale'>> = [
@@ -46,6 +46,15 @@ const TABLE: ReadonlyArray<Omit<DecorationDef, 'resale'>> = [
   { id: 'snowyGrove', theme: 'winter', unlockLevel: 57, cost: 1500, attractiveness: 75, size: 2, pathOnly: false },
   { id: 'ruins', theme: 'sights', unlockLevel: 59, cost: 3400, attractiveness: 170, size: 3, pathOnly: false },
   { id: 'watermill', theme: 'sights', unlockLevel: 60, cost: 3600, attractiveness: 180, size: 3, pathOnly: false },
+  // The holidays' own, for every level: 20 coins per point like the others, so nobody loses by missing one.
+  { id: 'heartGate', theme: 'holiday', holiday: 'valentine', unlockLevel: 1, cost: 240, attractiveness: 12, size: 1, pathOnly: false },
+  { id: 'roseBed', theme: 'holiday', holiday: 'valentine', unlockLevel: 1, cost: 160, attractiveness: 8, size: 1, pathOnly: false },
+  { id: 'eggNest', theme: 'holiday', holiday: 'easter', unlockLevel: 1, cost: 160, attractiveness: 8, size: 1, pathOnly: false },
+  { id: 'eggTree', theme: 'holiday', holiday: 'easter', unlockLevel: 1, cost: 240, attractiveness: 12, size: 1, pathOnly: false },
+  { id: 'jackOLantern', theme: 'holiday', holiday: 'halloween', unlockLevel: 1, cost: 160, attractiveness: 8, size: 1, pathOnly: false },
+  { id: 'ghostTree', theme: 'holiday', holiday: 'halloween', unlockLevel: 1, cost: 240, attractiveness: 12, size: 1, pathOnly: false },
+  { id: 'christmasTree', theme: 'holiday', holiday: 'christmas', unlockLevel: 1, cost: 1200, attractiveness: 60, size: 2, pathOnly: false },
+  { id: 'snowman', theme: 'holiday', holiday: 'christmas', unlockLevel: 1, cost: 160, attractiveness: 8, size: 1, pathOnly: false },
 ];
 
 export const ALL_DECORATIONS: readonly DecorationDef[] = TABLE.map((d) => ({ ...d, resale: resaleOf(d.cost) }));

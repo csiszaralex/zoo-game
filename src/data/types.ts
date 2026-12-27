@@ -1,4 +1,5 @@
 import type { Rarity } from './balance';
+import type { HolidayId } from './holidays';
 
 export type FeedType = 'grass' | 'meat' | 'grain' | 'fish' | 'fruit';
 export type StockItem = FeedType | 'water';
@@ -74,11 +75,13 @@ export interface ShopDef {
 }
 
 /** What a decoration goes with; `street` is the street furniture, exactly the pathOnly ones. */
-export type DecorTheme = 'garden' | 'forest' | 'savanna' | 'camp' | 'winter' | 'sights' | 'street';
+export type DecorTheme = 'garden' | 'forest' | 'savanna' | 'camp' | 'winter' | 'sights' | 'holiday' | 'street';
 
 export interface DecorationDef {
   id: string;
   theme: DecorTheme;
+  /** The holiday it can be bought in, for exactly those of the `holiday` theme. */
+  holiday?: HolidayId;
   unlockLevel: number;
   cost: number;
   resale: number;

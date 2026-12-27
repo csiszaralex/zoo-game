@@ -30,6 +30,8 @@ import { PALETTE } from '../../src/render/palette';
 import { measureProp } from '../../src/render/propGeometry';
 import { PROPS } from '../../src/render/props';
 import { DECOR_COMPOSITES } from './decorProps';
+import { HOLIDAY_COMPOSITES } from './holidayProps';
+import { shapeDocument } from './shapes';
 import { MAIN_BUILDING_COMPOSITES } from './mainBuilding';
 import { QUARTER, wall, type Pack, type Part } from './parts';
 import { MAX_VISITOR_JOINTS, VISITOR_CLIPS, VISITOR_JOINTS_EXTRA, VISITOR_JOINT_ATTRIBUTE } from '../../src/render/visitorAnimation';
@@ -445,7 +447,7 @@ const COMPOSITES: Readonly<Record<string, readonly Part[]>> = {
 };
 
 function partsOf(kind: string): readonly Part[] {
-  const composite = COMPOSITES[kind] ?? DECOR_COMPOSITES[kind] ?? MAIN_BUILDING_COMPOSITES[kind];
+  const composite = COMPOSITES[kind] ?? DECOR_COMPOSITES[kind] ?? HOLIDAY_COMPOSITES[kind] ?? MAIN_BUILDING_COMPOSITES[kind];
   if (composite) return composite;
   const variant = PROP_VARIANTS[kind];
   if (variant) return [{ pack: 'nature', file: variant.source, colors: variant.colors }];
@@ -673,7 +675,7 @@ function recolor(doc: Document, colors: Readonly<Record<string, string>>): void 
 const io = new NodeIO();
 
 async function readPart(part: Part): Promise<Document> {
-  const doc = await io.read(join(PACK_DIRS[part.pack], `${part.file}.glb`));
+  const doc = part.pack === 'shape' ? shapeDocument(part.file) : await io.read(join(PACK_DIRS[part.pack], `${part.file}.glb`));
   if (part.pose) bakePose(doc, part.pose, VISITOR_CLIPS);
   await bakeColormap(doc);
   recolor(doc, { ...FOLIAGE_COLORS, ...part.colors });
@@ -727,7 +729,9 @@ for (const file of readdirSync(PROPS_DIR)) {
     console.log(`${file}: no longer used, deleted`);
   }
 }
-for (const kind of kinds) {
+// Naming kinds on the command line builds only those.
+const wanted = process.argv.slice(2);
+for (const kind of wanted.length > 0 ? kinds.filter((k) => wanted.includes(k)) : kinds) {
   const doc = await buildProp(kind);
   const out = join(PROPS_DIR, `${kind}.glb`);
   const glb = await io.writeBinary(doc);

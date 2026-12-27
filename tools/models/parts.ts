@@ -1,13 +1,15 @@
+import type { ShapeName } from './shapes';
+
 /** The Kenney packs the props are read from (PACK_DIRS in import-props.ts). */
 export type Pack = 'nature' | 'town' | 'characters' | 'food';
 
 /**
- * One file of a prop: scaled by `scale` (uniform), turned `rotY` radians around y, then moved to `at` (glTF units, y up),
+ * One kit file or shape (shapes.ts) of a prop: scaled by `scale`, turned `rotY` radians around y, then moved to `at` (glTF units, y up),
  * before merging.
  */
-export interface Part {
-  pack: Pack;
-  file: string;
+export type Part = PartPlace & ({ pack: Pack; file: string } | { pack: 'shape'; file: ShapeName });
+
+interface PartPlace {
   at?: [number, number, number];
   rotY?: number;
   /** One factor, or one along each axis. */

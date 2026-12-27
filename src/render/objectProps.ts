@@ -73,6 +73,14 @@ export const DECOR_PROPS: Readonly<Record<string, string>> = {
   snowyGrove: 'snowy-grove',
   ruins: 'ruins',
   watermill: 'watermill',
+  heartGate: 'heart-gate',
+  roseBed: 'rose-bed',
+  eggNest: 'egg-nest',
+  eggTree: 'egg-tree',
+  jackOLantern: 'jack-o-lantern',
+  ghostTree: 'ghost-tree',
+  christmasTree: 'christmas-tree',
+  snowman: 'snowman',
 };
 
 /** Prop kind of each storage building, by StorageDef.id (COMPOSITES in tools/models/import-props.ts). */
