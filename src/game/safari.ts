@@ -1,8 +1,9 @@
 import {
-  ALL_STOCK, BREEDING, SAFARI_CARDS, SAFARI_FEED, SAFARI_FLAT_COST, SAFARI_FUEL, SAFARI_MIN_STEPS, SAFARI_REFILL, SAFARI_REGIONS, SAFARI_ROAD_COST, SAFARI_ROUGH_CHANCE,
-  SAFARI_ROUGH_COST, SAFARI_SIZE, SAFARI_START, SAFARI_TRIPS_MAX, SAFARI_UNLOCK_LEVEL, SPECIES_WITH_MODEL, getGene, getSpecies, safariGenes, type GeneDef, type SafariRegion, type StockItem,
+  ALL_STOCK, SAFARI_CARDS, SAFARI_FEED, SAFARI_FLAT_COST, SAFARI_FUEL, SAFARI_MIN_STEPS, SAFARI_REFILL, SAFARI_REGIONS, SAFARI_ROAD_COST, SAFARI_ROUGH_CHANCE,
+  SAFARI_ROUGH_COST, SAFARI_SIZE, SAFARI_START, SAFARI_TRIPS_MAX, SAFARI_UNLOCK_LEVEL, SPECIES_WITH_MODEL, getGene, safariGenes, type GeneDef, type SafariRegion, type StockItem,
 } from '../data';
 import { dayOf } from './day';
+import { animalResale } from './genetics';
 import { goalCoins } from './goals';
 import { stockCapacity } from './economy';
 import { drawRandom, mulberry32, pickRandom } from './random';
@@ -111,10 +112,7 @@ export function driveTo(state: GameState, trip: SafariTrip, to: number, now: num
 
 /** Coins for letting the animal found go: never less than what it would sell for from a habitat. */
 export function safariCoins(state: GameState, trip: SafariTrip, now: number): number {
-  const gene = getGene(trip.geneId);
-  // One copy of a dominant gene shows (animalResale).
-  const resale = getSpecies(gene.speciesId).resale * (gene.dominant ? BREEDING.variantResaleRate : 1);
-  return Math.max(2 * goalCoins(state, now), resale);
+  return Math.max(2 * goalCoins(state, now), animalResale(getGene(trip.geneId)));
 }
 
 /** The trip's one refill. */

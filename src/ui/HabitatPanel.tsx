@@ -1,6 +1,6 @@
 import { useRef } from 'react';
-import { CARE_SCALE_STEPS, CARE_TYPES, EQUIPMENT_KINDS, EQUIPMENT_UNLOCK_LEVEL, SPECIES_WITH_MODEL, equipmentBonus, equipmentCost, getHabitat, getSpecies, hasModel, type CareType, type Sex, type SpeciesDef } from '../data';
-import { attractivenessOf, careBonusActive, equipmentResale, firstStepHabitat, freeSlots, habitatNeeds, habitatResale, inCentre, isAdult, isUrgentStep, meterStep, type GameState, type HabitatObj } from '../game';
+import { ALL_HABITATS, CARE_SCALE_STEPS, CARE_TYPES, EQUIPMENT_KINDS, EQUIPMENT_UNLOCK_LEVEL, HOME_BONUS, SPECIES_WITH_MODEL, equipmentBonus, equipmentCost, getHabitat, getSpecies, hasModel, type CareType, type Sex, type SpeciesDef } from '../data';
+import { atHome, attractivenessOf, careBonusActive, conversionCost, equipmentResale, firstStepHabitat, freeSlots, habitatNeeds, habitatResale, inCentre, isAdult, isUrgentStep, meterStep, type GameState, type HabitatObj } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { carriedText, durationText } from './animalInfo';
@@ -27,7 +27,7 @@ interface HabitatPanelProps {
   onClose: () => void;
 }
 
-/** Panel of one habitat: four meters, care buttons, the animals (each opens its sheet), its equipment, buying animals, selling the habitat. */
+/** Panel of one habitat: four meters, care buttons, the animals (each opens its sheet), its equipment, buying animals, its type, selling the habitat. */
 export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelProps) {
   const state = useGameStore((s) => s.state);
   const at = useNow();
@@ -54,6 +54,7 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
   return (
     <Panel title={habitatName(h)} icon={KIND_ICON.habitat} onClose={onClose}>
       <p className="text-sm font-bold text-ink-soft">{habitatAttractivenessLine(attractivenessOf(state, h, at), bonusLeftMs)}</p>
+      {species && <Home state={state} habitat={h} species={species} at={at} />}
       {species ? (
         <>
           <section className="flex flex-col gap-2 rounded-card bg-mint/60 p-2.5 ring-1 ring-edge">
@@ -136,6 +137,8 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
         </div>
       )}
 
+      <Types state={state} habitat={h} species={species} at={at} />
+
       {/* Only an empty habitat can be sold (sell: habitatNotEmpty), so the button shows only then. */}
       {h.animals.length === 0 && (
         <Button variant="danger" onClick={() => runCommand(sellCmd)} reason={blockedReason(state, sellCmd, at)}>
@@ -146,6 +149,62 @@ export function HabitatPanel({ habitatId, onOpenAnimal, onClose }: HabitatPanelP
         </Button>
       )}
     </Panel>
+  );
+}
+
+/** That the animals live in their own type, or the button that turns the habitat into it. */
+function Home({ state, habitat, species, at }: { state: GameState; habitat: HabitatObj; species: SpeciesDef; at: number }) {
+  const pct = Math.round(HOME_BONUS * 100);
+  const cmd = { type: 'convertHabitat', habitatId: habitat.id, to: species.habitat } as const;
+  const type = defName('habitat', species.habitat).toLocaleLowerCase('hu');
+  if (atHome(habitat)) {
+    return (
+      <p className="flex items-center gap-1.5 text-sm font-bold">
+        <Icon name="leaf" />
+        {t('habitatPanel.atHome', { pct })}
+      </p>
+    );
+  }
+  return (
+    <section className="flex flex-col gap-2 rounded-card bg-sun-soft p-2.5 ring-1 ring-edge">
+      <p className="flex items-start gap-1.5 text-sm font-semibold">
+        <Icon name="leaf" />
+        {t('habitatPanel.notAtHome', { type, pct })}
+      </p>
+      <Button onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd, at)}>
+        <span className="flex items-center gap-1.5">
+          {t('habitatPanel.convert')}
+          <ConversionPrice coins={conversionCost(habitat, getHabitat(species.habitat))} />
+        </span>
+      </Button>
+    </section>
+  );
+}
+
+const ConversionPrice = ({ coins }: { coins: number }) => (coins === 0 ? <span className="font-extrabold">{t('habitatPanel.free')}</span> : <Price coins={coins} />);
+
+/** The other types this habitat can become: the unlocked ones, with the difference in price. */
+function Types({ state, habitat, species, at }: { state: GameState; habitat: HabitatObj; species: SpeciesDef | null; at: number }) {
+  const types = ALL_HABITATS.filter((d) => d.id !== habitat.defId && d.unlockLevel <= state.level);
+  return (
+    <PanelSection title={t('habitatPanel.types')}>
+      <p className="text-xs font-semibold text-ink-soft">{t('habitatPanel.typesHint')}</p>
+      <div className="grid grid-cols-2 gap-2">
+        {types.map((d) => {
+          const cmd = { type: 'convertHabitat', habitatId: habitat.id, to: d.id } as const;
+          return (
+            <Button key={d.id} onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd, at)}>
+              <span className="flex items-center gap-1.5">
+                <span className="size-3 rounded-full ring-1 ring-ink/20" style={{ backgroundColor: d.groundColor }} />
+                {defName('habitat', d.id)}
+                {species?.habitat === d.id && <Icon name="leaf" className="size-4" />}
+              </span>
+              <ConversionPrice coins={conversionCost(habitat, d)} />
+            </Button>
+          );
+        })}
+      </div>
+    </PanelSection>
   );
 }
 

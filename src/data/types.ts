@@ -40,7 +40,7 @@ export interface SpeciesDef {
   feed: FeedType;
   /** The equipment it likes best: that one brings more in its habitat (equipmentBonus). */
   favourite: EquipmentKind;
-  /** Suggested HabitatDef id; any species may live in any habitat. */
+  /** HabitatDef id where it is at home (HOME_BONUS); any species may live in any habitat. */
   habitat: string;
   /** Units of stock per animal for a feeding from an empty meter; a partial one uses its share (careStockNeed). */
   feedUnits: number;

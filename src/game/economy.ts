@@ -1,4 +1,4 @@
-import { AREA_SHOP_TILES, CARE_BONUS_FACTOR, HOUR_MS, LANDSCAPE_BONUS, REPEAT_ATTRACTIVENESS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, SHOP_TILES_BASE, SHOP_TILES_LEVELS, SHOP_TILES_MAX, getDecoration, equipmentBonus, getHabitat, getPath, getShop, getSpecies, getStock, liveGenesOf, mainBuildingCapMs, getStorage, resaleOf, stockDiscountPercent, type StockItem } from '../data';
+import { AREA_SHOP_TILES, CARE_BONUS_FACTOR, HOME_BONUS, HOUR_MS, LANDSCAPE_BONUS, REPEAT_ATTRACTIVENESS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_ACCRUAL_CAP_MS, SHOP_TILES_BASE, SHOP_TILES_LEVELS, SHOP_TILES_MAX, getDecoration, equipmentBonus, getHabitat, getPath, getShop, getSpecies, getStock, liveGenesOf, mainBuildingCapMs, getStorage, resaleOf, stockDiscountPercent, type HabitatDef, type StockItem } from '../data';
 import { careBonusActive } from './careBonus';
 import { animalAttractiveness } from './genetics';
 import { NEIGHBOUR_DIRS, besideLandscape, connectedObjectIds, footprint, tileKey } from './grid';
@@ -46,6 +46,8 @@ export interface AttractivenessParts {
   equipment: number;
   /** 1 + LANDSCAPE_BONUS for a habitat beside a landscape feature of a bought area, otherwise 1 (and for a decoration). */
   landscape: number;
+  /** 1 + HOME_BONUS where the species living there is at home (atHome), otherwise 1 (and for a decoration). */
+  home: number;
   total: number;
 }
 
@@ -66,7 +68,7 @@ function speciesRank(state: Pick<GameState, 'objects'>, h: HabitatObj, connected
 
 /**
  * What `obj` adds to the zoo's attractiveness at `at`, by part (a cub or a variant counting more, a repeated species
- * less, a running care bonus, a piece of equipment and the landscape beside it more). `connected` is connectedObjectIds(state), passed in when the caller already has it.
+ * less, a running care bonus, a piece of equipment, the landscape beside it and its species' own type more). `connected` is connectedObjectIds(state), passed in when the caller already has it.
  */
 export function attractivenessOf(
   state: Pick<GameState, 'objects'>,
@@ -83,9 +85,19 @@ export function attractivenessOf(
   const careBonus = obj.kind === 'habitat' && careBonusActive(obj, at) ? CARE_BONUS_FACTOR : 1;
   const equipment = obj.kind === 'habitat' ? equipmentFactor(obj) : 1;
   const landscape = obj.kind === 'habitat' && besideLandscape(obj) ? 1 + LANDSCAPE_BONUS : 1;
-  const total = (own + animals) * (1 + bonusPct) * repeat * careBonus * equipment * landscape;
-  return { own, animals, bonusPct, rank, repeat, careBonus, equipment, landscape, total };
+  const home = obj.kind === 'habitat' && atHome(obj) ? 1 + HOME_BONUS : 1;
+  const total = (own + animals) * (1 + bonusPct) * repeat * careBonus * equipment * landscape * home;
+  return { own, animals, bonusPct, rank, repeat, careBonus, equipment, landscape, home, total };
 }
+
+/** Whether the habitat's animals live in their own type; not in an empty one. */
+export function atHome(h: HabitatObj): boolean {
+  const first = h.animals[0];
+  return first !== undefined && getSpecies(first.speciesId).habitat === h.defId;
+}
+
+/** Coins turning `h` into type `to` costs: what `to` is dearer by, nothing for a cheaper type. */
+export const conversionCost = (h: HabitatObj, to: HabitatDef): number => Math.max(0, to.cost - getHabitat(h.defId).cost);
 
 /** What the equipment of `h` multiplies its attractiveness by: nothing in an empty habitat, where nobody uses it. */
 function equipmentFactor(h: HabitatObj): number {

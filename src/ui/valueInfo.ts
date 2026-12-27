@@ -5,8 +5,10 @@ import {
   BIN_ID,
   BIN_RADIUS,
   CARE_TYPES,
+  HOME_BONUS,
   HOUR_MS,
   MINUTE_MS,
+  SPECIES_WITH_MODEL,
   getDecoration,
   getHabitat,
   getPath,
@@ -32,7 +34,7 @@ export function buildInfo(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'stora
   const desc = t(`desc.${kind}.${id}` as HuKey);
   switch (kind) {
     case 'habitat':
-      return `${desc} ${t('info.attractiveness', { amount: getHabitat(id).attractiveness })}`;
+      return `${desc} ${t('info.attractiveness', { amount: getHabitat(id).attractiveness })} ${homeOf(id)}`;
     case 'decor':
       if (id === BIN_ID) return `${desc} ${t('info.bin', { capacity: BIN_CAPACITY, radius: BIN_RADIUS })}`;
       return `${desc} ${t('info.attractiveness', { amount: getDecoration(id).attractiveness })}`;
@@ -45,6 +47,12 @@ export function buildInfo(kind: 'habitat' | 'shop' | 'decor' | 'centre' | 'stora
     case 'centre':
       return desc;
   }
+}
+
+/** Who is at home in habitat type `id`, in the order they unlock. */
+function homeOf(id: string): string {
+  const species = SPECIES_WITH_MODEL.filter((s) => s.habitat === id).map((s) => defName('speciesMany', s.id));
+  return t('info.homeOf', { pct: Math.round(HOME_BONUS * 100), species: species.join(', ') });
 }
 
 /** A path type's effect: its neighbour bonus and how much less trash falls on it, or none. */
@@ -104,11 +112,12 @@ export function habitatAttractivenessLine(parts: AttractivenessParts, bonusLeftM
     animals: Math.round(parts.animals),
     pct: Math.round(parts.bonusPct * 100),
   });
-  // The repeat factor, the care bonus, the equipment and the landscape go inside the parenthesis: "…, 3. kifutó ebből a fajból: ×0,64)".
+  // The repeat factor, the care bonus, the equipment, the home bonus and the landscape go inside the parenthesis: "…, 3. kifutó ebből a fajból: ×0,64)".
   const extras: string[] = [];
   if (parts.rank !== 1) extras.push(t('info.repeat', { rank: parts.rank, factor: Math.round(parts.repeat * 100) / 100 }));
   if (parts.careBonus !== 1) extras.push(t('info.careBonus', { factor: parts.careBonus, left: durationText(bonusLeftMs) }));
   if (parts.equipment !== 1) extras.push(t('info.equipment', { factor: parts.equipment }));
+  if (parts.home !== 1) extras.push(t('info.home', { factor: parts.home }));
   if (parts.landscape !== 1) extras.push(t('info.landscape', { factor: parts.landscape }));
   return extras.length === 0 ? line : `${line.slice(0, -1)}, ${extras.join(', ')})`;
 }

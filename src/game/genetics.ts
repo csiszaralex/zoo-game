@@ -78,8 +78,5 @@ export function animalAttractiveness(a: Animal, at: number, genes: readonly Gene
   return value;
 }
 
-/** Coins for selling the animal: the species' resale, more when it shows a variant. */
-export function animalResale(a: Animal, genes: readonly GeneDef[]): number {
-  const resale = getSpecies(a.speciesId).resale;
-  return visibleVariant(a, genes) ? resale * BREEDING.variantResaleRate : resale;
-}
+/** Coins for selling the animal: the species' resale, whatever its colours, or breeding variants to sell would make money. */
+export const animalResale = (a: Pick<Animal, 'speciesId'>): number => getSpecies(a.speciesId).resale;

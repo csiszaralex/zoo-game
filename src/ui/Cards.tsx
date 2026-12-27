@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { getHabitat, type SpeciesDef } from '../data';
+import { HOME_BONUS, getHabitat, type SpeciesDef } from '../data';
 import { variantOf, type Animal } from '../game';
 import { defName, formatNumber, t } from '../i18n/t';
 import { Icon } from './Icon';
@@ -97,9 +97,10 @@ export function SpeciesCard({ species, level, children }: { species: SpeciesDef;
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="truncate text-base font-extrabold">{defName('species', species.id)}</span>
           <div className="flex flex-wrap gap-1">
-            <Chip title={t('card.habitat')}>
+            <Chip title={t('card.habitat', { pct: Math.round(HOME_BONUS * 100) })}>
+              <Icon name="leaf" className="size-4" />
               <span className="size-3 rounded-full ring-1 ring-ink/20" style={{ backgroundColor: habitat.groundColor }} />
-              <span className="sr-only">{t('card.habitat')}:</span>
+              <span className="sr-only">{t('card.habitat', { pct: Math.round(HOME_BONUS * 100) })}:</span>
               {defName('habitat', habitat.id)}
             </Chip>
             <Chip title={t('card.feed')}>

@@ -1,4 +1,5 @@
 import {
+  ALL_HABITATS,
   BIN_ID,
   BREEDING,
   CARE_BONUS_MS,
@@ -36,7 +37,7 @@ import {
   type StockItem,
 } from '../data';
 import { albumOf, pageDone } from './album';
-import { equipmentResale, habitatResale, pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, shopTileLimit, shopTilesUsed, stockCapacity, stockCost } from './economy';
+import { conversionCost, equipmentResale, habitatResale, pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, shopTileLimit, shopTilesUsed, stockCapacity, stockCost } from './economy';
 import { careBonusActive, earnsCareBonus } from './careBonus';
 import { canPlace, connectedObjectIds, footprint, sizeOf, type GridError } from './grid';
 import { cakeStands, newBirthday, parkAge } from './birthday';
@@ -89,6 +90,8 @@ export type Command =
   /** Gives up the first steps (src/game/firstSteps.ts) and the rewards not paid yet. */
   | { type: 'skipFirstSteps' }
   /** Swaps the goal for now or for the week (src/game/goals.ts). */
+  /** Turns a habitat into type `to` with everything in it, for the difference in price; a cheaper type is free and pays nothing back. */
+  | { type: 'convertHabitat'; habitatId: number; to: string }
   | { type: 'swapGoal'; goal: 'now' | 'week' }
   | { type: 'setOwnGoal'; own: OwnGoal | null }
   /** The player has seen the card of the park's last birthday (src/game/birthday.ts). */
@@ -630,7 +633,7 @@ function sellAnimal(state: GameState, cmd: Extract<Command, { type: 'sellAnimal'
   if (!h || !animal) return fail('notFound');
   if (inPairing(h, animal.id)) return fail('busy');
   if (inCentre(state, animal.id)) return fail('inCentre');
-  const coins = animalResale(animal, liveGenesOf(animal.speciesId));
+  const coins = animalResale(animal);
   return success(
     {
       ...withHabitat(state, withoutAnimal(h, animal.id)),
@@ -692,6 +695,17 @@ function equip(state: GameState, cmd: Extract<Command, { type: 'equip' }>, now: 
   const coins = state.coins + equipmentResale(h) - cost;
   if (coins < 0) return fail('notEnoughCoins');
   return success({ ...withHabitat(settleAdmissions(state, now), { ...h, equipment: { kind: cmd.equipment, cost } }), coins });
+}
+
+function convertHabitat(state: GameState, cmd: Extract<Command, { type: 'convertHabitat' }>, now: number): CommandResult {
+  const h = findHabitat(state, cmd.habitatId);
+  const to = ALL_HABITATS.find((d) => d.id === cmd.to);
+  if (!h || !to) return fail('notFound');
+  if (h.defId === to.id) return fail('notNeeded');
+  if (state.level < to.unlockLevel) return fail('locked');
+  const coins = state.coins - conversionCost(h, to);
+  if (coins < 0) return fail('notEnoughCoins');
+  return success({ ...withHabitat(settleAdmissions(state, now), { ...h, defId: to.id }), coins });
 }
 
 function buyArea(state: GameState, { area }: Extract<Command, { type: 'buyArea' }>): CommandResult {
@@ -789,6 +803,8 @@ export function applyCommand(state: GameState, cmd: Command, now: number): Comma
       return collect(state, cmd, now);
     case 'equip':
       return equip(state, cmd, now);
+    case 'convertHabitat':
+      return convertHabitat(state, cmd, now);
     case 'buyArea':
       return buyArea(state, cmd);
     case 'cleanTrash':

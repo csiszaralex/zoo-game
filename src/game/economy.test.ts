@@ -59,7 +59,7 @@ describe('repeated species', () => {
     expect(repeatOf(s, 2)).toBeCloseTo(0.8);
     expect(repeatOf(s, 3)).toBeCloseTo(0.64);
     const parts = attractivenessOf(s, s.objects.find((o) => o.id === 3) as HabitatObj, T0);
-    expect(parts.total).toBeCloseTo((parts.own + parts.animals) * 0.64);
+    expect(parts.total).toBeCloseTo((parts.own + parts.animals) * 0.64 * parts.home);
   });
 
   it('an unconnected habitat does not count in the order', () => {

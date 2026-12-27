@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_GENES, HOUR_MS, SAFARI_CARDS, SAFARI_FEED, SAFARI_FLAT_COST, SAFARI_FUEL, SAFARI_MIN_STEPS, SAFARI_REFILL, SAFARI_REGIONS, SAFARI_SIZE, SAFARI_START, SAFARI_TRIPS_MAX, SAFARI_UNLOCK_LEVEL, getGene, getSpecies, liveGenesOf } from '../data';
+import { ALL_GENES, HOUR_MS, SAFARI_CARDS, SAFARI_FEED, SAFARI_FLAT_COST, SAFARI_FUEL, SAFARI_MIN_STEPS, SAFARI_REFILL, SAFARI_REGIONS, SAFARI_SIZE, SAFARI_START, SAFARI_TRIPS_MAX, SAFARI_UNLOCK_LEVEL, getGene, getSpecies } from '../data';
 import { gameStateSchema } from '../save/schema';
 import { applyCommand, type Command } from './commands';
 import { stockCapacity } from './economy';
@@ -194,10 +194,10 @@ describe('the end of a trip', () => {
     const trip = met.safari.trip!;
     expect(after(met, [{ type: 'endSafari' }])).toMatchObject({ coins: met.coins + safariCoins(met, trip, NOW), safari: { trip: null } });
     expect(safariCoins(met, { ...trip, geneId: 'goldenZebra' }, NOW)).toBe(2 * goalCoins(met, NOW));
-    for (const { id, speciesId } of ALL_GENES) {
+    for (const { id } of ALL_GENES) {
       const s = after({ ...met, safari: { ...met.safari, trip: { ...trip, geneId: id } } }, [{ type: 'endSafari', home: { habitatId: first, sex: 'm' } }]);
       const h = s.objects.find((o) => o.id === first);
-      const resale = h?.kind === 'habitat' ? animalResale(h.animals[0]!, liveGenesOf(speciesId)) : Infinity;
+      const resale = h?.kind === 'habitat' ? animalResale(h.animals[0]!) : Infinity;
       expect(safariCoins(met, { ...trip, geneId: id }, NOW), id).toBeGreaterThanOrEqual(resale);
     }
   });

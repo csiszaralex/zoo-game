@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BREEDING, getSpecies, liveGenesOf, type GeneDef } from '../data';
+import { ALL_SPECIES, BREEDING, getSpecies, liveGenesOf, type GeneDef } from '../data';
 import { animalAttractiveness, animalResale, cubVariantChances, inheritGenes, visibleVariant } from './genetics';
 import { createNewGame } from './newGame';
 import { testAnimal } from './testAnimal';
+import { pairFee } from './time';
 import type { Animal, GameState } from './types';
 
 const gene = (id: string, over: Partial<GeneDef> = {}): GeneDef => ({
@@ -65,9 +66,8 @@ describe('value of cubs and variants', () => {
     expect(animalAttractiveness({ ...cub, genes: { gold: 2 } }, 50, [GOLD])).toBe(base.attractiveness * 3);
   });
 
-  it('a variant sells for three times the resale', () => {
-    expect(animalResale(zebra(1, 'f', {}), [GOLD])).toBe(base.resale);
-    expect(animalResale(zebra(1, 'f', { gold: 2 }), [GOLD])).toBe(base.resale * BREEDING.variantResaleRate);
+  it('pairing never makes money: on average a cub costs more than it sells for', () => {
+    for (const s of ALL_SPECIES) expect(pairFee(s) / BREEDING.pairChance[s.rarity - 1]!, s.id).toBeGreaterThan(animalResale({ speciesId: s.id }));
   });
 });
 

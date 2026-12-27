@@ -21,5 +21,5 @@ export { PERSONALITIES, personalityOf, type Personality } from './personality';
 export { animalAttractiveness, animalResale, cubVariantChances, drawBoughtGenes, inheritGenes, variantOf, visibleVariant } from './genetics';
 export { advanceTime, freeSlots, geneTestFee, giveBirth, kinshipFactor, nurseryFee, pairChance, pairFee, pairingMs, pairSince } from './time';
 export { centreOf, inCentre } from './zoo';
-export { attractiveness, attractivenessOf, groundTrash, pathBonusTiles, trashPenalty, visitorsPerHour, pendingMainBuilding, equipmentResale, habitatResale, pendingShop, shopTileLimit, shopTilesUsed, stockCapacity, stockCost, type AttractivenessParts } from './economy';
+export { atHome, attractiveness, attractivenessOf, conversionCost, groundTrash, pathBonusTiles, trashPenalty, visitorsPerHour, pendingMainBuilding, equipmentResale, habitatResale, pendingShop, shopTileLimit, shopTilesUsed, stockCapacity, stockCost, type AttractivenessParts } from './economy';
 export { dropTrash, trashIntervalMs, trashSaturated } from './trash';
