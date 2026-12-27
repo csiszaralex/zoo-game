@@ -31,6 +31,13 @@ const LOW_PROPS = SCENERY_PROPS.filter((p) => !p.tall);
 /** The areas bought beside the plot: the scenery and the forest keep off them as off the plot. */
 export type Areas = readonly AreaId[];
 
+/** The wild flowers of spring (meadowFlowers). */
+const FLOWERS = ['flower_redA', 'flower_yellowA', 'flower_purpleA'] as const;
+const FLOWER_SEED = 0xf10e5;
+/** Spacing of their candidate spots, and the share of the spots that get a flower. */
+const FLOWER_SPACING = 0.7;
+const FLOWER_DENSITY = 0.4;
+
 /** The scenery ring starts this far outside the zoo's edge (below the apron row on the bottom side)... */
 export const SCENERY_GAP = 0.4;
 /** ...and ends this far outside it: a ring 3.6 tiles wide. */
@@ -233,6 +240,28 @@ export function sceneryLayout(areas: Areas = [], yard: EntranceYard = YARDS.apro
       if (placed && d - placed.prop.rawReach * placed.scale >= EDGE_GAP) {
         add(props, placed.prop.kind, { pos: [x, 0, z], rotY, scale: placed.scale });
       }
+    }
+  }
+  return props;
+}
+
+/** Wild flowers in the meadow around the zoo, between the scenery of the ring and the edge band, by prop kind for PropGroups. */
+export function meadowFlowers(areas: Areas = [], yard: EntranceYard = YARDS.apron): Map<string, PropPlacement[]> {
+  const rand = seeded(FLOWER_SEED);
+  const props = new Map<string, PropPlacement[]>();
+  const reach = GRID_HALF + AREA_DEPTH + SCENERY_OUTER;
+  for (let gz = -reach; gz <= reach; gz += FLOWER_SPACING) {
+    for (let gx = -reach; gx <= reach; gx += FLOWER_SPACING) {
+      const x = gx + between(-JITTER, JITTER, rand);
+      const z = gz + between(-JITTER, JITTER, rand);
+      const kind = FLOWERS[Math.floor(rand() * FLOWERS.length)]!;
+      const keep = rand() < FLOWER_DENSITY;
+      const def = propDef(kind);
+      const scale = def.scale * between(SCALE_MIN, SCALE_MAX, rand);
+      const rotY = rand() * 2 * Math.PI;
+      const room = Math.min(clearance(x, z, areas), clearingDistance(x, z, yard) - def.rawRadius * scale - EDGE_GAP);
+      if (!keep || room < 0 || outside(x, z, areas) > SCENERY_OUTER || hidesAny(x, z, def.rawHeight * scale, def.rawRadius * scale, areas, yard)) continue;
+      if (offBrook(x, z, def.rawRadius * scale, areas)) add(props, kind, { pos: [x, 0, z], rotY, scale });
     }
   }
   return props;

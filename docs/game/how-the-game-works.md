@@ -670,6 +670,9 @@ Minden letiltott gomb alatt ott az ok, ugyanabból a próbafuttatásból, amit a
   minden látszódjon. Sötétben fénylik a lámpás, a tábortűz, a boltok lámpái (italos, pizzéria, könyvesbolt), a főépület (az ajtaja, a nagyobbaknál a lámpásai és az átjárója is) és a bejárat
   (`src/render/lampSpots.ts`). Ezek festett fények, nem fényforrások. A Beállítások „Mindig nappal” gombja kikapcsolja, a böngésző jegyzi meg.
   Csak látvány: a játékra nem hat.
+- **Évszakok** (`src/render/season.ts`): a park körüli erdő és rét a gép naptárát követi: márciustól virágos tavasz, júniustól nyár, szeptembertől
+  sárga és vörös lombok, decembertől hó. A telek füve és a kifutók nem változnak. A Beállítások „Mindig nyár” gombja kikapcsolja, a böngésző
+  jegyzi meg. Csak látvány: a játékra nem hat.
 - Erdő a telek körül, bekötőút és parkoló az alakokkal arányosan telő 16 hellyel, köd.
 - Teljesítmény: példányosítás (ösvény, kerítés, kellékek, erdő, szemét, látogatók), egy árnyékot vető fény,
   legfeljebb 2-es pixelsűrűség, a képen kívüli vagy kicsiben látszó állatok animációja ritkábban frissül. A laptopon

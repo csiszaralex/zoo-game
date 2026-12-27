@@ -21,7 +21,7 @@ export const PALETTE = {
   forestFloor: '#2c4a27',
   /** The ground some way into the forest (groundShade): a light green just darker than the meadow, before the dark floor. */
   forestEdge: '#7fa862',
-  /** The darkest crown green of the forest canopy (forestLayout CROWN_SHADES; the others are leafDark, leaf and bush). */
+  /** The darkest crown green of the forest canopy in summer (SEASON_LOOKS; the others are leafDark, leaf and bush). */
   canopyDeep: '#3b6b36',
   /** The fog color by day (dayTime, fog.ts): the farthest forest fades a little toward it. */
   haze: '#dfe9dc',

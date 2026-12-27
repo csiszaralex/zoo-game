@@ -8,6 +8,7 @@ import { useModelFile } from './modelFile';
 import { PALETTE } from './palette';
 import { mergedProp } from './propGeometry';
 import { castsShadow, propDef } from './props';
+import type { PropLook } from './season';
 
 /** One copy of a prop model in world coordinates: standing at `pos`, turned `rotY` around y, scaled uniformly. */
 export interface PropPlacement {
@@ -34,11 +35,11 @@ export function usePropGLTF(kind: string): { scene: Object3D; animations: Animat
 
 /**
  * The merged geometry of a prop kind (mergedProp), loaded on first use (suspends until then) and disposed with the
- * component.
+ * component; dressed for a season with a `look`.
  */
-export function usePropGeometry(kind: string): BufferGeometry {
+export function usePropGeometry(kind: string, look?: PropLook): BufferGeometry {
   const gltf = usePropGLTF(kind);
-  const geometry = useMemo(() => mergedProp(gltf.scene), [gltf.scene]);
+  const geometry = useMemo(() => mergedProp(gltf.scene, [], look && { ...look, kind }), [gltf.scene, kind, look]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return geometry;
 }
@@ -59,11 +60,13 @@ interface PropKindProps<T extends PropPlacement> {
   /** Whether the kind casts shadows; by default the tall kinds do (castsShadow). */
   castShadow?: boolean;
   receiveShadow?: boolean;
+  /** The season the pieces are dressed for; without one they look as in their files. */
+  look?: PropLook;
 }
 
-function PropKindInstances<T extends PropPlacement>({ kind, pieces, onPieceClick, pieceTarget, castShadow, receiveShadow = true }: PropKindProps<T>) {
+function PropKindInstances<T extends PropPlacement>({ kind, pieces, onPieceClick, pieceTarget, castShadow, receiveShadow = true, look }: PropKindProps<T>) {
   const def = propDef(kind);
-  const geometry = usePropGeometry(kind);
+  const geometry = usePropGeometry(kind, look);
   const capacity = capacityFor(pieces.length);
   return (
     <InstancedPieces

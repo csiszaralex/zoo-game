@@ -366,6 +366,17 @@ test('a click puts down one decoration, wherever on its tile it lands', async ({
   await expect.poll(async () => (await storedGame(page))?.objects.filter((o) => o.kind === 'decor').length).toBe(spots.length);
 });
 
+test('the seasons can be switched off, and the browser remembers it', async ({ page }) => {
+  await openGame(page);
+  await button(page, t('settings.title')).click();
+  await button(page, t('season.always')).click();
+  await expect(button(page, t('season.always'))).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await gameLoaded(page);
+  await button(page, t('settings.title')).click();
+  await expect(button(page, t('season.always'))).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('a shop is turned while it is placed, and again where it stands', async ({ page }) => {
   const start = createNewGame(Date.now(), 'e2e', 1);
   await storeBeforeStart(page, JSON.stringify({ ...start, level: 20, coins: 100_000, firstSteps: null }));

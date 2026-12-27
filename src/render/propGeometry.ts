@@ -1,5 +1,6 @@
 import {
   BufferAttribute,
+  Color,
   Mesh,
   Vector3,
   type BufferGeometry,
@@ -8,6 +9,10 @@ import {
   type Object3D,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { SNOW, type PropLook } from './season';
+
+/** A face whose normal points up at least this much (its y) carries snow. */
+const SNOW_NORMAL_Y = 0.35;
 
 /** A plain Float32 copy of an attribute, so attributes stored differently (interleaved, other types) merge. */
 function toFloat32(attr: BufferAttribute | InterleavedBufferAttribute): BufferAttribute {
@@ -21,10 +26,11 @@ function toFloat32(attr: BufferAttribute | InterleavedBufferAttribute): BufferAt
  * written into a color attribute (times the mesh's own vertex colors, into which the import bakes the Fantasy Town
  * color map, tools/models/import-props.ts), merged, so a prop kind is one InstancedMesh with one draw call per pass.
  * Every other attribute is dropped, except those named in `keep` (as plain floats; every mesh must have them).
+ * `look` dresses the prop `kind` for a season (PropLook).
  * Throws on what the bake would silently lose: a textured material, a mesh with several materials, or a mirrored node
  * (a negative determinant would turn the faces inside out).
  */
-export function mergedProp(scene: Object3D, keep: readonly string[] = []): BufferGeometry {
+export function mergedProp(scene: Object3D, keep: readonly string[] = [], look?: PropLook & { kind: string }): BufferGeometry {
   scene.updateMatrixWorld(true);
   const parts: BufferGeometry[] = [];
   scene.traverse((o) => {
@@ -40,10 +46,17 @@ export function mergedProp(scene: Object3D, keep: readonly string[] = []): Buffe
       else g.deleteAttribute(name);
     }
     g.applyMatrix4(o.matrixWorld);
-    const c = material.color;
+    const leaf = material.name.startsWith('leafs') ? look?.leaves[look.kind] : material.name === 'grass' ? look?.grass : undefined;
+    const c = leaf ? new Color(leaf) : material.color;
+    const snow = new Color(SNOW);
+    const normal = g.getAttribute('normal');
     const n = g.getAttribute('position').count;
     const colors = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
+      if (look?.snow && normal.getY(i) >= SNOW_NORMAL_Y) {
+        colors.set([snow.r, snow.g, snow.b], i * 3);
+        continue;
+      }
       // getX/Y/Z read a normalized integer color attribute as 0..1 too.
       const [r, gr, b] = own ? [own.getX(i), own.getY(i), own.getZ(i)] : [1, 1, 1];
       colors.set([c.r * r, c.g * gr, c.b * b], i * 3);

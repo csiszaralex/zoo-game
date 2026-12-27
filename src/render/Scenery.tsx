@@ -6,7 +6,8 @@ import { forestChunks, forestLayout, type CrownPiece } from './forestLayout';
 import { InstancedPieces } from './InstancedPieces';
 import { mainBuildingAt } from './mainBuilding';
 import { PropGroups } from './PropInstances';
-import { sceneryLayout } from './sceneryLayout';
+import { meadowFlowers, sceneryLayout } from './sceneryLayout';
+import { useSeasonLook } from './seasonSetting';
 import { useGameStore } from '../store/gameStore';
 
 function placeCrown(c: CrownPiece, target: Object3D) {
@@ -39,11 +40,14 @@ export function Scenery() {
   // Buying an area clears the trees off it, and so does a main building that grows into the forest.
   const areas = useGameStore((s) => s.state.areas);
   const yard = useGameStore((s) => mainBuildingAt(s.state.level).yard);
+  const look = useSeasonLook();
+  const flowers = useMemo(() => (look.flowers ? meadowFlowers(areas, yard) : new Map()), [areas, yard, look]);
   const props = useMemo(() => sceneryLayout(areas, yard), [areas, yard]);
-  const chunks = useMemo(() => forestChunks(forestLayout(areas, yard)), [areas, yard]);
-  const ground = useMemo(() => groundGeometry(areas, yard), [areas, yard]);
+  const chunks = useMemo(() => forestChunks(forestLayout(areas, yard, look)), [areas, yard, look]);
+  const ground = useMemo(() => groundGeometry(areas, yard, look), [areas, yard, look]);
   useEffect(() => () => ground.dispose(), [ground]);
-  const crown = useMemo(() => crownGeometry(), []);
+  const crown = useMemo(() => crownGeometry(look.snow), [look.snow]);
+  useEffect(() => () => crown.dispose(), [crown]);
   const crownMaterial = useMemo(() => new MeshLambertMaterial({ vertexColors: true, flatShading: true }), []);
   const layoutKey = `${areas.join()}:${yard.parking.minZ}:${yard.building.length}`;
   return (
@@ -53,7 +57,8 @@ export function Scenery() {
         <meshLambertMaterial vertexColors />
       </mesh>
       <EntranceRoad yard={yard} />
-      <PropGroups groups={props} onPieceClick={undefined} castShadow={false} receiveShadow={false} />
+      <PropGroups groups={props} onPieceClick={undefined} castShadow={false} receiveShadow={false} look={look} />
+      <PropGroups groups={flowers} onPieceClick={undefined} castShadow={false} receiveShadow={false} />
       {chunks.map((crowns, i) => (
         <InstancedPieces key={`${layoutKey}:${i}`} capacity={crowns.length} pieces={crowns} place={placeCrown} color={colorCrown} onPieceClick={undefined}>
           <primitive object={crown} attach="geometry" />
