@@ -783,6 +783,8 @@ Minden letiltott gomb lapos és halvány hátterű, de a szövege teljes erőss�
 - **Betöltés** (`index.html`, `src/ui/LoadingScreen.tsx`, `src/ui/loading.ts`): amíg a játék elindul, a park állatai sétálnak egy elúszó táj
   előtt; a kép már a játék programja előtt megjelenik. A csík az időt követi: annyi idő alatt ér végig, amennyi alatt a játék ebben a böngészőben
   legutóbb betöltött, lassabb kapcsolatnál a megérkezett fájlok aránya lassítja. „Kevesebb mozgás” mellett a kép áll, a csík halad.
+- **Név és logó:** a játék neve WildNest (`game.name`, `src/i18n/hu.ts`). A logó, az ikon és a megosztókép a `public/brand` mappában van
+  (`pnpm import-brand`), a megosztott link címe a `vite.config.ts` `SITE` állandója.
 - **Fájlok:** az állatmodellek és a kellékek tömörítve vannak (`tools/models/glbFile.ts`). A böngésző minden fájlt egy évig megtart
   (`public/_headers`), mert a játék a tartalmuk ujjlenyomatával kéri őket (`src/assetUrl.ts`): ami változik, az új címet kap.
 - Teljesítmény: példányosítás (ösvény, kerítés, kellékek, erdő, szemét, látogatók), egy árnyékot vető fény,

@@ -3,20 +3,36 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Zoo</title>
+    <!-- vite.config.ts fills in the texts, the site's address and the hashes of the files. -->
+    <title>{{game.name}}</title>
+    <meta name="description" content="{{game.description}}" />
+    <meta name="theme-color" content="#2c8642" />
+    <link rel="icon" type="image/svg+xml" href="/brand/icon.svg" />
+    <link rel="apple-touch-icon" href="/brand/icon-180.png" />
+    <!-- What is shown where the game's link is shared. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="{{site}}/" />
+    <meta property="og:locale" content="hu_HU" />
+    <meta property="og:title" content="{{game.name}}" />
+    <meta property="og:description" content="{{game.description}}" />
+    <meta property="og:image" content="{{site}}/brand/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- The loading screen's sky (--color-mint in src/index.css) before the styles arrive, so the page does not flash white. -->
     <style>html { background: #f0f8ec; }</style>
   </head>
   <body>
     <div id="root">
       <!-- The loading screen, on the page before the script arrives; LoadingScreen (src/ui/LoadingScreen.tsx) takes it over. Its looks are in
-           src/ui/loading.css, its pictures from tools/models/loading-picture.ts; vite.config.ts fills in the text. -->
+           src/ui/loading.css, its pictures from tools/models/loading-picture.ts and tools/brand/brand.ts. -->
       <div id="loading">
         <div class="loading-hills"></div>
         <div class="loading-trees" aria-hidden="true">
           <img src="/loading/trees.webp" alt="" /><img src="/loading/trees.webp" alt="" /><img src="/loading/trees.webp" alt="" /><img src="/loading/trees.webp" alt="" />
         </div>
         <div class="loading-ground"></div>
+        <img class="loading-logo" src="/brand/logo.webp" alt="{{game.name}}" />
         <div class="loading-herd" aria-hidden="true">
           <div style="--w: 46; --h: 60; --time: 1.05s"><img src="/loading/flamingo.webp" alt="" /></div>
           <div style="--w: 106; --h: 75; --time: 0.9s"><img src="/loading/lion.webp" alt="" /></div>

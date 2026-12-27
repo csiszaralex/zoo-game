@@ -24,8 +24,7 @@ export const test = base.extend({
     const problems: string[] = [];
     page.on('pageerror', (e) => problems.push(e.message));
     page.on('response', (r) => {
-      // The browser asks for the tab icon by itself; the game has none.
-      if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) problems.push(`${r.status()} ${r.url()}`);
+      if (r.status() >= 400) problems.push(`${r.status()} ${r.url()}`);
     });
     await runTest(page);
     expect(problems).toEqual([]);
