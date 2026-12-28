@@ -1,0 +1,13 @@
+{
+  "$schema": "https://www.unpkg.com/wrangler@4.177.0/config-schema.json",
+  "name": "wildnest-db",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "wildnest",
+      "database_id": "264dc455-8db4-4e84-8f29-61805e58afed",
+      "migrations_dir": "."
+    }
+  ]
+}
