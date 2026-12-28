@@ -1,12 +1,20 @@
 name: CI
 
+# Only on pull requests: main takes nothing else, so a run on the branch and one on main after the merge would test the
+# same files again (docs/deploy.md). It can be started by hand on any branch.
 on:
-  push:
   pull_request:
+  workflow_dispatch:
+
+# A new push to a pull request ends the run of the one before.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -22,6 +30,7 @@ jobs:
 
   browser:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
