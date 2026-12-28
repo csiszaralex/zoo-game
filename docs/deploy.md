@@ -63,7 +63,11 @@ A szerver a `server` mappában van, a Cloudflare a `functions/api/[[path]].ts` f
 | `GOOGLE_CLIENT_SECRET` | Variables, Secret | a titka; a gitbe, a chatbe és a naplóba soha nem kerül |
 
 - A Google-kliens visszatérő címe: `https://zoo-game.csalex.dev/api/auth/callback`. Új domainnél ezt is fel kell venni.
-- Új migrációt az élesítés előtt kell lefuttatni az adatbázison. Az infra futtatja, nem a `wrangler d1 migrations apply`.
+- Az adatbázis tábláit ez a repo kezeli, nem az infra. Az új migráció a `migrations` mappába kerül, és **a merge előtt** kell lefuttatni:
+  `pnpm db d1 migrations list wildnest --remote` megmutatja, mi vár futásra, `pnpm db d1 migrations apply wildnest --remote` lefuttatja.
+  Hogy mi futott már le, azt az adatbázis `d1_migrations` táblája tartja számon.
+- Ehhez egyszer be kell lépni: `pnpm db login --scopes account:read user:read d1:write`. Ez a belépés csak a D1-adatbázisokat írhatja, de a
+  Cloudflare-fiók összes D1-adatbázisát.
 - Külön mentés az adatbázisról nincs: a D1 Time Travel 7 napra visszaállítható, a parkok pedig a játékosok böngészőjében is megvannak.
 - **Helyben:** `pnpm account-server` a kész játékot a szerverrel együtt a `http://localhost:8788` címen adja, a teszt kliens adatait a `.dev.vars` fájlból
   veszi. A helyi fiókok a `.wrangler/accounts.db` fájlban vannak.
