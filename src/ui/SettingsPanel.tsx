@@ -20,11 +20,14 @@ import { Button } from './Button';
 import { downloadRaw, downloadSave } from './download';
 import { Icon } from './Icon';
 import { Panel, PanelSection } from './Panel';
+import { Question } from './Question';
 import { HELP_KEY, MUTE_KEY } from './shortcuts';
 import { pushToast } from './Toasts';
 
 /** A parsed, valid save waiting for the player to confirm the overwrite. */
 interface PendingImport {
+  /** The key of the copy it is, or null for a file; the question stands where it was asked. */
+  copy: string | null;
   /** The file's name, or what a copy is listed as. */
   name: string;
   state: GameState;
@@ -35,8 +38,8 @@ const copyName = (copy: SaveCopy) =>
 
 /**
  * Save export and import, and the earlier saves kept beside the current one (listCopies). An imported file is validated
- * first (an invalid one only shows an error and leaves the game alone), then the overwrite is confirmed here in the
- * panel, then it replaces the running game
+ * first (an invalid one only shows an error and leaves the game alone), then the overwrite is confirmed under the
+ * button that asked for it, then it replaces the running game
  * (replacePark). Restoring a copy and starting a new game go the same way.
  */
 export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose: () => void }) {
@@ -57,7 +60,7 @@ export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose
     input.value = '';
     if (!file) return;
     importSave(file)
-      .then((state) => setPending({ name: file.name, state }))
+      .then((state) => setPending({ copy: null, name: file.name, state }))
       .catch((err: unknown) => {
         console.warn('Import failed', err);
         setPending(null);
@@ -80,6 +83,12 @@ export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose
     setPending(null);
     await replaceGame('beforeImport', () => pending.state, t('settings.imported'));
   };
+
+  const question = pending && (
+    <Question yes={t('settings.confirm')} onYes={() => void confirmImport()} onNo={() => setPending(null)}>
+      {t('settings.confirmImport', { name: pending.name })}
+    </Question>
+  );
 
   return (
     <Panel title={t('settings.title')} icon="settings" onClose={onClose}>
@@ -105,20 +114,8 @@ export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose
         <Button onClick={() => fileInput.current?.click()}>{t('settings.import')}</Button>
         <p className="text-xs font-semibold text-ink-soft">{t('settings.importHint')}</p>
         <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" onChange={onFile} />
+        {pending?.copy === null && question}
       </section>
-      {pending && (
-        <section className="flex flex-col gap-2 rounded-card bg-sun-soft p-2.5 ring-1 ring-sun">
-          <p className="text-sm font-semibold">{t('settings.confirmImport', { name: pending.name })}</p>
-          <div className="flex gap-2">
-            <Button className="flex-1" variant="primary" onClick={() => void confirmImport()}>
-              {t('settings.confirm')}
-            </Button>
-            <Button className="flex-1" onClick={() => setPending(null)}>
-              {t('settings.cancel')}
-            </Button>
-          </div>
-        </section>
-      )}
       {copies.length > 0 && (
         <PanelSection title={t('settings.copiesTitle')}>
           {copies.map((copy) => {
@@ -136,11 +133,12 @@ export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose
                     {t('settings.download')}
                   </Button>
                   {state && (
-                    <Button className="flex-1" onClick={() => setPending({ name: copyName(copy), state })}>
+                    <Button className="flex-1" onClick={() => setPending({ copy: copy.key, name: copyName(copy), state })}>
                       {t('settings.restore')}
                     </Button>
                   )}
                 </div>
+                {pending?.copy === copy.key && question}
               </div>
             );
           })}
@@ -226,30 +224,17 @@ function NewGameSection({ onStart }: { onStart: () => Promise<void> }) {
       {asked === 'no' ? (
         <Button onClick={() => setAsked('once')}>{t('newGame.ask')}</Button>
       ) : (
-        <div className="flex flex-col gap-2 rounded-card bg-sun-soft p-2.5 ring-1 ring-sun">
-          <p className="text-sm font-semibold">{t('newGame.explain')} {signedIn && t('newGame.everywhere')}</p>
-          <div className="flex gap-2">
-            {asked === 'once' ? (
-              <Button className="flex-1" onClick={() => setAsked('twice')}>
-                {t('newGame.first')}
-              </Button>
-            ) : (
-              <Button
-                className="flex-1"
-                variant="danger"
-                onClick={() => {
-                  setAsked('no');
-                  void onStart();
-                }}
-              >
-                {t('newGame.second')}
-              </Button>
-            )}
-            <Button className="flex-1" onClick={() => setAsked('no')}>
-              {t('settings.cancel')}
-            </Button>
-          </div>
-        </div>
+        <Question
+          yes={t(asked === 'once' ? 'newGame.first' : 'newGame.second')}
+          variant={asked === 'once' ? 'plain' : 'danger'}
+          onYes={() => {
+            setAsked(asked === 'once' ? 'twice' : 'no');
+            if (asked === 'twice') void onStart();
+          }}
+          onNo={() => setAsked('no')}
+        >
+          {t('newGame.explain')} {signedIn && t('newGame.everywhere')}
+        </Question>
       )}
     </PanelSection>
   );

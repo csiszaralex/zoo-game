@@ -824,7 +824,7 @@ fókusz visszatér oda, ahol volt. Amíg ablak van nyitva, az üzenetek várnak,
 - **Másolatok** (`src/save/copies.ts`): minden nap első mentése előtt az addigi mentésről napi másolat készül, a három
   legfrissebb marad meg. Verzióváltáskor az átírás előtti mentés is megmarad, a két legutóbbi. Import és visszatöltés előtt a futó játékról is készül egy, ebből csak a legutóbbi marad. Új játék
   előtt szintén, ebből a három legutóbbi marad (`copyBefore`). Ha a másolat nem sikerül, a csere elmarad (`src/replacePark.ts`).
-  Bármi hozta az új parkot (import, új játék, szinkron), a régire mutató dolgok lekerülnek a képernyőről: a térképes mód a felvett elemmel, a kifutó panelje, az eladás visszavonása, a sorban álló ünneplések (`onParkReplaced`). A Beállítások „Korábbi mentések” része mindet mutatja a félretettekkel együtt.
+  Bármi hozta az új parkot (import, új játék, szinkron), a régire mutató dolgok lekerülnek a képernyőről: a térképes mód a felvett elemmel, a kifutó panelje, az eladás visszavonása, a sorban álló ünneplések (`onParkReplaced`). A Beállítások „Korábbi mentések” része mindet mutatja a félretettekkel együtt. A betöltés kérdése abban a sorban jelenik meg, ahol kérték (`src/ui/Question.tsx`).
 - A 2. szinttől a játék oldalmegnyitásonként egyszer megkéri a böngészőt, hogy helyhiány miatt se törölje a mentést
   (`src/save/keepStorage.ts`).
 - Export és import a Beállításokban. Ugyanott új játék is kezdhető, kétszeri megerősítéssel; a régi állatkert a „Korábbi mentések” közül visszatölthető.
