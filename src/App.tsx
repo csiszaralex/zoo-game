@@ -12,6 +12,7 @@ import { playCue, prepareSound, startSound } from './sound/player';
 import { setSound, useSoundSettings } from './sound/settings';
 import { cueOf } from './sound/sounds';
 import { now, useGameStore } from './store/gameStore';
+import { startOffline } from './offline';
 import { clearLoginResult, loginResult, onSync, startSync } from './sync';
 import { AccountOffer } from './ui/AccountOffer';
 import { BuildMenu, DemolishBar, MoveBar, PlacementBar } from './ui/BuildMenu';
@@ -64,6 +65,7 @@ import { SweepBar, useSweepOffered } from './ui/SweepBar';
 import { SWEEP_TOOLS, sweepStep, type SweepTool } from './ui/sweep';
 import { Toasts, forgetSales, pushToast } from './ui/Toasts';
 import { TouchNotice } from './ui/TouchNotice';
+import { UpdateBar } from './ui/UpdateBar';
 import { hasWebgl2 } from './ui/webgl';
 
 declare global {
@@ -166,6 +168,8 @@ export function App() {
       unsubscribe();
     };
   }, [booted]);
+
+  useEffect(() => (booted?.kind === 'ready' ? startOffline() : undefined), [booted]);
 
   useEffect(() => {
     const stop = startSound();
@@ -490,6 +494,7 @@ export function App() {
           onTool={onTool}
         />
         <SaveFailedBar />
+        <UpdateBar busy={panel !== null || mode.kind !== 'none'} />
         <div className="relative min-h-0 flex-1">
           <ActionDock building={tool !== null} onBuildMode={onBuildMode} />
           <FirstStepsCard />

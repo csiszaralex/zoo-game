@@ -7,6 +7,7 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { hu } from './src/i18n/hu'
+import { offline } from './src/offline/build'
 
 /** The commit being built, for error reports (src/ui/errorReport.ts). Cloudflare Pages gives it in its environment. */
 function appVersion(): string {
@@ -58,7 +59,7 @@ export default defineConfig(({ command }) => {
       __APP_VERSION__: JSON.stringify(appVersion()),
       __ASSET_HASHES__: JSON.stringify(hashes),
     },
-    plugins: [react(), tailwindcss(), pageValues(hashes)],
+    plugins: [react(), tailwindcss(), pageValues(hashes), offline(hashes)],
     // The licences of the libraries in the script, which the settings panel links to (SettingsPanel).
     build: { license: { fileName: 'licenses.txt' } },
     // Always the same dev port: if it is taken, fail instead of moving to the next free one.

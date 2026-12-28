@@ -677,7 +677,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 - **Tenyészközpont:** a helyek és a bennük lévő állat hátralévő ideje, fajtánként egy „Új hely” gomb, eladás.
 - **Készlet:** tételenként mennyiség / kapacitás, sáv, +10, +50, +200 és „Tele”, a gombon a kedvezménnyel és az árral.
 - **Célok:** a mostani, a heti és a saját cél, a csere, és a választható fajok és színváltozatok.
-- **Beállítások:** súgó, fiók (12.1), a parkzaj és a hatások hangereje, némítás (10.4), szövegméret és kevesebb mozgás (10.5), napszakok, évszakok, képminőség (11.),
+- **Beállítások:** súgó, fiók (12.1), telepítés (12.2), a parkzaj és a hatások hangereje, némítás (10.4), szövegméret és kevesebb mozgás (10.5), napszakok, évszakok, képminőség (11.),
   mentés exportálása és importálása (megerősítéssel), korábbi mentések és új játék (12.), készítők.
 - **Súgó** (H, vagy a Beállítások első gombja; `src/ui/HelpPanel.tsx`): hat rövid téma: gondozás, pénz és látogatók, tenyésztés és gének, szafari, prémium, billentyűk.
   A számokat a játék saját állandóiból veszi (`src/ui/help.ts:helpLines`), a billentyűk listáját teszt veti össze a valódi gyorsbillentyűkkel.
@@ -838,6 +838,20 @@ Minden letiltott gomb lapos és halvány hátterű, de a szövege teljes erőss�
 - A belépés 180 napig él használat nélkül. Ha magától szűnik meg, a játék egyszer szól.
 - Ha a szerveren lévő parkot a játék újabb változata mentette, a játék nem nyúl hozzá, hanem az oldal frissítését kéri.
 - Kijelentkezéskor a park a böngészőben marad. A fiók törlése a szerverről mindent töröl, az itteni parkot nem.
+
+### 12.2 Telepítés és kapcsolat nélküli indulás
+
+- A kész játék első elindulása után a böngésző a háttérben elteszi az összes fájlját (`src/offline/worker.js`, a listát a fordítás írja elé:
+  `src/offline/build.ts`). Ez kb. 17 MB, az első elindulás 2 MB. Innentől internet
+  nélkül is elindul és játszható. Mobilneten és adattakarékos böngészőben nem kezd bele, ha a böngésző
+  elárulja; a már eltett játékot viszont a böngésző ott is frissíti, a változott fájlokkal.
+- Kapcsolattal mindig a szerver oldala nyílik, így egy új kiadás rögtön megjön. Az eltett oldal akkor indul, ha a szerver hibázik, vagy 4 másodpercig nem
+  felel. Egy változat csak akkor lép életbe, ha minden fájlja megérkezett; az előző megmarad a még nyitott lapoknak. A
+  változatok közös fájljai egyszer vannak meg.
+- Ha játék közben jön új kiadás, a felső sáv alatt üzenet áll (`src/ui/UpdateBar.tsx`), nyitott panel vagy építés közben még nem. A játék magától sosem tölt újra: a „Frissítés” előbb ment, és ha
+  a mentés nem sikerül, marad a régi lap. A nyitott lap óránként nézi meg, van-e új.
+- Chrome-ban és Edge-ben a Beállításokban „Telepítés alkalmazásként” gomb van, amikor a böngésző felajánlja (`src/offline/index.ts`).
+- A fiókhoz és a szinkronhoz kapcsolat kell; a közben játszott rész a következő kapcsolatnál megy fel (12.1).
 
 ## 13. Szimulátor és egyensúly
 

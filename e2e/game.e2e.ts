@@ -684,6 +684,52 @@ test('a signed-in player goes on with the same park on another device, and choos
   expect(uploaded()).toBeNull();
 });
 
+test.describe('without a connection', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('the game starts from the browser once it has been opened, and says when a new version arrives', async ({ page, context }) => {
+    test.slow();
+    await storeBeforeStart(page, JSON.stringify({ ...createNewGame(Date.now(), 'e2e', 1), playedAt: Date.now(), coins: 4321, firstSteps: null }));
+    await openGame(page);
+    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), { timeout: 60_000 }).toBe(true);
+    await expect(page.getByText(t('update.text'))).toHaveCount(0);
+
+    await context.setOffline(true);
+    await page.reload();
+    await gameLoaded(page);
+    expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+    expect((await storedGame(page))?.coins).toBe(4321);
+    // Every model and picture is there, not only what this park shows.
+    const kept = await page.evaluate(async () => {
+      return { caches: (await caches.keys()).length, files: (await (await caches.open('wildnest-files')).keys()).length };
+    });
+    expect(kept.caches).toBe(2);
+    expect(kept.files).toBeGreaterThan(300);
+
+    // A new worker on a page that runs the server's version says nothing; the page of a release after it does.
+    await context.setOffline(false);
+    const nextWorker = (address: string) =>
+      page.evaluate(async (a) => {
+        const taken = new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }));
+        await navigator.serviceWorker.register(a);
+        await taken;
+      }, address);
+    const asked = page.waitForResponse((r) => new URL(r.url()).pathname === '/');
+    await nextWorker('/sw.js?same');
+    await (await asked).finished();
+    await page.waitForTimeout(500);
+    await expect(page.getByText(t('update.text'))).toHaveCount(0);
+    await context.route((url) => url.pathname === '/', (route) => route.fulfill({ contentType: 'text/html', body: '<p>next</p>' }));
+    await nextWorker('/sw.js?next');
+    await expect(page.getByText(t('update.text'))).toBeVisible();
+    await context.unrouteAll();
+    await button(page, t('update.start')).click();
+    await expect(page.getByText(t('update.text'))).toHaveCount(0);
+    await gameLoaded(page);
+    expect((await storedGame(page))?.coins).toBe(4321);
+  });
+});
+
 test('the sign-in is offered once, and the privacy page and the terms open', async ({ page }) => {
   const now = Date.now();
   await page.route('**/api/me', (route) => route.fulfill({ json: { available: true, account: null } }));

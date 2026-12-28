@@ -39,8 +39,8 @@ A projekt a Cloudflare Free csomagján fut. A határok a developers.cloudflare.c
 | Build havonta | 500 |
 | Egyszerre futó build | 1 |
 | Build időkorlát | 20 perc |
-| Fájl oldalanként | 20 000 (a `dist` most 10 fájl) |
-| Egy fájl mérete | 25 MiB (a `dist` most összesen 6,6 MB) |
+| Fájl oldalanként | 20 000 (a `dist` most kb. 480 fájl) |
+| Egy fájl mérete | 25 MiB (a `dist` most összesen 17 MB) |
 
 A statikus fájlok forgalmára az oldal nem ad meg határt. Csak a `/api` alatti kérések futtatnak Pages Functiont (`functions/api`), ezek a Workers napi 100 000 kérésébe számítanak.
 
@@ -50,6 +50,15 @@ Az egyetlen határ, amibe belefuthatunk, a havi 500 build. Ezért csak a `main` 
 - **Settings, Build, Build watch paths:** Exclude paths `docs/*` és `.github/*`, így a csak dokumentációt vagy CI-t érintő merge sem épít (a `*` az alkönyvtárakra is illeszkedik). A szűrő nem él, ha egy push 20 vagy több commitot, 3000 vagy több fájlt, vagy egyetlen fájlváltozást sem tartalmaz: ilyenkor mindig épít.
 
 Hogy az 501. build sorba áll vagy elutasítva jön vissza, a dokumentáció nem írja, nem ellenőriztem.
+
+## Kapcsolat nélküli indulás
+
+A fordítás a `sw.js` fájlba írja a játék összes fájljának listáját. Ha a kiadás elromlik miatta, a javítás egy új kiadás: a böngésző a `sw.js`-t
+minden megnyitáskor újra lekéri. Üres vagy hiányzó `sw.js` nem kapcsolja ki a már telepítettet, ahhoz olyan `sw.js` kell, amely törli magát
+(`self.registration.unregister()`) és a gyorsítótárait.
+
+Ha a játék új címre költözik, a régi címen a `/` átirányítható, de a `/sw.js` maradjon ott, a fenti, magát törlő változattal: átirányított `sw.js`-t a
+böngésző nem fogad el.
 
 ## Fiókok
 
