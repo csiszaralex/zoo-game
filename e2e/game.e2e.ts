@@ -751,6 +751,24 @@ test('the sign-in is offered once, and the privacy page and the terms open', asy
   await expect(page.getByRole('heading', { level: 1 })).toContainText('feltételek');
 });
 
+test('dialogs come one after the other, and Tab stays in the open one', async ({ page }) => {
+  const now = Date.now();
+  await page.route('**/api/me', (route) => route.fulfill({ json: { available: true, account: null } }));
+  await storeBeforeStart(page, JSON.stringify({ ...createNewGame(now - 380 * 24 * HOUR_MS, 'e2e', 1), playedAt: now, level: 20, firstSteps: null }));
+  await openGame(page);
+  const birthday = page.getByRole('dialog', { name: t('birthday.title') });
+  const offer = page.getByRole('dialog', { name: t('account.offerTitle') });
+  await expect(birthday).toBeVisible();
+  await expect(offer).toHaveCount(0);
+  for (const key of ['Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
+    await page.keyboard.press(key);
+    expect(await birthday.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(birthday).toHaveCount(0);
+  await expect(offer).toBeVisible();
+});
+
 test('a new game is asked twice, and the old zoo can be brought back', async ({ page }) => {
   const now = Date.now();
   await storeBeforeStart(page, JSON.stringify({ ...createNewGame(now, 'e2e', 1), playedAt: now, coins: 4321, level: 9, firstSteps: null }));

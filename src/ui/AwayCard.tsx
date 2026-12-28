@@ -7,7 +7,6 @@ import { AnimalPortrait, Price } from './Cards';
 import { runCommand } from './command';
 import { Dialog } from './Dialog';
 import { Icon } from './Icon';
-import { useLevelUpStore } from './levelUp';
 import { sweepIcon } from './sweep';
 import { useNow } from './useNow';
 import { kindName } from './variantName';
@@ -36,7 +35,6 @@ export function AwayCard(props: AwayCardProps) {
 
 function Card({ away, onOpenAnimal, onCare, onStock }: AwayCardProps & { away: Away }) {
   const state = useGameStore((s) => s.state);
-  const levelUp = useLevelUpStore((s) => s.summary !== null);
   const at = useNow();
   // What the button collected; null until it is pressed.
   const [collected, setCollected] = useState<number | null>(null);
@@ -47,8 +45,7 @@ function Card({ away, onOpenAnimal, onCare, onStock }: AwayCardProps & { away: A
   useEffect(() => {
     if (empty) closeAway();
   }, [empty]);
-  // A level-up is told first; the card comes after it.
-  if (empty || levelUp) return null;
+  if (empty) return null;
 
   const sum = coinsOf(waiting);
   const collectAll = () => {
@@ -63,7 +60,7 @@ function Card({ away, onOpenAnimal, onCare, onStock }: AwayCardProps & { away: A
   const open = (n: AnimalNews) => leaveFor(() => onOpenAnimal(n.habitatId, n.animal.id))();
   return (
     <Dialog
-      id="away-title"
+      id="away"
       title={t('away.title')}
       badge={<p className="text-sm font-bold">{lastSeenText(away.ms)}</p>}
       okLabel={t('away.ok')}

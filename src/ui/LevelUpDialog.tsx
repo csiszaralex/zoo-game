@@ -32,7 +32,7 @@ export function LevelUpDialog() {
   const building = summaryMainBuilding(summary);
   return (
     <Dialog
-      id="level-up-title"
+      id="level-up"
       title={t('levelUp.title')}
       badge={
         <span

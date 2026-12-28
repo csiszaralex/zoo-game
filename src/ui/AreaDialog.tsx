@@ -15,7 +15,7 @@ export function AreaDialog({ area, onClose }: { area: AreaId; onClose: () => voi
   const locked = state.level < unlockLevel ? t('build.unlockAt', { level: unlockLevel }) : null;
   return (
     <Dialog
-      id="area-title"
+      id="area"
       title={defName('area', area)}
       badge={<p className="text-sm font-bold">{t('area.badge')}</p>}
       okLabel={t('area.later')}

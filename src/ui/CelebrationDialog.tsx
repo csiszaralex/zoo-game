@@ -7,23 +7,20 @@ import { Portrait, TrophyPortrait } from './Cards';
 import { dismissCelebration, recordCelebration, useCelebrationStore, type Celebration } from './celebration';
 import { ConfettiBurst } from './ConfettiBurst';
 import { Dialog } from './Dialog';
-import { useLevelUpStore } from './levelUp';
 import { variantName } from './variantName';
 
-/** Celebrates each new colour variant and each finished page of the animal book, one after the other; a level-up and the away card go first. */
+/** Celebrates each new colour variant and each finished page of the animal book, one after the other. */
 export function CelebrationDialog() {
   const next = useCelebrationStore((s) => s.queue[0]);
   const state = useGameStore((s) => s.state);
-  const busy = useGameStore((s) => s.away !== null);
-  const levelUp = useLevelUpStore((s) => s.summary !== null);
   useEffect(() => useGameStore.getState().subscribeEvents((e) => recordCelebration(useGameStore.getState().state, e)), []);
 
-  if (!next || busy || levelUp) return null;
+  if (!next) return null;
   const { key, title, badge, picture, name, text } = partsOf(next, state);
   return (
     <Dialog
       key={key}
-      id="celebration-title"
+      id="celebration"
       title={title}
       badge={<p className="text-sm font-bold">{badge}</p>}
       okLabel={t('levelUp.ok')}

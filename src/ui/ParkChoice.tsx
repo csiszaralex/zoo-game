@@ -3,6 +3,8 @@ import { t } from '../i18n/t';
 import { sync } from '../sync';
 import { Button } from './Button';
 import { Price } from './Cards';
+import { useDialogTurn } from './dialogs';
+import { useFocusTrap } from './focusTrap';
 import { CardAlert } from './ScreenCard';
 import { forgetSales } from './Toasts';
 
@@ -23,6 +25,9 @@ interface Park {
 function Choice({ here, there }: { here: Park; there: Park }) {
   const [phase, setPhase] = useState<'idle' | 'busy' | 'failed'>('idle');
   const card = useRef<HTMLDivElement>(null);
+  // First in the order of the dialogs, so it need not ask: the others and the toasts wait for it.
+  useDialogTurn('choice');
+  useFocusTrap(card);
   useEffect(() => {
     card.current?.focus();
     // The game's shortcuts wait for the answer: App listens on window, after document.

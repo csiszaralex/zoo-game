@@ -2,19 +2,25 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { usePhotoMode } from '../render/photo';
 import { ARROW_KEYS_UI_ATTR } from '../render/view';
 import { Button } from './Button';
+import { useDialogTurn, type DialogId } from './dialogs';
+import { useFocusTrap } from './focusTrap';
 
 /**
  * A modal card in the middle of the page (LevelUpDialog, AwayCard): a title with a `badge` under it, scrolling content,
  * and a button that closes it, as Enter and Escape do, after the button of `action` when the dialog asks something. It takes the keys on document, before App's listener on window,
- * so App does not also close a panel or leave a mode (as LevelBadge does). `over` is drawn over the card. In photo mode
- * it waits until the player is back.
+ * so App does not also close a panel or leave a mode (as LevelBadge does). `over` is drawn over the card. It waits
+ * for its turn among the others (dialogs.ts), and in photo mode until the player is back.
  */
 export function Dialog(props: DialogProps) {
-  return usePhotoMode((s) => s.on) ? null : <OpenDialog {...props} />;
+  return usePhotoMode((s) => s.on) ? null : <WaitingDialog {...props} />;
+}
+
+function WaitingDialog(props: DialogProps) {
+  return useDialogTurn(props.id) && <OpenDialog {...props} />;
 }
 
 interface DialogProps {
-  id: string;
+  id: DialogId;
   title: string;
   badge: ReactNode;
   children: ReactNode;
@@ -27,8 +33,11 @@ interface DialogProps {
 }
 
 function OpenDialog({ id, title, badge, children, okLabel, action, onClose, over }: DialogProps) {
+  const box = useRef<HTMLDivElement>(null);
   const ok = useRef<HTMLButtonElement>(null);
-  // The focus moves into the dialog, so Space presses its button and Tab does not start behind the backdrop.
+  // Before the focus moves in, so it goes back to where it was.
+  useFocusTrap(box);
+  // The focus moves into the dialog, so Space presses its button.
   useEffect(() => ok.current?.focus(), []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -45,10 +54,11 @@ function OpenDialog({ id, title, badge, children, okLabel, action, onClose, over
   return (
     // ARROW_KEYS_UI_ATTR: while the focus is in the dialog the arrow keys do not pan the map behind it.
     <div
+      ref={box}
       className="pointer-events-auto absolute inset-0 z-20 grid animate-fade-in place-items-center bg-ink/40 p-4 motion-reduce:animate-none"
       role="dialog"
       aria-modal
-      aria-labelledby={id}
+      aria-labelledby={`dialog-${id}`}
       {...{ [ARROW_KEYS_UI_ATTR]: '' }}
     >
       {/* The card pops in, and `over` lies over it (outside its overflow-hidden, so it is not cut off).
@@ -57,7 +67,7 @@ function OpenDialog({ id, title, badge, children, okLabel, action, onClose, over
       <div className="relative flex max-h-full min-h-0 w-full max-w-md animate-pop-in flex-col motion-reduce:animate-none">
         <div className="flex max-h-full min-h-0 w-full flex-col overflow-hidden rounded-board border-4 border-leaf bg-board text-ink shadow-board">
           <div className="flex flex-col items-center gap-1 bg-leaf px-4 py-3 text-white">
-            <h2 id={id} className="text-2xl font-extrabold">
+            <h2 id={`dialog-${id}`} className="text-2xl font-extrabold">
               {title}
             </h2>
             {badge}

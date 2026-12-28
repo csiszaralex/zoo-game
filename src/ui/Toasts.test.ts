@@ -4,6 +4,7 @@ import { createNewGame, personalityOf, type GameEvent, type Sale } from '../game
 import { testAnimal, testHabitat, testPath } from '../game/testAnimal';
 import { t } from '../i18n/t';
 import { initGameStore, useGameStore } from '../store/gameStore';
+import { useDialogStore } from './dialogs';
 import { birthToasts, eventText, failedPairingToasts, forgetSales, pushSale, pushToast, shownToasts, tallyOf, tallyTotal, TOAST_MS, TOAST_OUT_MS, undoLastSale, UNDO_TOAST_MS } from './Toasts';
 
 const born = (animalId: number): Extract<GameEvent, { type: 'born' }> => ({ type: 'born', habitatId: 1, animalId, speciesId: 'zebra', name: `Z${animalId}`, xp: 0 });
@@ -151,5 +152,33 @@ describe('careBonus event', () => {
 
   it('is not added up in a tally', () => {
     expect(tallyOf(event)).toBeNull();
+  });
+});
+
+describe('toasts behind a dialog', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => {
+    vi.advanceTimersByTime(UNDO_TOAST_MS);
+    vi.useRealTimers();
+  });
+
+  it('wait until it is closed, and only then does their time start', () => {
+    pushToast('before');
+    vi.advanceTimersByTime(TOAST_MS - TOAST_OUT_MS);
+    expect(shownToasts()[0]?.leaving).toBe(true);
+    useDialogStore.setState({ wanting: ['level-up'] });
+    pushToast('during');
+    vi.advanceTimersByTime(10 * TOAST_MS);
+    expect(shownToasts().map((x) => x.text)).toEqual(['before', 'during']);
+    expect(shownToasts()[0]?.leaving).toBe(false);
+    // The next dialog in line does not let them out.
+    useDialogStore.setState({ wanting: ['celebration'] });
+    vi.advanceTimersByTime(TOAST_MS);
+    expect(shownToasts()).toHaveLength(2);
+    useDialogStore.setState({ wanting: [] });
+    vi.advanceTimersByTime(TOAST_MS - 1);
+    expect(shownToasts()).toHaveLength(2);
+    vi.advanceTimersByTime(1);
+    expect(shownToasts()).toEqual([]);
   });
 });

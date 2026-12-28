@@ -28,7 +28,7 @@ export function TouchNotice() {
       );
   };
   return (
-    <Dialog id="touch-title" title={t('touch.title')} badge={null} okLabel={t('touch.ok')} onClose={close}>
+    <Dialog id="touch" title={t('touch.title')} badge={null} okLabel={t('touch.ok')} onClose={close}>
       <p className="text-center font-semibold">{t('touch.text')}</p>
       <Button onClick={copy}>{t('touch.copy')}</Button>
       {copied !== null && (
