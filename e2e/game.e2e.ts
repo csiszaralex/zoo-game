@@ -1100,6 +1100,32 @@ test('premium steers a gene, ends the pairing at once and chooses the animal of 
   await expect.poll(async () => (await storedGame(page))?.safari.trip?.geneId).toBe(choice.id);
 });
 
+test('the breeding centre takes a cub from its own list, and leads to a pair and back', async ({ page }) => {
+  const now = Date.now();
+  const cub = { ...testAnimal(13, 'zebra', 'f'), name: 'Csíkos', adultAt: now + 10 * HOUR_MS, motherId: 12, fatherId: 11 };
+  const pair = [{ ...testAnimal(11, 'zebra', 'm'), name: 'Zénó' }, { ...testAnimal(12, 'zebra', 'f'), name: 'Zita' }];
+  const centre = { id: 2, kind: 'centre', x: 7, y: 6, defId: 'breedingCentre', slots: [{ kind: 'nursery', job: null }] } as const;
+  await storeBeforeStart(
+    page,
+    JSON.stringify({ ...createNewGame(now, 'e2e', 1), level: 13, coins: 9000, firstSteps: null, objects: [testHabitat(1, [...pair, cub], { x: 2, y: 2 }), centre], nextId: 100 }),
+  );
+  await openGame(page);
+  // The house is drawn a little above and right of its tile's middle.
+  await page.mouse.click(MAP_MIDDLE.x + 30, MAP_MIDDLE.y - 20);
+  await page.getByRole('button', { name: /^Csíkos/ }).click();
+  await expect(page.getByText(t('centre.cubs'))).toHaveCount(0);
+  const jobs = async () => (await storedGame(page))?.objects.flatMap((o) => (o.kind === 'centre' ? o.slots.map((s) => s.job?.animalId) : []));
+  await expect.poll(jobs).toEqual([13]);
+  await button(page, 'Csíkos').click();
+  await button(page, t('animalPanel.backToCentre')).click();
+
+  await page.getByRole('button', { name: /^Zénó \+ Zita/ }).click();
+  await expect(page.getByRole('heading', { name: 'Zénó' })).toBeVisible();
+  await page.getByRole('button', { name: /^Zita.*esély/ }).click();
+  await button(page, t('animalPanel.backToCentre')).click();
+  await expect(page.getByText(t('centre.noPair'))).toBeVisible();
+});
+
 test('a starred animal keeps its place until the star comes off, and its sheet tells its life', async ({ page }) => {
   const now = Date.now();
   const mother = { ...testAnimal(11, 'fox', 'f'), name: 'Iny', bornAt: now - 5 * 24 * HOUR_MS };

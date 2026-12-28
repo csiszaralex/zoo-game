@@ -14,7 +14,7 @@ export type OpenPanel =
   | { kind: 'safari' }
   | { kind: 'album'; speciesId?: string }
   | { kind: 'habitat'; id: number }
-  | { kind: 'animal'; habitatId: number; animalId: number }
+  | { kind: 'animal'; habitatId: number; animalId: number; /** The breeding centre whose panel it was opened from. */ centreId?: number }
   | { kind: 'centre'; id: number }
   | { kind: 'shop'; id: number }
   | null;
