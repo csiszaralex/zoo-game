@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import type { BrowserContext, Route } from '@playwright/test';
+import type { BrowserContext, Page, Route } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { ALL_GENES, ALL_SPECIES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, FIRST_STEPS, HOUR_MS, SAFARI_CHOICE_PREMIUM, SAFARI_FUEL, SAFARI_SIZE, SAFARI_START, equipmentCost, getArea, getHabitat, getShop, getSpecies, nextHoliday, steerPremium, type AreaId, type CareType, type FirstStep, type TraitId } from '../src/data';
 import { signIn } from '../server/accounts';
@@ -126,6 +126,9 @@ test('a second tab does not run the game', async ({ page, context }) => {
   await expect(second.getByText(t('boot.locked'))).toBeVisible();
 });
 
+/** Unfolds the earlier saves in the open settings. */
+const openCopies = (page: Page) => page.getByText(/^Korábbi mentések \(\d+\)$/).click();
+
 test('an exported save can be imported, and the game it replaced is kept', async ({ page }) => {
   await openGame(page);
   await button(page, t('settings.title')).click();
@@ -137,6 +140,7 @@ test('an exported save can be imported, and the game it replaced is kept', async
   await button(page, t('settings.confirm')).click();
   await expect(page.getByText(t('settings.imported'))).toBeVisible();
   expect((await storedGame(page))?.coins).toBe(7777);
+  await openCopies(page);
   // The day's first save leaves a daily copy beside it, of the same zoo.
   const copy = page.getByText(t('settings.copy.beforeImport', { date: '' })).locator('xpath=..');
   await expect(copy.getByText(t('settings.copyInfo', { level: 1, coins: exported.coins }))).toBeVisible();
@@ -170,6 +174,7 @@ test('an unreadable save is left alone until the player asks for a new game, and
   await gameLoaded(page);
   await expect.poll(async () => (await storedText(page))?.startsWith('{"version"')).toBe(true);
   await button(page, t('settings.title')).click();
+  await openCopies(page);
   await expect(page.getByText(t('settings.unreadable'))).toBeVisible();
 });
 
@@ -748,6 +753,7 @@ test('a signed-in player goes on with the same park on another device, and choos
   await expect.poll(async () => (await storedGame(page))?.coins).toBe(2222);
   await gameLoaded(page);
   await settings(page);
+  await openCopies(page);
   await expect(page.getByText(t('settings.copyInfo', { level: 9, coins: 3333 }))).toBeVisible();
 
   await button(page, t('account.delete')).click();
@@ -854,6 +860,7 @@ test('a new game is asked twice, and the old zoo can be brought back', async ({ 
   await expect.poll(async () => (await storedGame(page))?.level).toBe(1);
 
   await button(page, t('settings.title')).click();
+  await openCopies(page);
   // The day's first save may have left a daily copy beside it, of the same zoo.
   const copy = page.getByText(t('settings.copy.beforeNew', { date: '' }));
   await copy.locator('xpath=../..').getByRole('button', { name: t('settings.restore') }).click();
@@ -881,6 +888,7 @@ test('an earlier save asks for its question in its own row, even at the end of a
   };
   await start();
   await start();
+  await openCopies(page);
   await button(page, t('settings.restore')).last().click();
   await expect(button(page, t('settings.confirm'))).toBeInViewport();
   await button(page, t('settings.cancel')).click();

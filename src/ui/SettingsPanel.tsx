@@ -1,95 +1,21 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
-import type { GameState } from '../game';
+import type { ReactNode } from 'react';
 import { t } from '../i18n/t';
-import { replacePark } from '../replacePark';
 import { setDay, useDaySettings } from '../render/daySetting';
 import { setSeason, useSeasonSettings } from '../render/seasonSetting';
 import { QUALITY_CHOICES, setQualityChoice, useAutoLevel, useQualitySettings } from '../render/quality';
 import { install, useInstallable } from '../offline';
-import { listCopies, type SaveCopy } from '../save/copies';
-import { importSave } from '../save/exportImport';
-import { NewerSaveError } from '../save/migrate';
-import { newGame } from '../save/storage';
 import { playCue } from '../sound/player';
 import { setSound, useSoundSettings } from '../sound/settings';
-import { sync } from '../sync';
-import { now } from '../store/gameStore';
 import { TEXT_SIZES, setLessMotion, setTextSize, useLessMotion, useViewSettings } from '../store/viewSettings';
 import { AccountSection } from './AccountSection';
 import { Button } from './Button';
-import { downloadRaw, downloadSave } from './download';
 import { Icon } from './Icon';
 import { Panel, PanelSection } from './Panel';
-import { Question } from './Question';
+import { SavesSection } from './SavesSection';
 import { HELP_KEY, MUTE_KEY } from './shortcuts';
-import { pushToast } from './Toasts';
 
-/** A parsed, valid save waiting for the player to confirm the overwrite. */
-interface PendingImport {
-  /** The key of the copy it is, or null for a file; the question stands where it was asked. */
-  copy: string | null;
-  /** The file's name, or what a copy is listed as. */
-  name: string;
-  state: GameState;
-}
-
-const copyName = (copy: SaveCopy) =>
-  t(`settings.copy.${copy.kind}`, { date: new Date(copy.at).toLocaleString('hu-HU', { dateStyle: 'medium', timeStyle: 'short' }) });
-
-/**
- * Save export and import, and the earlier saves kept beside the current one (listCopies). An imported file is validated
- * first (an invalid one only shows an error and leaves the game alone), then the overwrite is confirmed under the
- * button that asked for it, then it replaces the running game
- * (replacePark). Restoring a copy and starting a new game go the same way.
- */
+/** Everything the player can set, in groups by what it is about; the saves and starting over are in SavesSection. */
 export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose: () => void }) {
-  const fileInput = useRef<HTMLInputElement>(null);
-  const [pending, setPending] = useState<PendingImport | null>(null);
-  const [copies, setCopies] = useState<SaveCopy[]>([]);
-  const refreshCopies = useCallback(() => {
-    listCopies()
-      .then(setCopies)
-      .catch((err: unknown) => console.error('Listing the earlier saves failed', err));
-  }, []);
-  useEffect(refreshCopies, [refreshCopies]);
-
-  const onFile = (e: ChangeEvent<HTMLInputElement>) => {
-    const input = e.currentTarget;
-    const file = input.files?.[0];
-    // Cleared so that picking the same file again fires change again.
-    input.value = '';
-    if (!file) return;
-    importSave(file)
-      .then((state) => setPending({ copy: null, name: file.name, state }))
-      .catch((err: unknown) => {
-        console.warn('Import failed', err);
-        setPending(null);
-        pushToast(t(err instanceof NewerSaveError ? 'settings.importNewer' : 'settings.importFailed'), 'error');
-      });
-  };
-
-  /** Puts another game in place of the running one (replacePark) and says how that went; whether it did. */
-  const replaceGame = async (kind: 'beforeImport' | 'beforeNew', next: () => GameState, done: string): Promise<boolean> => {
-    const result = await replacePark(kind, next);
-    if (result === 'done') pushToast(done);
-    else pushToast(t(`settings.${result}`), 'error');
-    if (result === 'copyFailed') return false;
-    refreshCopies();
-    return true;
-  };
-
-  const confirmImport = async () => {
-    if (!pending) return;
-    setPending(null);
-    await replaceGame('beforeImport', () => pending.state, t('settings.imported'));
-  };
-
-  const question = pending && (
-    <Question yes={t('settings.confirm')} onYes={() => void confirmImport()} onNo={() => setPending(null)}>
-      {t('settings.confirmImport', { name: pending.name })}
-    </Question>
-  );
-
   return (
     <Panel title={t('settings.title')} icon="settings" onClose={onClose}>
       <Button onClick={onHelp}>
@@ -98,66 +24,48 @@ export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose
           {t('settings.help', { key: HELP_KEY })}
         </span>
       </Button>
-      <AccountSection />
-      <InstallSection />
-      <SoundSection />
-      <TextSizeSection />
-      <MotionSection />
-      <DaySection />
-      <SeasonSection />
-      <QualitySection />
-      <section className="flex flex-col gap-1">
-        <Button onClick={downloadSave}>{t('settings.export')}</Button>
-        <p className="text-xs font-semibold text-ink-soft">{t('settings.exportHint')}</p>
-      </section>
-      <section className="flex flex-col gap-1">
-        <Button onClick={() => fileInput.current?.click()}>{t('settings.import')}</Button>
-        <p className="text-xs font-semibold text-ink-soft">{t('settings.importHint')}</p>
-        <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" onChange={onFile} />
-        {pending?.copy === null && question}
-      </section>
-      {copies.length > 0 && (
-        <PanelSection title={t('settings.copiesTitle')}>
-          {copies.map((copy) => {
-            const state = typeof copy.state === 'string' ? null : copy.state;
-            return (
-              <div key={copy.key} className="flex flex-col gap-2 rounded-card p-2.5 ring-1 ring-edge">
-                <div>
-                  <p className="text-sm font-semibold">{copyName(copy)}</p>
-                  <p className="text-xs font-semibold text-ink-soft">
-                    {state ? t('settings.copyInfo', { level: state.level, coins: state.coins }) : t(copy.state === 'newer' ? 'settings.newer' : 'settings.unreadable')}
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <Button className="flex-1" onClick={() => downloadRaw(copy.raw, copy.at, copy.state !== 'corrupt')}>
-                    {t('settings.download')}
-                  </Button>
-                  {state && (
-                    <Button className="flex-1" onClick={() => setPending({ copy: copy.key, name: copyName(copy), state })}>
-                      {t('settings.restore')}
-                    </Button>
-                  )}
-                </div>
-                {pending?.copy === copy.key && question}
-              </div>
-            );
-          })}
-        </PanelSection>
-      )}
-      <NewGameSection
-        onStart={async () => {
-          if (await replaceGame('beforeNew', () => newGame(now()), t('newGame.started'))) onClose();
-        }}
-      />
-      <section className="mt-auto flex flex-col gap-1 border-t-2 border-edge pt-3 text-sm">
-        <h3 className="font-extrabold">{t('settings.creditsTitle')}</h3>
-        <p className="font-semibold text-ink-soft">{t('settings.credits')}</p>
-        {/* Written by the build (vite.config.ts), so the development server has no such file. */}
-        <a href="/licenses.txt" target="_blank" rel="noreferrer" className="self-start font-bold text-leaf-dark underline">
-          {t('settings.creditsLibraries')}
-        </a>
-      </section>
+      <Group title={t('sound.title')}>
+        <SoundSection />
+      </Group>
+      <Group title={t('settings.looks')}>
+        <TextSizeSection />
+        <MotionSection />
+        <DaySection />
+        <SeasonSection />
+        <QualitySection />
+      </Group>
+      <Group title={t('settings.saves')}>
+        <AccountSection />
+        <SavesSection onNewGame={onClose} />
+      </Group>
+      <Group title={t('settings.about')}>
+        <InstallSection />
+        <Credits />
+      </Group>
     </Panel>
+  );
+}
+
+/** A part of the panel under a heading of its own. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="flex flex-col gap-3 border-t-2 border-edge pt-3">
+      <h3 className="text-lg font-extrabold text-leaf-dark">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function Credits() {
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      <h4 className="font-extrabold">{t('settings.creditsTitle')}</h4>
+      <p className="font-semibold text-ink-soft">{t('settings.credits')}</p>
+      {/* Written by the build (vite.config.ts), so the development server has no such file. */}
+      <a href="/licenses.txt" target="_blank" rel="noreferrer" className="self-start font-bold text-leaf-dark underline">
+        {t('settings.creditsLibraries')}
+      </a>
+    </div>
   );
 }
 
@@ -176,7 +84,7 @@ function InstallSection() {
 function SoundSection() {
   const { ambience, effects, muted } = useSoundSettings();
   return (
-    <PanelSection title={t('sound.title')}>
+    <PanelSection>
       <VolumeSlider label={t('sound.ambience')} value={ambience} onChange={(v) => setSound({ ambience: v })} />
       <VolumeSlider label={t('sound.effects')} value={effects} onChange={(v) => setSound({ effects: v })} onRelease={() => playCue({ effect: 'coin' })} />
       <Button pressed={muted} onClick={() => setSound({ muted: !muted })}>
@@ -190,7 +98,7 @@ function SoundSection() {
 function TextSizeSection() {
   const { textSize } = useViewSettings();
   return (
-    <PanelSection title={t('textSize.title')}>
+    <PanelSection sub title={t('textSize.title')}>
       <div className="grid grid-cols-3 gap-2">
         {TEXT_SIZES.map((size) => (
           <Button key={size} pressed={size === textSize} onClick={() => setTextSize(size)}>
@@ -206,7 +114,7 @@ function TextSizeSection() {
 function MotionSection() {
   const less = useLessMotion();
   return (
-    <PanelSection title={t('motion.title')}>
+    <PanelSection sub title={t('motion.title')}>
       <Button pressed={less} onClick={() => setLessMotion(!less)}>
         {t('motion.less')}
       </Button>
@@ -215,36 +123,11 @@ function MotionSection() {
   );
 }
 
-/** Starting over, asked twice. */
-function NewGameSection({ onStart }: { onStart: () => Promise<void> }) {
-  const signedIn = sync.use((s) => s.account === 'in');
-  const [asked, setAsked] = useState<'no' | 'once' | 'twice'>('no');
-  return (
-    <PanelSection title={t('newGame.title')}>
-      {asked === 'no' ? (
-        <Button onClick={() => setAsked('once')}>{t('newGame.ask')}</Button>
-      ) : (
-        <Question
-          yes={t(asked === 'once' ? 'newGame.first' : 'newGame.second')}
-          variant={asked === 'once' ? 'plain' : 'danger'}
-          onYes={() => {
-            setAsked(asked === 'once' ? 'twice' : 'no');
-            if (asked === 'twice') void onStart();
-          }}
-          onNo={() => setAsked('no')}
-        >
-          {t('newGame.explain')} {signedIn && t('newGame.everywhere')}
-        </Question>
-      )}
-    </PanelSection>
-  );
-}
-
 /** Keeping the park in daylight (src/render/daySetting.ts). */
 function DaySection() {
   const { alwaysDay } = useDaySettings();
   return (
-    <PanelSection title={t('day.title')}>
+    <PanelSection sub title={t('day.title')}>
       <Button pressed={alwaysDay} onClick={() => setDay({ alwaysDay: !alwaysDay })}>
         {t('day.always')}
       </Button>
@@ -257,7 +140,7 @@ function DaySection() {
 function SeasonSection() {
   const { alwaysSummer } = useSeasonSettings();
   return (
-    <PanelSection title={t('season.title')}>
+    <PanelSection sub title={t('season.title')}>
       <Button pressed={alwaysSummer} onClick={() => setSeason({ alwaysSummer: !alwaysSummer })}>
         {t('season.always')}
       </Button>
@@ -271,7 +154,7 @@ function QualitySection() {
   const { choice } = useQualitySettings();
   const { level } = useAutoLevel();
   return (
-    <PanelSection title={t('quality.title')}>
+    <PanelSection sub title={t('quality.title')}>
       <div className="grid grid-cols-2 gap-2">
         {QUALITY_CHOICES.map((c) => (
           <Button key={c} pressed={c === choice} onClick={() => setQualityChoice({ choice: c })}>

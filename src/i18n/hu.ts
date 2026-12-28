@@ -585,6 +585,9 @@ export const hu = {
   'stockPanel.discount': '−{percent}%',
 
   'settings.title': 'Beállítások',
+  'settings.looks': 'Megjelenés',
+  'settings.saves': 'Fiók és mentés',
+  'settings.about': 'A játékról',
   'settings.help': 'Súgó ({key})',
   'textSize.title': 'Szövegméret',
   'textSize.100': 'Normál',
@@ -684,7 +687,7 @@ export const hu = {
   'settings.exportHint': 'A mentés JSON fájlként letöltődik.',
   'settings.import': 'Mentés importálása',
   'settings.importHint': 'Egy korábban exportált fájl betöltése a jelenlegi játék helyére, amelyről előbb másolat készül.',
-  'settings.copiesTitle': 'Korábbi mentések',
+  'settings.copiesTitle': 'Korábbi mentések ({count})',
   'settings.copy.setAside': 'Félretett mentés, {date}',
   'settings.copy.daily': 'Napi másolat, {date}',
   'settings.copy.beforeUpdate': 'A játék frissítése előtti mentés, {date}',
