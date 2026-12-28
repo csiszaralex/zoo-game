@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createNewGame, newGoals } from '../game';
+import { SAVE_VERSION, createNewGame, newGoals } from '../game';
 import type { GameState } from '../game';
-import { migrate } from './migrate';
+import { NewerSaveError, migrate } from './migrate';
 import { testAnimal, testPath } from '../game/testAnimal';
 
 const T0 = 1_000_000;
@@ -37,11 +37,14 @@ function richState(): GameState {
   };
 }
 
+/** `s` as a version 1 save. */
+const v1 = (s: object): unknown => ({ ...JSON.parse(JSON.stringify(s)), version: 1 });
+
 describe('migrate', () => {
-  it('migrate accepts a valid v1 object and rejects version 99', () => {
+  it('accepts a valid save, and tells one of a newer version apart', () => {
     const s = richState();
     expect(migrate(JSON.parse(JSON.stringify(s)))).toEqual(s);
-    expect(() => migrate({ ...s, version: 99 })).toThrow();
+    expect(() => migrate({ ...s, version: SAVE_VERSION + 1 })).toThrow(NewerSaveError);
   });
 
   it('rejects non-objects, a missing version and versions below 1', () => {
@@ -90,7 +93,7 @@ describe('migrate', () => {
     const { adultAt: _a, genes: _g, restUntil: _r, geneTested: _t, ...oldAnimal } = habitat.animals[0]!;
     const { birthAt: _b, pairing: _p, ...oldHabitat } = { ...habitat, animals: [oldAnimal] };
     const { studbook: _s, ...old } = { ...s, objects: [oldHabitat, ...rest] };
-    const loaded = migrate(JSON.parse(JSON.stringify(old)));
+    const loaded = migrate(v1(old));
     expect(loaded.studbook).toEqual([]);
     const h = loaded.objects[0];
     if (h?.kind !== 'habitat') throw new Error('habitat');
@@ -101,7 +104,7 @@ describe('migrate', () => {
   it('an older path without a type loads as dirt without trash, an unknown type is rejected', () => {
     const s = richState();
     const objects = s.objects.map((o) => (o.kind === 'path' ? { id: o.id, kind: o.kind, x: o.x, y: o.y } : o));
-    const path = migrate(JSON.parse(JSON.stringify({ ...s, objects }))).objects.find((o) => o.kind === 'path');
+    const path = migrate(v1({ ...s, objects })).objects.find((o) => o.kind === 'path');
     expect(path).toMatchObject({ pathType: 'dirt', trash: 0 });
     const lava = s.objects.map((o) => (o.kind === 'path' ? { ...o, pathType: 'lava' } : o));
     expect(() => migrate({ ...s, objects: lava })).toThrow();
@@ -109,7 +112,7 @@ describe('migrate', () => {
 
   it('a lantern beside a path is refunded at full cost', () => {
     const s = richState();
-    const loaded = migrate(JSON.parse(JSON.stringify({ ...s, objects: [...s.objects, { id: 8, kind: 'decor', x: 8, y: 12, defId: 'lantern', fill: 0 }] })));
+    const loaded = migrate(v1({ ...s, objects: [...s.objects, { id: 8, kind: 'decor', x: 8, y: 12, defId: 'lantern', fill: 0 }] }));
     expect(loaded.objects.some((o) => o.id === 8)).toBe(false);
     expect(loaded.coins).toBe(s.coins + 100);
   });
@@ -132,20 +135,20 @@ describe('migrate', () => {
   it('an older main building without settledAt and banked accrues from its last collection, nothing banked', () => {
     const s = richState();
     const old = { ...s, mainBuilding: { lastCollectedAt: T0 - 5 } };
-    expect(migrate(JSON.parse(JSON.stringify(old))).mainBuilding).toEqual({ lastCollectedAt: T0 - 5, since: T0 - 5, settledAt: T0 - 5, banked: 0 });
+    expect(migrate(v1(old)).mainBuilding).toEqual({ lastCollectedAt: T0 - 5, since: T0 - 5, settledAt: T0 - 5, banked: 0 });
   });
 
   it('a save from before the first steps loads without them; a running list is kept', () => {
     const { firstSteps: _f, ...old } = createNewGame(T0, 'p1', 1);
-    expect(migrate(JSON.parse(JSON.stringify(old))).firstSteps).toBeNull();
-    expect(migrate(JSON.parse(JSON.stringify({ ...old, firstSteps: ['habitat'] }))).firstSteps).toEqual(['habitat']);
+    expect(migrate(v1(old)).firstSteps).toBeNull();
+    expect(migrate(v1({ ...old, firstSteps: ['habitat'] })).firstSteps).toEqual(['habitat']);
   });
 
   it('keeps the areas bought; a save from before them has none, an unknown one is rejected', () => {
     const { areas: _a, ...old } = richState();
-    expect(migrate(JSON.parse(JSON.stringify(old))).areas).toEqual([]);
-    expect(migrate(JSON.parse(JSON.stringify({ ...old, areas: ['brook'] }))).areas).toEqual(['brook']);
-    expect(() => migrate({ ...old, areas: ['moon'] })).toThrow();
+    expect(migrate(v1(old)).areas).toEqual([]);
+    expect(migrate(v1({ ...old, areas: ['brook'] })).areas).toEqual(['brook']);
+    expect(() => migrate(v1({ ...old, areas: ['moon'] }))).toThrow();
   });
 
   it('a habitat without careBonusUntil loads with no care bonus', () => {
@@ -155,7 +158,7 @@ describe('migrate', () => {
       const { careBonusUntil: _c, ...old } = o;
       return old;
     });
-    const h = migrate(JSON.parse(JSON.stringify({ ...s, objects }))).objects.find((o) => o.kind === 'habitat');
+    const h = migrate(v1({ ...s, objects })).objects.find((o) => o.kind === 'habitat');
     expect(h).toMatchObject({ careBonusUntil: 0 });
   });
 
@@ -168,7 +171,7 @@ describe('migrate', () => {
 
   it('a save without trashAt loads with none scheduled', () => {
     const { trashAt: _t, ...old } = richState();
-    expect(migrate(JSON.parse(JSON.stringify(old))).trashAt).toBeNull();
+    expect(migrate(v1(old)).trashAt).toBeNull();
   });
 
   it('rejects a centre place of an unknown kind', () => {
@@ -196,14 +199,14 @@ describe('migrate', () => {
 describe('playedAt', () => {
   it('a save from before it loads as one that does not know when it was played', () => {
     const { playedAt: _, ...old } = richState();
-    expect(migrate(JSON.parse(JSON.stringify(old))).playedAt).toBe(0);
+    expect(migrate(v1(old)).playedAt).toBe(0);
   });
 });
 
 describe('goals', () => {
   it('a save from before the goals loads without the opening ones', () => {
     const { goals: _, ...old } = richState();
-    expect(migrate(JSON.parse(JSON.stringify(old))).goals).toEqual(newGoals(false));
+    expect(migrate(v1(old)).goals).toEqual(newGoals(false));
   });
 
   it('rejects an own goal that is not in the catalog', () => {

@@ -1,0 +1,465 @@
+{
+  "version": 1,
+  "playerId": "frozen",
+  "createdAt": 1786544000000,
+  "playedAt": 1790000000000,
+  "seed": 7,
+  "rng": 7,
+  "coins": 12345,
+  "premium": 42,
+  "xp": 90,
+  "level": 38,
+  "stock": {
+    "water": 300,
+    "grass": 120,
+    "meat": 40,
+    "grain": 30,
+    "fish": 20,
+    "fruit": 10
+  },
+  "mainBuilding": {
+    "lastCollectedAt": 1789996400000,
+    "since": 1789996400000,
+    "settledAt": 1789998200000,
+    "banked": 12.5
+  },
+  "areas": [
+    "brook"
+  ],
+  "traits": [
+    "night"
+  ],
+  "objects": [
+    {
+      "id": 1,
+      "kind": "habitat",
+      "x": 7,
+      "y": 6,
+      "defId": "savanna",
+      "animals": [
+        {
+          "id": 2,
+          "speciesId": "zebra",
+          "sex": "f",
+          "name": "Teszt",
+          "bornAt": 0,
+          "motherId": null,
+          "fatherId": null,
+          "adultAt": 0,
+          "genes": {
+            "goldenZebra": 1
+          },
+          "restUntil": 0,
+          "geneTested": true,
+          "starred": true
+        },
+        {
+          "id": 3,
+          "speciesId": "zebra",
+          "sex": "m",
+          "name": "Teszt",
+          "bornAt": 0,
+          "motherId": null,
+          "fatherId": null,
+          "adultAt": 0,
+          "genes": {},
+          "restUntil": 0,
+          "geneTested": false
+        },
+        {
+          "id": 4,
+          "speciesId": "zebra",
+          "sex": "m",
+          "name": "Teszt",
+          "bornAt": 1789996400000,
+          "motherId": 2,
+          "fatherId": 3,
+          "adultAt": 1790032400000,
+          "genes": {},
+          "restUntil": 0,
+          "geneTested": false
+        }
+      ],
+      "meters": {
+        "feed": {
+          "lastFilledAt": 1789996400000
+        },
+        "water": {
+          "lastFilledAt": 1789992800000
+        },
+        "groom": {
+          "lastFilledAt": 1790000000000
+        },
+        "cuddle": {
+          "lastFilledAt": 1790000000000
+        }
+      },
+      "birthAt": null,
+      "pairing": {
+        "maleId": 3,
+        "femaleId": 2,
+        "endsAt": 1790003600000,
+        "steer": {
+          "animalId": 2,
+          "geneId": "goldenZebra"
+        }
+      },
+      "careBonusUntil": 1790003600000,
+      "equipment": {
+        "kind": "pool",
+        "cost": 850
+      }
+    },
+    {
+      "id": 5,
+      "kind": "habitat",
+      "x": 9,
+      "y": 6,
+      "defId": "meadow",
+      "animals": [
+        {
+          "id": 6,
+          "speciesId": "donkey",
+          "sex": "f",
+          "name": "Teszt",
+          "bornAt": 0,
+          "motherId": null,
+          "fatherId": null,
+          "adultAt": 0,
+          "genes": {},
+          "restUntil": 0,
+          "geneTested": false
+        },
+        {
+          "id": 7,
+          "speciesId": "donkey",
+          "sex": "m",
+          "name": "Teszt",
+          "bornAt": 0,
+          "motherId": null,
+          "fatherId": null,
+          "adultAt": 0,
+          "genes": {},
+          "restUntil": 0,
+          "geneTested": false
+        }
+      ],
+      "meters": {
+        "feed": {
+          "lastFilledAt": 1789996400000
+        },
+        "water": {
+          "lastFilledAt": 1789992800000
+        },
+        "groom": {
+          "lastFilledAt": 1790000000000
+        },
+        "cuddle": {
+          "lastFilledAt": 1790000000000
+        }
+      },
+      "birthAt": 1790018000000,
+      "pairing": null,
+      "careBonusUntil": 0
+    },
+    {
+      "id": 10,
+      "kind": "path",
+      "x": 7,
+      "y": 13,
+      "pathType": "dirt",
+      "trash": 0
+    },
+    {
+      "id": 11,
+      "kind": "path",
+      "x": 7,
+      "y": 12,
+      "pathType": "stone",
+      "trash": 0
+    },
+    {
+      "id": 12,
+      "kind": "path",
+      "x": 7,
+      "y": 11,
+      "pathType": "dirt",
+      "trash": 0
+    },
+    {
+      "id": 13,
+      "kind": "path",
+      "x": 7,
+      "y": 10,
+      "pathType": "stone",
+      "trash": 2
+    },
+    {
+      "id": 14,
+      "kind": "path",
+      "x": 7,
+      "y": 9,
+      "pathType": "dirt",
+      "trash": 0
+    },
+    {
+      "id": 15,
+      "kind": "path",
+      "x": 7,
+      "y": 8,
+      "pathType": "stone",
+      "trash": 0
+    },
+    {
+      "id": 20,
+      "kind": "shop",
+      "x": 8,
+      "y": 13,
+      "defId": "feedingStation",
+      "turn": 1,
+      "lastCollectedAt": 1789996400000
+    },
+    {
+      "id": 21,
+      "kind": "decor",
+      "x": 7,
+      "y": 13,
+      "defId": "bin",
+      "fill": 3
+    },
+    {
+      "id": 22,
+      "kind": "decor",
+      "x": 6,
+      "y": 12,
+      "defId": "fountain",
+      "turn": 2,
+      "fill": 0
+    },
+    {
+      "id": 23,
+      "kind": "storage",
+      "x": 5,
+      "y": 10,
+      "defId": "waterTower"
+    },
+    {
+      "id": 24,
+      "kind": "trophy",
+      "x": 6,
+      "y": 9,
+      "defId": "zebra"
+    },
+    {
+      "id": 25,
+      "kind": "birthday",
+      "x": 6,
+      "y": 8,
+      "defId": "1"
+    },
+    {
+      "id": 26,
+      "kind": "centre",
+      "x": 8,
+      "y": 9,
+      "defId": "breedingCentre",
+      "slots": [
+        {
+          "kind": "nursery",
+          "job": {
+            "habitatId": 1,
+            "animalId": 4,
+            "endsAt": 1790014400000
+          }
+        },
+        {
+          "kind": "geneTest",
+          "job": null
+        }
+      ]
+    }
+  ],
+  "nextId": 100,
+  "studbook": [
+    {
+      "id": 8,
+      "speciesId": "zebra",
+      "sex": "m",
+      "name": "Teszt",
+      "bornAt": 0,
+      "motherId": null,
+      "fatherId": null,
+      "adultAt": 0,
+      "genes": {},
+      "restUntil": 1789996400000,
+      "geneTested": false
+    }
+  ],
+  "trashAt": 1790001800000,
+  "firstSteps": null,
+  "goals": {
+    "opening": [
+      "decor"
+    ],
+    "now": {
+      "kind": "bonus",
+      "target": 3,
+      "progress": 1
+    },
+    "nowDay": 20717,
+    "nowPaid": 1,
+    "week": {
+      "kind": "newCub",
+      "target": 10,
+      "progress": 4
+    },
+    "weekPaid": 2958,
+    "own": {
+      "kind": "species",
+      "id": "lion"
+    }
+  },
+  "birthdaySeen": 1,
+  "safari": {
+    "trips": 2,
+    "day": 20717,
+    "made": 5,
+    "trip": {
+      "region": "savanna",
+      "geneId": "goldenZebra",
+      "cards": [
+        {
+          "rough": true,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "animal",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": true,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "tracks",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": true,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": true
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": true,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": true,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        },
+        {
+          "rough": false,
+          "hides": "nothing",
+          "open": false
+        }
+      ],
+      "at": 12,
+      "fuel": 6,
+      "refilled": false,
+      "feed": "grass",
+      "coins": 100,
+      "feedGot": 0
+    }
+  }
+}

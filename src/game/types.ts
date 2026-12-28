@@ -1,4 +1,5 @@
 import type { AreaId, CareType, CentreSlotKind, EquipmentKind, FirstStep, NowGoal, OpeningGoal, PathTypeId, SafariRegion, WeekGoal, Sex, StockItem, TraitId } from '../data';
+import type { SAVE_VERSION } from './saveVersion';
 
 export interface MeterState {
   lastFilledAt: number;
@@ -144,7 +145,7 @@ export interface SafariTrip {
 }
 
 export interface GameState {
-  version: 1;
+  version: typeof SAVE_VERSION;
   playerId: string;
   createdAt: number;
   /** When the player was last seen playing, to the minute (src/game/away.ts); 0 in a save from before the field. */

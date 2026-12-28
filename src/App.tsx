@@ -51,7 +51,7 @@ import {
   type Mode,
 } from './ui/mode';
 import { PhotoBar } from './ui/PhotoBar';
-import { RecoveryScreen } from './ui/RecoveryScreen';
+import { NewerSaveScreen, RecoveryScreen } from './ui/RecoveryScreen';
 import { SafariPanel } from './ui/SafariPanel';
 import { SaveFailedBar } from './ui/SaveFailedBar';
 import { SettingsPanel } from './ui/SettingsPanel';
@@ -422,6 +422,7 @@ export function App() {
   if (bootError) return <ErrorScreen error={bootError.error} title={t('crash.title')} text={t('crash.text')} />;
   if (booted?.kind === 'locked') return <LockedScreen />;
   if (booted?.kind === 'corrupt') return <RecoveryScreen raw={booted.raw} onNewGame={() => bootNewGame().then(setBooted)} />;
+  if (booted?.kind === 'newer') return <NewerSaveScreen raw={booted.raw} />;
   const loadingScreen = <LoadingScreen booted={booted !== null} firstFrame={firstFrame} />;
   const page = 'relative h-screen w-screen overflow-hidden select-none';
   // The loading screen has the same place in both, so it goes on when the save arrives instead of starting over.

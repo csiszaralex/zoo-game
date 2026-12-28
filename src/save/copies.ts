@@ -1,13 +1,13 @@
 import { delMany, entries, get, keys, set } from 'idb-keyval';
-import type { GameState } from '../game';
+import { SAVE_VERSION, type GameState } from '../game';
 import { localDay } from './localDay';
 import { SAVE_KEY, SET_ASIDE_PREFIX, readSave, saveGame, textOf } from './storage';
 
 /** How many copies are kept of a kind; a save set aside stays for good. A few of the games before a new one, so that starting over twice does not lose the real zoo. */
-const KEPT = { daily: 3, beforeImport: 1, beforeNew: 3 } as const;
+const KEPT = { daily: 3, beforeUpdate: 2, beforeImport: 1, beforeNew: 3 } as const;
 
-/** setAside: an unreadable save (startOver); daily: createSaveWriter; beforeImport, beforeNew: copyBefore. */
-export type CopyKind = 'setAside' | 'daily' | 'beforeImport' | 'beforeNew';
+/** setAside: an unreadable save (startOver); daily and beforeUpdate: createSaveWriter; beforeImport, beforeNew: copyBefore. */
+export type CopyKind = 'setAside' | 'daily' | 'beforeUpdate' | 'beforeImport' | 'beforeNew';
 
 /** An earlier save kept beside the current one. */
 export interface SaveCopy {
@@ -16,14 +16,15 @@ export interface SaveCopy {
   /** When the copy was made. */
   at: number;
   raw: string;
-  /** The game in it when this version can read it, else null. */
-  state: GameState | null;
+  /** The game in it, or why this version cannot read it (readSave). */
+  state: ReturnType<typeof readSave>;
 }
 
 /** A copy's key is its kind's prefix, the time it was made, and for a set aside save maybe `-1`, `-2`, … */
 const PREFIX: Record<CopyKind, string> = {
   setAside: SET_ASIDE_PREFIX,
   daily: 'save-daily-',
+  beforeUpdate: 'save-before-update-',
   beforeImport: 'save-before-import-',
   beforeNew: 'save-before-new-',
 };
@@ -54,10 +55,24 @@ async function copyDaily(now: number): Promise<void> {
   const copies = await keysOf('daily');
   if (copies.some((c) => localDay(c.at) === localDay(now))) return;
   const raw = await get<unknown>(SAVE_KEY);
-  if (raw === undefined || readSave(raw) === null) return;
+  if (raw === undefined || typeof readSave(raw) === 'string') return;
   const key = `${PREFIX.daily}${now}`;
   await set(key, raw);
   await dropOldest('daily', [...copies, { key, at: now }], now);
+}
+
+/** Whether a stored value is a save of an older version, which the next write turns into the current one. */
+function isOlder(raw: unknown): boolean {
+  if (typeof readSave(raw) === 'string') return false;
+  return (JSON.parse(raw as string) as { version: number }).version < SAVE_VERSION;
+}
+
+/** Keeps the stored save as it is when it is of an older version, before the first write over it. */
+async function copyBeforeUpdate(now: number): Promise<void> {
+  const raw = await get<unknown>(SAVE_KEY);
+  if (raw === undefined || !isOlder(raw)) return;
+  await set(`${PREFIX.beforeUpdate}${now}`, raw);
+  await dropOldest('beforeUpdate', await keysOf('beforeUpdate'), now);
 }
 
 /** Drops the oldest `copies` of a kind beyond KEPT. */
@@ -70,12 +85,18 @@ async function dropOldest(kind: keyof typeof KEPT, copies: readonly { key: strin
 
 /**
  * A `write` for createDebouncedSaver: the first write of each day keeps the save it replaces as a daily copy, so the
- * copy holds the zoo as the last played day left it. A failed copy does not stop the save; the next write tries again.
+ * copy holds the zoo as the last played day left it. The very first write keeps a save of an older version too. A failed
+ * copy does not stop the save; the next write tries the daily one again.
  */
 export function createSaveWriter(now: () => number): (state: GameState) => Promise<void> {
   let copiedDay: string | null = null;
+  let updated = false;
   return async (state) => {
     const at = now();
+    if (!updated) {
+      updated = true;
+      await copyBeforeUpdate(at).catch((err: unknown) => console.error('Copying the save before its update failed', err));
+    }
     if (localDay(at) !== copiedDay) {
       try {
         await copyDaily(at);

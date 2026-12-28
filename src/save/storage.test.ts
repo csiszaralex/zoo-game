@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { clear, get, keys, set } from 'idb-keyval';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createNewGame } from '../game';
+import { SAVE_VERSION, createNewGame } from '../game';
 import type { GameState } from '../game';
 import { testAnimal } from '../game/testAnimal';
 import { SAVE_KEY, SAVE_RETRY_MS, acquireSingleTabLock, createDebouncedSaver, loadGame, saveGame, startOver, storedSave } from './storage';
@@ -73,6 +73,20 @@ describe('loadGame / saveGame', () => {
     expect(await get(`save-corrupt-${NOW}`)).toBe(bad);
     expect(await get(`save-corrupt-${NOW}-1`)).toBe('other garbage');
     expect(await get(SAVE_KEY)).toBe('other garbage');
+  });
+
+  it('a save of a newer version is not taken for a broken one', async () => {
+    const newer = JSON.stringify({ ...createNewGame(T0, 'p1', 1), version: SAVE_VERSION + 1, something: 'new' });
+    await set(SAVE_KEY, newer);
+    expect(await loadGame(NOW)).toEqual({ kind: 'newer', raw: newer });
+    expect(await get(SAVE_KEY)).toBe(newer);
+  });
+
+  it('never writes a state with a number JSON cannot hold over the last good one', async () => {
+    const good = createNewGame(T0, 'p1', 1);
+    await saveGame(good);
+    for (const coins of [NaN, Infinity]) await expect(saveGame({ ...good, coins })).rejects.toThrow('coins');
+    expect(await loadGame(NOW)).toEqual({ kind: 'loaded', state: good });
   });
 
   it('a save with an unknown speciesId returns kind corrupt with the raw text', async () => {

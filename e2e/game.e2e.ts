@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
 import { ALL_GENES, ALL_SPECIES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, SAFARI_CHOICE_PREMIUM, SAFARI_FUEL, SAFARI_SIZE, SAFARI_START, equipmentCost, getArea, getHabitat, getShop, getSpecies, nextHoliday, steerPremium, type AreaId, type CareType, type FirstStep, type TraitId } from '../src/data';
-import { advanceTime, albumOf, createNewGame, safariChoices, safariQuarry, type GameState, type HabitatObj } from '../src/game';
+import { SAVE_VERSION, advanceTime, albumOf, createNewGame, safariChoices, safariQuarry, type GameState, type HabitatObj } from '../src/game';
 import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
 import { factsOf } from '../src/i18n/facts';
 import { defName, formatDate, t } from '../src/i18n/t';
@@ -121,6 +121,16 @@ test('an unreadable save is left alone until the player asks for a new game, and
   await expect.poll(async () => (await storedText(page))?.startsWith('{"version"')).toBe(true);
   await button(page, t('settings.title')).click();
   await expect(page.getByText(t('settings.unreadable'))).toBeVisible();
+});
+
+test('a park saved by a newer version of the game asks for a reload and stays as it is', async ({ page }) => {
+  const newer = JSON.stringify({ ...createNewGame(Date.now(), 'e2e', 1), version: SAVE_VERSION + 1 });
+  await storeBeforeStart(page, newer);
+  await page.goto('/');
+  await expect(page.getByText(t('newer.title'))).toBeVisible();
+  await expect(button(page, t('newer.reload'))).toBeVisible();
+  await expect(button(page, t('recovery.newGame'))).toHaveCount(0);
+  expect(await storedText(page)).toBe(newer);
 });
 
 test('a browser without WebGL 2 gets an explanation instead of a blank page', async ({ page }) => {

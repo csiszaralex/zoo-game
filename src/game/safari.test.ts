@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_GENES, HOUR_MS, SAFARI_CARDS, SAFARI_FEED, SAFARI_FLAT_COST, SAFARI_FUEL, SAFARI_MIN_STEPS, SAFARI_REFILL, SAFARI_REGIONS, SAFARI_SIZE, SAFARI_START, SAFARI_TRIPS_MAX, SAFARI_UNLOCK_LEVEL, getGene, getSpecies } from '../data';
+import { migrate } from '../save/migrate';
 import { gameStateSchema } from '../save/schema';
 import { applyCommand, type Command } from './commands';
 import { stockCapacity } from './economy';
@@ -205,7 +206,7 @@ describe('the end of a trip', () => {
 
 it('a save from before the safari starts with every trip that can wait', () => {
   const { safari: _, ...old } = zoo;
-  const parsed = gameStateSchema.parse(old);
+  const parsed = migrate({ ...old, version: 1 });
   expect(parsed.safari.trip).toBeNull();
   expect(safariTrips(parsed, NOW)).toBe(SAFARI_TRIPS_MAX);
 });

@@ -1,0 +1,1331 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "version": {
+   "type": "number",
+   "const": 2
+  },
+  "playerId": {
+   "type": "string"
+  },
+  "createdAt": {
+   "type": "number"
+  },
+  "playedAt": {
+   "type": "number"
+  },
+  "seed": {
+   "type": "number"
+  },
+  "rng": {
+   "type": "number"
+  },
+  "coins": {
+   "type": "number"
+  },
+  "premium": {
+   "type": "number"
+  },
+  "xp": {
+   "type": "number"
+  },
+  "level": {
+   "type": "number"
+  },
+  "stock": {
+   "type": "object",
+   "propertyNames": {
+    "type": "string",
+    "enum": [
+     "water",
+     "grass",
+     "meat",
+     "grain",
+     "fish",
+     "fruit"
+    ]
+   },
+   "additionalProperties": {
+    "type": "number"
+   },
+   "required": [
+    "water",
+    "grass",
+    "meat",
+    "grain",
+    "fish",
+    "fruit"
+   ]
+  },
+  "mainBuilding": {
+   "type": "object",
+   "properties": {
+    "lastCollectedAt": {
+     "type": "number"
+    },
+    "since": {
+     "type": "number"
+    },
+    "settledAt": {
+     "type": "number"
+    },
+    "banked": {
+     "type": "number",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "lastCollectedAt",
+    "since",
+    "settledAt",
+    "banked"
+   ],
+   "additionalProperties": false
+  },
+  "areas": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "enum": [
+     "brook",
+     "oldForest",
+     "hilltop"
+    ]
+   }
+  },
+  "traits": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "enum": [
+     "night",
+     "family",
+     "caring",
+     "research",
+     "colourful",
+     "explorer",
+     "market",
+     "decorated",
+     "scenic"
+    ]
+   }
+  },
+  "objects": {
+   "type": "array",
+   "items": {
+    "oneOf": [
+     {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "number"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "kind": {
+        "type": "string",
+        "const": "habitat"
+       },
+       "defId": {
+        "type": "string",
+        "ids": [
+         "meadow",
+         "savanna",
+         "rocky",
+         "forest",
+         "swamp",
+         "desert",
+         "jungle",
+         "arctic"
+        ]
+       },
+       "animals": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "number"
+          },
+          "speciesId": {
+           "type": "string",
+           "ids": [
+            "zebra",
+            "donkey",
+            "alpaca",
+            "raccoon",
+            "deer",
+            "goat",
+            "fox",
+            "boar",
+            "wolf",
+            "capybara",
+            "meerkat",
+            "red_panda",
+            "tortoise",
+            "hyena",
+            "crocodile",
+            "okapi",
+            "camel",
+            "reindeer",
+            "cheetah",
+            "snow_leopard",
+            "bison",
+            "brown_bear",
+            "hippo",
+            "leopard",
+            "bactrian_camel",
+            "indian_rhino",
+            "polar_bear",
+            "rhino",
+            "tiger",
+            "asian_elephant",
+            "giraffe",
+            "panda",
+            "elephant",
+            "lion",
+            "ibex",
+            "oryx",
+            "flamingo",
+            "moose",
+            "tapir",
+            "pygmy_hippo"
+           ]
+          },
+          "sex": {
+           "type": "string",
+           "enum": [
+            "m",
+            "f"
+           ]
+          },
+          "name": {
+           "type": "string"
+          },
+          "bornAt": {
+           "type": "number"
+          },
+          "motherId": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "fatherId": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "adultAt": {
+           "type": "number"
+          },
+          "genes": {
+           "type": "object",
+           "propertyNames": {
+            "type": "string"
+           },
+           "additionalProperties": {
+            "anyOf": [
+             {
+              "type": "number",
+              "const": 0
+             },
+             {
+              "type": "number",
+              "const": 1
+             },
+             {
+              "type": "number",
+              "const": 2
+             }
+            ]
+           }
+          },
+          "restUntil": {
+           "type": "number"
+          },
+          "geneTested": {
+           "type": "boolean"
+          },
+          "starred": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "speciesId",
+          "sex",
+          "name",
+          "bornAt",
+          "motherId",
+          "fatherId",
+          "adultAt",
+          "genes",
+          "restUntil",
+          "geneTested"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "meters": {
+        "type": "object",
+        "propertyNames": {
+         "type": "string",
+         "enum": [
+          "feed",
+          "water",
+          "groom",
+          "cuddle"
+         ]
+        },
+        "additionalProperties": {
+         "type": "object",
+         "properties": {
+          "lastFilledAt": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "lastFilledAt"
+         ],
+         "additionalProperties": false
+        },
+        "required": [
+         "feed",
+         "water",
+         "groom",
+         "cuddle"
+        ]
+       },
+       "birthAt": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "pairing": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "maleId": {
+            "type": "number"
+           },
+           "femaleId": {
+            "type": "number"
+           },
+           "endsAt": {
+            "type": "number"
+           },
+           "steer": {
+            "type": "object",
+            "properties": {
+             "animalId": {
+              "type": "number"
+             },
+             "geneId": {
+              "type": "string",
+              "ids": [
+               "goldenZebra",
+               "whiteDonkey",
+               "blackAlpaca",
+               "brownAlpaca",
+               "whiteAlpaca",
+               "whiteDeer",
+               "silverFox",
+               "crossFox",
+               "blackWolf",
+               "albinoRaccoon",
+               "albinoCrocodile",
+               "whiteCamel",
+               "whiteReindeer",
+               "kingCheetah",
+               "whiteBison",
+               "blackPanther",
+               "whiteTiger",
+               "goldenTiger",
+               "whiteGiraffe",
+               "brownPanda",
+               "whiteLion"
+              ]
+             }
+            },
+            "required": [
+             "animalId",
+             "geneId"
+            ],
+            "additionalProperties": false
+           }
+          },
+          "required": [
+           "maleId",
+           "femaleId",
+           "endsAt"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "careBonusUntil": {
+        "type": "number"
+       },
+       "equipment": {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "type": "string",
+          "enum": [
+           "pool",
+           "climber",
+           "shelter"
+          ]
+         },
+         "cost": {
+          "type": "number",
+          "minimum": 0
+         }
+        },
+        "required": [
+         "kind",
+         "cost"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "id",
+       "x",
+       "y",
+       "kind",
+       "defId",
+       "animals",
+       "meters",
+       "birthAt",
+       "pairing",
+       "careBonusUntil"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "number"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "kind": {
+        "type": "string",
+        "const": "shop"
+       },
+       "defId": {
+        "type": "string",
+        "ids": [
+         "feedingStation",
+         "toyBooth",
+         "friesBooth",
+         "drinkStand",
+         "restaurant",
+         "giftShop",
+         "popcornStand",
+         "cafe",
+         "iceCreamCart",
+         "bakery",
+         "balloonStand",
+         "pizzeria",
+         "cottonCandy",
+         "toyStore",
+         "photoBooth",
+         "bookshop",
+         "hotDogStand",
+         "safariShop",
+         "coffeeKiosk",
+         "iceCreamParlour"
+        ]
+       },
+       "turn": {
+        "anyOf": [
+         {
+          "type": "number",
+          "const": 0
+         },
+         {
+          "type": "number",
+          "const": 1
+         },
+         {
+          "type": "number",
+          "const": 2
+         },
+         {
+          "type": "number",
+          "const": 3
+         }
+        ]
+       },
+       "lastCollectedAt": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "id",
+       "x",
+       "y",
+       "kind",
+       "defId",
+       "lastCollectedAt"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "number"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "kind": {
+        "type": "string",
+        "const": "decor"
+       },
+       "defId": {
+        "type": "string",
+        "ids": [
+         "rock",
+         "bush",
+         "flowerBed",
+         "tree",
+         "bin",
+         "bench",
+         "lantern",
+         "fountain",
+         "treeGroup",
+         "statue",
+         "pond",
+         "hedge",
+         "purpleFlowers",
+         "mushroomRing",
+         "stump",
+         "pottedPlant",
+         "logPile",
+         "hedgeGate",
+         "tent",
+         "campfire",
+         "yellowFlowers",
+         "palm",
+         "cactusGarden",
+         "pumpkinPatch",
+         "sandstone",
+         "pine",
+         "autumnTree",
+         "windmill",
+         "canoes",
+         "obelisk",
+         "snowyPine",
+         "palmGrove",
+         "snowyGrove",
+         "ruins",
+         "watermill",
+         "heartGate",
+         "roseBed",
+         "eggNest",
+         "eggTree",
+         "jackOLantern",
+         "ghostTree",
+         "christmasTree",
+         "snowman"
+        ]
+       },
+       "turn": {
+        "anyOf": [
+         {
+          "type": "number",
+          "const": 0
+         },
+         {
+          "type": "number",
+          "const": 1
+         },
+         {
+          "type": "number",
+          "const": 2
+         },
+         {
+          "type": "number",
+          "const": 3
+         }
+        ]
+       },
+       "fill": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "id",
+       "x",
+       "y",
+       "kind",
+       "defId",
+       "fill"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "number"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "kind": {
+        "type": "string",
+        "const": "path"
+       },
+       "pathType": {
+        "type": "string",
+        "enum": [
+         "dirt",
+         "gravel",
+         "stone",
+         "fancy"
+        ]
+       },
+       "trash": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "id",
+       "x",
+       "y",
+       "kind",
+       "pathType",
+       "trash"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "number"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "kind": {
+        "type": "string",
+        "const": "storage"
+       },
+       "defId": {
+        "type": "string",
+        "ids": [
+         "waterTower",
+         "foodStore"
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "x",
+       "y",
+       "kind",
+       "defId"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "number"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "kind": {
+        "type": "string",
+        "const": "trophy"
+       },
+       "defId": {
+        "type": "string",
+        "ids": [
+         "zebra",
+         "donkey",
+         "alpaca",
+         "raccoon",
+         "deer",
+         "goat",
+         "fox",
+         "boar",
+         "wolf",
+         "capybara",
+         "meerkat",
+         "red_panda",
+         "tortoise",
+         "hyena",
+         "crocodile",
+         "okapi",
+         "camel",
+         "reindeer",
+         "cheetah",
+         "snow_leopard",
+         "bison",
+         "brown_bear",
+         "hippo",
+         "leopard",
+         "bactrian_camel",
+         "indian_rhino",
+         "polar_bear",
+         "rhino",
+         "tiger",
+         "asian_elephant",
+         "giraffe",
+         "panda",
+         "elephant",
+         "lion",
+         "ibex",
+         "oryx",
+         "flamingo",
+         "moose",
+         "tapir",
+         "pygmy_hippo"
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "x",
+       "y",
+       "kind",
+       "defId"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "number"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "kind": {
+        "type": "string",
+        "const": "birthday"
+       },
+       "defId": {
+        "type": "string",
+        "pattern": "^[1-9]\\d*$"
+       }
+      },
+      "required": [
+       "id",
+       "x",
+       "y",
+       "kind",
+       "defId"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "number"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "kind": {
+        "type": "string",
+        "const": "centre"
+       },
+       "defId": {
+        "type": "string",
+        "ids": [
+         "breedingCentre"
+        ]
+       },
+       "slots": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "kind": {
+           "type": "string",
+           "enum": [
+            "nursery",
+            "geneTest"
+           ]
+          },
+          "job": {
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "habitatId": {
+               "type": "number"
+              },
+              "animalId": {
+               "type": "number"
+              },
+              "endsAt": {
+               "type": "number"
+              }
+             },
+             "required": [
+              "habitatId",
+              "animalId",
+              "endsAt"
+             ],
+             "additionalProperties": false
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         },
+         "required": [
+          "kind",
+          "job"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "required": [
+       "id",
+       "x",
+       "y",
+       "kind",
+       "defId",
+       "slots"
+      ],
+      "additionalProperties": false
+     }
+    ]
+   }
+  },
+  "nextId": {
+   "type": "number"
+  },
+  "studbook": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "number"
+     },
+     "speciesId": {
+      "type": "string",
+      "ids": [
+       "zebra",
+       "donkey",
+       "alpaca",
+       "raccoon",
+       "deer",
+       "goat",
+       "fox",
+       "boar",
+       "wolf",
+       "capybara",
+       "meerkat",
+       "red_panda",
+       "tortoise",
+       "hyena",
+       "crocodile",
+       "okapi",
+       "camel",
+       "reindeer",
+       "cheetah",
+       "snow_leopard",
+       "bison",
+       "brown_bear",
+       "hippo",
+       "leopard",
+       "bactrian_camel",
+       "indian_rhino",
+       "polar_bear",
+       "rhino",
+       "tiger",
+       "asian_elephant",
+       "giraffe",
+       "panda",
+       "elephant",
+       "lion",
+       "ibex",
+       "oryx",
+       "flamingo",
+       "moose",
+       "tapir",
+       "pygmy_hippo"
+      ]
+     },
+     "sex": {
+      "type": "string",
+      "enum": [
+       "m",
+       "f"
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "bornAt": {
+      "type": "number"
+     },
+     "motherId": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "fatherId": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "adultAt": {
+      "type": "number"
+     },
+     "genes": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number",
+         "const": 0
+        },
+        {
+         "type": "number",
+         "const": 1
+        },
+        {
+         "type": "number",
+         "const": 2
+        }
+       ]
+      }
+     },
+     "restUntil": {
+      "type": "number"
+     },
+     "geneTested": {
+      "type": "boolean"
+     },
+     "starred": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "speciesId",
+     "sex",
+     "name",
+     "bornAt",
+     "motherId",
+     "fatherId",
+     "adultAt",
+     "genes",
+     "restUntil",
+     "geneTested"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "trashAt": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "firstSteps": {
+   "anyOf": [
+    {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "habitat",
+       "path",
+       "pair",
+       "stock",
+       "care",
+       "collect",
+       "shop",
+       "cub"
+      ]
+     }
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "goals": {
+   "type": "object",
+   "properties": {
+    "opening": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "species",
+       "bonus",
+       "clean",
+       "shop",
+       "decor",
+       "cub"
+      ]
+     }
+    },
+    "now": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "kind": {
+         "type": "string",
+         "enum": [
+          "bonus",
+          "shop",
+          "cuddle",
+          "clean",
+          "cub"
+         ]
+        },
+        "target": {
+         "type": "integer",
+         "exclusiveMinimum": 0,
+         "maximum": 9007199254740991
+        },
+        "progress": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 9007199254740991
+        }
+       },
+       "required": [
+        "kind",
+        "target",
+        "progress"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "nowDay": {
+     "type": "number"
+    },
+    "nowPaid": {
+     "type": "number"
+    },
+    "week": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "kind": {
+         "type": "string",
+         "enum": [
+          "newCub",
+          "bonus",
+          "cub",
+          "clean"
+         ]
+        },
+        "target": {
+         "type": "integer",
+         "exclusiveMinimum": 0,
+         "maximum": 9007199254740991
+        },
+        "progress": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 9007199254740991
+        }
+       },
+       "required": [
+        "kind",
+        "target",
+        "progress"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "weekPaid": {
+     "type": "number"
+    },
+    "own": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "kind": {
+         "type": "string",
+         "enum": [
+          "species",
+          "variant"
+         ]
+        },
+        "id": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "kind",
+        "id"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "opening",
+    "now",
+    "nowDay",
+    "nowPaid",
+    "week",
+    "weekPaid",
+    "own"
+   ],
+   "additionalProperties": false
+  },
+  "birthdaySeen": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 9007199254740991
+  },
+  "safari": {
+   "type": "object",
+   "properties": {
+    "trips": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "day": {
+     "type": "number"
+    },
+    "made": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "trip": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "region": {
+         "type": "string",
+         "enum": [
+          "savanna",
+          "highland",
+          "jungle"
+         ]
+        },
+        "geneId": {
+         "type": "string",
+         "ids": [
+          "goldenZebra",
+          "whiteDonkey",
+          "blackAlpaca",
+          "brownAlpaca",
+          "whiteAlpaca",
+          "whiteDeer",
+          "silverFox",
+          "crossFox",
+          "blackWolf",
+          "albinoRaccoon",
+          "albinoCrocodile",
+          "whiteCamel",
+          "whiteReindeer",
+          "kingCheetah",
+          "whiteBison",
+          "blackPanther",
+          "whiteTiger",
+          "goldenTiger",
+          "whiteGiraffe",
+          "brownPanda",
+          "whiteLion"
+         ]
+        },
+        "cards": {
+         "minItems": 25,
+         "maxItems": 25,
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "rough": {
+            "type": "boolean"
+           },
+           "hides": {
+            "type": "string",
+            "enum": [
+             "nothing",
+             "tracks",
+             "coins",
+             "feed",
+             "flat",
+             "animal"
+            ]
+           },
+           "open": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "rough",
+           "hides",
+           "open"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "at": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 24
+        },
+        "fuel": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 9007199254740991
+        },
+        "refilled": {
+         "type": "boolean"
+        },
+        "feed": {
+         "type": "string",
+         "enum": [
+          "water",
+          "grass",
+          "meat",
+          "grain",
+          "fish",
+          "fruit"
+         ]
+        },
+        "coins": {
+         "type": "number",
+         "minimum": 0
+        },
+        "feedGot": {
+         "type": "number",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "region",
+        "geneId",
+        "cards",
+        "at",
+        "fuel",
+        "refilled",
+        "feed",
+        "coins",
+        "feedGot"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "trips",
+    "day",
+    "made",
+    "trip"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "version",
+  "playerId",
+  "createdAt",
+  "playedAt",
+  "seed",
+  "rng",
+  "coins",
+  "premium",
+  "xp",
+  "level",
+  "stock",
+  "mainBuilding",
+  "areas",
+  "traits",
+  "objects",
+  "nextId",
+  "studbook",
+  "trashAt",
+  "firstSteps",
+  "goals",
+  "birthdaySeen",
+  "safari"
+ ],
+ "additionalProperties": false
+}

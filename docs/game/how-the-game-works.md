@@ -806,12 +806,17 @@ Minden letiltott gomb lapos és halvány hátterű, de a szövege teljes erőss�
 - Betöltéskor a zod séma ellenőriz (`src/save/schema.ts`, ismeretlen mező hiba). Olvashatatlan mentésnél nem indul
   játék és semmi nem íródik felül: a helyreállító képernyő (`src/ui/RecoveryScreen.tsx`) újrapróbálást, letöltést és új
   játékot kínál. Új játéknál a régi mentés előbb félrekerül (`save-corrupt-<idő>`, `startOver`), és a Beállításokból
-  letölthető, illetve ha a játék már el tudja olvasni, visszatölthető. A verzió 1, migráció még nincs (tesztfázis).
+  letölthető, illetve ha a játék már el tudja olvasni, visszatölthető.
+- **Verziók:** a mentés verziója `SAVE_VERSION` (most 2), és minden változással nő, ami egy mentésben lehet, új faj vagy dísz esetén is. A régebbi
+  mentést a játék lépésenként írja át (`src/save/migrate.ts`), és az első írás előtt az eredetit elteszi. Az újabb verziójú mentést nem veszi
+  hibásnak: a „Frissítsd az oldalt” képernyő jön (`NewerSaveScreen`), új játék nélkül. Verziónként egy befagyasztott mentést és a mentés
+  alakját teszt őrzi, a teendők a `src/save/versions/README.md`-ben vannak.
+- Érvénytelen számot (NaN, végtelen) a játék nem ír ki az utolsó jó mentés fölé (`saveGame`), a sikertelen írás figyelmeztetése jelenik meg.
 - Ha a játék nem tud elindulni (20 másodperc után is), vagy a megjelenítés hibába fut, a hibaképernyő
   (`src/ui/ErrorScreen.tsx`) újratöltést, mentésletöltést és másolható hibajelentést ad: verzió, idő, böngésző,
   videokártya és a hiba, a mentés tartalma nélkül. WebGL 2 nélkül a játék el sem indul, ugyanez a képernyő mondja meg, mit lehet tenni.
 - **Másolatok** (`src/save/copies.ts`): minden nap első mentése előtt az addigi mentésről napi másolat készül, a három
-  legfrissebb marad meg. Import és visszatöltés előtt a futó játékról is készül egy, ebből csak a legutóbbi marad. Új játék
+  legfrissebb marad meg. Verzióváltáskor az átírás előtti mentés is megmarad, a két legutóbbi. Import és visszatöltés előtt a futó játékról is készül egy, ebből csak a legutóbbi marad. Új játék
   előtt szintén, ebből a három legutóbbi marad (`copyBefore`). Ha a másolat nem sikerül, a csere elmarad. A Beállítások „Korábbi mentések” része mindet mutatja a félretettekkel együtt.
 - A 2. szinttől a játék oldalmegnyitásonként egyszer megkéri a böngészőt, hogy helyhiány miatt se törölje a mentést
   (`src/save/keepStorage.ts`).

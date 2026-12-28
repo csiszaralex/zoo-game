@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { clear, get, set } from 'idb-keyval';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createNewGame } from './game';
+import { SAVE_VERSION, createNewGame } from './game';
 import { listCopies } from './save/copies';
 import { SAVE_KEY } from './save/storage';
 import { initGameStore, useGameStore } from './store/gameStore';
@@ -37,6 +37,13 @@ describe('startGame', () => {
     expect((await listCopies()).map((s) => s.raw)).toEqual(['{not json']);
     // A later mount of the app (StrictMode, a hot update) finds the running game, not the recovery screen again.
     expect(await boot()).toEqual({ kind: 'ready' });
+  });
+
+  it('leaves the store and the save alone when a newer version of the game wrote it', async () => {
+    const newer = JSON.stringify({ ...createNewGame(1_000, 'saved', 1), version: SAVE_VERSION + 1 });
+    await set(SAVE_KEY, newer);
+    expect(await startGame()).toEqual({ kind: 'newer', raw: newer });
+    expect(await get(SAVE_KEY)).toBe(newer);
   });
 
   it('starts no new game when the unreadable save cannot be set aside', async () => {

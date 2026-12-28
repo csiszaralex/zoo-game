@@ -6,6 +6,7 @@ import { setSeason, useSeasonSettings } from '../render/seasonSetting';
 import { QUALITY_CHOICES, setQualityChoice, useAutoLevel, useQualitySettings } from '../render/quality';
 import { copyBefore, listCopies, type SaveCopy } from '../save/copies';
 import { importSave } from '../save/exportImport';
+import { NewerSaveError } from '../save/migrate';
 import { newGame } from '../save/storage';
 import { playCue } from '../sound/player';
 import { setSound, useSoundSettings } from '../sound/settings';
@@ -56,7 +57,7 @@ export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose
       .catch((err: unknown) => {
         console.warn('Import failed', err);
         setPending(null);
-        pushToast(t('settings.importFailed'), 'error');
+        pushToast(t(err instanceof NewerSaveError ? 'settings.importNewer' : 'settings.importFailed'), 'error');
       });
   };
 
@@ -127,17 +128,17 @@ export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose
       {copies.length > 0 && (
         <PanelSection title={t('settings.copiesTitle')}>
           {copies.map((copy) => {
-            const { state } = copy;
+            const state = typeof copy.state === 'string' ? null : copy.state;
             return (
               <div key={copy.key} className="flex flex-col gap-2 rounded-card p-2.5 ring-1 ring-edge">
                 <div>
                   <p className="text-sm font-semibold">{copyName(copy)}</p>
                   <p className="text-xs font-semibold text-ink-soft">
-                    {state ? t('settings.copyInfo', { level: state.level, coins: state.coins }) : t('settings.unreadable')}
+                    {state ? t('settings.copyInfo', { level: state.level, coins: state.coins }) : t(copy.state === 'newer' ? 'settings.newer' : 'settings.unreadable')}
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <Button className="flex-1" onClick={() => downloadRaw(copy.raw, copy.at, state !== null)}>
+                  <Button className="flex-1" onClick={() => downloadRaw(copy.raw, copy.at, copy.state !== 'corrupt')}>
                     {t('settings.download')}
                   </Button>
                   {state && (

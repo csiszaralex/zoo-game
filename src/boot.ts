@@ -5,6 +5,8 @@ export type BootResult =
   | { kind: 'locked' }
   /** The save cannot be read, and no game runs until the player decides (RecoveryScreen); `raw` is its text. */
   | { kind: 'corrupt'; raw: string }
+  /** The save comes from a newer version of the game (NewerSaveScreen): this page is an old one. */
+  | { kind: 'newer'; raw: string }
   | { kind: 'ready' };
 
 /**
@@ -15,7 +17,7 @@ export async function startGame(): Promise<BootResult> {
   const gotLock = await acquireSingleTabLock();
   if (!gotLock) return { kind: 'locked' };
   const result = await loadGame(now());
-  if (result.kind === 'corrupt') return result;
+  if (result.kind === 'corrupt' || result.kind === 'newer') return result;
   initGameStore(result.state);
   return { kind: 'ready' };
 }

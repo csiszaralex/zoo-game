@@ -55,9 +55,10 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - Három napi másolat és egy import előtti, a Beállításokból visszatölthetők. A 2. szinttől a játék tartós tárolást kér
   (`how-the-game-works.md` 12.).
 
-**A5. Mentésverziók** (kell az első nyilvános kiadáshoz, M, #3)
-- Ma: a séma többször változott, a verziószám 1 maradt, ezért egy visszaállított régebbi kiadás hibásnak látja az új mentést.
-- Legyen: minden sémaváltozás új verzió átírással, és verziónként egy befagyasztott tesztmentés. A tesztidőszak alatt még nem kell.
+**A5. Mentésverziók** (KÉSZ, #3)
+- Minden változás új verzió átírással, másolattal az átírás előtt, és verziónként egy befagyasztott tesztmentéssel. Az újabb verziójú mentésnél a
+  játék az oldal frissítését kéri (`how-the-game-works.md` 12.).
+- Ettől kezdve minden változtatásnak meg kell őriznie a meglévő parkokat (Alex, 2026-12-28).
 
 **A6. Visszavonás eladásnál és bontásnál** (KÉSZ, #2)
 - Az eladás kb. 8 másodpercig visszavonható, a bontó mód előre kiírja az összeget és a leválasztást, a bolt kifizeti a várakozó bevételt

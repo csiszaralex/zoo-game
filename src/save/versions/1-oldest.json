@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "playerId": "frozen",
+  "createdAt": 1786544000000,
+  "seed": 7,
+  "rng": 7,
+  "coins": 12345,
+  "premium": 42,
+  "xp": 90,
+  "level": 38,
+  "stock": {
+    "water": 300,
+    "grass": 120,
+    "meat": 40,
+    "grain": 30,
+    "fish": 20,
+    "fruit": 10
+  },
+  "mainBuilding": {
+    "lastCollectedAt": 1789996400000
+  },
+  "objects": [
+    {
+      "id": 1,
+      "kind": "habitat",
+      "x": 7,
+      "y": 6,
+      "defId": "savanna",
+      "animals": [
+        {
+          "id": 2,
+          "speciesId": "zebra",
+          "sex": "f",
+          "name": "Teszt",
+          "bornAt": 0,
+          "motherId": null,
+          "fatherId": null
+        },
+        {
+          "id": 3,
+          "speciesId": "zebra",
+          "sex": "m",
+          "name": "Teszt",
+          "bornAt": 0,
+          "motherId": null,
+          "fatherId": null
+        },
+        {
+          "id": 4,
+          "speciesId": "zebra",
+          "sex": "m",
+          "name": "Teszt",
+          "bornAt": 1789996400000,
+          "motherId": 2,
+          "fatherId": 3
+        }
+      ],
+      "meters": {
+        "feed": {
+          "lastFilledAt": 1789996400000
+        },
+        "water": {
+          "lastFilledAt": 1789992800000
+        },
+        "groom": {
+          "lastFilledAt": 1790000000000
+        },
+        "cuddle": {
+          "lastFilledAt": 1790000000000
+        }
+      }
+    },
+    {
+      "id": 5,
+      "kind": "habitat",
+      "x": 9,
+      "y": 6,
+      "defId": "meadow",
+      "animals": [
+        {
+          "id": 6,
+          "speciesId": "donkey",
+          "sex": "f",
+          "name": "Teszt",
+          "bornAt": 0,
+          "motherId": null,
+          "fatherId": null
+        },
+        {
+          "id": 7,
+          "speciesId": "donkey",
+          "sex": "m",
+          "name": "Teszt",
+          "bornAt": 0,
+          "motherId": null,
+          "fatherId": null
+        }
+      ],
+      "meters": {
+        "feed": {
+          "lastFilledAt": 1789996400000
+        },
+        "water": {
+          "lastFilledAt": 1789992800000
+        },
+        "groom": {
+          "lastFilledAt": 1790000000000
+        },
+        "cuddle": {
+          "lastFilledAt": 1790000000000
+        }
+      }
+    },
+    {
+      "id": 10,
+      "kind": "path",
+      "x": 7,
+      "y": 13
+    },
+    {
+      "id": 11,
+      "kind": "path",
+      "x": 7,
+      "y": 12
+    },
+    {
+      "id": 12,
+      "kind": "path",
+      "x": 7,
+      "y": 11
+    },
+    {
+      "id": 13,
+      "kind": "path",
+      "x": 7,
+      "y": 10
+    },
+    {
+      "id": 14,
+      "kind": "path",
+      "x": 7,
+      "y": 9
+    },
+    {
+      "id": 15,
+      "kind": "path",
+      "x": 7,
+      "y": 8
+    },
+    {
+      "id": 20,
+      "kind": "shop",
+      "x": 8,
+      "y": 13,
+      "defId": "feedingStation",
+      "lastCollectedAt": 1789996400000
+    },
+    {
+      "id": 22,
+      "kind": "decor",
+      "x": 6,
+      "y": 12,
+      "defId": "fountain"
+    },
+    {
+      "id": 30,
+      "kind": "decor",
+      "x": 8,
+      "y": 12,
+      "defId": "lantern"
+    }
+  ],
+  "nextId": 100
+}
