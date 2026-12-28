@@ -13,7 +13,7 @@ export function localDb(file = ':memory:'): Database & { sqlite: DatabaseSync } 
   const sqlite = new DatabaseSync(file);
   // As D1 does.
   sqlite.exec('PRAGMA foreign_keys = ON');
-  const migrations = readdirSync(MIGRATIONS).sort();
+  const migrations = readdirSync(MIGRATIONS).filter((name) => name.endsWith('.sql')).sort();
   const { user_version: done } = sqlite.prepare('PRAGMA user_version').get() as { user_version: number };
   for (const name of migrations.slice(done)) sqlite.exec(readFileSync(`${MIGRATIONS}/${name}`, 'utf8'));
   sqlite.exec(`PRAGMA user_version = ${migrations.length}`);
