@@ -51,6 +51,16 @@ Az egyetlen határ, amibe belefuthatunk, a havi 500 build. Ezért csak a `main` 
 
 Hogy az 501. build sorba áll vagy elutasítva jön vissza, a dokumentáció nem írja, nem ellenőriztem.
 
+## Hiányzó fájl
+
+A `public/404.html` miatt a Pages a nem létező címre 404-et ad `Cache-Control: no-store` fejléccel. **Ne töröld:** nélküle a játék oldalát adja
+200-zal, és a `public/_headers` egy évre megőrizteti azt a fájl helyén. Ez történt 2026-12-28-án: kiadás közben az új oldal már kint volt, a fő szkript
+még nem mindenhol, a Cloudflare a szkript címén a HTML-t őrizte meg, és a játék nem indult el.
+
+Ha mégis rossz tartalom ragad egy címen, a gyorsítótár a böngészős kérésre (`Origin` fejléc) külön változatot tart, ezért így kell nézni:
+`curl -sI -H "Origin: https://zoo-game.csalex.dev" <cím>`. A szerverét a gyorsítótár ürítése javítja, a böngészőkét csak egy új kiadás, amelyben a
+fájlnak új neve van.
+
 ## Kapcsolat nélküli indulás
 
 A fordítás a `sw.js` fájlba írja a játék összes fájljának listáját. Ha a kiadás elromlik miatta, a javítás egy új kiadás: a böngésző a `sw.js`-t

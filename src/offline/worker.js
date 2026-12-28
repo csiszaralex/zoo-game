@@ -18,7 +18,7 @@ const AT_ONCE = 8;
 
 async function fetchFile(address) {
   const response = await fetch(address);
-  // The host answers an address it does not know with the game's page, so after a newer deployment an older file may be that.
+  // Never a page in a file's place, whatever the host answers for a file it no longer has.
   if (!response.ok || (response.headers.get('Content-Type') ?? '').startsWith('text/html')) throw new Error(`${address} is not there`);
   return response;
 }
