@@ -701,6 +701,13 @@ export const hu = {
   'settings.creditsLibraries': 'A programkönyvtárak és licenceik',
   'settings.credits': 'Logó: Alex, Gemini segítségével. Állatmodellek és színváltozatok: Alex, Meshy segítségével. Ikonok: a játékhoz rajzolva. Épületek, díszek és látogatók: Kenney (CC0). Hangok: Kenney, a USC filmes hangkönyvtára és The Designer’s Choice (CC0).',
 
+  'install.button': 'Telepítés alkalmazásként',
+  'install.hint': 'Saját ablakban, saját ikonnal nyílik. A parkod ugyanaz marad.',
+  'update.text': 'Elkészült a játék új változata. Frissítés előtt elmentjük a parkodat. Ha most nem frissítesz, a következő megnyitáskor magától jön.',
+  'update.start': 'Frissítés',
+  'update.later': 'Később',
+  'update.failed': 'A park mentése nem sikerült, ezért nem frissítettünk. Próbáld újra kicsit később.',
+
   'save.failed': 'A mentés most nem sikerül. Folyamatosan újrapróbáljuk, addig ne zárd be a lapot, vagy töltsd le a mentést.',
   'save.download': 'Mentés letöltése',
 
@@ -764,7 +771,7 @@ export const hu = {
   'choice.copy': 'A másikról másolat marad ezen az eszközön, a Beállításokban a „Korábbi mentések” között.',
   'choice.failed': 'Most nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra, vagy dönts később, és addig játssz itt tovább.',
   'newer.title': 'Frissítsd az oldalt',
-  'newer.text': 'Ezt a parkot a játék egy újabb változata mentette, ez a lap pedig még a régi. A parkod megvan, nem írtunk felül semmit.',
+  'newer.text': 'Ezt a parkot a játék egy újabb változata mentette, ez a lap pedig még a régi. A parkod megvan, nem írtunk felül semmit. A frissítéshez internet kell.',
   'newer.reload': 'Frissítés',
 
   'recovery.title': 'A mentett állatkertet nem sikerült megnyitni',

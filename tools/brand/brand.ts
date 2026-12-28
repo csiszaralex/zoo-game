@@ -1,9 +1,10 @@
 // Makes the pictures of the game's name from their sources in the gitignored model-trial/brand:
 //   pnpm import-brand
 //   - logo.jpeg (made by Alex with Gemini) -> public/brand/logo.webp, cut out of its plain background
-//   - public/brand/icon.svg (drawn by hand) -> public/brand/icon-180.png, for the home screens that take no SVG
+//   - public/brand/icon.svg (drawn by hand) -> public/brand/icon-180.png, for the home screens that take no SVG, and the icons of the
+//     installed app (src/offline/build.ts); the maskable one is smaller on a full background, as the system cuts its own shape out of it
 //   - park.png (a photo of a park) and the logo -> public/brand/share.jpg, shown where the game's link is shared
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
@@ -52,14 +53,17 @@ async function cutOut(file: string): Promise<Buffer> {
 
 const logo = await sharp(await cutOut(`${SOURCE}logo.jpeg`)).trim().toBuffer();
 await sharp(logo).resize({ height: LOGO_HEIGHT }).webp({ quality: 80 }).toFile(`${OUT}logo.webp`);
-await sharp(`${OUT}icon.svg`, { density: 300 }).resize(180, 180).png().toFile(`${OUT}icon-180.png`);
+for (const size of [180, 192, 512]) await sharp(`${OUT}icon.svg`, { density: 600 }).resize(size, size).png().toFile(`${OUT}icon-${size}.png`);
+const drawing = readFileSync(`${OUT}icon.svg`, 'utf8').replace(/<\/?svg[^>]*>|<rect[^>]*>/g, '').trim();
+const maskable = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#2c8642"/><g transform="translate(32 32) scale(0.72) translate(-32 -32)">${drawing}</g></svg>`;
+await sharp(Buffer.from(maskable), { density: 600 }).resize(512, 512).png().toFile(`${OUT}icon-maskable-512.png`);
 const onShare = await sharp(logo).resize({ height: SHARE.height - 50 }).png().toBuffer({ resolveWithObject: true });
 await sharp(`${SOURCE}park.png`)
   .resize({ ...SHARE, fit: 'cover' })
   .composite([{ input: onShare.data, left: 40, top: 25 }])
   .jpeg({ quality: 82 })
   .toFile(`${OUT}share.jpg`);
-for (const file of ['logo.webp', 'icon-180.png', 'share.jpg']) {
+for (const file of ['logo.webp', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'share.jpg']) {
   const { width, height } = await sharp(OUT + file).metadata();
   console.log(`${file}: ${width} x ${height}, ${Math.round(statSync(OUT + file).size / 1024)} KiB`);
 }

@@ -4,6 +4,7 @@ import { t } from '../i18n/t';
 import { setDay, useDaySettings } from '../render/daySetting';
 import { setSeason, useSeasonSettings } from '../render/seasonSetting';
 import { QUALITY_CHOICES, setQualityChoice, useAutoLevel, useQualitySettings } from '../render/quality';
+import { install, useInstallable } from '../offline';
 import { copyBefore, listCopies, type SaveCopy } from '../save/copies';
 import { importSave } from '../save/exportImport';
 import { NewerSaveError } from '../save/migrate';
@@ -101,6 +102,7 @@ export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose
         </span>
       </Button>
       <AccountSection />
+      <InstallSection />
       <SoundSection />
       <TextSizeSection />
       <MotionSection />
@@ -170,6 +172,17 @@ export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose
         </a>
       </section>
     </Panel>
+  );
+}
+
+/** The game as an app of its own, where the browser offers it (src/offline). */
+function InstallSection() {
+  if (!useInstallable()) return null;
+  return (
+    <section className="flex flex-col gap-1">
+      <Button onClick={() => void install()}>{t('install.button')}</Button>
+      <p className="text-xs font-semibold text-ink-soft">{t('install.hint')}</p>
+    </section>
   );
 }
 
