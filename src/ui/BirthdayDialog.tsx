@@ -3,11 +3,9 @@ import { formatNumber, t } from '../i18n/t';
 import type { Placement } from '../render/Scene';
 import { useGameStore } from '../store/gameStore';
 import { CakePicture } from './Cards';
-import { useCelebrationStore } from './celebration';
 import { runCommand } from './command';
 import { ConfettiBurst } from './ConfettiBurst';
 import { Dialog } from './Dialog';
-import { useLevelUpStore } from './levelUp';
 import { Fact } from './Panel';
 import { useNow } from './useNow';
 
@@ -16,21 +14,18 @@ export const cakePlacement = (year: number): Placement => ({ kind: 'birthday', d
 
 const see = () => void runCommand({ type: 'seeBirthday' });
 
-/** The park's birthday (newBirthday): what it has reached so far, and its cake to put down. The other dialogs go first. */
+/** The park's birthday (newBirthday): what it has reached so far, and its cake to put down. */
 export function BirthdayDialog({ onPlace }: { onPlace: (p: Placement) => void }) {
   const state = useGameStore((s) => s.state);
-  const away = useGameStore((s) => s.away !== null);
-  const levelUp = useLevelUpStore((s) => s.summary !== null);
-  const celebration = useCelebrationStore((s) => s.queue.length > 0);
   const year = newBirthday(state, useNow());
-  if (year === null || away || levelUp || celebration) return null;
+  if (year === null) return null;
 
   const { species, variants } = albumOf(state);
   const records = [...species.values()];
   const sum = (of: 'had' | 'born') => records.reduce((n, r) => n + r[of], 0);
   return (
     <Dialog
-      id="birthday-title"
+      id="birthday"
       title={t('birthday.title')}
       badge={<p className="text-sm font-bold">{t('birthday.age', { year })}</p>}
       okLabel={t('birthday.later')}

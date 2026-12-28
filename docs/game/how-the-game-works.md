@@ -685,6 +685,9 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 Minden letiltott gomb lapos és halvány hátterű, de a szövege teljes erősségű. Alatta ott az ok, ugyanabból a próbafuttatásból, amit a parancs is használ
 (`src/ui/command.ts:blockedReason`). A zárolt dolognál az ok a szint („14. szinten nyílik meg”).
 
+**Ablakok:** a teljes oldalt takaró ablakokból egyszerre egy látszik, a többi sorban vár (`src/ui/dialogs.ts:ORDER`). A Tab az ablakban marad, bezárás után a
+fókusz visszatér oda, ahol volt. Amíg ablak van nyitva, az üzenetek várnak, és az idejük csak utána indul (`src/ui/Toasts.tsx`).
+
 ### 10.3 Irányítás
 
 - **Kattintás** a pályán: a főépület begyűjt, a bolt is, ha van mit, különben panelt nyit, kifutó vagy centrum panelt nyit, szemetes ösvény takarít,

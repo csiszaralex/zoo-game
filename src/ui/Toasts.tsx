@@ -6,6 +6,7 @@ import { defName, t } from '../i18n/t';
 import { playCue } from '../sound/player';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
+import { useDialogStore } from './dialogs';
 import { goalTitle } from './goals';
 import { habitatName } from './habitatName';
 import { characterVars } from './variantName';
@@ -31,6 +32,8 @@ interface Toast {
   id: number;
   text: string;
   tone: Tone;
+  /** How long it stays. */
+  ms: number;
   /** Set on a gain toast: what it counts and the sum shown. */
   tally?: { key: TallyKey; total: number };
   /** Set on the sales toast: the sales it sums up, oldest first; its button takes back the last one. */
@@ -73,7 +76,7 @@ export function pushToast(text: string, tone: Tone = 'info'): void {
 }
 
 /** The sum a gain toast shows: `amount` plus the total of the same kind's toast still on screen. */
-export function tallyTotal(toasts: readonly Toast[], key: TallyKey, amount: number): number {
+export function tallyTotal(toasts: readonly Omit<Toast, 'ms'>[], key: TallyKey, amount: number): number {
   return amount + (toasts.find((x) => x.tally?.key === key)?.tally?.total ?? 0);
 }
 
@@ -139,19 +142,47 @@ export function forgetSales(): void {
   useToastStore.setState((s) => ({ toasts: s.toasts.filter((x) => !isSalesToast(x)) }));
 }
 
-/** Adds a toast for `ms`, first taking off the ones it replaces; it starts leaving TOAST_OUT_MS before the end. */
-function show(toast: Omit<Toast, 'id'>, replaces: (x: Toast) => boolean, ms: number = TOAST_MS): void {
-  const id = nextToastId++;
-  useToastStore.setState((s) => {
-    const kept = s.toasts.filter((x) => !replaces(x));
-    return { toasts: [...kept, { ...toast, id, replaced: kept.length < s.toasts.length }] };
-  });
-  setTimeout(() => {
-    useToastStore.setState((s) => ({ toasts: s.toasts.map((x) => (x.id === id ? { ...x, leaving: true } : x)) }));
-  }, ms - TOAST_OUT_MS);
-  setTimeout(() => {
-    useToastStore.setState((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) }));
-  }, ms);
+/** What ends the toasts on screen, by their id. */
+const endings = new Map<number, ReturnType<typeof setTimeout>[]>();
+
+function stopTime({ id }: Toast): void {
+  endings.get(id)?.forEach(clearTimeout);
+  endings.delete(id);
+}
+
+/** Starts a toast's time from the beginning; it starts leaving TOAST_OUT_MS before the end. */
+function startTime(toast: Toast): void {
+  const { id, ms } = toast;
+  stopTime(toast);
+  endings.set(id, [
+    setTimeout(() => {
+      useToastStore.setState((s) => ({ toasts: s.toasts.map((x) => (x.id === id ? { ...x, leaving: true } : x)) }));
+    }, ms - TOAST_OUT_MS),
+    setTimeout(() => {
+      endings.delete(id);
+      useToastStore.setState((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) }));
+    }, ms),
+  ]);
+}
+
+/** Whether a dialog covers the page: the toasts wait behind it, unseen, and start their time when it is gone. */
+const isCovered = (): boolean => useDialogStore.getState().wanting.length > 0;
+
+useDialogStore.subscribe((s, before) => {
+  const covered = s.wanting.length > 0;
+  if (covered === before.wanting.length > 0) return;
+  if (covered) useToastStore.setState(({ toasts }) => ({ toasts: toasts.map((x) => ({ ...x, leaving: false })) }));
+  useToastStore.getState().toasts.forEach(covered ? stopTime : startTime);
+});
+
+/** Adds a toast for `ms`, first taking off the ones it replaces. */
+function show(toast: Omit<Toast, 'id' | 'ms'>, replaces: (x: Toast) => boolean, ms: number = TOAST_MS): void {
+  const { toasts } = useToastStore.getState();
+  toasts.filter(replaces).forEach(stopTime);
+  const kept = toasts.filter((x) => !replaces(x));
+  const added: Toast = { ...toast, ms, id: nextToastId++, replaced: kept.length < toasts.length };
+  useToastStore.setState({ toasts: [...kept, added] });
+  if (!isCovered()) startTime(added);
 }
 
 /** The animation of a toast: sliding in, a pulse when it replaced one, sliding out; none with reduced motion. */
@@ -266,10 +297,12 @@ export function tallyOf(e: GameEvent): Tally | null {
  * Toast stack at the top of the area under the HUD (below the level details box while it is open, see
  * setToastClearance): command errors (via pushToast) and the game events collected, sold,
  * stockBought, animalBought, areaBought, born, pairingFailed, grownUp, geneTested, careBonus, firstStep and goalDone. The stack lets clicks through to
- * the map; only the sales toast's undo button takes them.
+ * the map; only the sales toast's undo button takes them. While a dialog is open they wait (isCovered).
  */
 export function Toasts() {
-  const toasts = useToastStore((s) => s.toasts);
+  const waiting = useToastStore((s) => s.toasts);
+  const covered = useDialogStore((s) => s.wanting.length > 0);
+  const toasts = covered ? [] : waiting;
   const clearance = useToastStore((s) => Math.max(0, ...Object.values(s.clearances)));
   useEffect(() => {
     // The store hands over one batch of events synchronously, so births and failed pairings gathered until the next
