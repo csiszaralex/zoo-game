@@ -32,7 +32,9 @@ describe('reference player breeding centre', () => {
 const referenceTable = referenceXpTable();
 
 describe('reference player with only the species that have a model', () => {
-  const playable = simulateDetailed({ ...REFERENCE_PLAYER, species: SPECIES_WITH_MODEL });
+  // While every species has a model it is the reference run itself.
+  const same = SPECIES_WITH_MODEL.length === ALL_SPECIES.length && SPECIES_WITH_MODEL.every((s, i) => s === ALL_SPECIES[i]);
+  const playable = same ? result : simulateDetailed({ ...REFERENCE_PLAYER, species: SPECIES_WITH_MODEL });
 
   it('buys only species that have a model', () => {
     expect(playable.milestones.firstFielded.size).toBeGreaterThan(0);
@@ -158,7 +160,8 @@ describe('habitat equipment', () => {
 
 describe('one species (spec breeding-4: a park of one species must not pay off)', () => {
   // A player that stacks the best species against the mixed reference: it may reach level 30 at most 10% sooner.
-  const single = simulateDetailed({ ...REFERENCE_PLAYER, strategy: 'single' });
+  // Thirty days are enough: the mixed player is at level 30 long before, and one that is not there by then is slower.
+  const single = simulateDetailed({ ...REFERENCE_PLAYER, days: 30, strategy: 'single' });
   const dayOf30 = (run: SimResult) => ((run.levels.find((l) => l.level === 30)?.reachedAt ?? Infinity) - SIM_EPOCH) / (DAY_H * HOUR_MS);
 
   it('a park of one species is not much faster than a mixed one', () => {
