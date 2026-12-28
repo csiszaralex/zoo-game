@@ -259,16 +259,16 @@ test('the first click on starts the sound, and muting it outlasts a reload', asy
   await expect.poll(started).toEqual(['ambience', 'effect']);
   expect(await playing()).toEqual(['running']);
 
-  const mute = button(page, t('sound.mute', { key: 'M' }));
-  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+  const mute = page.getByRole('switch', { name: t('sound.mute', { key: 'M' }) });
+  await expect(mute).not.toBeChecked();
 
   await page.keyboard.press('m');
-  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await expect(mute).toBeChecked();
   await expect.poll(playing).toEqual(['suspended']);
   await page.reload();
   await gameLoaded(page);
   await button(page, t('settings.title')).click();
-  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await expect(mute).toBeChecked();
 });
 
 test('a sweep tool cares for every habitat a drag passes, and tidies the main building', async ({ page }) => {
@@ -482,12 +482,12 @@ test('the park gets a card and a cake on its birthday, even if the player comes 
 test('the seasons can be switched off, and the browser remembers it', async ({ page }) => {
   await openGame(page);
   await button(page, t('settings.title')).click();
-  await button(page, t('season.always')).click();
-  await expect(button(page, t('season.always'))).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('switch', { name: t('season.always') }).click();
+  await expect(page.getByRole('switch', { name: t('season.always') })).toBeChecked();
   await page.reload();
   await gameLoaded(page);
   await button(page, t('settings.title')).click();
-  await expect(button(page, t('season.always'))).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('switch', { name: t('season.always') })).toBeChecked();
 });
 
 test('the decorations of a holiday are sold while it is on, and tell when they return after', async ({ page }) => {
@@ -577,14 +577,14 @@ test('visitors stop to look, show what they think, and the clicked one says a se
 test('the park can be kept in daylight, and the browser remembers it', async ({ page }) => {
   await openGame(page);
   await button(page, t('settings.title')).click();
-  const always = button(page, t('day.always'));
-  await expect(always).toHaveAttribute('aria-pressed', 'false');
+  const always = page.getByRole('switch', { name: t('day.always') });
+  await expect(always).not.toBeChecked();
   await always.click();
-  await expect(always).toHaveAttribute('aria-pressed', 'true');
+  await expect(always).toBeChecked();
   await page.reload();
   await gameLoaded(page);
   await button(page, t('settings.title')).click();
-  await expect(button(page, t('day.always'))).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('switch', { name: t('day.always') })).toBeChecked();
 });
 
 test('the picture quality can be lowered, and stays so after a reload', async ({ page }) => {
@@ -632,8 +632,8 @@ test('with less motion the park stands still, as the operating system asks or as
   expect(await moves()).toBe(false);
 
   await button(page, t('settings.title')).click();
-  await expect(button(page, t('motion.less'))).toHaveAttribute('aria-pressed', 'true');
-  await button(page, t('motion.less')).click();
+  await expect(page.getByRole('switch', { name: t('motion.less') })).toBeChecked();
+  await page.getByRole('switch', { name: t('motion.less') }).click();
   await expect.poll(moves).toBe(true);
 });
 

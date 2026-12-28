@@ -79,7 +79,7 @@ interface ButtonProps {
 }
 
 /**
- * The UI's only button: a touch area of at least 44x44 px (TOUCH, or the pill's ::before; only the map's dot has less), disabled with its reason
+ * The UI's button (an on/off setting is a Switch): a touch area of at least 44x44 px (TOUCH, or the pill's ::before; only the map's dot has less), disabled with its reason
  * shown.
  * It stands on a 3 px edge (shadow-press*, src/index.css) and sinks onto it while pressed.
  */
