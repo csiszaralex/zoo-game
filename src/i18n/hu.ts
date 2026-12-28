@@ -578,6 +578,9 @@ export const hu = {
   'stockPanel.title': 'Készlet',
   'stockPanel.buy': '+{amount}',
   'stockPanel.fill': 'Tele: +{amount}',
+  'stockPanel.fillAll': 'Mindent tele',
+  'stockPanel.allFull': 'Minden tele van',
+  'stockPanel.short': 'Még {coins} érme hiányzik hozzá.',
   'stockPanel.full': 'Tele van',
   'stockPanel.discount': '−{percent}%',
 
@@ -821,6 +824,7 @@ export const hu = {
   'toast.undoMany': 'Visszavonás ({count})',
   'toast.trophyUndone': 'Visszakerült a helyére.',
   'toast.undone': 'Visszavonva: −{coins} érme.',
+  'toast.stockFilled': 'Minden készlet tele van.',
   'toast.stockBought': '+{amount} {item} a készletben.',
   'toast.areaBought': '{area}: mostantól a parkodhoz tartozik!',
   'toast.animalBought': 'Megérkezett {name}, egy {personality} {species}.',

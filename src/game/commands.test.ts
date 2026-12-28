@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BASE_RULES, BREEDING, BREEDING_CENTRE, CARE_TYPES, CENTRE_SLOTS, ENTRANCE, FIRST_PAIRING_MS, MAX_NAME_LENGTH, getPath, getShop, getSpecies, START_COINS, START_PREMIUM, namesFor } from '../data';
 import { applyCommand, type Command } from './commands';
-import { pendingShop, shopTileLimit } from './economy';
+import { fillCost, pendingShop, shopTileLimit } from './economy';
 import { createNewGame } from './newGame';
 import { SAVE_VERSION } from './saveVersion';
 import { drawBoughtGenes } from './genetics';
@@ -280,6 +280,28 @@ describe('street furniture', () => {
   it('a placed bin starts empty', () => {
     const s = ok(onPath(), { type: 'place', kind: 'decor', defId: 'bin', x: 3, y: 3 });
     expect(s.objects.find((o) => o.kind === 'decor')).toMatchObject({ defId: 'bin', fill: 0 });
+  });
+});
+
+describe('fillStock', () => {
+  const items = ['water', 'grass', 'meat'] as const;
+
+  it('buys what each item lacks, at the price of buying them one by one, and leaves the others alone', () => {
+    const s = { ...fresh(), coins: 5000, stock: { ...fresh().stock, water: 395, grass: 200, meat: 0 } };
+    const filled = ok(s, { type: 'fillStock', items });
+    expect(filled.stock).toEqual({ ...s.stock, water: 400, meat: 200 });
+    const oneByOne = ok(ok(s, { type: 'buyStock', item: 'water', amount: 5 }), { type: 'buyStock', item: 'meat', amount: 200 });
+    expect(filled.coins).toBe(oneByOne.coins);
+    expect(fillCost(s, items)).toBe(5000 - filled.coins);
+    expect(applyCommand(s, { type: 'fillStock', items }, NOW)).toMatchObject({ ok: true, events: [{ type: 'stockFilled' }] });
+  });
+
+  it('buys nothing when the coins do not cover all of it, or when all is full', () => {
+    const s = { ...fresh(), stock: { ...fresh().stock, water: 400, grass: 0, meat: 0 } };
+    const cost = fillCost(s, items);
+    expect(applyCommand({ ...s, coins: cost - 1 }, { type: 'fillStock', items }, NOW)).toEqual({ ok: false, error: 'notEnoughCoins' });
+    expect(ok({ ...s, coins: cost }, { type: 'fillStock', items }).coins).toBe(0);
+    expect(applyCommand(s, { type: 'fillStock', items: ['water'] }, NOW)).toEqual({ ok: false, error: 'stockFull' });
   });
 });
 

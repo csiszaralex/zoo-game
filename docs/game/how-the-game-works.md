@@ -411,6 +411,10 @@ A kedvezmény az egész vásárlásra jár, egész érmére kerekítve (`src/gam
 elutasít (`stockFull`): a +200 étel ezért tároló nélkül csak üres készletnél vehető meg. A „Tele” gomb pontosan a
 plafonig vásárol, a mennyiséghez járó kedvezménnyel (199 egységre tehát 10%).
 
+A panel tetején a „Mindent tele” egyszerre tölt fel mindent, ugyanannyiért, mint tételenként (`fillStock` parancs, `fillCost`). Ha az érme nem elég
+az egészre, semmit nem vesz, és kiírja, mennyi hiányzik. Három látható tételtől jelenik meg: az első szinteken egy új játékos szinte minden érméjét
+elköltené vele.
+
 Ha etetéshez vagy itatáshoz kevés a készlet, a gondozógomb egy kattintással megveszi a hiányzó egységeket is, a gombon
 kiírt áron (`stockCost`), és azonnal fel is használja őket (`care` parancs, `buyMissing`).
 
@@ -679,7 +683,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 - **Bolt:** az óránkénti bevétel, egy adag értéke és ideje, mikor jön a következő adag és mikor telik meg, begyűjtés (ha van
   mit), eladás. Bekötetlen boltnál az, hogy ösvény kell hozzá (`src/ui/ShopPanel.tsx`, `src/ui/shopInfo.ts`).
 - **Tenyészközpont:** a helyek és a bennük lévő állat hátralévő ideje, fajtánként egy „Új hely” gomb, eladás.
-- **Készlet:** tételenként mennyiség / kapacitás, sáv, +10, +50, +200 és „Tele”, a gombon a kedvezménnyel és az árral.
+- **Készlet:** tételenként mennyiség / kapacitás, sáv, +10, +50, +200 és „Tele”, a gombon a kedvezménnyel és az árral; fölül „Mindent tele”.
 - **Célok:** a mostani, a heti és a saját cél, a csere, és a választható fajok és színváltozatok.
 - **Beállítások:** súgó, fiók (12.1), telepítés (12.2), a parkzaj és a hatások hangereje, némítás (10.4), szövegméret és kevesebb mozgás (10.5), napszakok, évszakok, képminőség (11.),
   mentés exportálása és importálása (megerősítéssel), korábbi mentések és új játék (12.), készítők.

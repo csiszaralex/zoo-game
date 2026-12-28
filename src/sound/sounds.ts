@@ -63,6 +63,7 @@ export function cueOf(e: GameEvent, speciesIn: (habitatId: number) => string | n
     case 'collected':
     case 'sold':
     case 'stockBought':
+    case 'stockFilled':
     case 'animalBought':
       return { effect: 'coin' };
     case 'cleaned':

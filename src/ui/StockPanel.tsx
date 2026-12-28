@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ALL_STOCK, STOCK_PACKS, stockDiscountPercent, type StockItem } from '../data';
 import { knownStock } from './relevantStock';
-import { stockCapacity, stockCost, type GameState } from '../game';
+import { fillCost, missingStock, stockCapacity, stockCost, type GameState } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
@@ -13,9 +13,13 @@ import { stockIcon } from './icons';
 import { Panel } from './Panel';
 import { stockCapacityLine } from './valueInfo';
 
+/** Filling all at once is offered from this many items on: before that it saves no clicks, and a new player would spend nearly every coin on it. */
+const FILL_ALL_FROM = 3;
+
 /**
  * Every stock item with icon, fill bar, amount / capacity (and where the capacity comes from) and a buy button per
  * STOCK_PACKS (with its discount), disabled with the reason buyStock would give, and one that fills it to the capacity.
+ * On top a button that fills them all (FillAllButton).
  * The `focus` item (a HUD stock pill was clicked) is scrolled into view and ringed.
  */
 export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () => void }) {
@@ -30,6 +34,7 @@ export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () 
 
   return (
     <Panel title={t('stockPanel.title')} icon="stock" onClose={onClose}>
+      {known.length >= FILL_ALL_FROM && <FillAllButton state={state} items={known} />}
       {ALL_STOCK.filter((def) => known.includes(def.id)).map((def) => {
         const amount = state.stock[def.id];
         const capacity = stockCapacity(state, def.id);
@@ -87,6 +92,27 @@ export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () 
 function Discount({ percent }: { percent: number }) {
   if (percent === 0) return null;
   return <span className="text-xs text-leaf">{t('stockPanel.discount', { percent })}</span>;
+}
+
+/** Fills every item at once. When the coins are too few for all it buys nothing, and says how many are missing. */
+function FillAllButton({ state, items }: { state: GameState; items: readonly StockItem[] }) {
+  if (missingStock(state, items).length === 0) {
+    return (
+      <Button onClick={() => {}} disabled>
+        {t('stockPanel.allFull')}
+      </Button>
+    );
+  }
+  const cost = fillCost(state, items);
+  const short = Math.ceil(cost - state.coins);
+  return (
+    <Button variant="primary" onClick={() => runCommand({ type: 'fillStock', items })} reason={short > 0 ? t('stockPanel.short', { coins: short }) : null}>
+      <span className="flex items-center gap-2 whitespace-nowrap">
+        {t('stockPanel.fillAll')}
+        <Price coins={cost} />
+      </span>
+    </Button>
+  );
 }
 
 /** Buys what is missing to the capacity, with the discount that amount earns. */
