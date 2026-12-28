@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { ALL_DECORATIONS, BASE_RULES, DECOR_THEMES, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, HOLIDAY_IDS, SPECIES_WITH_MODEL, holidayAt, nextHoliday, type HolidayId, type ParkRules, type SpeciesDef } from '../data';
-import { applyCommand, detachedBy, parkRules, shopTileLimit, shopTilesUsed, type GameState } from '../game';
+import { applyCommand, detachedBy, nextFirstStep, parkRules, shopTileLimit, shopTilesUsed, type GameState } from '../game';
 import { defName, formatDate, t, type HuKey } from '../i18n/t';
 import type { Placement, PlacementVerdict } from '../render/Scene';
 import { canTurn } from '../render/placement';
@@ -304,6 +304,8 @@ const HINT_CLASS: Record<HintTone, string> = {
 function verdictHint(verdict: PlacementVerdict | null): { hint: string; tone: HintTone } | null {
   if (!verdict) return null;
   if (!verdict.ok) return { hint: t(`error.${verdict.error}`), tone: 'bad' };
+  // The path is the next of the first steps, so a right first click gets no warning.
+  if (verdict.unconnected && nextFirstStep(useGameStore.getState().state) === 'habitat') return { hint: t('build.pathNext'), tone: 'plain' };
   if (verdict.unconnected) return { hint: t('build.unconnected'), tone: 'warn' };
   if (!verdict.repeat) return null;
   const { rank, attractiveness, alone } = verdict.repeat;

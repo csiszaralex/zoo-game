@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { GOAL_COINS, HOUR_MS, NOW_GOALS_PER_DAY, OPENING_GOALS, OWN_GOAL_PREMIUM, WEEK_GOAL_PREMIUM } from '../data';
 import { applyCommand, type Command, type GameEvent } from './commands';
-import { goalDone, newGoals, ownGoalChoices, trackGoals } from './goals';
+import { goalDone, newGoals, openingGoal, ownGoalChoices, trackGoals } from './goals';
 import { createNewGame } from './newGame';
-import { SOLD_CUB, testAnimal, testHabitat } from './testAnimal';
+import { SOLD_CUB, testAnimal, testHabitat, testPath } from './testAnimal';
 import type { GameState, Goals } from './types';
 
 const DAY = 24 * HOUR_MS;
@@ -55,6 +55,19 @@ describe('opening goals', () => {
 
   it('swapping puts the shown one at the end', () => {
     expect(run(zoo({ opening: ['species', 'bonus', 'clean'] }), { type: 'swapGoal', goal: 'now' }).goals.opening).toEqual(['bonus', 'clean', 'species']);
+  });
+
+  it('only one that can be done now is on show, and the goals for now do not wait for the rest', () => {
+    const trash = { ...testPath(7, 0, 0), trash: 1 };
+    const clean = zoo({ opening: ['clean', 'decor'] });
+    expect(openingGoal(clean)).toBe('decor');
+    // Nothing else could take its place.
+    expect(applyCommand(clean, { type: 'swapGoal', goal: 'now' }, T0)).toEqual({ ok: false, error: 'notNeeded' });
+    expect(openingGoal({ ...clean, objects: [...clean.objects, trash] })).toBe('clean');
+    const waiting = trackGoals(zoo({ opening: ['clean'] }), [], T0).state;
+    expect([openingGoal(waiting), waiting.goals.now?.kind]).toEqual([null, 'bonus']);
+    // A second species is no goal for a park without a first one.
+    expect(openingGoal(zoo({ opening: ['species', 'bonus', 'cub', 'decor'] }, { objects: [] }))).toBe('decor');
   });
 });
 

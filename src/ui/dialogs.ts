@@ -5,7 +5,7 @@ import { create } from 'zustand';
  * Every dialog that covers the page, in the order they are shown when several have something to say: first the ones the game
  * cannot go on without or the player has just asked for, then the news, and last what can wait for another day.
  */
-const ORDER = ['choice', 'area', 'touch', 'level-up', 'away', 'celebration', 'birthday', 'account'] as const;
+const ORDER = ['choice', 'area', 'touch', 'first-cub', 'level-up', 'away', 'celebration', 'birthday', 'account'] as const;
 export type DialogId = (typeof ORDER)[number];
 
 /** The dialogs with something to say now, shown or waiting. */

@@ -6,6 +6,7 @@ import { defName, t } from '../i18n/t';
 import { playCue } from '../sound/player';
 import { useGameStore } from '../store/gameStore';
 import { Button } from './Button';
+import { isCelebratedCub } from './celebration';
 import { useDialogStore } from './dialogs';
 import { goalTitle } from './goals';
 import { habitatName } from './habitatName';
@@ -315,7 +316,7 @@ export function Toasts() {
       if (e.type === 'born' || e.type === 'pairingFailed') {
         if (births.length + failed.length === 0) {
           queueMicrotask(() => {
-            for (const text of [...birthToasts(births), ...failedPairingToasts(failed)]) pushToast(text);
+            for (const text of [...birthToasts(births.filter((b) => !isCelebratedCub(b.animalId))), ...failedPairingToasts(failed)]) pushToast(text);
             births = [];
             failed = [];
           });

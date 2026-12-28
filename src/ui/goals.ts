@@ -1,4 +1,4 @@
-import { ownGoalSpecies, type DoneGoal, type GameState, type OwnGoal } from '../game';
+import { openingGoal, ownGoalSpecies, type DoneGoal, type GameState, type OwnGoal } from '../game';
 import { defName, formatNumber, t } from '../i18n/t';
 import { variantName } from './variantName';
 
@@ -20,10 +20,10 @@ export function goalTitle(goal: DoneGoal): string {
   }
 }
 
-/** The goal on the card: the first opening goal, then the one for now. Null when today's are all done, or none fits the zoo yet. */
+/** The goal on the card: the first opening goal that can be done now (openingGoal), then the one for now. Null when today's are all done, or none fits the zoo yet. */
 export function currentGoal(state: GameState): { goal: DoneGoal; target: number; progress: number } | null {
-  const { opening, now } = state.goals;
-  const first = opening[0];
+  const { now } = state.goals;
+  const first = openingGoal(state);
   if (first) return { goal: { scope: 'opening', kind: first }, target: 1, progress: 0 };
   if (!now || now.progress >= now.target) return null;
   return { goal: { scope: 'now', kind: now.kind, target: now.target }, target: now.target, progress: now.progress };

@@ -323,9 +323,18 @@ export function App() {
       if (mode.anchor && pathType) {
         for (const t of pathLinePlan(useGameStore.getState().state, mode.anchor, tile, pathType).tiles) onTilePaint(t.x, t.y);
       }
-      setMode({ ...mode, anchor: tile });
+      // Not `mode`: a tile laid just now may have ended the path laying (the first steps' path, below).
+      setMode((m) => (m.kind === 'place' ? { ...m, anchor: tile } : m));
     },
     [mode, pathType, onTilePaint],
+  );
+  // The step after the path asks for a click on the habitat, which path laying would take for another tile.
+  useEffect(
+    () =>
+      useGameStore.getState().subscribeEvents((e) => {
+        if (e.type === 'firstStep' && e.step === 'path') setMode((m) => (m.kind === 'place' && m.placement.kind === 'path' ? NO_MODE : m));
+      }),
+    [],
   );
   const onPathDrag = useCallback(() => setMode((m) => (m.kind === 'place' && m.anchor ? { ...m, anchor: null } : m)), []);
   // Demolish mode never gets here (the objects let clicks through to the ground, onTileClick); move mode picks the
@@ -547,7 +556,7 @@ export function App() {
       {photo && <PhotoBar />}
       {askedArea && <AreaDialog area={askedArea} onClose={closeArea} />}
       <AccountOffer />
-      <CelebrationDialog />
+      <CelebrationDialog onOpenAnimal={(habitatId, animalId) => openFromCard({ kind: 'animal', habitatId, animalId })} />
       <BirthdayDialog onPlace={pick} />
       <LevelUpDialog />
       <TouchNotice />

@@ -482,15 +482,18 @@ lehet venni belőle, és valódi pénzért sem kapható. **Mire költhető** (`s
   és itatás, begyűjtés a főépületből, bolt, kölyök. A kártya mindig az első hiányzót mutatja.
 - A teljesülés a játék állapotából számolódik, ezért a sorrend szabad (`src/game/firstSteps.ts:payFirstSteps`). Egy lépés
   egyszer fizet 50 érmét, az utolsó 5 prémiumot is; XP nem jár.
-- A „Kihagyom” gomb végleg elrejti a listát, a még ki nem fizetett jutalommal együtt. A korábbi mentések lista nélkül
+- Az ösvény bekötésekor az ösvénylerakás magától kikapcsol, mert a következő lépés a kifutóra kattintást kéri. Amíg a kölyökre várni kell, a kártya egy
+  célt is mutat (`src/ui/firstSteps.ts:meanwhile`). A park első kölykét külön ablak ünnepli, a szintlépés előtt (`src/ui/celebration.ts`).
+- Az „Elrejtem” gomb rákérdezés után végleg elrejti a listát, a még ki nem fizetett jutalommal együtt. A korábbi mentések lista nélkül
   töltődnek be.
 
 ### 7.5 Célok
 
 - **Kezdő célok** (`src/data/goals.ts:OPENING_GOALS`), csak új játékban: második faj, első gondozási bónusz, első takarítás,
-  első bolti begyűjtés, első dísz (a kuka nem számít), kölyök egy második fajból. Bármilyen sorrendben teljesülhetnek, mindegyik
+  első bolti begyűjtés, első dísz (a kuka nem számít), kölyök egy második fajból. Bármilyen sorrendben teljesülhetnek, a kártya az első olyat
+  mutatja, amelyik most elvégezhető (`src/game/goals.ts:openingGoal`; a takarítás például csak akkor, ha van szemét), és mindegyik
   egyszer fizet 100 érmét (`GOAL_COINS`).
-- **Cél mostanra**, a kezdő célok után: bónusz, bolti begyűjtés, simogatás, takarítás vagy kölyök, a parkhoz illő mennyiséggel. Ha
+- **Cél mostanra**, ha nincs most elvégezhető kezdő cél: bónusz, bolti begyűjtés, simogatás, takarítás vagy kölyök, a parkhoz illő mennyiséggel. Ha
   negyedórányi belépő 100 érménél több, annyit fizet (`src/game/goals.ts:goalCoins`). Naponta legfeljebb három jön
   (`NOW_GOALS_PER_DAY`).
 - **Cél a hétre**, az első lépések után: 3 prémium, hetente egyszer. Hétfőn jön új.

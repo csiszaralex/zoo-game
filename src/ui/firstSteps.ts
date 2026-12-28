@@ -3,6 +3,7 @@ import { firstStepHabitat, nextFirstStep, type GameState } from '../game';
 import { t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
 import { durationText } from './animalInfo';
+import { currentGoal, goalTitle } from './goals';
 
 /** The first shop, the one the shop step asks for. */
 export const FIRST_SHOP = 'feedingStation';
@@ -56,6 +57,13 @@ export function pointsOf(state: GameState): readonly PointId[] {
 
 /** Whether the next first step points at control `id` now. */
 export const usePointed = (id: PointId): boolean => useGameStore((s) => s.state.firstSteps !== null && pointsOf(s.state).includes(id));
+
+/** What to do while the first cub is on its way, or null when nothing has to be waited for. */
+export function meanwhile(state: GameState): string | null {
+  if (nextFirstStep(state) !== 'cub' || !state.objects.some((o) => o.kind === 'habitat' && o.pairing)) return null;
+  const goal = currentGoal(state);
+  return goal && goalTitle(goal.goal);
+}
 
 const shopLocked = (state: GameState): boolean => state.level < getShop(FIRST_SHOP).unlockLevel;
 
