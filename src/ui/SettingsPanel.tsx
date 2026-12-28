@@ -13,6 +13,7 @@ import { Icon } from './Icon';
 import { Panel, PanelSection } from './Panel';
 import { SavesSection } from './SavesSection';
 import { HELP_KEY, MUTE_KEY } from './shortcuts';
+import { Switch } from './Switch';
 
 /** Everything the player can set, in groups by what it is about; the saves and starting over are in SavesSection. */
 export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose: () => void }) {
@@ -87,9 +88,9 @@ function SoundSection() {
     <PanelSection>
       <VolumeSlider label={t('sound.ambience')} value={ambience} onChange={(v) => setSound({ ambience: v })} />
       <VolumeSlider label={t('sound.effects')} value={effects} onChange={(v) => setSound({ effects: v })} onRelease={() => playCue({ effect: 'coin' })} />
-      <Button pressed={muted} onClick={() => setSound({ muted: !muted })}>
+      <Switch on={muted} onChange={(on) => setSound({ muted: on })}>
         {t('sound.mute', { key: MUTE_KEY })}
-      </Button>
+      </Switch>
     </PanelSection>
   );
 }
@@ -115,9 +116,9 @@ function MotionSection() {
   const less = useLessMotion();
   return (
     <PanelSection sub title={t('motion.title')}>
-      <Button pressed={less} onClick={() => setLessMotion(!less)}>
+      <Switch on={less} onChange={setLessMotion}>
         {t('motion.less')}
-      </Button>
+      </Switch>
       <p className="text-xs font-semibold text-ink-soft">{t('motion.hint')}</p>
     </PanelSection>
   );
@@ -128,9 +129,9 @@ function DaySection() {
   const { alwaysDay } = useDaySettings();
   return (
     <PanelSection sub title={t('day.title')}>
-      <Button pressed={alwaysDay} onClick={() => setDay({ alwaysDay: !alwaysDay })}>
+      <Switch on={alwaysDay} onChange={(on) => setDay({ alwaysDay: on })}>
         {t('day.always')}
-      </Button>
+      </Switch>
       <p className="text-xs font-semibold text-ink-soft">{t('day.hint')}</p>
     </PanelSection>
   );
@@ -141,9 +142,9 @@ function SeasonSection() {
   const { alwaysSummer } = useSeasonSettings();
   return (
     <PanelSection sub title={t('season.title')}>
-      <Button pressed={alwaysSummer} onClick={() => setSeason({ alwaysSummer: !alwaysSummer })}>
+      <Switch on={alwaysSummer} onChange={(on) => setSeason({ alwaysSummer: on })}>
         {t('season.always')}
-      </Button>
+      </Switch>
       <p className="text-xs font-semibold text-ink-soft">{t('season.hint')}</p>
     </PanelSection>
   );

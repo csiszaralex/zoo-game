@@ -688,7 +688,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   ahonnan a „Vissza” ide hoz (`src/ui/centreInfo.ts`).
 - **Készlet:** tételenként mennyiség / kapacitás, sáv, +10, +50, +200 és „Tele”, a gombon a kedvezménnyel és az árral; fölül „Mindent tele”.
 - **Célok:** a mostani, a heti és a saját cél, a csere, és a választható fajok és színváltozatok.
-- **Beállítások:** súgó, majd négy csoport. **Hang:** a parkzaj és a hatások hangereje, némítás (10.4). **Megjelenés:** szövegméret és kevesebb mozgás (10.5), napszakok,
+- **Beállítások:** súgó, majd négy csoport; ami be- vagy kikapcsolható, az csúszkás kapcsoló (`src/ui/Switch.tsx`). **Hang:** a parkzaj és a hatások hangereje, némítás (10.4). **Megjelenés:** szövegméret és kevesebb mozgás (10.5), napszakok,
   évszakok, képminőség (11.). **Fiók és mentés** (`src/ui/SavesSection.tsx`): fiók (12.1), mentés exportálása és importálása (megerősítéssel), korábbi mentések összecsukva
   és új játék (12.). **A játékról:** telepítés (12.2), készítők.
 - **Súgó** (H, vagy a Beállítások első gombja; `src/ui/HelpPanel.tsx`): hat rövid téma: gondozás, pénz és látogatók, tenyésztés és gének, szafari, prémium, billentyűk.
@@ -791,10 +791,10 @@ fókusz visszatér oda, ahol volt. Amíg ablak van nyitva, az üzenetek várnak,
 - **Napszakok** (`src/render/dayTime.ts`): a parkban 24 perc egy nap: 15 perc nappal, 3 perc naplemente, 4 perc este, 2 perc hajnal, folyamatos
   átmenettel. Az órát követi, nem mentett adat. A fény és a köd színe és ereje változik, az árnyék iránya nem. Az este világosabb a valódinál, hogy
   minden látszódjon. Sötétben fénylik a lámpás, a tábortűz, a boltok lámpái (italos, pizzéria, könyvesbolt), a főépület (az ajtaja, a nagyobbaknál a lámpásai és az átjárója is) és a bejárat
-  (`src/render/lampSpots.ts`). Ezek festett fények, nem fényforrások. A Beállítások „Mindig nappal” gombja kikapcsolja, a böngésző jegyzi meg.
+  (`src/render/lampSpots.ts`). Ezek festett fények, nem fényforrások. A Beállítások „Mindig nappal” kapcsolója kikapcsolja, a böngésző jegyzi meg.
   Csak látvány: a játékra nem hat.
 - **Évszakok** (`src/render/season.ts`): a park körüli erdő és rét a gép naptárát követi: márciustól virágos tavasz, júniustól nyár, szeptembertől
-  sárga és vörös lombok, decembertől hó. A telek füve és a kifutók nem változnak. A Beállítások „Mindig nyár” gombja kikapcsolja, a böngésző
+  sárga és vörös lombok, decembertől hó. A telek füve és a kifutók nem változnak. A Beállítások „Mindig nyár” kapcsolója kikapcsolja, a böngésző
   jegyzi meg. Csak látvány: a játékra nem hat.
 - **A park születésnapja** (`src/game/birthday.ts`): a nyitás napján minden évben egy kártya jön a park számaival és egy ingyen tortával, rajta az év
   számával. Nem lehet lekésni: ha a játékos csak hetekkel később nézi meg a parkot, akkor kapja meg. Évente egy torta állhat a parkban; amelyik nincs lerakva,
