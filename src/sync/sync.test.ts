@@ -142,6 +142,27 @@ describe('playing on two devices', () => {
     expect(laptop.choice()).toMatchObject({ there: { coins: 300 } });
   });
 
+  it('knows that a park woken from sleep was only played since then', async () => {
+    const laptop = await device(100);
+    await laptop.start(true);
+    const phone = await device(null);
+    await phone.start(true);
+    now += 3_600_000;
+    phone.play(5000);
+    await phone.sync.tick();
+    // The laptop wakes without a connection, and one click collects some coins.
+    now += 3_600_000;
+    laptop.line = 'down';
+    await laptop.sync.back();
+    const woken = now;
+    laptop.play(130);
+    now += 60_000;
+    await laptop.sync.tick();
+    laptop.line = 'up';
+    await laptop.sync.back();
+    expect(laptop.choice()).toMatchObject({ here: { coins: 130, since: woken }, there: { coins: 5000, playedAt: woken - 3_600_000 } });
+  });
+
   it('tells when each was last played, not when the page was opened', async () => {
     const { laptop } = await bothPlayed();
     const played = now;

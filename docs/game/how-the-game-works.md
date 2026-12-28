@@ -835,8 +835,9 @@ fókusz visszatér oda, ahol volt. Amíg ablak van nyitva, az üzenetek várnak,
 - Fiókonként egy park van a szerveren. Minden feltöltés eggyel növeli a sorszámát (`rev`), és csak akkor sikerül, ha a gép a legutóbbira épít (`server/parks.ts`).
 - A böngésző megjegyzi, melyik sorszámra épül a parkja, és tett-e azóta valamit a játékos (`src/sync/record.ts`). Az idő múlása nem számít, mert az mindenhol
   ugyanúgy telik. Ebből dönt (`stepOf`): ha itt játszottak, feltölt; ha máshol, átveszi; ha mindkét helyen, a játékost kérdezi (`src/ui/ParkChoice.tsx`),
-  és a nem választott parkról másolat marad („Korábbi mentések”).
-- Feltöltés játék közben percenként (`UPLOAD_MS`) és a lap elrejtésekor, letöltés megnyitáskor, a lapra visszatérve és álló lapnál ötpercenként (`ASK_MS`).
+  és a nem választott parkról másolat marad („Korábbi mentések”). A kérdés a később játszott parkot nevezi frissebbnek, kivéve ha itt csak a másik park utolsó
+  játéka után kezdtek újra játszani (`playedSince`), például egy alvásból ébredt laptopon: ilyenkor azt írja ki, mióta játszottak itt.
+- Feltöltés játék közben percenként (`UPLOAD_MS`) és a lap elrejtésekor, letöltés megnyitáskor, a lapra visszatérve, a kapcsolat visszajöttekor és álló lapnál ötpercenként (`ASK_MS`).
   Megnyitáskor legfeljebb 5 másodpercet vár a szerverre, aztán az itteni parkkal indul (`START_WAIT_MS`).
 - Ha a feltöltés válasza elveszik (például mert a lap bezárult), a gép a feltöltés egyedi jeléről (`mark`) ismeri fel később a sajátját, akkor is, ha
   azóta másik gép is feltöltött: a szerver belépésenként őrzi az utolsót (`upload_mark`). A hosszú parkot játék közben előre csomagolja (`prepare`), hogy záráskor azonnal menjen.

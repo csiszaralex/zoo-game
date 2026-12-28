@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ParkInfo } from '../../server/parks';
-import { confirmed, stepOf, type SyncRecord } from './record';
+import { confirmed, playedSince, sending, stepOf, touchedAt, type SyncRecord } from './record';
 
 const park = (rev: number, mark = 'theirs'): ParkInfo => ({ rev, mark, version: 2, level: 3, coins: 10, playedAt: 0 });
 const record = (change: Partial<SyncRecord> = {}): SyncRecord => ({ account: 'a', rev: 3, touched: false, attempts: [], ...change });
@@ -44,5 +44,34 @@ describe('confirmed', () => {
     const r = record({ attempts: ['one'] });
     expect(confirmed(r, park(4), 'older')).toBe(r);
     expect(confirmed(r, null, null)).toBe(r);
+  });
+});
+
+describe('playedSince', () => {
+  it('is when the player first did something the server does not have', () => {
+    expect(playedSince(record())).toBe(null);
+    const played = touchedAt(touchedAt(record(), 10), 20);
+    expect(playedSince(played)).toBe(10);
+    // Uploads that may not have arrived change nothing about it.
+    expect(playedSince(touchedAt(sending(sending(played, 'one', false), 'two', false), 30))).toBe(10);
+  });
+
+  it('forgets what turns out to have arrived', () => {
+    const again = sending(touchedAt(sending(touchedAt(record(), 10), 'one', false), 20), 'two', false);
+    expect(playedSince(confirmed(again, park(5), 'one'))).toBe(20);
+    expect(playedSince(confirmed(again, park(5), 'two'))).toBe(null);
+    expect(playedSince(confirmed(touchedAt(again, 30), park(5), 'two'))).toBe(30);
+  });
+
+  it('still knows the beginning after very many failed uploads', () => {
+    let r = touchedAt(record(), 10);
+    for (let i = 0; i < 300; i++) r = touchedAt(sending(r, `m${i}`, false), 20 + i);
+    expect(r.attempts).toHaveLength(100);
+    expect(playedSince(r)).toBe(10);
+  });
+
+  it('does not guess for a record from before it was noted', () => {
+    expect(playedSince(record({ touched: true }))).toBe(null);
+    expect(playedSince(touchedAt(record({ attempts: ['one'] }), 10))).toBe(null);
   });
 });

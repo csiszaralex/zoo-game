@@ -22,7 +22,7 @@ interface Park {
   playedAt: number;
 }
 
-function Choice({ here, there }: { here: Park; there: Park }) {
+function Choice({ here, there }: { here: Park & { since: number | null }; there: Park }) {
   const [phase, setPhase] = useState<'idle' | 'busy' | 'failed'>('idle');
   const card = useRef<HTMLDivElement>(null);
   // First in the order of the dialogs, so it need not ask: the others and the toasts wait for it.
@@ -46,6 +46,8 @@ function Choice({ here, there }: { here: Park; there: Park }) {
       },
     );
   };
+  // One click on a device that slept through the other's play makes its park the last played, but not the one further on.
+  const late = here.since !== null && here.since > there.playedAt ? here.since : null;
   const newer = here.playedAt >= there.playedAt ? 'here' : 'there';
   return (
     <div className="absolute inset-0 z-30 grid place-items-center overflow-y-auto bg-ink/60 p-4" role="dialog" aria-modal aria-labelledby="choice-title">
@@ -64,8 +66,9 @@ function Choice({ here, there }: { here: Park; there: Park }) {
                 <Price coins={Math.floor(park.coins)} />
                 <p className="text-xs font-semibold text-ink-soft">
                   {t('choice.played', { date: playedFormat.format(park.playedAt) })}
-                  {which === newer && here.playedAt !== there.playedAt && ` ${t('choice.newer')}`}
+                  {late === null && which === newer && here.playedAt !== there.playedAt && ` ${t('choice.newer')}`}
                 </p>
+                {late !== null && which === 'here' && <p className="text-xs font-bold">{t('choice.late', { date: playedFormat.format(late) })}</p>}
                 <Button className="mt-auto" variant="primary" disabled={phase === 'busy'} onClick={() => pick(which)}>
                   {t('choice.pick')}
                 </Button>
