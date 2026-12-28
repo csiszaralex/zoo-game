@@ -42,6 +42,14 @@ export function onPlayed(fn: () => void): () => void {
   return () => playedListeners.delete(fn);
 }
 
+const replacedListeners = new Set<() => void>();
+
+/** Hears that another park took the place of the running one: whatever points into the old one (an id, a sale) means nothing any more. */
+export function onParkReplaced(fn: () => void): () => void {
+  replacedListeners.add(fn);
+  return () => replacedListeners.delete(fn);
+}
+
 /** Whether the last write of the save failed; SaveFailedBar shows it. The saver keeps trying (createDebouncedSaver). */
 export const useSaveStatus = create<{ failed: boolean }>()(() => ({ failed: false }));
 
@@ -138,17 +146,19 @@ export function flushSave(): Promise<void> {
 /**
  * Seeds the store with a state (loaded or imported) and schedules saving it. Call only after
  * acquireSingleTabLock resolved true. On re-init the previous saver's pending state is dropped, so a
- * stale state can never overwrite the new one.
+ * stale state can never overwrite the new one, and onParkReplaced's listeners hear of it.
  *
  * Saving on close: visibilitychange to hidden is the primary flush trigger (it fires reliably, also on
  * mobile); pagehide is best effort, since the browser may not finish an IndexedDB write while unloading.
  * On a hard close at most the last SAVE_DEBOUNCE_MS of actions are lost.
  */
 export function initGameStore(state: GameState, s: DebouncedSaver = createStoreSaver()): void {
+  const replaces = saver !== null;
   if (saver !== s) saver?.cancel();
   saver = s;
   useGameStore.setState({ state, away: null });
   s.schedule(state);
+  if (replaces) for (const fn of replacedListeners) fn();
   detachFlushListeners?.();
   detachFlushListeners = null;
   if (typeof window === 'undefined' || typeof document === 'undefined') return;

@@ -4,7 +4,7 @@ import { createDebouncedSaver } from '../save/storage';
 import { createNewGame } from '../game';
 import type { GameEvent, GameState, HabitatObj } from '../game';
 import { testAnimal, testHabitat, testPath } from '../game/testAnimal';
-import { SAVE_DEBOUNCE_MS, flushSave, initGameStore, useGameStore, useSaveStatus } from './gameStore';
+import { SAVE_DEBOUNCE_MS, flushSave, initGameStore, onParkReplaced, useGameStore, useSaveStatus } from './gameStore';
 
 const T0 = 1_000_000;
 const HOUR = 3600_000;
@@ -53,6 +53,16 @@ describe('gameStore', () => {
     vi.spyOn(Date, 'now').mockReturnValue(T0 + 3 * HOUR);
     expect(useGameStore.getState().dispatch({ type: 'collect', target: 20 }).ok).toBe(true);
     expect(events).toEqual(r.events);
+  });
+
+  it('tells when another park takes the place of the running one, with that one there already', () => {
+    initGameStore(zooWithShop(), stubSaver());
+    const seen: number[] = [];
+    const stop = onParkReplaced(() => seen.push(useGameStore.getState().state.coins));
+    initGameStore({ ...zooWithShop(), coins: 777 }, stubSaver());
+    stop();
+    initGameStore(zooWithShop(), stubSaver());
+    expect(seen).toEqual([777]);
   });
 
   it('a failed dispatch leaves state unchanged, saves nothing and emits nothing', () => {

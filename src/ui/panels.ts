@@ -36,6 +36,9 @@ export function followState(p: OpenPanel, state: GameState): OpenPanel {
   return hasHabitat(state, p.habitatId) ? { kind: 'habitat', id: p.habitatId } : null;
 }
 
+/** The panel after another park took the place of this one: one about an object or an animal closes, as its id may be anything there. */
+export const panelAfterReplace = (p: OpenPanel): OpenPanel => (p && ('id' in p || 'animalId' in p) ? null : p);
+
 /**
  * The care ring menu (the habitat whose ring is open on the map, or null) after the game state changed: it closes with
  * its habitat.

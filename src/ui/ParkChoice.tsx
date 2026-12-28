@@ -6,7 +6,6 @@ import { Price } from './Cards';
 import { useDialogTurn } from './dialogs';
 import { useFocusTrap } from './focusTrap';
 import { CardAlert } from './ScreenCard';
-import { forgetSales } from './Toasts';
 
 const playedFormat = new Intl.DateTimeFormat('hu-HU', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -38,13 +37,10 @@ function Choice({ here, there }: { here: Park & { since: number | null }; there:
 
   const pick = (which: 'here' | 'there') => {
     setPhase('busy');
-    sync.choose(which).then(
-      () => which === 'there' && forgetSales(),
-      (err: unknown) => {
-        console.warn('Going on with the chosen park failed', err);
-        setPhase('failed');
-      },
-    );
+    sync.choose(which).catch((err: unknown) => {
+      console.warn('Going on with the chosen park failed', err);
+      setPhase('failed');
+    });
   };
   // One click on a device that slept through the other's play makes its park the last played, but not the one further on.
   const late = here.since !== null && here.since > there.playedAt ? here.since : null;
