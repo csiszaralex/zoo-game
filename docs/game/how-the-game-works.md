@@ -640,7 +640,8 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 
 ### 10.1 Képernyő
 
-- **Felső sáv** (`src/ui/Hud.tsx`): balra a használt készletek (kattintásra a Készlet panel arra a tételre), középen
+- **Felső sáv** (`src/ui/Hud.tsx`): balra a használt készletek (kattintásra a Készlet panel arra a tételre; piros „!” jelzi, ha a készlet egy félig ürült
+  mérőkkel számolt etetési vagy itatási körre sem elég az azt fogyasztó állatoknak, `lowStock`), középen
   a szint körgyűrűvel (kattintásra „{szint}. szint, {xp} / {kell} XP”), jobbra a vonzerő szív ikonnal (kattintásra
   „Vonzerő …, … látogató/óra, szemét −…%”), az érme és a prémium.
 - **Bal oldali gombsor:** Építés, Bontás, Áthelyezés, Készlet, Beállítások.

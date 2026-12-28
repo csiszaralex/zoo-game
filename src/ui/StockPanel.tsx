@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ALL_STOCK, STOCK_PACKS, stockDiscountPercent, type StockItem } from '../data';
-import { knownStock } from './relevantStock';
+import { knownStock, lowStock } from './relevantStock';
 import { fillCost, missingStock, stockCapacity, stockCost, type GameState } from '../game';
 import { defName, t } from '../i18n/t';
 import { useGameStore } from '../store/gameStore';
@@ -28,6 +28,7 @@ export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () 
   const pointed: Partial<Record<StockItem, boolean>> = { grass: usePointed('stock:grass'), water: usePointed('stock:water') };
   // Food no buyable animal eats yet stays hidden (unless the stock already holds some).
   const known = knownStock(state);
+  const low = lowStock(state);
   useEffect(() => {
     focused.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [focus]);
@@ -65,6 +66,7 @@ export function StockPanel({ focus, onClose }: { focus?: StockItem; onClose: () 
                 </div>
               </div>
             </div>
+            {low.has(def.id) && <p className="text-xs font-bold text-berry-dark">{t('stockPanel.low')}</p>}
             <div className="flex gap-2">
               {STOCK_PACKS.map(({ amount: n, discountPercent }, i) => {
                 const cmd = { type: 'buyStock', item: def.id, amount: n } as const;

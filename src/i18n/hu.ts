@@ -259,6 +259,7 @@ export const hu = {
   'hud.safari': 'Szafari, {trips} út vár ({key})',
   'hud.safariRunning': 'Szafari, úton vagy ({key})',
   'hud.stockItem': '{item}: {amount}, vásárlás ({key})',
+  'hud.stockItemLow': '{item}: {amount}, fogytán van, vásárlás ({key})',
 
   'build.title': 'Építés',
   'desc.habitat.meadow': 'Füves legelő a szelíd növényevőknek.',
@@ -595,6 +596,7 @@ export const hu = {
   'stockPanel.allFull': 'Minden tele van',
   'stockPanel.short': 'Még {coins} érme hiányzik hozzá.',
   'stockPanel.full': 'Tele van',
+  'stockPanel.low': 'Fogytán van: egy teljes körre nem elég az állataidnak.',
   'stockPanel.discount': '−{percent}%',
 
   'settings.title': 'Beállítások',
