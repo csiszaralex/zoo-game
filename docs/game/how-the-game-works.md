@@ -682,7 +682,10 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   (figyelmeztet, ha nem marad pár).
 - **Bolt:** az óránkénti bevétel, egy adag értéke és ideje, mikor jön a következő adag és mikor telik meg, begyűjtés (ha van
   mit), eladás. Bekötetlen boltnál az, hogy ösvény kell hozzá (`src/ui/ShopPanel.tsx`, `src/ui/shopInfo.ts`).
-- **Tenyészközpont:** a helyek és a bennük lévő állat hátralévő ideje, fajtánként egy „Új hely” gomb, eladás.
+- **Tenyészközpont:** a helyek és a bennük lévő állat hátralévő ideje (a név a lapját nyitja), szabad helynél a beküldhető állatok (egy kattintás beküldi), fajtánként
+  egy „Új hely” gomb, a „Tenyésztés” lista, eladás. A bölcsődéhez csak az a kölyök kerül fel, amelyik ott hamarabb nő fel, a génteszthez elöl az, amelyik egy tesztelt
+  szülőtől színváltozatot örökölhetett. A „Tenyésztés” kifutónként a legjobb szabad párt mutatja, elöl a színváltozat esélyével; a párosítás az állat lapján indul,
+  ahonnan a „Vissza” ide hoz (`src/ui/centreInfo.ts`).
 - **Készlet:** tételenként mennyiség / kapacitás, sáv, +10, +50, +200 és „Tele”, a gombon a kedvezménnyel és az árral; fölül „Mindent tele”.
 - **Célok:** a mostani, a heti és a saját cél, a csere, és a választható fajok és színváltozatok.
 - **Beállítások:** súgó, majd négy csoport. **Hang:** a parkzaj és a hatások hangereje, némítás (10.4). **Megjelenés:** szövegméret és kevesebb mozgás (10.5), napszakok,

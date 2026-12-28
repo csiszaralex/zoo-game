@@ -42,6 +42,8 @@ interface AnimalPanelProps {
   onOpenAnimal: (habitatId: number, animalId: number) => void;
   onOpenAlbum: (speciesId: string) => void;
   onBack: () => void;
+  /** Where onBack leads. */
+  backTo: 'habitat' | 'centre';
   onClose: () => void;
 }
 
@@ -50,7 +52,7 @@ interface AnimalPanelProps {
  * habitat, selling it. App keeps `habitatId` current when the animal moves and returns to the habitat panel when it
  * is sold.
  */
-export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onOpenAlbum, onBack, onClose }: AnimalPanelProps) {
+export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onOpenAlbum, onBack, backTo, onClose }: AnimalPanelProps) {
   const state = useGameStore((s) => s.state);
   const at = useNow();
   const h = state.objects.find((o): o is HabitatObj => o.id === habitatId && o.kind === 'habitat');
@@ -79,8 +81,8 @@ export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onOpenAlbum, on
     <Panel title={animal.name} icon="paw" onClose={onClose}>
       <Button onClick={onBack} className="self-start">
         <span className="flex items-center gap-1.5">
-          <Icon name={KIND_ICON.habitat} className="size-5" />
-          {t('animalPanel.back')}
+          <Icon name={KIND_ICON[backTo]} className="size-5" />
+          {t(backTo === 'centre' ? 'animalPanel.backToCentre' : 'animalPanel.back')}
         </span>
       </Button>
 

@@ -543,7 +543,7 @@ export function App() {
             />
           )}
           {panel?.kind === 'shop' && <ShopPanel key={panel.id} shopId={panel.id} onClose={closePanel} />}
-          {panel?.kind === 'centre' && <CentrePanel key={panel.id} centreId={panel.id} onClose={closePanel} />}
+          {panel?.kind === 'centre' && <CentrePanel key={panel.id} centreId={panel.id} onOpenAnimal={(habitatId, animalId) => setPanel({ kind: 'animal', habitatId, animalId, centreId: panel.id })} onClose={closePanel} />}
           {panel?.kind === 'animal' && (
             <AnimalPanel
               key={panel.animalId}
@@ -551,7 +551,8 @@ export function App() {
               animalId={panel.animalId}
               onOpenAnimal={(habitatId, animalId) => setPanel({ kind: 'animal', habitatId, animalId })}
               onOpenAlbum={(speciesId) => setPanel({ kind: 'album', speciesId })}
-              onBack={() => setPanel({ kind: 'habitat', id: panel.habitatId })}
+              onBack={() => setPanel(panel.centreId === undefined ? { kind: 'habitat', id: panel.habitatId } : { kind: 'centre', id: panel.centreId })}
+              backTo={panel.centreId === undefined ? 'habitat' : 'centre'}
               onClose={closePanel}
             />
           )}
