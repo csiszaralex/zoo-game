@@ -34,6 +34,14 @@ export function now(): number {
 
 let saver: DebouncedSaver | null = null;
 
+const playedListeners = new Set<() => void>();
+
+/** Hears every successful command: the player did something, not only time passed. */
+export function onPlayed(fn: () => void): () => void {
+  playedListeners.add(fn);
+  return () => playedListeners.delete(fn);
+}
+
 /** Whether the last write of the save failed; SaveFailedBar shows it. The saver keeps trying (createDebouncedSaver). */
 export const useSaveStatus = create<{ failed: boolean }>()(() => ({ failed: false }));
 
@@ -98,6 +106,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
       const goals = trackGoals(after.state, happened, t);
       const events = [...happened, ...goals.events];
       commit(before, goals.state, events);
+      if (result.ok) for (const fn of playedListeners) fn();
       return result.ok ? { ok: true, state: goals.state, events } : result;
     },
     tick() {

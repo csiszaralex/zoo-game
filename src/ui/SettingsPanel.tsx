@@ -10,8 +10,10 @@ import { NewerSaveError } from '../save/migrate';
 import { newGame } from '../save/storage';
 import { playCue } from '../sound/player';
 import { setSound, useSoundSettings } from '../sound/settings';
+import { sync } from '../sync';
 import { flushSave, initGameStore, now, useGameStore } from '../store/gameStore';
 import { TEXT_SIZES, setLessMotion, setTextSize, useLessMotion, useViewSettings } from '../store/viewSettings';
+import { AccountSection } from './AccountSection';
 import { Button } from './Button';
 import { downloadRaw, downloadSave } from './download';
 import { Icon } from './Icon';
@@ -71,6 +73,7 @@ export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose
       return false;
     }
     initGameStore(next());
+    sync.touch();
     forgetSales();
     refreshCopies();
     try {
@@ -97,6 +100,7 @@ export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose
           {t('settings.help', { key: HELP_KEY })}
         </span>
       </Button>
+      <AccountSection />
       <SoundSection />
       <TextSizeSection />
       <MotionSection />
@@ -214,6 +218,7 @@ function MotionSection() {
 
 /** Starting over, asked twice. */
 function NewGameSection({ onStart }: { onStart: () => Promise<void> }) {
+  const signedIn = sync.use((s) => s.account === 'in');
   const [asked, setAsked] = useState<'no' | 'once' | 'twice'>('no');
   return (
     <PanelSection title={t('newGame.title')}>
@@ -221,7 +226,7 @@ function NewGameSection({ onStart }: { onStart: () => Promise<void> }) {
         <Button onClick={() => setAsked('once')}>{t('newGame.ask')}</Button>
       ) : (
         <div className="flex flex-col gap-2 rounded-card bg-sun-soft p-2.5 ring-1 ring-sun">
-          <p className="text-sm font-semibold">{t('newGame.explain')}</p>
+          <p className="text-sm font-semibold">{t('newGame.explain')} {signedIn && t('newGame.everywhere')}</p>
           <div className="flex gap-2">
             {asked === 'once' ? (
               <Button className="flex-1" onClick={() => setAsked('twice')}>

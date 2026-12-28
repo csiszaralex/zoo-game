@@ -1,6 +1,10 @@
 import { readFile } from 'node:fs/promises';
+import type { BrowserContext } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { ALL_GENES, ALL_SPECIES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, SAFARI_CHOICE_PREMIUM, SAFARI_FUEL, SAFARI_SIZE, SAFARI_START, equipmentCost, getArea, getHabitat, getShop, getSpecies, nextHoliday, steerPremium, type AreaId, type CareType, type FirstStep, type TraitId } from '../src/data';
+import { signIn } from '../server/accounts';
+import { handle } from '../server/app';
+import { localDb } from '../server/localDb';
 import { SAVE_VERSION, advanceTime, albumOf, createNewGame, safariChoices, safariQuarry, type GameState, type HabitatObj } from '../src/game';
 import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
 import { factsOf } from '../src/i18n/facts';
@@ -576,8 +580,8 @@ test('the loading screen shows its animals before the game arrives, and the file
   await gameLoaded(page);
   await expect(page.locator('#loading')).toHaveCount(0);
 
-  // Everything but the page itself has its content's hash in its address (assetUrl, public/_headers).
-  const plain = addresses.filter((u) => u.protocol.startsWith('http') && u.pathname !== '/');
+  // Every file but the page itself has its content's hash in its address (assetUrl, public/_headers); the server's answers are no files.
+  const plain = addresses.filter((u) => u.protocol.startsWith('http') && u.pathname !== '/' && !u.pathname.startsWith('/api/'));
   expect(plain.length).toBeGreaterThan(20);
   expect(plain.filter((u) => !u.pathname.startsWith('/assets/') && !/^\?v=[0-9a-f]{8}$/.test(u.search)).map(String)).toEqual([]);
 
@@ -602,6 +606,94 @@ test.describe('on a phone', () => {
     await gameLoaded(page);
     await expect(card).toHaveCount(0);
   });
+});
+
+test('a signed-in player goes on with the same park on another device, and chooses when both were played', async ({ page, browser, baseURL }) => {
+  const now = Date.now();
+  const save = (coins: number) => JSON.stringify({ ...createNewGame(now, 'e2e', 1), playedAt: now, coins, level: 9, firstSteps: null });
+  // The real server code with a database in memory; the cookie of the sign-in is added here, as Google cannot take part.
+  const db = localDb();
+  const connect = async (context: BrowserContext, person: string | null) => {
+    const token = person && (await signIn(db, person, now));
+    await context.route('**/api/**', async (route) => {
+      const { url, method, body } = { url: route.request().url(), method: route.request().method(), body: route.request().postData() ?? undefined };
+      const request = new Request(url, { method, body, headers: { Origin: new URL(url).origin, Cookie: token ? `__Host-session=${token}` : '' } });
+      const answer = await handle(request, { DB: db, GOOGLE_CLIENT_ID: 'c', GOOGLE_CLIENT_SECRET: 's' }, { now: Date.now, fetch });
+      await route.fulfill({ status: answer.status, contentType: 'application/json', body: await answer.text() });
+    });
+  };
+  const uploaded = () => (db.sqlite.prepare('SELECT coins FROM parks').get() as { coins: number } | undefined)?.coins ?? null;
+  const settings = (p: typeof page) => button(p, t('settings.title')).click();
+
+  await connect(page.context(), 'person');
+  await storeBeforeStart(page, save(1111));
+  await page.goto('/?login=done');
+  await gameLoaded(page);
+  await expect.poll(uploaded).toBe(1111);
+  expect(new URL(page.url()).search).toBe('');
+  await settings(page);
+  await expect(button(page, t('account.signOut'))).toBeVisible();
+
+  // A new device: the park is there from the start.
+  const context = await browser.newContext({ baseURL });
+  await connect(context, 'person');
+  const phone = await context.newPage();
+  await phone.goto('/?login=done');
+  await gameLoaded(phone);
+  await expect.poll(async () => (await storedGame(phone))?.coins).toBe(1111);
+  // Another game there, uploaded as the page goes out of sight.
+  await settings(phone);
+  await phone.locator('input[type=file]').setInputFiles({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from(save(2222)) });
+  await button(phone, t('settings.confirm')).click();
+  await expect(phone.getByText(t('settings.imported'))).toBeVisible();
+  await phone.close({ runBeforeUnload: false });
+  if (uploaded() !== 2222) {
+    // A closed test page does not always send its last request; opened again it does.
+    const again = await context.newPage();
+    await openGame(again);
+    await expect.poll(uploaded).toBe(2222);
+  }
+
+  // Played here too meanwhile.
+  await page.locator('input[type=file]').setInputFiles({ name: 'mine.json', mimeType: 'application/json', buffer: Buffer.from(save(3333)) });
+  await button(page, t('settings.confirm')).click();
+  await expect(page.getByText(t('settings.imported'))).toBeVisible();
+  await page.reload();
+  const choice = page.getByRole('dialog', { name: t('choice.title') });
+  await expect(choice).toBeVisible();
+  await choice.getByRole('region', { name: t('choice.there') }).getByRole('button').click();
+  await expect(choice).toHaveCount(0);
+  await expect.poll(async () => (await storedGame(page))?.coins).toBe(2222);
+  await gameLoaded(page);
+  await settings(page);
+  await expect(page.getByText(t('settings.copyInfo', { level: 9, coins: 3333 }))).toBeVisible();
+
+  await button(page, t('account.delete')).click();
+  await button(page, t('account.deleteSure')).click();
+  await expect(button(page, t('account.signIn'))).toBeVisible();
+  expect(uploaded()).toBeNull();
+  await context.close();
+});
+
+test('the sign-in is offered once, and the privacy page and the terms open', async ({ page }) => {
+  const now = Date.now();
+  await page.route('**/api/me', (route) => route.fulfill({ json: { available: true, account: null } }));
+  await storeBeforeStart(page, JSON.stringify({ ...createNewGame(now, 'e2e', 1), playedAt: now, firstSteps: null }));
+  await openGame(page);
+  const offer = page.getByRole('dialog', { name: t('account.offerTitle') });
+  await expect(offer.getByRole('button', { name: t('account.signIn') })).toBeVisible();
+  await button(page, t('account.offerNo')).click();
+  await expect(offer).toHaveCount(0);
+  await page.reload();
+  await gameLoaded(page);
+  await button(page, t('settings.title')).click();
+  await expect(button(page, t('account.signIn'))).toBeVisible();
+  await expect(offer).toHaveCount(0);
+
+  await page.goto('/adatvedelem.html');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('adatvédelmi');
+  await page.goto('/feltetelek.html');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('feltételek');
 });
 
 test('a new game is asked twice, and the old zoo can be brought back', async ({ page }) => {

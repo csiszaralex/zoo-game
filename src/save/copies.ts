@@ -4,10 +4,10 @@ import { localDay } from './localDay';
 import { SAVE_KEY, SET_ASIDE_PREFIX, readSave, saveGame, textOf } from './storage';
 
 /** How many copies are kept of a kind; a save set aside stays for good. A few of the games before a new one, so that starting over twice does not lose the real zoo. */
-const KEPT = { daily: 3, beforeUpdate: 2, beforeImport: 1, beforeNew: 3 } as const;
+const KEPT = { daily: 3, beforeUpdate: 2, beforeImport: 1, beforeNew: 3, beforeSync: 3 } as const;
 
-/** setAside: an unreadable save (startOver); daily and beforeUpdate: createSaveWriter; beforeImport, beforeNew: copyBefore. */
-export type CopyKind = 'setAside' | 'daily' | 'beforeUpdate' | 'beforeImport' | 'beforeNew';
+/** setAside: an unreadable save (startOver); daily and beforeUpdate: createSaveWriter; beforeImport, beforeNew, beforeSync: copyBefore. */
+export type CopyKind = 'setAside' | 'daily' | 'beforeUpdate' | 'beforeImport' | 'beforeNew' | 'beforeSync';
 
 /** An earlier save kept beside the current one. */
 export interface SaveCopy {
@@ -27,6 +27,7 @@ const PREFIX: Record<CopyKind, string> = {
   beforeUpdate: 'save-before-update-',
   beforeImport: 'save-before-import-',
   beforeNew: 'save-before-new-',
+  beforeSync: 'save-before-sync-',
 };
 const KINDS = Object.keys(PREFIX) as CopyKind[];
 
@@ -109,8 +110,8 @@ export function createSaveWriter(now: () => number): (state: GameState) => Promi
   };
 }
 
-/** Keeps the game an import or a new game is about to replace. Rejects when it cannot be stored. */
-export async function copyBefore(kind: 'beforeImport' | 'beforeNew', state: GameState, now: number): Promise<void> {
-  await set(`${PREFIX[kind]}${now}`, JSON.stringify(state));
+/** Keeps the game an import or a new game is about to replace, or the park not chosen on two devices (as its text). Rejects when it cannot be stored. */
+export async function copyBefore(kind: 'beforeImport' | 'beforeNew' | 'beforeSync', state: GameState | string, now: number): Promise<void> {
+  await set(`${PREFIX[kind]}${now}`, typeof state === 'string' ? state : JSON.stringify(state));
   await dropOldest(kind, await keysOf(kind), now);
 }

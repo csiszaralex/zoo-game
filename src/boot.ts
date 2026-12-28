@@ -1,5 +1,6 @@
 import { acquireSingleTabLock, loadGame, startOver } from './save/storage';
 import { initGameStore, now } from './store/gameStore';
+import { parkToStart, sync } from './sync';
 
 export type BootResult =
   | { kind: 'locked' }
@@ -11,14 +12,14 @@ export type BootResult =
 
 /**
  * Takes the single-tab lock, loads the save and seeds the store. Leaves the store alone if the lock is taken or the
- * save is unreadable, so nothing is saved over it.
+ * save is unreadable, so nothing is saved over it. A signed-in player's newer park on the server comes first (parkToStart).
  */
 export async function startGame(): Promise<BootResult> {
   const gotLock = await acquireSingleTabLock();
   if (!gotLock) return { kind: 'locked' };
   const result = await loadGame(now());
   if (result.kind === 'corrupt' || result.kind === 'newer') return result;
-  initGameStore(result.state);
+  initGameStore((await parkToStart(result.state, result.kind === 'new')) ?? result.state);
   return { kind: 'ready' };
 }
 
@@ -43,7 +44,10 @@ export function boot(): Promise<BootResult> {
 
 /** The player's choice on the RecoveryScreen: sets the unreadable save aside and starts a new game (startOver). */
 export async function bootNewGame(): Promise<BootResult> {
-  initGameStore(await startOver(now()));
+  const state = await startOver(now());
+  // The server's park is still good; the new game must not count as its next step.
+  await sync.forget();
+  initGameStore(state);
   // Later boot() calls find the running game.
   memo.promise = Promise.resolve({ kind: 'ready' });
   return memo.promise;
