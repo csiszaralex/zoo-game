@@ -250,6 +250,14 @@ export function stockCost(item: StockItem, amount: number): number {
   return Math.round((getStock(item).price * amount * (100 - stockDiscountPercent(amount))) / 100);
 }
 
+/** What each of `items` lacks to its capacity, the full ones left out. */
+export const missingStock = (state: Pick<GameState, 'objects' | 'stock'>, items: readonly StockItem[]): { item: StockItem; amount: number }[] =>
+  items.map((item) => ({ item, amount: stockCapacity(state, item) - state.stock[item] })).filter((m) => m.amount > 0);
+
+/** Coins fillStock charges: each item is a purchase of its own, with the discount its amount earns. */
+export const fillCost = (state: Pick<GameState, 'objects' | 'stock'>, items: readonly StockItem[]): number =>
+  missingStock(state, items).reduce((sum, m) => sum + stockCost(m.item, m.amount), 0);
+
 /** The most of `item` the stock can hold: its base capacity plus what every storage building adds. */
 export function stockCapacity(state: Pick<GameState, 'objects'>, item: StockItem): number {
   let total = getStock(item).baseCapacity;

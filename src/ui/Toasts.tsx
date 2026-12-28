@@ -235,6 +235,8 @@ export function eventText(e: GameEvent): string | null {
       const animal = findAnimal(useGameStore.getState().state, e.animalId)?.animal;
       return animal ? t('toast.animalBought', { name: e.name, ...characterVars(animal) }) : null;
     }
+    case 'stockFilled':
+      return t('toast.stockFilled');
     case 'areaBought':
       return t('toast.areaBought', { area: defName('area', e.area) });
     // These add up in one toast (tallyOf, pushTally; a sale in pushSale).
@@ -286,6 +288,7 @@ export function tallyOf(e: GameEvent): Tally | null {
     case 'geneTested':
     case 'animalBought':
     case 'areaBought':
+    case 'stockFilled':
     case 'careBonus':
     case 'firstStep':
     case 'goalDone':
@@ -297,7 +300,7 @@ export function tallyOf(e: GameEvent): Tally | null {
 /**
  * Toast stack at the top of the area under the HUD (below the level details box while it is open, see
  * setToastClearance): command errors (via pushToast) and the game events collected, sold,
- * stockBought, animalBought, areaBought, born, pairingFailed, grownUp, geneTested, careBonus, firstStep and goalDone. The stack lets clicks through to
+ * stockBought, stockFilled, animalBought, areaBought, born, pairingFailed, grownUp, geneTested, careBonus, firstStep and goalDone. The stack lets clicks through to
  * the map; only the sales toast's undo button takes them. While a dialog is open they wait (isCovered).
  */
 export function Toasts() {

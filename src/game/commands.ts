@@ -43,7 +43,7 @@ import {
   choiceOf,
 } from '../data';
 import { albumOf, pageDone } from './album';
-import { conversionCost, equipmentResale, habitatResale, pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, shopTileLimit, shopTilesUsed, stockCapacity, stockCost, visitorsPerHour } from './economy';
+import { conversionCost, equipmentResale, habitatResale, pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, shopTileLimit, shopTilesUsed, stockCapacity, stockCost, fillCost, missingStock, visitorsPerHour } from './economy';
 import { careBonusActive, earnsCareBonus } from './careBonus';
 import { canPlace, connectedObjectIds, footprint, sizeOf, type GridError } from './grid';
 import { cakeStands, newBirthday, parkAge } from './birthday';
@@ -76,6 +76,8 @@ export type Command =
   | { type: 'turn'; id: number }
   | { type: 'sell'; id: number }
   | { type: 'buyStock'; item: StockItem; amount: number }
+  /** Buys what each of `items` lacks to its capacity (fillCost): all of it or nothing. */
+  | { type: 'fillStock'; items: readonly StockItem[] }
   | { type: 'buyAnimal'; habitatId: number; speciesId: string; sex: Sex }
   | { type: 'sellAnimal'; habitatId: number; animalId: number }
   | { type: 'renameAnimal'; habitatId: number; animalId: number; name: string }
@@ -180,6 +182,7 @@ export type GameEvent =
   /** A card of the safari was turned over. */
   | { type: 'safariCard'; found: SafariCard['hides'] }
   | { type: 'stockBought'; item: StockItem; amount: number }
+  | { type: 'stockFilled' }
   | { type: 'areaBought'; area: AreaId }
   /** A care started habitat `habitatId`'s care bonus, running until `until`; extending a running one says nothing. */
   | { type: 'careBonus'; habitatId: number; until: number }
@@ -439,7 +442,15 @@ function buyStock(state: GameState, cmd: Extract<Command, { type: 'buyStock' }>)
   );
 }
 
-
+function fillStock(state: GameState, { items }: Extract<Command, { type: 'fillStock' }>): CommandResult {
+  const missing = missingStock(state, items);
+  if (missing.length === 0) return fail('stockFull');
+  const coins = state.coins - fillCost(state, items);
+  if (coins < 0) return fail('notEnoughCoins');
+  const stock = { ...state.stock };
+  for (const { item, amount } of missing) stock[item] += amount;
+  return success({ ...state, coins, stock }, [{ type: 'stockFilled' }]);
+}
 
 function buyAnimal(state: GameState, cmd: Extract<Command, { type: 'buyAnimal' }>, now: number): CommandResult {
   const h = findHabitat(state, cmd.habitatId);
@@ -896,6 +907,8 @@ function run(state: GameState, cmd: Command, now: number): CommandResult {
       return sell(state, cmd, now);
     case 'buyStock':
       return buyStock(state, cmd);
+    case 'fillStock':
+      return fillStock(state, cmd);
     case 'buyAnimal':
       return buyAnimal(state, cmd, now);
     case 'sellAnimal':

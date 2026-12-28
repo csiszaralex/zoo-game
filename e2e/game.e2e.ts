@@ -5,12 +5,13 @@ import { ALL_GENES, ALL_SPECIES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, F
 import { signIn } from '../server/accounts';
 import { handle } from '../server/app';
 import { localDb } from '../server/localDb';
-import { SAVE_VERSION, advanceTime, albumOf, createNewGame, safariChoices, safariQuarry, type GameState, type HabitatObj } from '../src/game';
+import { SAVE_VERSION, advanceTime, albumOf, createNewGame, fillCost, safariChoices, safariQuarry, type GameState, type HabitatObj } from '../src/game';
 import { testAnimal, testHabitat, testPath } from '../src/game/testAnimal';
 import { factsOf } from '../src/i18n/facts';
 import { defName, formatDate, t } from '../src/i18n/t';
 import { QUALITIES } from '../src/render/quality';
 import { helpLines } from '../src/ui/help';
+import { knownStock } from '../src/ui/relevantStock';
 import { variantName } from '../src/ui/variantName';
 import { BESIDE_HABITAT, GATE, IN_THE_BAY, MAIN_BUILDING, MAP_MIDDLE, ON_THE_BROOK, button, gameLoaded, openGame, storeBeforeStart, storedGame, storedText, test } from './zoo';
 
@@ -313,6 +314,30 @@ test('a sweep tool cares for every habitat a drag passes, and tidies the main bu
   await page.keyboard.press('Escape');
   await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
   await expect(page.getByText(t('habitatPanel.animals', { count: 2, max: 6 }))).toBeVisible();
+});
+
+test('one button fills every stock item, and says what is missing when the coins are too few', async ({ page }) => {
+  const now = Date.now();
+  const start = createNewGame(now, 'e2e', 1);
+  const poor = { ...start, level: 9, firstSteps: null, coins: 100, stock: { ...start.stock, water: 0 } };
+  await storeBeforeStart(page, JSON.stringify(poor));
+  await openGame(page);
+  await page.keyboard.press('k');
+  const fill = page.getByRole('button', { name: new RegExp(`^${t('stockPanel.fillAll')}`) });
+  await expect(fill).toBeDisabled();
+  const cost = fillCost(poor, knownStock(poor));
+  await expect(fill).toContainText(t('stockPanel.short', { coins: cost - 100 }));
+
+  const rich = JSON.stringify({ ...poor, coins: cost + 50 });
+  await button(page, t('settings.title')).click();
+  await page.locator('input[type=file]').setInputFiles({ name: 'rich.json', mimeType: 'application/json', buffer: Buffer.from(rich) });
+  await button(page, t('settings.confirm')).click();
+  await expect(page.getByText(t('settings.imported'))).toBeVisible();
+  await page.keyboard.press('k');
+  await fill.click();
+  await expect(button(page, t('stockPanel.allFull'))).toBeDisabled();
+  await expect(page.getByText(t('toast.stockFilled'))).toBeVisible();
+  await expect.poll(async () => (await storedGame(page))?.coins).toBe(50);
 });
 
 test('a shop collects on a click while it has coins, and tells about itself when it has none', async ({ page }) => {
