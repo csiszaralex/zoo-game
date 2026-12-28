@@ -297,9 +297,11 @@ műfaj). A mai szabályokat a `docs/game/how-the-game-works.md` írja le, ez a d
 - A színváltozatok, a képek és az ikonok a `public/models/LICENSES.md` listájában vannak, a programkönyvtárak licenceit a fordítás írja ki
   (`licenses.txt`), és a Beállításokból megnyitható.
 
-**H9. Fiók és szinkron** (tervezés, L, új): az A5 után
+**H9. Fiók és szinkron** (készül, L, új)
 - Alex kérése (2026-12-28): ugyanaz a park telefonon és laptopon is folytatható legyen, és lehessen tudni, hány különböző játékos van.
-- Előbb külön terv kell: belépés módja, szerver és adatbázis, mi történjen, ha két eszközön is játszottak, és az adatvédelem.
+- Az elfogadott terv: egyetlen belépés Google-lel, amelyből csak a Google belső azonosítóját tároljuk; fiók nélkül is lehet játszani. Fiókonként egy
+  park, a szerver a legutóbbi állást őrzi. Ha két gépen is játszottak közben, a játékos választ, a másikról másolat marad.
+- Lépések: látogatásszámláló (Cloudflare Web Analytics), szerver belépéssel és fióktörléssel (`docs/deploy.md`, Fiókok), majd a szinkron a felületével.
 
 **H8. Angol nyelv** (ráér, M, új): a 348 szöveg már egy fájlban van. Akkor érdemes, ha a szövegek leülepedtek.
 

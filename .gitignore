@@ -4,3 +4,5 @@ dist/
 *.local
 model-trial/
 tools/meshy/.env
+.dev.vars*
+.wrangler/
