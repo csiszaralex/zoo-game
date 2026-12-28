@@ -1,6 +1,6 @@
 # Telepítés Cloudflare Pagesre
 
-A játék statikus oldal: a `pnpm build` a `dist` mappába írja, szerver nem kell hozzá. A Cloudflare Pages projektet a GitHub repóhoz kötve a `main` minden pushja (PR merge) után magától épül.
+A játék statikus oldal: a `pnpm build` a `dist` mappába írja, és szerver nélkül is játszható. A fiókokhoz egy kis szerver tartozik (lásd Fiókok). A Cloudflare Pages projektet a GitHub repóhoz kötve a `main` minden pushja (PR merge) után magától épül.
 
 ## A Pages projekt beállítása
 
@@ -42,7 +42,7 @@ A projekt a Cloudflare Free csomagján fut. A határok a developers.cloudflare.c
 | Fájl oldalanként | 20 000 (a `dist` most 10 fájl) |
 | Egy fájl mérete | 25 MiB (a `dist` most összesen 6,6 MB) |
 
-A statikus fájlok forgalmára az oldal nem ad meg határt. Pages Functions nincs a projektben. Ha lenne, a kérései a Workers kvótájába számítanának.
+A statikus fájlok forgalmára az oldal nem ad meg határt. Csak a `/api` alatti kérések futtatnak Pages Functiont (`functions/api`), ezek a Workers napi 100 000 kérésébe számítanak.
 
 Az egyetlen határ, amibe belefuthatunk, a havi 500 build. Ezért csak a `main` épít, vagyis egy build egy PR merge:
 
@@ -50,6 +50,24 @@ Az egyetlen határ, amibe belefuthatunk, a havi 500 build. Ezért csak a `main` 
 - **Settings, Build, Build watch paths:** Exclude paths `docs/*` és `.github/*`, így a csak dokumentációt vagy CI-t érintő merge sem épít (a `*` az alkönyvtárakra is illeszkedik). A szűrő nem él, ha egy push 20 vagy több commitot, 3000 vagy több fájlt, vagy egyetlen fájlváltozást sem tartalmaz: ilyenkor mindig épít.
 
 Hogy az 501. build sorba áll vagy elutasítva jön vissza, a dokumentáció nem írja, nem ellenőriztem.
+
+## Fiókok
+
+A szerver a `server` mappában van, a Cloudflare a `functions/api/[[path]].ts` fájlon át hívja. Amíg az alábbi három beállítás bármelyike hiányzik, a
+`/api/me` azt feleli, hogy nincsenek fiókok, és a játék ugyanúgy megy, mint nélkülük.
+
+| Név | Hol | Mi |
+| --- | --- | --- |
+| `DB` | Bindings, D1 | a `wildnest` adatbázis, a táblái a `migrations` mappában |
+| `GOOGLE_CLIENT_ID` | Variables | az éles Google-kliens azonosítója |
+| `GOOGLE_CLIENT_SECRET` | Variables, Secret | a titka; a gitbe, a chatbe és a naplóba soha nem kerül |
+
+- A Google-kliens visszatérő címe: `https://zoo-game.csalex.dev/api/auth/callback`. Új domainnél ezt is fel kell venni.
+- Új migrációt az élesítés előtt kell lefuttatni az adatbázison.
+- **Helyben:** `pnpm account-server` a kész játékot a szerverrel együtt a `http://localhost:8788` címen adja, a teszt kliens adatait a `.dev.vars` fájlból
+  veszi. A helyi fiókok a `.wrangler/accounts.db` fájlban vannak.
+- **Hány játékos van:** `SELECT count(*) FROM accounts` mind, `SELECT count(*) FROM accounts WHERE seen_day >= unixepoch() / 86400 - 6` az elmúlt hét nap.
+  Ezek a fiókosok; mindenki más látogatását a Cloudflare Web Analytics számolja.
 
 ## Cím
 
