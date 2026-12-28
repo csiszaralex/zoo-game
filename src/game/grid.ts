@@ -114,9 +114,23 @@ export function canPlace(
   return null;
 }
 
-export function connectedObjectIds(state: Pick<GameState, 'objects'>): Set<number> {
+/**
+ * `compute` worked out once per list of objects. A state is never changed in place (every command returns a new one), so
+ * the answer stays right for its list; one step of the game asks the same several times.
+ */
+export function perObjects<T>(compute: (objects: readonly PlacedObject[]) => T): (state: Pick<GameState, 'objects'>) => T {
+  const known = new WeakMap<readonly PlacedObject[], { value: T }>();
+  return ({ objects }) => {
+    let entry = known.get(objects);
+    if (!entry) known.set(objects, (entry = { value: compute(objects) }));
+    return entry.value;
+  };
+}
+
+/** The objects a path leads to from the entrance, the paths themselves included. */
+export const connectedObjectIds = perObjects((objects): ReadonlySet<number> => {
   const pathTiles = new Map<string, number>();
-  for (const o of state.objects) if (o.kind === 'path') pathTiles.set(tileKey(o.x, o.y), o.id);
+  for (const o of objects) if (o.kind === 'path') pathTiles.set(tileKey(o.x, o.y), o.id);
 
   const reachable = new Set<string>();
   const queue: Tile[] = [{ x: ENTRANCE.x, y: ENTRANCE.y }];
@@ -132,7 +146,7 @@ export function connectedObjectIds(state: Pick<GameState, 'objects'>): Set<numbe
   }
 
   const result = new Set<number>();
-  for (const o of state.objects) {
+  for (const o of objects) {
     if (o.kind === 'path') {
       if (reachable.has(tileKey(o.x, o.y))) result.add(o.id);
     } else if (isPathOnlyDecor(o)) {
@@ -145,7 +159,7 @@ export function connectedObjectIds(state: Pick<GameState, 'objects'>): Set<numbe
     }
   }
   return result;
-}
+});
 
 /**
  * How many habitats, shops and decorations would lose their path to the entrance if object `id` were gone: what the

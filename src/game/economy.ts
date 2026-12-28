@@ -1,9 +1,14 @@
 import { AREA_SHOP_TILES, HOME_BONUS, HOUR_MS, REPEAT_ATTRACTIVENESS, REPEAT_DECOR_MIN, REPEAT_DECOR_RADIUS, TICKET_PRICE, TRASH_PENALTY_MAX, TRASH_PENALTY_PER_PIECE, VISITORS_PER_ATTRACTIVENESS, SHOP_TILES_BASE, SHOP_TILES_LEVELS, SHOP_TILES_MAX, getDecoration, equipmentBonus, getHabitat, getPath, getShop, getSpecies, getStock, liveGenesOf, getStorage, resaleOf, stockDiscountPercent, type HabitatDef, type ParkRules, type StockItem } from '../data';
 import { careBonusActive } from './careBonus';
 import { animalAttractiveness } from './genetics';
-import { NEIGHBOUR_DIRS, besideLandscape, connectedObjectIds, footprint, tileDistance, tileKey } from './grid';
+import { NEIGHBOUR_DIRS, besideLandscape, connectedObjectIds, footprint, perObjects, tileDistance, tileKey } from './grid';
 import { mainCapMs, parkRules, shopCapMs } from './traits';
 import type { DecorObj, GameState, HabitatObj, PathObj, ShopObj } from './types';
+
+/** The path tiles with a neighbour bonus (stone, fancy) by their tile, with their place among the objects. */
+const bonusPaths = perObjects(
+  (objects) => new Map(objects.flatMap((o, index) => (o.kind === 'path' && getPath(o.pathType).neighbourBonus > 0 ? [[tileKey(o.x, o.y), { path: o, index }] as const] : []))),
+);
 
 /** The path tiles with a neighbour bonus (stone, fancy) side by side with `obj`'s footprint, each counted once. */
 function bonusPathsBeside(state: Pick<GameState, 'objects'>, obj: HabitatObj | DecorObj): PathObj[] {
@@ -15,9 +20,9 @@ function bonusPathsBeside(state: Pick<GameState, 'objects'>, obj: HabitatObj | D
       if (!own.has(key)) beside.add(key);
     }
   }
-  return state.objects.filter(
-    (o): o is PathObj => o.kind === 'path' && getPath(o.pathType).neighbourBonus > 0 && beside.has(tileKey(o.x, o.y)),
-  );
+  // In the order of the objects, so that adding their bonuses up rounds the same way whichever tile comes first.
+  const bonus = bonusPaths(state);
+  return [...beside].flatMap((key) => bonus.get(key) ?? []).sort((a, b) => a.index - b.index).map(({ path }) => path);
 }
 
 /**
