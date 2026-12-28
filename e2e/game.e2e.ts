@@ -115,8 +115,10 @@ test('waiting for the first cub the card names a goal, and the cub is celebrated
   await page.getByRole('dialog', { name: t('levelUp.title') }).getByRole('button', { name: t('levelUp.ok') }).click();
   // The message of the last step waited for the dialogs.
   await expect(page.getByText(t('firstStep.cub'), { exact: false }).last()).toBeVisible();
-  const name = (await storedGame(page))?.objects.flatMap((o) => (o.kind === 'habitat' ? o.animals : [])).find((a) => a.motherId !== null)?.name;
-  await expect(page.getByRole('heading', { name })).toBeVisible();
+  // The game saves a moment after the birth.
+  const born = async () => (await storedGame(page))?.objects.flatMap((o) => (o.kind === 'habitat' ? o.animals : [])).find((a) => a.motherId !== null)?.name;
+  await expect.poll(born).toBeTruthy();
+  await expect(page.getByRole('heading', { name: await born() })).toBeVisible();
 });
 
 test('a second tab does not run the game', async ({ page, context }) => {
