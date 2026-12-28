@@ -48,8 +48,8 @@ interface AnimalPanelProps {
 }
 
 /**
- * Sheet of one animal: portrait, the player's star, editable name, sex and age, its life story and family, pairing, moving it to another
- * habitat, selling it. App keeps `habitatId` current when the animal moves and returns to the habitat panel when it
+ * Sheet of one animal: portrait, the player's star, editable name, sex and age, then what can be done with it (pairing, genes, moving
+ * it to another habitat), then what is only to read (life story, personality, family), and selling it last, as in every panel. App keeps `habitatId` current when the animal moves and returns to the habitat panel when it
  * is sold.
  */
 export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onOpenAlbum, onBack, backTo, onClose }: AnimalPanelProps) {
@@ -129,24 +129,6 @@ export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onOpenAlbum, on
         <Fact label={t('animalPanel.age')}>{ageText(animal, at)}</Fact>
       </dl>
 
-      <PanelSection title={t('animalPanel.story')}>
-        <ul className="flex flex-col gap-1 text-sm font-semibold">
-          {lifeStory(state, animal).map(({ at: day, text }) => (
-            <li key={text}>
-              {day !== null && <span className="text-ink-soft">{formatDate(day)} </span>}
-              {text}
-            </li>
-          ))}
-        </ul>
-      </PanelSection>
-
-      <PanelSection title={t('animalPanel.personality', { personality: t(`personality.${personality}`) })}>
-        <p className="text-sm font-semibold">{t(`personalityText.${personality}`)}</p>
-        <p className="text-xs font-semibold text-ink-soft">{t('animalPanel.personalityNote')}</p>
-      </PanelSection>
-
-      <Family state={state} animal={animal} onOpenAnimal={onOpenAnimal} />
-
       <PanelSection title={t('animalPanel.pairing')}>
         <Pairing key={animal.id} state={state} h={h} animal={animal} pairing={pairing} at={at} />
       </PanelSection>
@@ -185,6 +167,24 @@ export function AnimalPanel({ habitatId, animalId, onOpenAnimal, onOpenAlbum, on
           ))
         )}
       </PanelSection>
+
+      <PanelSection title={t('animalPanel.story')}>
+        <ul className="flex flex-col gap-1 text-sm font-semibold">
+          {lifeStory(state, animal).map(({ at: day, text }) => (
+            <li key={text}>
+              {day !== null && <span className="text-ink-soft">{formatDate(day)} </span>}
+              {text}
+            </li>
+          ))}
+        </ul>
+      </PanelSection>
+
+      <PanelSection title={t('animalPanel.personality', { personality: t(`personality.${personality}`) })}>
+        <p className="text-sm font-semibold">{t(`personalityText.${personality}`)}</p>
+        <p className="text-xs font-semibold text-ink-soft">{t('animalPanel.personalityNote')}</p>
+      </PanelSection>
+
+      <Family state={state} animal={animal} onOpenAnimal={onOpenAnimal} />
 
       {leavesNoPair(h, animal.id) && <p className="rounded-card bg-sun-soft p-2.5 text-sm font-semibold">{t('animalPanel.noPairWarning')}</p>}
       <Button variant="danger" onClick={() => runCommand(sellCmd)} reason={blockedReason(state, sellCmd, at)}>

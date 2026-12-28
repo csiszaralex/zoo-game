@@ -677,8 +677,8 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
   (hím/nőstény; elöl az itt otthon lévő, megnyílt fajok, a később megnyílók egy gomb mögött, `speciesOffer`), kifutó eladása. A gondozógomb ugyanaz, mint a pálya körmenüjében (`src/ui/CareButton.tsx`).
 - **Fajkártya** (a kifutóban és az Állatok fülön): kép, élőhely, ár vagy szint, három adat ikonnal (vonzerő, étel, víz: mennyi idő alatt ürül ki a
   mérő, és mennyi tölti fel), a többi a „Részletek” alatt (`src/ui/valueInfo.ts:animalFigures`, `animalDetails`).
-- **Állat:** csillag, név (szerkeszthető), nem, kor, élettörténet (érkezés vagy születés, az első kölyök, a színváltozat, `lifeStory`), család (az eladottak szürkén, a testvérek és a kölykök közül „+N eladott” gomb mögött), párosítás (partnerenként díj,
-  esély, idő, rokonsági címke, két tesztelt állatnál a kölyök színváltozatainak esélye), bölcsőde, gének (génes fajoknál), áthelyezés (a célt a pályán kiemeli), eladás
+- **Állat:** csillag, név (szerkeszthető), nem, kor, majd elöl a teendők, utánuk az olvasnivaló, legalul az eladás: párosítás (partnerenként díj,
+  esély, idő, rokonsági címke, két tesztelt állatnál a kölyök színváltozatainak esélye), bölcsőde, gének (génes fajoknál), áthelyezés (a célt a pályán kiemeli), élettörténet (érkezés vagy születés, az első kölyök, a színváltozat, `lifeStory`), jellem, család (az eladottak szürkén, a testvérek és a kölykök közül „+N eladott” gomb mögött), eladás
   (figyelmeztet, ha nem marad pár).
 - **Bolt:** az óránkénti bevétel, egy adag értéke és ideje, mikor jön a következő adag és mikor telik meg, begyűjtés (ha van
   mit), eladás. Bekötetlen boltnál az, hogy ösvény kell hozzá (`src/ui/ShopPanel.tsx`, `src/ui/shopInfo.ts`).
