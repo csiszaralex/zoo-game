@@ -481,17 +481,6 @@ test('the park gets a card and a cake on its birthday, even if the player comes 
   await expect(page.getByText(t('birthday.stands'))).toBeVisible();
 });
 
-test('the seasons can be switched off, and the browser remembers it', async ({ page }) => {
-  await openGame(page);
-  await button(page, t('settings.title')).click();
-  await page.getByRole('switch', { name: t('season.always') }).click();
-  await expect(page.getByRole('switch', { name: t('season.always') })).toBeChecked();
-  await page.reload();
-  await gameLoaded(page);
-  await button(page, t('settings.title')).click();
-  await expect(page.getByRole('switch', { name: t('season.always') })).toBeChecked();
-});
-
 test('the decorations of a holiday are sold while it is on, and tell when they return after', async ({ page }) => {
   // The first of July: no holiday is on, and Halloween is the next one.
   const shiftTo = (at: number) => page.addInitScript((to) => {
@@ -576,19 +565,6 @@ test('visitors stop to look, show what they think, and the clicked one says a se
   await expect(page.locator('[data-thought], [data-speech]')).toHaveCount(0);
 });
 
-test('the park can be kept in daylight, and the browser remembers it', async ({ page }) => {
-  await openGame(page);
-  await button(page, t('settings.title')).click();
-  const always = page.getByRole('switch', { name: t('day.always') });
-  await expect(always).not.toBeChecked();
-  await always.click();
-  await expect(always).toBeChecked();
-  await page.reload();
-  await gameLoaded(page);
-  await button(page, t('settings.title')).click();
-  await expect(page.getByRole('switch', { name: t('day.always') })).toBeChecked();
-});
-
 test('the picture quality can be lowered, and stays so after a reload', async ({ page }) => {
   await openGame(page);
   const width = () => page.locator('canvas').first().evaluate((c) => (c as HTMLCanvasElement).width);
@@ -601,18 +577,25 @@ test('the picture quality can be lowered, and stays so after a reload', async ({
   await expect.poll(width).toBe(1280 * QUALITIES.low.maxDpr);
 });
 
-test('the text can be made larger, and the browser remembers it', async ({ page }) => {
+test('the text can be made larger and the park kept in daylight and in summer, and the browser remembers it', async ({ page }) => {
   await openGame(page);
   await button(page, t('settings.title')).click();
   const width = async () => (await button(page, t('settings.export')).boundingBox())!.width;
   const normal = await width();
   await button(page, t('textSize.130')).click();
   await expect.poll(width).toBeGreaterThan(normal * 1.25);
+  const kept = [t('day.always'), t('season.always')].map((name) => page.getByRole('switch', { name }));
+  for (const setting of kept) {
+    await expect(setting).not.toBeChecked();
+    await setting.click();
+    await expect(setting).toBeChecked();
+  }
   await page.reload();
   await gameLoaded(page);
   await button(page, t('settings.title')).click();
   await expect(button(page, t('textSize.130'))).toHaveAttribute('aria-pressed', 'true');
   expect(await width()).toBeGreaterThan(normal * 1.25);
+  for (const setting of kept) await expect(setting).toBeChecked();
 });
 
 test('with less motion the park stands still, as the operating system asks or as the player chooses', async ({ page }) => {
