@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Route } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { ALL_GENES, ALL_SPECIES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, SAFARI_CHOICE_PREMIUM, SAFARI_FUEL, SAFARI_SIZE, SAFARI_START, equipmentCost, getArea, getHabitat, getShop, getSpecies, nextHoliday, steerPremium, type AreaId, type CareType, type FirstStep, type TraitId } from '../src/data';
 import { signIn } from '../server/accounts';
@@ -609,6 +609,8 @@ test.describe('on a phone', () => {
 });
 
 test('a signed-in player goes on with the same park on another device, and chooses when both were played', async ({ page, browser, baseURL }) => {
+  // The game starts five times here. Only one page runs it at a time: each draws the whole scene on the processor.
+  test.slow();
   const now = Date.now();
   const save = (coins: number) => JSON.stringify({ ...createNewGame(now, 'e2e', 1), playedAt: now, coins, level: 9, firstSteps: null });
   // The real server code with a database in memory; the cookie of the sign-in is added here, as Google cannot take part.
@@ -633,6 +635,16 @@ test('a signed-in player goes on with the same park on another device, and choos
   expect(new URL(page.url()).search).toBe('');
   await settings(page);
   await expect(button(page, t('account.signOut'))).toBeVisible();
+  // Played on without a connection, then left.
+  const noConnection = (route: Route) => route.abort();
+  await page.context().route('**/api/**', noConnection);
+  await page.locator('input[type=file]').setInputFiles({ name: 'mine.json', mimeType: 'application/json', buffer: Buffer.from(save(3333)) });
+  await button(page, t('settings.confirm')).click();
+  await expect(page.getByText(t('settings.imported'))).toBeVisible();
+  await expect.poll(async () => (await storedGame(page))?.coins).toBe(3333);
+  await page.goto('/empty-page');
+  await page.context().unroute('**/api/**', noConnection);
+  expect(uploaded()).toBe(1111);
 
   // A new device: the park is there from the start.
   const context = await browser.newContext({ baseURL });
@@ -653,12 +665,10 @@ test('a signed-in player goes on with the same park on another device, and choos
     await openGame(again);
     await expect.poll(uploaded).toBe(2222);
   }
+  await context.close();
 
-  // Played here too meanwhile.
-  await page.locator('input[type=file]').setInputFiles({ name: 'mine.json', mimeType: 'application/json', buffer: Buffer.from(save(3333)) });
-  await button(page, t('settings.confirm')).click();
-  await expect(page.getByText(t('settings.imported'))).toBeVisible();
-  await page.reload();
+  // Back on the first device both parks have moved on.
+  await page.goto('/');
   const choice = page.getByRole('dialog', { name: t('choice.title') });
   await expect(choice).toBeVisible();
   await choice.getByRole('region', { name: t('choice.there') }).getByRole('button').click();
@@ -672,7 +682,6 @@ test('a signed-in player goes on with the same park on another device, and choos
   await button(page, t('account.deleteSure')).click();
   await expect(button(page, t('account.signIn'))).toBeVisible();
   expect(uploaded()).toBeNull();
-  await context.close();
 });
 
 test('the sign-in is offered once, and the privacy page and the terms open', async ({ page }) => {
