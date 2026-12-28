@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame, type GameState, type HabitatObj } from '../game';
 import { testAnimal, testHabitat } from '../game/testAnimal';
 import type { Mode } from './mode';
-import { escapeStep, followState, ringAfter, ringFollowState, type OpenPanel } from './panels';
+import { escapeStep, followState, panelAfterReplace, ringAfter, ringFollowState, type OpenPanel } from './panels';
 
 const habitat = (id: number, animals: HabitatObj['animals']): HabitatObj => testHabitat(id, animals);
 const zoo = (...objects: HabitatObj[]): GameState => ({ ...createNewGame(0, 'p1', 1), objects });
@@ -81,4 +81,11 @@ describe('care ring', () => {
     expect(escapeStep(null, demolish)).toBe('mode');
     expect(escapeStep(null, { kind: 'none' })).toBe('panel');
   });
+});
+
+it('another park closes only the panels about something in the old one', () => {
+  for (const p of [{ kind: 'habitat', id: 1 }, { kind: 'shop', id: 1 }, { kind: 'centre', id: 1 }, { kind: 'animal', habitatId: 1, animalId: 2 }] as const) expect(panelAfterReplace(p)).toBe(null);
+  const settings = { kind: 'settings' } as const;
+  expect(panelAfterReplace(settings)).toBe(settings);
+  expect(panelAfterReplace(null)).toBe(null);
 });

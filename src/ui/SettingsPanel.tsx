@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import type { GameState } from '../game';
 import { t } from '../i18n/t';
+import { replacePark } from '../replacePark';
 import { setDay, useDaySettings } from '../render/daySetting';
 import { setSeason, useSeasonSettings } from '../render/seasonSetting';
 import { QUALITY_CHOICES, setQualityChoice, useAutoLevel, useQualitySettings } from '../render/quality';
 import { install, useInstallable } from '../offline';
-import { copyBefore, listCopies, type SaveCopy } from '../save/copies';
+import { listCopies, type SaveCopy } from '../save/copies';
 import { importSave } from '../save/exportImport';
 import { NewerSaveError } from '../save/migrate';
 import { newGame } from '../save/storage';
 import { playCue } from '../sound/player';
 import { setSound, useSoundSettings } from '../sound/settings';
 import { sync } from '../sync';
-import { flushSave, initGameStore, now, useGameStore } from '../store/gameStore';
+import { now } from '../store/gameStore';
 import { TEXT_SIZES, setLessMotion, setTextSize, useLessMotion, useViewSettings } from '../store/viewSettings';
 import { AccountSection } from './AccountSection';
 import { Button } from './Button';
@@ -20,7 +21,7 @@ import { downloadRaw, downloadSave } from './download';
 import { Icon } from './Icon';
 import { Panel, PanelSection } from './Panel';
 import { HELP_KEY, MUTE_KEY } from './shortcuts';
-import { forgetSales, pushToast } from './Toasts';
+import { pushToast } from './Toasts';
 
 /** A parsed, valid save waiting for the player to confirm the overwrite. */
 interface PendingImport {
@@ -35,8 +36,8 @@ const copyName = (copy: SaveCopy) =>
 /**
  * Save export and import, and the earlier saves kept beside the current one (listCopies). An imported file is validated
  * first (an invalid one only shows an error and leaves the game alone), then the overwrite is confirmed here in the
- * panel, then the running game is copied (copyBefore), and only then does the state replace it and get written to
- * storage right away. Restoring a copy and starting a new game go the same way.
+ * panel, then it replaces the running game
+ * (replacePark). Restoring a copy and starting a new game go the same way.
  */
 export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose: () => void }) {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -64,26 +65,13 @@ export function SettingsPanel({ onHelp, onClose }: { onHelp: () => void; onClose
       });
   };
 
-  /** Puts another game in place of the running one, once that has been copied; whether it did. */
+  /** Puts another game in place of the running one (replacePark) and says how that went; whether it did. */
   const replaceGame = async (kind: 'beforeImport' | 'beforeNew', next: () => GameState, done: string): Promise<boolean> => {
-    try {
-      await copyBefore(kind, useGameStore.getState().state, now());
-    } catch (err) {
-      console.error('Copying the game before replacing it failed', err);
-      pushToast(t('settings.copyFailed'), 'error');
-      return false;
-    }
-    initGameStore(next());
-    sync.touch();
-    forgetSales();
+    const result = await replacePark(kind, next);
+    if (result === 'done') pushToast(done);
+    else pushToast(t(`settings.${result}`), 'error');
+    if (result === 'copyFailed') return false;
     refreshCopies();
-    try {
-      await flushSave();
-      pushToast(done);
-    } catch (err) {
-      console.error('Saving the new state failed', err);
-      pushToast(t('settings.saveFailed'), 'error');
-    }
     return true;
   };
 

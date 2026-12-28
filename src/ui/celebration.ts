@@ -24,6 +24,11 @@ export function recordCelebration(state: GameState, e: GameEvent): void {
 export const isCelebratedCub = (animalId: number): boolean =>
   useCelebrationStore.getState().queue.some((c) => c.kind === 'firstCub' && c.animalId === animalId);
 
+/** Drops everything not yet celebrated: it happened in a park that another one replaced. */
+export function forgetCelebrations(): void {
+  useCelebrationStore.setState({ queue: [] });
+}
+
 export function dismissCelebration(): void {
   useCelebrationStore.setState((s) => ({ queue: s.queue.slice(1) }));
 }

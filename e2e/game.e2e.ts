@@ -136,7 +136,27 @@ test('an exported save can be imported, and the game it replaced is kept', async
   await button(page, t('settings.confirm')).click();
   await expect(page.getByText(t('settings.imported'))).toBeVisible();
   expect((await storedGame(page))?.coins).toBe(7777);
-  await expect(page.getByText(t('settings.copyInfo', { level: 1, coins: exported.coins }))).toBeVisible();
+  // The day's first save leaves a daily copy beside it, of the same zoo.
+  const copy = page.getByText(t('settings.copy.beforeImport', { date: '' })).locator('xpath=..');
+  await expect(copy.getByText(t('settings.copyInfo', { level: 1, coins: exported.coins }))).toBeVisible();
+});
+
+test('an import ends what was being moved, as its number is another object in the new park', async ({ page }) => {
+  const now = Date.now();
+  const save = (objects: GameState['objects']) => JSON.stringify({ ...createNewGame(now, 'e2e', 1), level: 5, firstSteps: null, objects, nextId: 100 });
+  await storeBeforeStart(page, save([testHabitat(1, [], { x: 7, y: 6 })]));
+  await openGame(page);
+  await page.keyboard.press('a');
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  const picked = page.getByText(t('move.placeHint', { name: defName('habitat', 'savanna') }));
+  await expect(picked).toBeVisible();
+  await button(page, t('settings.title')).click();
+  const other = save([{ id: 1, kind: 'shop', x: 12, y: 7, defId: 'feedingStation', lastCollectedAt: now }]);
+  await page.locator('input[type=file]').setInputFiles({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from(other) });
+  await button(page, t('settings.confirm')).click();
+  await expect(page.getByText(t('settings.imported'))).toBeVisible();
+  await expect(picked).toHaveCount(0);
+  await expect(page.getByText(t('move.title'), { exact: true })).toHaveCount(0);
 });
 
 test('an unreadable save is left alone until the player asks for a new game, and stays available after', async ({ page }) => {

@@ -11,7 +11,7 @@ import { objectsAt } from './render/highlight';
 import { playCue, prepareSound, startSound } from './sound/player';
 import { setSound, useSoundSettings } from './sound/settings';
 import { cueOf } from './sound/sounds';
-import { now, useGameStore } from './store/gameStore';
+import { now, onParkReplaced, useGameStore } from './store/gameStore';
 import { startOffline } from './offline';
 import { clearLoginResult, loginResult, onSync, startSync } from './sync';
 import { AccountOffer } from './ui/AccountOffer';
@@ -28,12 +28,14 @@ import { AlbumPanel } from './ui/AlbumPanel';
 import { AreaDialog } from './ui/AreaDialog';
 import { AwayCard } from './ui/AwayCard';
 import { BirthdayDialog } from './ui/BirthdayDialog';
+import { forgetCelebrations } from './ui/celebration';
 import { CelebrationDialog } from './ui/CelebrationDialog';
 import { AnimalPanel } from './ui/AnimalPanel';
 import { HabitatPanel } from './ui/HabitatPanel';
-import { escapeStep, followState, ringAfter, ringFollowState, type OpenPanel } from './ui/panels';
+import { escapeStep, followState, panelAfterReplace, ringAfter, ringFollowState, type OpenPanel } from './ui/panels';
 import { appShortcutOf, toolAfterKey } from './ui/shortcuts';
 import { isFreeKey } from './render/keys';
+import { dismissLevelUp } from './ui/levelUp';
 import { LevelUpDialog } from './ui/LevelUpDialog';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { ActionDock, Hud } from './ui/Hud';
@@ -159,7 +161,6 @@ export function App() {
       clearLoginResult();
     }
     const unsubscribe = onSync((what) => {
-      if (what === 'taken') forgetSales();
       pushToast(t(`account.${what}`), what === 'taken' ? 'info' : 'error');
     });
     const stop = startSync();
@@ -194,6 +195,21 @@ export function App() {
       delete window.__zoo;
     };
   }, []);
+
+  // Another park in place of this one (an import, a new game, one from the server): nothing on screen may point into the old one.
+  useEffect(
+    () =>
+      onParkReplaced(() => {
+        setMode(NO_MODE);
+        setRing(null);
+        setAskedArea(null);
+        setPanel(panelAfterReplace);
+        forgetSales();
+        dismissLevelUp();
+        forgetCelebrations();
+      }),
+    [],
+  );
 
   // The ring menu closes with its habitat (ringFollowState), as a panel does (followState).
   useEffect(
