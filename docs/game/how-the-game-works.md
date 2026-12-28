@@ -668,7 +668,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 
 - **Építés:** hat fül (Kifutók, Állatok, Boltok, Különleges, Díszek, Ösvény), képes kártyák méret-, ár- és
   szintjelzéssel; a Díszek fül témánként csoportosít (`DECOR_THEMES`), a díszek képe a játékbeli modell (`pnpm import-portraits decor`); az Állatok fül csak katalógus (állatot a kifutóban lehet venni), a Boltok fül tetején a boltok
-  által foglalt és a szinten lehetséges mezők száma áll (3.3). A kifutók kártyáján kis képek mutatják, mely fajok vannak ott otthon (a még zároltak
+  által foglalt és a szinten lehetséges mezők száma áll (3.3), és az a bolt, amelyik már nem fér bele, az okával együtt letiltva látszik (`shopFits`). A kifutók kártyáján kis képek mutatják, mely fajok vannak ott otthon (a még zároltak
   szürkén). Részletek egérrel fölé állva
   vagy billentyűfókusszal (`src/ui/valueInfo.ts:buildInfo`). A pénzhiány a menüben nem látszik, csak lerakáskor.
 - **Kifutó:** a neve mellett a lakói („Rét, rókák”, az üzenetekben és az áthelyezésnél is, `src/ui/habitatName.ts`), vonzerő bontásban (futó gondozási bónusznál a hátralévő idővel), négy mérő 5 fokú skálán (a fok a

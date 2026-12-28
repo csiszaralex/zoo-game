@@ -245,6 +245,9 @@ export function shopTilesUsed(state: Pick<GameState, 'objects'>): number {
   return tiles;
 }
 
+/** Whether a new shop of `size` fits in the tiles the park has for shops. */
+export const shopFits = (state: Pick<GameState, 'objects' | 'level' | 'areas'>, size: number): boolean => shopTilesUsed(state) + size ** 2 <= shopTileLimit(state);
+
 /** Coins buyStock charges for `amount` units of `item` at once, the bulk discount taken off, in whole coins. */
 export function stockCost(item: StockItem, amount: number): number {
   return Math.round((getStock(item).price * amount * (100 - stockDiscountPercent(amount))) / 100);
