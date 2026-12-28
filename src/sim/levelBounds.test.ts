@@ -1,23 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_SPECIES, HOUR_MS, SPECIES_WITH_MODEL, targetMinutes, type SpeciesDef } from '../data';
+import { ALL_SPECIES, SPECIES_WITH_MODEL, targetMinutes, type SpeciesDef } from '../data';
 import { CALIBRATION_SEEDS } from './calibrate';
-import { REFERENCE_PLAYER, SIM_EPOCH, simulateDetailed, type SimResult } from './referencePlayer';
+import { REFERENCE_PLAYER, longestLevelDays, simulateDetailed, type SimResult } from './referencePlayer';
 
-// How long the levels take (spec: Előrehaladás). Apart from balance.test.ts so that the two run side by side.
+// How long the levels take (spec: Előrehaladás). Apart from balance.test.ts and onceADay.test.ts so that they run side by side.
 
-const DAY_H = 24;
 /** One session of the reference player: its active minutes come in whole sessions. */
 const SESSION_MINUTES = Math.max(...REFERENCE_PLAYER.sessions.map((x) => x.minutes));
-const endAt = SIM_EPOCH + REFERENCE_PLAYER.days * DAY_H * HOUR_MS;
 
 const runsWith = (species: readonly SpeciesDef[]): SimResult[] => CALIBRATION_SEEDS.map((seed) => simulateDetailed({ ...REFERENCE_PLAYER, seed, species }));
-
-/** The longest a level took, in days, the one still open when the run ends included. */
-function longestLevelDays({ levels }: SimResult): number {
-  const last = levels.at(-1);
-  const openSince = last ? last.reachedAt + last.calendarHours * HOUR_MS : SIM_EPOCH;
-  return Math.max((endAt - openSince) / HOUR_MS, ...levels.map((l) => l.calendarHours)) / DAY_H;
-}
 
 /**
  * Up to this level the target time is only two or three sessions long, so the mean of three runs swings by up to 15
@@ -34,7 +25,7 @@ const earlyRunsWith = (species: readonly SpeciesDef[]): SimResult[] => EARLY_SEE
 /** The per-level bounds of the spec: `runs` is one full run per CALIBRATION_SEEDS seed, `early` one short run per EARLY_SEEDS seed. */
 function levelBounds(runs: readonly SimResult[], early: readonly SimResult[]): void {
   it('every level takes at most 2 calendar days', () => {
-    for (const run of runs) expect(longestLevelDays(run)).toBeLessThanOrEqual(2);
+    for (const run of runs) expect(longestLevelDays(run, REFERENCE_PLAYER.days)).toBeLessThanOrEqual(2);
   });
 
   // On average, as levels 10 to 20 below: one session more doubles such a short level in a single run. Measured 13.2
@@ -77,13 +68,4 @@ describe('reference player balance (spec: Előrehaladás)', () => {
 describe('reference player balance with only the species that have a model (same per-level bounds)', () => {
   const same = SPECIES_WITH_MODEL.length === ALL_SPECIES.length && SPECIES_WITH_MODEL.every((s, i) => s === ALL_SPECIES[i]);
   levelBounds(same ? all : runsWith(SPECIES_WITH_MODEL), same ? allEarly : earlyRunsWith(SPECIES_WITH_MODEL));
-});
-
-describe('a player who comes once a day (E5)', () => {
-  // Measured on seeds 1 to 3: level 35 on day 60 and 3 days for the slowest level; level 31 or 32 before the first care of
-  // the day paid double (FIRST_CARE_OF_DAY_FACTOR).
-  const once = simulateDetailed({ ...REFERENCE_PLAYER, sessions: [REFERENCE_PLAYER.sessions.at(-1)!] });
-
-  it('reaches level 34 in 60 days', () => expect(once.final.level).toBeGreaterThanOrEqual(34));
-  it('waits at most 3 days for a level', () => expect(longestLevelDays(once)).toBeLessThanOrEqual(3));
 });

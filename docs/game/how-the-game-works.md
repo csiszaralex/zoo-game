@@ -895,7 +895,7 @@ fókusz visszatér oda, ahol volt. Amíg ablak van nyitva, az üzenetek várnak,
   párosítási ár és az 5 etetésnyi születési XP előtt a 75. szintig jutott, a tenyésztő pedig a 64.-ig.
 - **A területek vétele** (`pnpm simulate`, 1-es mag): a Patakpart a 11,3., az Öreg erdő a 20,3., a Dombtető a 31,8. napon, az akkori napi
   bevétel 1,1, 1,2 és 1,3-szereséért.
-- **Napi egy 12 perces belépéssel** (a 20 órás, `src/sim/levelBounds.test.ts`) a 60. napra a 35. szint jön ki (az 1–3. magon), a
+- **Napi egy 12 perces belépéssel** (a 20 órás, `src/sim/onceADay.test.ts`) a 60. napra a 35. szint jön ki (az 1–3. magon), a
   leglassabb szint 72 óra, és két területet vesz meg.
 - **A boltok aránya a begyűjtött pénzből** (`SimResult.collected`, a teljes 60 napra, 1-es mag): a boltok 9 634 420, a
   főépület 28 829 209 érmét hozott, vagyis a boltok aránya 25,0% (a 2. magon 24,7%, a 3.-on 24,9%; `pnpm simulate --seed 2`

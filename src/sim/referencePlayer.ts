@@ -48,6 +48,7 @@ import {
   nurseryFee,
   pairFee,
   parkRules,
+  perObjects,
   pendingMainBuilding,
   pendingShop,
   shopTileLimit,
@@ -181,6 +182,13 @@ const DAY_MS = 24 * HOUR_MS;
 export function shopShare(run: Pick<SimResult, 'collected'>): number {
   const { shops, main } = run.collected;
   return shops / (shops + main);
+}
+
+/** The longest a level took in a run of `days`, in days, the one still open when the run ends included. */
+export function longestLevelDays({ levels }: Pick<SimResult, 'levels'>, days: number): number {
+  const last = levels.at(-1);
+  const openSince = last ? last.reachedAt + last.calendarHours * HOUR_MS : SIM_EPOCH;
+  return Math.max(SIM_EPOCH + days * DAY_MS - openSince, ...levels.map((l) => l.calendarHours * HOUR_MS)) / DAY_MS;
 }
 
 /**
@@ -323,6 +331,24 @@ const shopHourly = (s: ShopDef): number => (s.earn / s.periodMs) * HOUR_MS;
  * 1.02^6 (about 1.13) times the one before, so every next type is worth the swap; at 24 hours it took 1.21 times.
  */
 export const SHOP_SWAP_PAYBACK_HOURS = 48;
+
+const habitatsOf = perObjects((objects) => objects.filter((o): o is HabitatObj => o.kind === 'habitat'));
+
+/** The habitats of each species, by their ids. */
+const homesOf = perObjects((objects) => {
+  const homes = new Map<string, Set<number>>();
+  for (const o of objects) {
+    const species = o.kind === 'habitat' ? o.animals[0]?.speciesId : undefined;
+    if (species !== undefined) homes.set(species, (homes.get(species) ?? new Set()).add(o.id));
+  }
+  return homes;
+});
+
+/** The habitat whose animals are worth the least. */
+interface Worst {
+  h: HabitatObj;
+  score: number;
+}
 
 class Player {
   state: GameState;
@@ -492,8 +518,8 @@ class Player {
     if (this.run({ type: 'sellAnimal', habitatId: h.id, animalId: youngest.id }, now)) this.breeding.sold++;
   }
 
-  private habitats(): HabitatObj[] {
-    return this.state.objects.filter((o): o is HabitatObj => o.kind === 'habitat');
+  private habitats(): readonly HabitatObj[] {
+    return habitatsOf(this.state);
   }
 
   private habitat(id: number): HabitatObj {
@@ -532,7 +558,8 @@ class Player {
    * of `s` the zoo already has (`except`: a habitat left out of the count, the one being upgraded).
    */
   private worth(s: SpeciesDef, except?: number): number {
-    const count = this.habitats().filter((h) => h.id !== except && h.animals[0]?.speciesId === s.id).length;
+    const homes = homesOf(this.state).get(s.id);
+    const count = homes ? homes.size - (except !== undefined && homes.has(except) ? 1 : 0) : 0;
     return this.speciesScore(s) * this.repeatFactor ** count;
   }
 
@@ -669,9 +696,17 @@ class Player {
    * The habitat an upgrade would empty: the one whose species is worth least, among those that can be sold now (an
    * animal in a pairing or in the breeding centre cannot be). Only once the layout is full.
    */
-  private worstHabitat(): { h: HabitatObj; score: number } | undefined {
+  private worstHabitat(): Worst | undefined {
     if (!this.layoutFull) return undefined;
-    let worst: { h: HabitatObj; score: number } | undefined;
+    // Asked again for every species it could be swapped to; a state is never changed in place, so the answer stays.
+    if (this.worstOf?.state !== this.state) this.worstOf = { state: this.state, worst: this.findWorstHabitat() };
+    return this.worstOf.worst;
+  }
+
+  private worstOf: { state: GameState; worst: Worst | undefined } | undefined;
+
+  private findWorstHabitat(): Worst | undefined {
+    let worst: Worst | undefined;
     for (const h of this.habitats()) {
       if (h.pairing || h.animals.some((a) => inCentre(this.state, a.id))) continue;
       const first = h.animals[0];
