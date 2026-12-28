@@ -30,7 +30,7 @@ export function AccountSection() {
   };
 
   return (
-    <PanelSection title={t('account.title')}>
+    <PanelSection sub title={t('account.title')}>
       {account === 'unknown' && <p className="text-sm font-semibold text-ink-soft">{t('account.unknown')}</p>}
       {account === 'out' && (
         <>

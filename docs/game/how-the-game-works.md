@@ -685,8 +685,9 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 - **Tenyészközpont:** a helyek és a bennük lévő állat hátralévő ideje, fajtánként egy „Új hely” gomb, eladás.
 - **Készlet:** tételenként mennyiség / kapacitás, sáv, +10, +50, +200 és „Tele”, a gombon a kedvezménnyel és az árral; fölül „Mindent tele”.
 - **Célok:** a mostani, a heti és a saját cél, a csere, és a választható fajok és színváltozatok.
-- **Beállítások:** súgó, fiók (12.1), telepítés (12.2), a parkzaj és a hatások hangereje, némítás (10.4), szövegméret és kevesebb mozgás (10.5), napszakok, évszakok, képminőség (11.),
-  mentés exportálása és importálása (megerősítéssel), korábbi mentések és új játék (12.), készítők.
+- **Beállítások:** súgó, majd négy csoport. **Hang:** a parkzaj és a hatások hangereje, némítás (10.4). **Megjelenés:** szövegméret és kevesebb mozgás (10.5), napszakok,
+  évszakok, képminőség (11.). **Fiók és mentés** (`src/ui/SavesSection.tsx`): fiók (12.1), mentés exportálása és importálása (megerősítéssel), korábbi mentések összecsukva
+  és új játék (12.). **A játékról:** telepítés (12.2), készítők.
 - **Súgó** (H, vagy a Beállítások első gombja; `src/ui/HelpPanel.tsx`): hat rövid téma: gondozás, pénz és látogatók, tenyésztés és gének, szafari, prémium, billentyűk.
   A számokat a játék saját állandóiból veszi (`src/ui/help.ts:helpLines`), a billentyűk listáját teszt veti össze a valódi gyorsbillentyűkkel.
 

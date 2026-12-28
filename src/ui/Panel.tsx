@@ -38,11 +38,12 @@ export function Panel({ title, icon, onClose, children }: PanelProps) {
   );
 }
 
-/** A titled group inside a panel. */
-export function PanelSection({ title, children }: { title?: string; children: ReactNode }) {
+/** A titled group inside a panel; `sub` when it stands under a heading of the panel's own (SettingsPanel). */
+export function PanelSection({ title, sub = false, children }: { title?: string; sub?: boolean; children: ReactNode }) {
+  const Heading = sub ? 'h4' : 'h3';
   return (
     <section className="flex flex-col gap-2">
-      {title && <h3 className="text-base font-extrabold">{title}</h3>}
+      {title && <Heading className="text-base font-extrabold">{title}</Heading>}
       {children}
     </section>
   );
