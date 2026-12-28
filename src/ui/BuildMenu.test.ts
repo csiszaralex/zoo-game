@@ -3,6 +3,7 @@ import type { Placement } from '../render/placement';
 import { ENTRANCE } from '../data';
 import { createNewGame } from '../game';
 import { testAnimal, testHabitat, testPath } from '../game/testAnimal';
+import { useGameStore } from '../store/gameStore';
 import { demolishBarText, placementBarHint } from './BuildMenu';
 
 const path: Placement = { kind: 'path', defId: 'dirt', size: 1 };
@@ -20,6 +21,10 @@ describe('placementBarHint', () => {
 
   it('says why another object cannot go on the tile, or that it would earn nothing there', () => {
     expect(placementBarHint(meadow, null, occupied)).toEqual({ hint: 'Ez a hely foglalt.', tone: 'bad' });
+    useGameStore.setState({ state: createNewGame(0, 'test', 1) });
+    // The first habitat of a new game: its path is the next step, so no warning.
+    expect(placementBarHint(meadow, null, { ok: true, unconnected: true })).toEqual({ hint: 'Az ösvényt a következő lépésben kötöd be.', tone: 'plain' });
+    useGameStore.setState({ state: { ...createNewGame(0, 'test', 1), firstSteps: null } });
     expect(placementBarHint(meadow, null, { ok: true, unconnected: true })?.tone).toBe('warn');
     expect(placementBarHint(meadow, null, { ok: true, unconnected: false })).toEqual({ hint: 'Kattints egy mezőre a lerakáshoz.', tone: 'plain' });
   });

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { BrowserContext, Route } from '@playwright/test';
 import { expect } from '@playwright/test';
-import { ALL_GENES, ALL_SPECIES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, HOUR_MS, SAFARI_CHOICE_PREMIUM, SAFARI_FUEL, SAFARI_SIZE, SAFARI_START, equipmentCost, getArea, getHabitat, getShop, getSpecies, nextHoliday, steerPremium, type AreaId, type CareType, type FirstStep, type TraitId } from '../src/data';
+import { ALL_GENES, ALL_SPECIES, CARE_TYPES, ENTRANCE, EQUIPMENT_UNLOCK_LEVEL, FIRST_STEPS, HOUR_MS, SAFARI_CHOICE_PREMIUM, SAFARI_FUEL, SAFARI_SIZE, SAFARI_START, equipmentCost, getArea, getHabitat, getShop, getSpecies, nextHoliday, steerPremium, type AreaId, type CareType, type FirstStep, type TraitId } from '../src/data';
 import { signIn } from '../server/accounts';
 import { handle } from '../server/app';
 import { localDb } from '../server/localDb';
@@ -60,9 +60,8 @@ test('the first steps lead a new player from the habitat to the first care, and 
   await page.mouse.click(GATE.x, GATE.y);
   await page.mouse.click(BESIDE_HABITAT.x, BESIDE_HABITAT.y);
 
+  // Laying the path is over by itself, so the habitat takes the click the step asks for.
   await step('pair');
-  await button(page, t('build.done')).click();
-  await page.keyboard.press('Escape');
   await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
   await button(page, t('sex.m')).first().click();
   await button(page, t('sex.f')).first().click();
@@ -83,6 +82,7 @@ test('the first steps lead a new player from the habitat to the first care, and 
 
   await step('collect');
   await button(page, t('firstSteps.skip')).click();
+  await button(page, t('firstSteps.skipSure')).click();
   await expect(page.getByRole('heading', { name: t('firstStep.collect') })).toHaveCount(0);
   await expect.poll(async () => (await storedGame(page))?.firstSteps).toBeNull();
 
@@ -91,6 +91,31 @@ test('the first steps lead a new player from the habitat to the first care, and 
   await page.getByRole('button', { name: defName('species', 'alpaca') }).first().click();
   await expect(button(page, t('goals.pickOther'))).toBeVisible();
   await expect.poll(async () => (await storedGame(page))?.goals.own).toEqual({ kind: 'species', id: 'alpaca' });
+});
+
+test('waiting for the first cub the card names a goal, and the cub is celebrated before the levels it brings', async ({ page }) => {
+  const now = Date.now();
+  const start = createNewGame(now, 'e2e', 1);
+  const pair = [testAnimal(11, 'zebra', 'm'), testAnimal(12, 'zebra', 'f')];
+  const meters = Object.fromEntries(CARE_TYPES.map((c) => [c, { lastFilledAt: now }])) as HabitatObj['meters'];
+  const pairing = { maleId: 11, femaleId: 12, endsAt: now + 15_000 };
+  const firstSteps = FIRST_STEPS.filter((s) => s !== 'cub');
+  await storeBeforeStart(
+    page,
+    JSON.stringify({ ...start, level: 2, firstSteps, objects: [testHabitat(1, pair, { x: 7, y: 6, meters, pairing })], nextId: 100 }),
+  );
+  await openGame(page);
+  await expect(page.getByText(t('firstSteps.meanwhile', { goal: t('goal.opening.species') }))).toBeVisible();
+
+  const cub = page.getByRole('dialog', { name: t('firstCub.title') });
+  await expect(cub).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await cub.getByRole('button', { name: t('firstCub.open') }).click();
+  await page.getByRole('dialog', { name: t('levelUp.title') }).getByRole('button', { name: t('levelUp.ok') }).click();
+  // The message of the last step waited for the dialogs.
+  await expect(page.getByText(t('firstStep.cub'), { exact: false }).last()).toBeVisible();
+  const name = (await storedGame(page))?.objects.flatMap((o) => (o.kind === 'habitat' ? o.animals : [])).find((a) => a.motherId !== null)?.name;
+  await expect(page.getByRole('heading', { name })).toBeVisible();
 });
 
 test('a second tab does not run the game', async ({ page, context }) => {
@@ -157,6 +182,8 @@ test('a player who was away gets the waiting coins, the new cub and a first thin
   await storeBeforeStart(page, JSON.stringify({ ...start, level: 20, firstSteps: null, nextId: 100, objects, stock }));
   await openGame(page);
 
+  // The park's first cub is celebrated before the card.
+  await page.getByRole('dialog', { name: t('firstCub.title') }).getByRole('button', { name: t('levelUp.ok') }).click();
   const card = page.getByRole('dialog', { name: t('away.title') });
   await expect(card.getByText(t('away.hours', { hours: 9 }))).toBeVisible();
   await button(page, t('away.collect')).click();

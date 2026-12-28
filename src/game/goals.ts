@@ -1,12 +1,12 @@
 import {
   BIN_ID, GOAL_ADMISSIONS_MS, GOAL_COINS, HOUR_MS, NOW_GOALS, NOW_GOALS_PER_DAY, OPENING_GOALS, OWN_GOAL_PREMIUM, SPECIES_WITH_MODEL, TICKET_PRICE,
-  WEEK_GOALS, WEEK_GOAL_PREMIUM, ALL_GENES, getGene, getSpecies, type GeneDef, type NowGoal, type OpeningGoal, type SpeciesDef, type WeekGoal,
+  WEEK_GOALS, WEEK_GOAL_PREMIUM, ALL_GENES, ALL_SHOPS, getGene, getSpecies, type GeneDef, type NowGoal, type OpeningGoal, type SpeciesDef, type WeekGoal,
 } from '../data';
 import { careBonusActive } from './careBonus';
 import type { Command, CommandResult, GameEvent } from './commands';
 import { dayOf } from './day';
 import { groundTrash, visitorsPerHour } from './economy';
-import { everyone } from './family';
+import { everyone, hadCub } from './family';
 import { variantOf } from './genetics';
 import type { Animal, GameState, Goals, HabitatObj, OwnGoal } from './types';
 
@@ -63,6 +63,27 @@ function openingReached(state: GameState, goal: OpeningGoal, events: readonly Ga
       return events.some((e) => counts(state, goal, e));
   }
 }
+
+/** Whether the player can work on an opening goal now, without waiting hours for its chance. */
+function openingPossible(state: GameState, goal: OpeningGoal): boolean {
+  switch (goal) {
+    // "A second species" to a park without a first one would make no sense.
+    case 'species':
+    case 'bonus':
+      return habitatsOf(state).length > 0;
+    case 'clean':
+      return groundTrash(state) > 0 || state.objects.some((o) => o.kind === 'decor' && o.defId === BIN_ID && o.fill > 0);
+    case 'shop':
+      return ALL_SHOPS.some((s) => s.unlockLevel <= state.level);
+    case 'decor':
+      return true;
+    case 'cub':
+      return hadCub(state) && new Set(habitatsOf(state).map((h) => h.animals[0]!.speciesId)).size >= 2;
+  }
+}
+
+/** The opening goal on show: the first one that can be done now, or null. */
+export const openingGoal = (state: GameState): OpeningGoal | null => state.goals.opening.find((g) => openingPossible(state, g)) ?? null;
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
@@ -184,9 +205,9 @@ export function trackGoals(state: GameState, events: readonly GameEvent[], now: 
     }
   }
 
-  // The next goals: for now once the opening ones are behind, for the week once the first steps are.
+  // The next goals: for now once no opening one can be done, for the week once the first steps are behind.
   const mayPayNow = dayOf(now) > goals.nowDay || goals.nowPaid < NOW_GOALS_PER_DAY;
-  if (goals.opening.length === 0 && (!goals.now || goalDone(goals.now)) && mayPayNow) {
+  if (openingGoal({ ...state, goals }) === null && (!goals.now || goalDone(goals.now)) && mayPayNow) {
     const next = pickNow({ ...state, goals }, now);
     if (next) goals = { ...goals, now: next };
   }
@@ -204,14 +225,15 @@ export type DoneGoal =
   | { scope: 'week'; kind: WeekGoal; target: number }
   | { scope: 'own'; own: OwnGoal };
 
-/** Swaps the goal on show for another one, for free; its progress is lost. An opening goal goes to the end of the list. */
+/** Swaps the goal on show for another one, for free; its progress is lost. An opening goal goes to the end of the list, if another one can take its place. */
 export function swapGoal(state: GameState, cmd: Extract<Command, { type: 'swapGoal' }>, now: number): CommandResult {
   const { goals } = state;
   const notNeeded: CommandResult = { ok: false, error: 'notNeeded' };
   const swapped = (next: Partial<Goals>): CommandResult => ({ ok: true, state: { ...state, goals: { ...goals, ...next } }, events: [] });
-  if (cmd.goal === 'now' && goals.opening.length > 0) {
-    const [first, ...rest] = goals.opening;
-    return rest.length > 0 ? swapped({ opening: [...rest, first!] }) : notNeeded;
+  const shown = openingGoal(state);
+  if (cmd.goal === 'now' && shown) {
+    const opening = [...goals.opening.filter((g) => g !== shown), shown];
+    return openingGoal({ ...state, goals: { ...goals, opening } }) === shown ? notNeeded : swapped({ opening });
   }
   const current = goals[cmd.goal];
   if (!current || goalDone(current)) return notNeeded;
