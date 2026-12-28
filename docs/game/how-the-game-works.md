@@ -93,7 +93,8 @@ teljes vonzereje +25% (`HOME_BONUS`), levél jelzi. Máshol nincs levonás, és 
 minden fajnak a saját típusa a legjobb (a teszt őrzi, `src/game/home.test.ts`).
 
 **Átalakítás** (`convertHabitat`): a kifutó típusa a panelján a helyén átváltható, a lakók, a mérők és a berendezés maradnak. Ára a két típus árkülönbsége;
-olcsóbb típusra ingyenes, és pénz nem jár vissza.
+olcsóbb típusra ingyenes, és pénz nem jár vissza. A panel előbb rákérdez, ha a visszaalakítás pénzbe kerülne, vagy ha az állatok a saját típusukból kerülnének ki
+(`conversionLoss`). A saját típusra váltó „Átalakítom” gomb nem kérdez.
 
 **Boltok** (`src/data/shops.ts`). A bolt fix összeget termel ciklusonként, a látogatóktól, a vonzerőtől és a
 szeméttől függetlenül. Begyűjtéskor csak az egész ciklusok fizetnek (`src/game/economy.ts:pendingShop`); a félkész

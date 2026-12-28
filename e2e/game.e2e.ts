@@ -1006,6 +1006,28 @@ test('a habitat turns into the type where its animals are at home, and stays so 
   await expect(page.getByText(t('habitatPanel.atHome', { pct: 25 }))).toBeVisible();
 });
 
+test('turning a habitat into a type where its animals are not at home asks first', async ({ page }) => {
+  const now = Date.now();
+  const zebras = [testAnimal(11, 'zebra', 'm'), testAnimal(12, 'zebra', 'f')];
+  await storeBeforeStart(
+    page,
+    JSON.stringify({ ...createNewGame(now, 'e2e', 1), level: 5, firstSteps: null, objects: [testHabitat(1, zebras, { x: 7, y: 6 })], nextId: 100 }),
+  );
+  await openGame(page);
+  await page.mouse.click(MAP_MIDDLE.x, MAP_MIDDLE.y);
+  const type = async () => (await storedGame(page))?.objects.map((o) => (o.kind === 'habitat' ? o.defId : null));
+  const meadow = page.getByRole('button', { name: new RegExp(`^${defName('habitat', 'meadow')}`) });
+  const question = page.getByText(t('habitatPanel.convertHome', { pct: 25 }), { exact: false });
+  await meadow.click();
+  await expect(question).toBeInViewport();
+  await button(page, t('settings.cancel')).click();
+  await expect(question).toHaveCount(0);
+  await expect(page.getByText(t('habitatPanel.atHome', { pct: 25 }))).toBeVisible();
+  await meadow.click();
+  await button(page, t('habitatPanel.convert')).click();
+  await expect.poll(type).toEqual(['meadow']);
+});
+
 test('premium steers a gene, ends the pairing at once and chooses the animal of a safari', async ({ page }) => {
   const now = Date.now();
   const carrier = (id: number, sex: 'm' | 'f', name: string) => ({ ...testAnimal(id, 'fox', sex), name, genes: { silverFox: 1 as const, crossFox: 0 as const }, geneTested: true });
