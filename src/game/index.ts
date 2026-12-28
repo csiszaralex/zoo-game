@@ -1,4 +1,5 @@
 export type * from './types';
+export { SAVE_VERSION } from './saveVersion';
 export { createNewGame } from './newGame';
 export { applyCommand, COMMAND_ERRORS, nextTurn } from './commands';
 export type { Command, CommandResult, CommandError, GameEvent, Sale } from './commands';

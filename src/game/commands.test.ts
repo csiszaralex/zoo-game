@@ -3,6 +3,7 @@ import { BASE_RULES, BREEDING, BREEDING_CENTRE, CARE_TYPES, CENTRE_SLOTS, ENTRAN
 import { applyCommand, type Command } from './commands';
 import { pendingShop, shopTileLimit } from './economy';
 import { createNewGame } from './newGame';
+import { SAVE_VERSION } from './saveVersion';
 import { drawBoughtGenes } from './genetics';
 import { fullMeters, habitatNeeds } from './meters';
 import { SOLD_CUB, testAnimal, testHabitat, testPath } from './testAnimal';
@@ -25,7 +26,7 @@ describe('createNewGame', () => {
   it('new game starts with START_COINS, START_PREMIUM, level 1, xp 0, empty grid, stock at 0', () => {
     const s = fresh();
     expect(s).toMatchObject({
-      version: 1,
+      version: SAVE_VERSION,
       playerId: 'p1',
       createdAt: NOW,
       seed: 42,

@@ -1,7 +1,7 @@
 import { get, set, update } from 'idb-keyval';
 import { createNewGame } from '../game';
 import type { GameState } from '../game';
-import { migrate } from './migrate';
+import { NewerSaveError, migrate } from './migrate';
 
 export const SAVE_KEY = 'zoo-save';
 const LOCK_NAME = 'zoo-game';
@@ -13,7 +13,9 @@ export type LoadResult =
   | { kind: 'loaded'; state: GameState }
   | { kind: 'new'; state: GameState }
   /** The stored save cannot be read; `raw` is what is stored, as text. */
-  | { kind: 'corrupt'; raw: string };
+  | { kind: 'corrupt'; raw: string }
+  /** The stored save comes from a newer version of the game than this page; `raw` is its text. */
+  | { kind: 'newer'; raw: string };
 
 /** Start of the keys startOver sets unreadable saves aside under; copies.ts lists them. */
 export const SET_ASIDE_PREFIX = 'save-corrupt-';
@@ -21,14 +23,14 @@ export const SET_ASIDE_PREFIX = 'save-corrupt-';
 /** A stored value as text: a save is stored as a JSON string, anything else is written out as JSON. */
 export const textOf = (raw: unknown): string => (typeof raw === 'string' ? raw : (JSON.stringify(raw) ?? String(raw)));
 
-/** Reads a stored value, or null when it is no valid save. */
-export function readSave(raw: unknown): GameState | null {
+/** Reads a stored value: the game in it, or why there is none (LoadResult). */
+export function readSave(raw: unknown): GameState | 'corrupt' | 'newer' {
   try {
-    if (typeof raw !== 'string') return null;
+    if (typeof raw !== 'string') return 'corrupt';
     return migrate(JSON.parse(raw));
   } catch (err) {
     console.warn('The save cannot be read', err);
-    return null;
+    return err instanceof NewerSaveError ? 'newer' : 'corrupt';
   }
 }
 
@@ -53,7 +55,7 @@ export async function loadGame(now: number): Promise<LoadResult> {
   const raw = await get<unknown>(SAVE_KEY);
   if (raw === undefined) return { kind: 'new', state: newGame(now) };
   const state = readSave(raw);
-  return state ? { kind: 'loaded', state } : { kind: 'corrupt', raw: textOf(raw) };
+  return typeof state === 'string' ? { kind: state, raw: textOf(raw) } : { kind: 'loaded', state };
 }
 
 /**
@@ -80,9 +82,17 @@ async function setAside(raw: unknown, now: number): Promise<void> {
   }
 }
 
+/** The state as JSON. Throws on NaN or an infinite number, which JSON would write as null and no later start could read. */
+function textToSave(state: GameState): string {
+  return JSON.stringify(state, (key, value: unknown) => {
+    if (typeof value === 'number' && !Number.isFinite(value)) throw new Error(`${key} is ${value}, so the state is not saved`);
+    return value;
+  });
+}
+
 /** Stores the state as a JSON string, so an unreadable one can be handed back and set aside verbatim. */
 export async function saveGame(state: GameState): Promise<void> {
-  await set(SAVE_KEY, JSON.stringify(state));
+  await set(SAVE_KEY, textToSave(state));
 }
 
 export interface DebouncedSaver {

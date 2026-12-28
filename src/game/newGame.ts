@@ -1,12 +1,13 @@
 import { ALL_STOCK, START_COINS, START_PREMIUM, type StockItem } from '../data';
 import { dayOf } from './day';
 import { newGoals } from './goals';
+import { SAVE_VERSION } from './saveVersion';
 import type { GameState } from './types';
 
 export function createNewGame(now: number, playerId: string, seed: number): GameState {
   const stock = Object.fromEntries(ALL_STOCK.map((s) => [s.id, 0])) as Record<StockItem, number>;
   return {
-    version: 1,
+    version: SAVE_VERSION,
     playerId,
     createdAt: now,
     playedAt: now,

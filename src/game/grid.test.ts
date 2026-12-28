@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { ENTRANCE } from '../data';
 import { canPlace, connectedObjectIds, detachedBy, footprint } from './grid';
 import { newGoals } from './goals';
+import { SAVE_VERSION } from './saveVersion';
 import { testHabitat, testPath } from './testAnimal';
 import type { GameState, PlacedObject } from './types';
 
 function makeState(objects: PlacedObject[] = []): GameState {
   return {
-    version: 1,
+    version: SAVE_VERSION,
     playerId: 'test',
     createdAt: 0,
     birthdaySeen: 0, safari: { trips: 1, day: 0, made: 0, trip: null },

@@ -9,7 +9,7 @@ import { SAVE_KEY, saveGame } from './storage';
 /** Noon on a day of December 2026, local time. */
 const noon = (day: number) => new Date(2026, 11, day, 12).getTime();
 const withCoins = (coins: number): GameState => ({ ...createNewGame(0, 'p1', 1), coins });
-const listed = async () => (await listCopies()).map((c) => [c.kind, c.at, c.state?.coins ?? null]);
+const listed = async () => (await listCopies()).map((c) => [c.kind, c.at, typeof c.state === 'string' ? null : c.state.coins]);
 
 beforeEach(async () => {
   await clear();
@@ -62,6 +62,21 @@ describe('createSaveWriter', () => {
     await set(SAVE_KEY, '{not json');
     await createSaveWriter(() => noon(2))(withCoins(2));
     expect(await listed()).toEqual([]);
+  });
+
+  it('keeps a save of an older version as it was before writing over it, and the last two such', async () => {
+    for (const day of [1, 2, 3]) {
+      const old = JSON.stringify({ ...withCoins(day), version: 1 });
+      await set(SAVE_KEY, old);
+      const write = createSaveWriter(() => noon(day));
+      await write(withCoins(10 * day));
+      await write(withCoins(10 * day + 1));
+      expect((await listCopies()).find((c) => c.kind === 'beforeUpdate')).toMatchObject({ at: noon(day), raw: old });
+    }
+    expect((await listed()).filter(([kind]) => kind === 'beforeUpdate')).toEqual([
+      ['beforeUpdate', noon(3), 3],
+      ['beforeUpdate', noon(2), 2],
+    ]);
   });
 
   it('still saves when the copy fails', async () => {
