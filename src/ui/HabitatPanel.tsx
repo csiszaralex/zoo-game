@@ -9,11 +9,13 @@ import { AnimalPortrait, Price, SpeciesCard } from './Cards';
 import { CareButton } from './CareButton';
 import { blockedReason, runCommand } from './command';
 import { usePointed } from './firstSteps';
+import { conversionLoss } from './conversion';
 import { habitatName } from './habitatName';
 import { DefPicture, Icon } from './Icon';
 import { careIcon, KIND_ICON, sexIcon } from './icons';
 import { MeterSteps } from './MeterSteps';
 import { Panel, PanelSection } from './Panel';
+import { Question } from './Question';
 import { useNow } from './useNow';
 import { habitatAttractivenessLine } from './valueInfo';
 import { kindName } from './variantName';
@@ -200,9 +202,16 @@ function Home({ state, habitat, species, at }: { state: GameState; habitat: Habi
 
 const ConversionPrice = ({ coins }: { coins: number }) => (coins === 0 ? <span className="font-extrabold">{t('habitatPanel.free')}</span> : <Price coins={coins} />);
 
-/** The other types this habitat can become: the unlocked ones, with the difference in price. */
+/** The other types this habitat can become: the unlocked ones, with the difference in price. One that takes something away (conversionLoss) asks first. */
 function Types({ state, habitat, species, at }: { state: GameState; habitat: HabitatObj; species: SpeciesDef | null; at: number }) {
   const types = ALL_HABITATS.filter((d) => d.id !== habitat.defId && d.unlockLevel <= state.level);
+  const [askedId, setAskedId] = useState<string | null>(null);
+  const asked = types.find((d) => d.id === askedId);
+  const loss = asked && conversionLoss(habitat, asked);
+  const convert = (to: string) => {
+    setAskedId(null);
+    runCommand({ type: 'convertHabitat', habitatId: habitat.id, to });
+  };
   return (
     <PanelSection title={t('habitatPanel.types')}>
       <p className="text-xs font-semibold text-ink-soft">{t('habitatPanel.typesHint')}</p>
@@ -210,7 +219,7 @@ function Types({ state, habitat, species, at }: { state: GameState; habitat: Hab
         {types.map((d) => {
           const cmd = { type: 'convertHabitat', habitatId: habitat.id, to: d.id } as const;
           return (
-            <Button key={d.id} onClick={() => runCommand(cmd)} reason={blockedReason(state, cmd, at)}>
+            <Button key={d.id} onClick={() => (conversionLoss(habitat, d) ? setAskedId(d.id) : convert(d.id))} reason={blockedReason(state, cmd, at)}>
               <span className="flex items-center gap-1.5">
                 <span className="size-3 rounded-full ring-1 ring-ink/20" style={{ backgroundColor: d.groundColor }} />
                 {defName('habitat', d.id)}
@@ -221,6 +230,13 @@ function Types({ state, habitat, species, at }: { state: GameState; habitat: Hab
           );
         })}
       </div>
+      {asked && loss && (
+        <Question key={asked.id} yes={t('habitatPanel.convert')} onYes={() => convert(asked.id)} onNo={() => setAskedId(null)}>
+          {t('habitatPanel.convertSure', { type: defName('habitat', asked.id) })}
+          {loss.home && ` ${t('habitatPanel.convertHome', { pct: Math.round(HOME_BONUS * 100) })}`}
+          {loss.back > 0 && ` ${t('habitatPanel.convertBack', { coins: loss.back })}`}
+        </Question>
+      )}
     </PanelSection>
   );
 }
