@@ -836,6 +836,32 @@ test('a new game is asked twice, and the old zoo can be brought back', async ({ 
   await expect.poll(async () => (await storedGame(page))?.coins).toBe(4321);
 });
 
+test('an earlier save asks for its question in its own row, even at the end of a long list', async ({ page }) => {
+  const now = Date.now();
+  const save = (coins: number) => JSON.stringify({ ...createNewGame(now, 'e2e', 1), coins, firstSteps: null });
+  await storeBeforeStart(page, save(1));
+  await openGame(page);
+  await button(page, t('settings.title')).click();
+  for (const coins of [2, 3, 4]) {
+    await page.locator('input[type=file]').setInputFiles({ name: `${coins}.json`, mimeType: 'application/json', buffer: Buffer.from(save(coins)) });
+    await button(page, t('settings.confirm')).click();
+    await expect.poll(async () => (await storedGame(page))?.coins).toBe(coins);
+  }
+  const start = async () => {
+    await button(page, t('newGame.ask')).click();
+    await button(page, t('newGame.first')).click();
+    await button(page, t('newGame.second')).click();
+    await expect.poll(async () => (await storedGame(page))?.level).toBe(1);
+    await button(page, t('settings.title')).click();
+  };
+  await start();
+  await start();
+  await button(page, t('settings.restore')).last().click();
+  await expect(button(page, t('settings.confirm'))).toBeInViewport();
+  await button(page, t('settings.cancel')).click();
+  await expect(button(page, t('settings.confirm'))).toHaveCount(0);
+});
+
 test('the help opens with its key and from the settings', async ({ page }) => {
   await openGame(page);
   await page.keyboard.press('h');
