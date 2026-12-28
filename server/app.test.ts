@@ -3,6 +3,7 @@ import { SESSION_MS } from './accounts';
 import { handle } from './app';
 import type { Env } from './env';
 import { localDb } from './localDb';
+import { MAX_PARK_LENGTH } from './parks';
 import { sha256 } from './tokens';
 
 const SITE = 'https://game.example';
@@ -29,9 +30,9 @@ beforeEach(() => {
 const claims = (change: Record<string, unknown> = {}) => ({ iss: 'https://accounts.google.com', aud: 'client', sub: 'person-1', nonce: asked.get('nonce'), exp: now / 1000 + 60, ...change });
 const jwt = (body: object) => `x.${Buffer.from(JSON.stringify(body)).toString('base64url')}.x`;
 
-async function call(method: string, path: string, headers: Record<string, string> = method === 'GET' ? {} : { Origin: SITE }): Promise<Response> {
+async function call(method: string, path: string, headers: Record<string, string> = method === 'GET' ? {} : { Origin: SITE }, body?: string): Promise<Response> {
   const cookies = [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
-  const response = await handle(new Request(`${SITE}${path}`, { method, headers: { ...headers, Cookie: cookies } }), env, {
+  const response = await handle(new Request(`${SITE}${path}`, { method, headers: { ...headers, Cookie: cookies }, body }), env, {
     now: () => now,
     fetch: async (_url, init) => {
       const answer = google(init!.body as URLSearchParams);
@@ -67,7 +68,7 @@ describe('signing in', () => {
     expect(asked.get('scope')).toBe('openid');
     expect(asked.get('redirect_uri')).toBe(`${SITE}/api/auth/callback`);
     expect(asked.get('code_challenge')).toBe(await sha256(sent.get('code_verifier')!));
-    expect(await me()).toEqual({ available: true, account: { createdAt: now } });
+    expect(await me()).toEqual({ available: true, account: { id: expect.any(String) as string, createdAt: now, accepted: null, park: null } });
     expect([...jar.keys()]).toEqual(['__Host-session']);
   });
 
@@ -77,7 +78,7 @@ describe('signing in', () => {
     jar.clear();
     now += DAY;
     await signIn();
-    expect(await me()).toEqual({ available: true, account: { createdAt: first } });
+    expect(await me()).toMatchObject({ account: { createdAt: first } });
     expect([count('accounts'), count('sessions')]).toEqual([1, 2]);
     google = () => claims({ sub: 'person-2' });
     jar.clear();
@@ -130,6 +131,16 @@ describe('an account', () => {
     expect(await me()).toMatchObject({ account: { createdAt: now } });
   });
 
+  it('stays signed in while it is used', async () => {
+    await signIn();
+    for (let i = 0; i < 3; i++) {
+      now += SESSION_MS - DAY;
+      expect(await me()).toMatchObject({ account: { id: expect.any(String) as string } });
+    }
+    // Once a day is enough.
+    expect((await call('GET', '/api/me')).headers.getSetCookie()).toEqual([]);
+  });
+
   it('is signed out after SESSION_MS, and the old session is cleared away at the next sign-in', async () => {
     await signIn();
     now += SESSION_MS;
@@ -155,6 +166,77 @@ describe('an account', () => {
     now += 3 * DAY;
     await me();
     expect(day()).toBe(20_003);
+  });
+});
+
+describe('a park', () => {
+  const park = { base: 0, mark: 'upload-1', version: 2, level: 7, coins: 120.5, playedAt: 5000, data: '{"a":1}' };
+  const own = async () => ((await me()) as { account: { id: string } | null }).account?.id ?? 'nobody';
+  const put = async (change: object = {}) => call('PUT', '/api/park', { Origin: SITE }, JSON.stringify({ ...park, account: await own(), ...change }));
+  const get = async () => ((await (await call('GET', '/api/park')).json()) as { park: unknown }).park;
+
+  it('is kept for its account, each upload building on the last one', async () => {
+    await signIn();
+    expect(await get()).toBeNull();
+    expect(await (await put()).json()).toEqual({ rev: 1 });
+    expect(await (await put({ base: 1, mark: 'upload-2', level: 8, data: 'second' })).json()).toEqual({ rev: 2 });
+    const { base: _, data: __, ...info } = park;
+    expect(await get()).toEqual({ ...info, rev: 2, mark: 'upload-2', level: 8, data: 'second' });
+    expect(await me()).toMatchObject({ account: { park: { ...info, rev: 2, mark: 'upload-2', level: 8 } } });
+  });
+
+  it('is not overwritten by a device that has not seen it, which hears what is there', async () => {
+    await signIn();
+    await put();
+    for (const base of [0, 2]) {
+      const answer = await put({ base, mark: 'upload-late', data: 'late' });
+      expect(answer.status).toBe(409);
+      expect(await answer.json()).toMatchObject({ park: { rev: 1, mark: 'upload-1' } });
+    }
+    expect(await get()).toMatchObject({ data: park.data });
+  });
+
+  it('tells a browser which upload of its own arrived last, also after another device\'s', async () => {
+    await signIn();
+    await put();
+    const first = new Map(jar);
+    jar.clear();
+    await signIn();
+    await put({ base: 1, mark: 'upload-2' });
+    expect(await me()).toMatchObject({ account: { accepted: 'upload-2' } });
+    jar = first;
+    expect(await me()).toMatchObject({ account: { accepted: 'upload-1', park: { mark: 'upload-2' } } });
+    expect(await (await put({ base: 1, mark: 'upload-3' })).json()).toMatchObject({ accepted: 'upload-1' });
+  });
+
+  it('does not go to another account than the page believes in', async () => {
+    await signIn();
+    expect((await put({ account: 'other' })).status).toBe(403);
+    expect(count('parks')).toBe(0);
+  });
+
+  it('is seen by nobody else, and goes with the account', async () => {
+    expect((await put()).status).toBe(401);
+    expect((await call('GET', '/api/park')).status).toBe(401);
+    await signIn();
+    await put();
+    const owner = new Map(jar);
+    jar.clear();
+    google = () => claims({ sub: 'person-2' });
+    await signIn();
+    expect(await get()).toBeNull();
+    jar = owner;
+    expect((await call('PUT', '/api/park', {}, JSON.stringify(park))).status).toBe(403);
+    await call('DELETE', '/api/account');
+    expect(count('parks')).toBe(0);
+  });
+
+  it('is refused when it is broken or far too large', async () => {
+    await signIn();
+    for (const wrong of [{ base: -1 }, { base: null }, { mark: 'x' }, { coins: null }, { level: 1.5 }, { data: '' }, { data: 3 }]) expect((await put(wrong)).status).toBe(400);
+    expect((await call('PUT', '/api/park', { Origin: SITE }, 'not json')).status).toBe(400);
+    expect((await put({ data: 'x'.repeat(MAX_PARK_LENGTH + 1000) })).status).toBe(413);
+    expect(count('parks')).toBe(0);
   });
 });
 

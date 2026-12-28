@@ -11,7 +11,7 @@ A végén (**Átgondolás**) a mostani működés értékelése áll: mi működ
 
 Böngészőben futó, izometrikus 3D állatkert-építő, a ZooMumba ihletésére, magyar nyelven. A játékos egy 15×15 mezős
 telken kifutókat, ösvényeket, boltokat és díszeket épít, állatokat vásárol és gondoz, tenyészt, és ebből XP-t és
-érmét gyűjt. Nincs szerver: a mentés a böngészőben van, a játék a zoo-game.csalex.dev címen fut. Az elsődleges cél,
+érmét gyűjt. A mentés a böngészőben van, belépve egy kis szerver is őrzi (12.1); a játék a zoo-game.csalex.dev címen fut. Az elsődleges cél,
 hogy Alex laptopján (Chrome) szép és élvezetes legyen; a tablet későbbi kérdés.
 
 Technika: Vite, React 19, React Three Fiber, Zustand, zod 4, Vitest. A játékszabályok tiszta függvények
@@ -677,7 +677,7 @@ kijelzést nyitja; a látható változat teszt nélkül is látszik.
 - **Tenyészközpont:** a helyek és a bennük lévő állat hátralévő ideje, fajtánként egy „Új hely” gomb, eladás.
 - **Készlet:** tételenként mennyiség / kapacitás, sáv, +10, +50, +200 és „Tele”, a gombon a kedvezménnyel és az árral.
 - **Célok:** a mostani, a heti és a saját cél, a csere, és a választható fajok és színváltozatok.
-- **Beállítások:** súgó, a parkzaj és a hatások hangereje, némítás (10.4), szövegméret és kevesebb mozgás (10.5), napszakok, évszakok, képminőség (11.),
+- **Beállítások:** súgó, fiók (12.1), a parkzaj és a hatások hangereje, némítás (10.4), szövegméret és kevesebb mozgás (10.5), napszakok, évszakok, képminőség (11.),
   mentés exportálása és importálása (megerősítéssel), korábbi mentések és új játék (12.), készítők.
 - **Súgó** (H, vagy a Beállítások első gombja; `src/ui/HelpPanel.tsx`): hat rövid téma: gondozás, pénz és látogatók, tenyésztés és gének, szafari, prémium, billentyűk.
   A számokat a játék saját állandóiból veszi (`src/ui/help.ts:helpLines`), a billentyűk listáját teszt veti össze a valódi gyorsbillentyűkkel.
@@ -821,6 +821,23 @@ Minden letiltott gomb lapos és halvány hátterű, de a szövege teljes erőss�
 - A 2. szinttől a játék oldalmegnyitásonként egyszer megkéri a böngészőt, hogy helyhiány miatt se törölje a mentést
   (`src/save/keepStorage.ts`).
 - Export és import a Beállításokban. Ugyanott új játék is kezdhető, kétszeri megerősítéssel; a régi állatkert a „Korábbi mentések” közül visszatölthető.
+
+### 12.1 Fiók és szinkron
+
+- Belépni Google-fiókkal lehet, a Beállításokban vagy az egyszer megjelenő ajánlaton (`src/ui/AccountOffer.tsx`), amely az első lépések után, a következő
+  megnyitáskor jön. Fiók nélkül minden ugyanúgy megy. A szerver a Google belső azonosítóján kívül semmit nem tárol a játékosról (`server`, `docs/deploy.md`).
+- Fiókonként egy park van a szerveren. Minden feltöltés eggyel növeli a sorszámát (`rev`), és csak akkor sikerül, ha a gép a legutóbbira épít (`server/parks.ts`).
+- A böngésző megjegyzi, melyik sorszámra épül a parkja, és tett-e azóta valamit a játékos (`src/sync/record.ts`). Az idő múlása nem számít, mert az mindenhol
+  ugyanúgy telik. Ebből dönt (`stepOf`): ha itt játszottak, feltölt; ha máshol, átveszi; ha mindkét helyen, a játékost kérdezi (`src/ui/ParkChoice.tsx`),
+  és a nem választott parkról másolat marad („Korábbi mentések”).
+- Feltöltés játék közben percenként (`UPLOAD_MS`) és a lap elrejtésekor, letöltés megnyitáskor, a lapra visszatérve és álló lapnál ötpercenként (`ASK_MS`).
+  Megnyitáskor legfeljebb 5 másodpercet vár a szerverre, aztán az itteni parkkal indul (`START_WAIT_MS`).
+- Ha a feltöltés válasza elveszik (például mert a lap bezárult), a gép a feltöltés egyedi jeléről (`mark`) ismeri fel később a sajátját, akkor is, ha
+  azóta másik gép is feltöltött: a szerver belépésenként őrzi az utolsót (`upload_mark`). A hosszú parkot játék közben előre csomagolja (`prepare`), hogy záráskor azonnal menjen.
+- Ha a választás kapcsolat híján nem sikerül, el lehet halasztani. Addig a játék itt megy tovább, feltöltés nélkül, és a Beállításokból lehet dönteni.
+- A belépés 180 napig él használat nélkül. Ha magától szűnik meg, a játék egyszer szól.
+- Ha a szerveren lévő parkot a játék újabb változata mentette, a játék nem nyúl hozzá, hanem az oldal frissítését kéri.
+- Kijelentkezéskor a park a böngészőben marad. A fiók törlése a szerverről mindent töröl, az itteni parkot nem.
 
 ## 13. Szimulátor és egyensúly
 

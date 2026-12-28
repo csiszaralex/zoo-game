@@ -12,6 +12,8 @@ import { playCue, prepareSound, startSound } from './sound/player';
 import { setSound, useSoundSettings } from './sound/settings';
 import { cueOf } from './sound/sounds';
 import { now, useGameStore } from './store/gameStore';
+import { clearLoginResult, loginResult, onSync, startSync } from './sync';
+import { AccountOffer } from './ui/AccountOffer';
 import { BuildMenu, DemolishBar, MoveBar, PlacementBar } from './ui/BuildMenu';
 import { CentrePanel } from './ui/CentrePanel';
 import { runCommand } from './ui/command';
@@ -50,6 +52,7 @@ import {
   type BuildTool,
   type Mode,
 } from './ui/mode';
+import { ParkChoice } from './ui/ParkChoice';
 import { PhotoBar } from './ui/PhotoBar';
 import { NewerSaveScreen, RecoveryScreen } from './ui/RecoveryScreen';
 import { SafariPanel } from './ui/SafariPanel';
@@ -59,7 +62,7 @@ import { ShopPanel } from './ui/ShopPanel';
 import { StockPanel } from './ui/StockPanel';
 import { SweepBar, useSweepOffered } from './ui/SweepBar';
 import { SWEEP_TOOLS, sweepStep, type SweepTool } from './ui/sweep';
-import { Toasts, pushToast } from './ui/Toasts';
+import { Toasts, forgetSales, pushToast } from './ui/Toasts';
 import { TouchNotice } from './ui/TouchNotice';
 import { hasWebgl2 } from './ui/webgl';
 
@@ -142,6 +145,25 @@ export function App() {
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', tick);
+    };
+  }, [booted]);
+
+  // The park of a signed-in player goes to the server and comes from there (src/sync).
+  useEffect(() => {
+    if (booted?.kind !== 'ready') return;
+    const login = loginResult();
+    if (login) {
+      pushToast(t(`account.login.${login}`), login === 'failed' ? 'error' : 'info');
+      clearLoginResult();
+    }
+    const unsubscribe = onSync((what) => {
+      if (what === 'taken') forgetSales();
+      pushToast(t(`account.${what}`), what === 'taken' ? 'info' : 'error');
+    });
+    const stop = startSync();
+    return () => {
+      stop();
+      unsubscribe();
     };
   }, [booted]);
 
@@ -519,10 +541,12 @@ export function App() {
       />
       {photo && <PhotoBar />}
       {askedArea && <AreaDialog area={askedArea} onClose={closeArea} />}
+      <AccountOffer />
       <CelebrationDialog />
       <BirthdayDialog onPlace={pick} />
       <LevelUpDialog />
       <TouchNotice />
+      <ParkChoice />
     </div>
   );
 }
