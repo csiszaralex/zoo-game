@@ -60,7 +60,7 @@ export async function signIn(): Promise<void> {
 /** At the start, before the game runs: the server's newer park, stored already, or null (createSync's start). */
 export const parkToStart = (here: GameState, isNew: boolean): Promise<GameState | null> => sync.start(here, isNew, loginResult() === 'done', createSaveWriter(now));
 
-/** Syncs while the game runs: every UPLOAD_MS, and when the player leaves the page or comes back to it. */
+/** Syncs while the game runs: every UPLOAD_MS, and when the player leaves the page or comes back to it, and when the connection is back. */
 export function startSync(): () => void {
   void sync.check();
   const timer = setInterval(() => {
@@ -70,15 +70,18 @@ export function startSync(): () => void {
     sync.prepare().catch((err: unknown) => console.warn('Packing the park ahead failed', err));
   }, PREPARE_MS);
   const onVisibility = () => void (document.hidden ? sync.push(true) : sync.back());
-  const onFocus = () => void sync.back();
+  const onBack = () => void sync.back();
   document.addEventListener('visibilitychange', onVisibility);
-  window.addEventListener('focus', onFocus);
+  window.addEventListener('focus', onBack);
+  // A laptop that wakes up looks before its network is there.
+  window.addEventListener('online', onBack);
   const stop = onPlayed(sync.touch);
   return () => {
     clearInterval(timer);
     clearInterval(preparer);
     document.removeEventListener('visibilitychange', onVisibility);
-    window.removeEventListener('focus', onFocus);
+    window.removeEventListener('focus', onBack);
+    window.removeEventListener('online', onBack);
     stop();
   };
 }

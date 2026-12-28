@@ -767,6 +767,7 @@ export const hu = {
   'choice.level': '{level}. szint',
   'choice.played': 'Utoljára: {date}.',
   'choice.newer': 'Ez a frissebb.',
+  'choice.late': 'Itt csak ekkor kezdtél újra játszani: {date}. Amit előtte a másik eszközön értél el, ebben nincs benne.',
   'choice.later': 'Később döntök',
   'choice.pick': 'Ezzel folytatom',
   'choice.copy': 'A másikról másolat marad ezen az eszközön, a Beállításokban a „Korábbi mentések” között.',

@@ -4,7 +4,7 @@ import type { ParkInfo } from '../../server/parks';
 import { SAVE_VERSION, type GameState } from '../game';
 import { NewerSaveError } from '../save/migrate';
 import { infoOf, openPark, pack, packAtOnce, unpack } from './pack';
-import { confirmed, isUntouched, stepOf, type SyncRecord } from './record';
+import { arrived, confirmed, isUntouched, playedSince, sending, stepOf, touchedAt, type SyncRecord } from './record';
 
 /** While the player plays, the park is uploaded this often. */
 export const UPLOAD_MS = 60_000;
@@ -21,8 +21,8 @@ export interface SyncState {
   /** newer: another device has a newer version of the game, so this page has to be loaded again. */
   trouble: null | 'failed' | 'newer';
   syncedAt: number | null;
-  /** Both this park and the server's (`there`) were played; nothing is uploaded until the player picks one. */
-  choice: { here: ReturnType<typeof infoOf>; there: ParkInfo } | null;
+  /** Both this park and the server's (`there`) were played; nothing is uploaded until the player picks one. `since`: playedSince. */
+  choice: { here: ReturnType<typeof infoOf> & { since: number | null }; there: ParkInfo } | null;
   /** The player put the choice off, as it could not be carried out; the game goes on here meanwhile. */
   later: boolean;
 }
@@ -76,7 +76,7 @@ export function createSync(outside: SyncOutside) {
   };
 
   const infoHere = () => ({ ...infoOf(outside.game()), ...(playedAt !== null && { playedAt }) });
-  const askPlayer = (there: ParkInfo) => use.setState({ choice: { here: infoHere(), there }, later: false });
+  const askPlayer = (there: ParkInfo) => use.setState({ choice: { here: { ...infoHere(), since: record && playedSince(record) }, there }, later: false });
 
   const synced = () => use.setState({ trouble: null, syncedAt: outside.now() });
   const signedOut = () => {
@@ -148,7 +148,7 @@ export function createSync(outside: SyncOutside) {
     const plain = closing ? packAtOnce(text) : null;
     const packed = closing && plain === null ? ready : null;
     // Noted before sending, or an upload whose answer is lost would look like another device's.
-    const noted = remember({ account: who, rev: base, touched: packed !== null && packed.changes !== changes, attempts: [...(record?.attempts ?? []), mark].slice(-100) });
+    const noted = remember(sending(record ?? { account: who, rev: base, touched: false, attempts: [] }, mark, packed !== null && packed.changes !== changes));
     let data = plain ?? packed?.data ?? null;
     if (data === null) {
       await noted;
@@ -158,7 +158,7 @@ export function createSync(outside: SyncOutside) {
     const [response] = await Promise.all([sent, noted]);
     if (response.ok) {
       const { rev } = (await response.json()) as { rev: number };
-      if (record) await remember({ ...record, rev, attempts: [] });
+      if (record) await remember(arrived(record, mark, rev));
       synced();
       return;
     }
@@ -269,7 +269,7 @@ export function createSync(outside: SyncOutside) {
       playedAt = outside.now();
       changes++;
       if (!record || record.touched) return;
-      remember({ ...record, touched: true }).catch((err: unknown) => console.error('Noting the change for the sync failed', err));
+      remember(touchedAt(record, playedAt)).catch((err: unknown) => console.error('Noting the change for the sync failed', err));
     },
 
     check,
