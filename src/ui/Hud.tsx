@@ -9,7 +9,7 @@ import { Icon } from './Icon';
 import { KeyHint } from './KeyHint';
 import { ALBUM_KEY, PHOTO_KEY, SAFARI_KEY, STOCK_KEY, TOOL_KEYS } from './shortcuts';
 import { usePointed } from './firstSteps';
-import { relevantStock } from './relevantStock';
+import { lowStock, relevantStock } from './relevantStock';
 import { stockIcon, type IconName } from './icons';
 import type { BuildTool } from './mode';
 import { setToastClearance } from './Toasts';
@@ -93,13 +93,15 @@ function ToolPicker({ hud, tool, onTool }: { hud: RefObject<HTMLDivElement | nul
 
 /**
  * The stock of every feed in use, one pill each; a click opens the stock panel at that item (`onPick`). Each pill sits
- * in a 44 px high row item, the height its touch area needs (Button shape 'pill').
+ * in a 44 px high row item, the height its touch area needs (Button shape 'pill'). One that runs low has a "!" (lowStock).
  */
 function StockBox({ onPick }: { onPick: (item: StockItem) => void }) {
   const level = useGameStore((s) => s.state.level);
   const stock = useGameStore((s) => s.state.stock);
   const pointed: Partial<Record<StockItem, boolean>> = { grass: usePointed('stock:grass'), water: usePointed('stock:water') };
+  const objects = useGameStore((s) => s.state.objects);
   const items = useMemo(() => relevantStock(level), [level]);
+  const low = useMemo(() => lowStock({ objects, stock }), [objects, stock]);
   return (
     <ul className="flex flex-wrap gap-1.5 justify-self-start">
       {items.map((id) => (
@@ -109,11 +111,12 @@ function StockBox({ onPick }: { onPick: (item: StockItem) => void }) {
             pointed={pointed[id]}
             variant="mint"
             shape="pill"
-            label={t('hud.stockItem', { item: defName('stock', id), amount: formatNumber(stock[id]), key: STOCK_KEY })}
+            label={t(low.has(id) ? 'hud.stockItemLow' : 'hud.stockItem', { item: defName('stock', id), amount: formatNumber(stock[id]), key: STOCK_KEY })}
           >
             <span className="flex items-center gap-1 tabular-nums">
               <Icon name={stockIcon(id)} />
               {formatNumber(stock[id])}
+              {low.has(id) && <span className="grid size-4.5 place-items-center rounded-full bg-berry text-xs font-extrabold text-white">!</span>}
             </span>
           </Button>
         </li>
