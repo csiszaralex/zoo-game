@@ -399,6 +399,8 @@ export const hu = {
   'build.unconnected': 'Ide nem vezet ösvény a bejárattól, így nem hoz semmit.',
   'build.repeat': 'Ez lenne a {rank}. ilyen dísz a közelben: {alone} helyett {amount} vonzerőt ad.',
   'build.shopTiles': 'Boltok által foglalt mezők: {used} / {limit}',
+  'build.shopTilesMore': 'A boltoknak jutó mezők száma a szinttel és az új területekkel nő.',
+  'build.shopNoRoom': 'Nincs elég boltmező',
   'build.animalHint': 'Állatot a kifutójában vehetsz: kattints egy kifutóra a pályán.',
 
   'card.habitat': 'Itt van otthon, +{pct}% vonzerő',

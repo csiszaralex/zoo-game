@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { ALL_DECORATIONS, BASE_RULES, DECOR_THEMES, ALL_HABITATS, ALL_SHOPS, ALL_PATHS, ALL_STORAGE, BREEDING_CENTRE, HOLIDAY_IDS, SPECIES_WITH_MODEL, holidayAt, nextHoliday, type HolidayId, type ParkRules, type SpeciesDef } from '../data';
-import { applyCommand, detachedBy, nextFirstStep, parkRules, shopTileLimit, shopTilesUsed, type GameState } from '../game';
+import { applyCommand, detachedBy, nextFirstStep, parkRules, shopFits, shopTileLimit, shopTilesUsed, type GameState } from '../game';
 import { defName, formatDate, t, type HuKey } from '../i18n/t';
 import type { Placement, PlacementVerdict } from '../render/Scene';
 import { canTurn } from '../render/placement';
@@ -169,6 +169,8 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
   // The shop tab says how many shop tiles are taken of what the level allows (place refuses a shop over it: shopLimit).
   const shopTiles = useGameStore((s) => shopTilesUsed(s.state));
   const shopLimit = useGameStore((s) => shopTileLimit(s.state));
+  // The unlocked shops that do not fit any more; the reason stands on their cards.
+  const noRoom: readonly string[] = useGameStore(useShallow((s) => ALL_SHOPS.filter((d) => d.unlockLevel <= s.state.level && !shopFits(s.state, d.size)).map((d) => d.id)));
   // The tab and the card the next first step points at (pointsOf).
   const points: readonly string[] = useGameStore(useShallow((s) => pointsOf(s.state)));
   const [category, setCategoryState] = useState<Category>(lastCategory);
@@ -208,8 +210,9 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
         ))}
       </div>
       {category === 'shop' && (
-        <p className="text-sm font-semibold text-ink-soft">
+        <p className={`text-sm font-semibold ${noRoom.length > 0 ? 'rounded-card bg-sun-soft p-2.5' : 'text-ink-soft'}`}>
           {t('build.shopTiles', { used: shopTiles, limit: shopLimit })}
+          {noRoom.length > 0 && ` ${t('build.shopTilesMore')}`}
         </p>
       )}
       {category === 'animal' ? (
@@ -227,13 +230,14 @@ export function BuildMenu({ onPick, onClose }: BuildMenuProps) {
             <div className="grid grid-cols-2 gap-2.5 pb-1">
               {section.items.map((item) => {
                 const locked = section.closed || item.unlockLevel > level;
+                const full = item.placement.kind === 'shop' && noRoom.includes(item.placement.defId);
                 const built = item.placement.kind === 'centre' && hasCentre;
                 return (
                   // The bubble shows on hover and on keyboard focus, above the card, without moving the grid.
                   <div key={item.key} className="group relative flex flex-col">
                     <Button
                       onClick={() => onPick(item.placement)}
-                      reason={section.closed ? t('error.offSeason') : locked ? t('build.unlockAt', { level: item.unlockLevel }) : built ? t('error.alreadyBuilt') : null}
+                      reason={section.closed ? t('error.offSeason') : locked ? t('build.unlockAt', { level: item.unlockLevel }) : built ? t('error.alreadyBuilt') : full ? t('build.shopNoRoom') : null}
                       pointed={points.includes(`card:${item.key}`)}
                       shape="card"
                     >

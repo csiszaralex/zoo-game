@@ -43,7 +43,7 @@ import {
   choiceOf,
 } from '../data';
 import { albumOf, pageDone } from './album';
-import { conversionCost, equipmentResale, habitatResale, pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, shopTileLimit, shopTilesUsed, stockCapacity, stockCost, fillCost, missingStock, visitorsPerHour } from './economy';
+import { conversionCost, equipmentResale, habitatResale, pendingMainBuilding, pendingShop, settleAdmissions, shopCollectedAt, shopFits, shopTileLimit, shopTilesUsed, stockCapacity, stockCost, fillCost, missingStock, visitorsPerHour } from './economy';
 import { careBonusActive, earnsCareBonus } from './careBonus';
 import { canPlace, connectedObjectIds, footprint, sizeOf, type GridError } from './grid';
 import { cakeStands, newBirthday, parkAge } from './birthday';
@@ -259,7 +259,7 @@ function place(state: GameState, cmd: PlaceCmd, now: number): CommandResult {
     if (cakeStands(state, year)) return fail('cakeStands');
   }
   // The shop tile limit holds for new shops only: move does not check it, so an older zoo over it keeps its shops.
-  if (cmd.kind === 'shop' && shopTilesUsed(state) + def.size ** 2 > shopTileLimit(state)) return fail('shopLimit');
+  if (cmd.kind === 'shop' && !shopFits(state, def.size)) return fail('shopLimit');
   if (cmd.kind === 'path') {
     const old = state.objects.find((o): o is PathObj => o.kind === 'path' && o.x === cmd.x && o.y === cmd.y);
     if (old) return replacePath(state, old, getPath(cmd.defId ?? 'dirt'));

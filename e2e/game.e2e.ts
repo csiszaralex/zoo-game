@@ -1152,6 +1152,26 @@ test('a starred animal keeps its place until the star comes off, and its sheet t
   await expect(sell).toBeEnabled();
 });
 
+test('a feed running low says so on its pill, and a shop without room says so on its card', async ({ page }) => {
+  const now = Date.now();
+  // Level 12: six shop tiles, three of them taken, so the 2x2 restaurant has no room and a small shop has.
+  const shops = [1, 3, 5].map((x, i) => ({ id: 20 + i, kind: 'shop' as const, x, y: 1, defId: 'feedingStation', lastCollectedAt: now }));
+  const zebras = testHabitat(1, [testAnimal(11, 'zebra', 'm'), testAnimal(12, 'zebra', 'f')], { x: 7, y: 6 });
+  const game = createNewGame(now, 'e2e', 1);
+  await storeBeforeStart(page, JSON.stringify({ ...game, level: 12, firstSteps: null, stock: { ...game.stock, water: 100 }, objects: [zebras, ...shops], nextId: 100 }));
+  await openGame(page);
+  await expect(button(page, t('hud.stockItem', { item: defName('stock', 'water'), amount: 100, key: 'K' }))).toBeVisible();
+  await button(page, t('hud.stockItemLow', { item: defName('stock', 'grass'), amount: 0, key: 'K' })).click();
+  await expect(page.getByText(t('stockPanel.low'))).toHaveCount(1);
+
+  await page.keyboard.press('e');
+  await page.getByRole('button', { name: new RegExp(t('build.cat.shop')) }).click();
+  const card = (id: string) => page.getByRole('button', { name: new RegExp(defName('shop', id)) });
+  await expect(card('restaurant')).toBeDisabled();
+  await expect(card('restaurant')).toContainText(t('build.shopNoRoom'));
+  await expect(card('feedingStation')).toBeEnabled();
+});
+
 test('an empty habitat offers the open species first and keeps the later ones folded', async ({ page }) => {
   const now = Date.now();
   await storeBeforeStart(
